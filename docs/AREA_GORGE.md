@@ -11,7 +11,7 @@ Canon: "May the Best Pet Win!" (S2E7), "Maud Pie" (S4E18), "Rock Solid Friendshi
 2. The line, five numbered stakes and a sixth with nothing on it.
 3. The wind: it comes up the zigzag in gusts, stronger than you run. A whistle and pale streaks come first, then it. A rock between you and it is all you need.
 4. The thorns: as thick as a leg. Two ways through, under and round.
-5. The eels: seven holes, both walls. Eyes, dust and a rumble, 1.2 s, then twelve meters of eel. Each keeps its own time, so the reach can be read and run. Caught: the mouth shuts, a beat, and you are spat back to the last stake. It costs seconds and dignity.
+5. The eels: seven holes, both walls. Eyes, dust and a rumble, 1.2 s, then twelve meters of eel. Each keeps its own time, so the reach can be read and run. Caught: the mouth shuts, a beat, and you are spat back to the last stake. It costs seconds and dignity; that one sulks for a round.
 6. The slide, and the stone bridge over the gap.
 7. The bowl: the finish, one step for one winner, and nothing but sky behind it.
 
@@ -23,7 +23,7 @@ Canon: "May the Best Pet Win!" (S2E7), "Maud Pie" (S4E18), "Rock Solid Friendshi
 
 **The secret.** Behind the thorns, one burrow is low enough to walk into. The nest is wound out of thorn wood, ribbons and a good many sunny cards. Three eggs.
 
-**Why you come back.** The run against the clock, once a day for pay (medals at 95, 78 and 66 s; the eels change their time every day); Tank's time is on the board, 4 hours 12. The eggs: one hatches three days after you find them, looks at you, and finds you something shiny every day. The mother sleeps in the gap and is the bridge for good. Maud Pie comes to look at the rocks and has not noticed the eels. Some ponies turn up here and nowhere else in the valley that day.
+**Why you come back.** The run against the clock, once a day for pay (medals at 80, 62 and 52 s; the eels change their time every day); Tank's time is on the board, 4 hours 12. The eggs: one hatches three days after you find them, looks at you, and finds you something shiny every day. The mother sleeps in the gap and is the bridge for good. Maud Pie comes to look at the rocks and has not noticed the eels. Some ponies turn up here and nowhere else in the valley that day.
 
 **State.** Flags gorge_seen, gorge_met, gorge_done, gorge_nest, gorge_hatched; vars gorge_best (tenths), gorge_paid_day, gorge_done_day, gorge_nest_day, gorge_gem_day.
 

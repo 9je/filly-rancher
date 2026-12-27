@@ -384,6 +384,7 @@ func _valley_end() -> void:
 	_plug.rotation.y = -PI * 0.5
 
 
+var _down_t := 0.0
 func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
@@ -392,7 +393,18 @@ func _physics_process(_delta: float) -> void:
 		_begin()
 	elif not _steps.is_empty() and PiecePace.may() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)) and _all_in():
 		_step()
-	if inside and p.y < o.y - 34.0:
+	if inside and p.x < MOUTH.x + AWAY.x * 0.5:
+		# (Put back in the valley by something else than her own legs.)
+		step_in(false)
+		return
+	# Down the gap: there are ledges in it, and no way up from them. A second and a bit of falling, and she is up again.
+	var here_ := here() if inside else Vector2.ZERO
+	if inside and here_.y > GAP.x - 1.5 and here_.y < GAP.y + 1.5 and local(p).y < way_at(here_.x, here_.y).z - 1.2 and not Cinematic.is_playing():
+		_down_t += _delta
+	else:
+		_down_t = 0.0
+	if inside and (p.y < o.y - 34.0 or _down_t > 1.3):
+		_down_t = 0.0
 		_build()
 		race.call("fell")
 		return
@@ -632,7 +644,7 @@ func _sum_ground() -> void:
 			var grass := 1.0 if w.x > 2.0 else clampf(0.85 + w.x * 0.45, 0.0, 0.8) * (0.4 + _noise.get_noise_2d(x * 2.0, z * 2.0) * 2.0)
 			if z > 286.0 and w.x < 0.0:
 				grass = maxf(grass, 0.62 * smoothstep(286.0, 300.0, z) * (1.0 - worn))
-			cs[j * nx + i] = Color(worn, clampf(grass, 0.0, 1.0), 1.0 - smoothstep(0.9, 2.2, _wet(x, z)), smoothstep(0.1, 1.0, w.x) * (1.0 - smoothstep(2.4, 3.6, w.x)))
+			cs[j * nx + i] = Color(worn, clampf(grass, 0.0, 1.0), 1.0 - smoothstep(0.9, 2.2, _wet(x, z)), smoothstep(-0.9, 0.3, w.x) * (1.0 - smoothstep(2.4, 3.6, w.x)) * (1.0 if z > 9.0 else 0.0))
 	var ns := PackedVector3Array()
 	ns.resize(vs.size())
 	for j in nz:

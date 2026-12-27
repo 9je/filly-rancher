@@ -28,7 +28,7 @@ const ARCHES: Array[Vector4] = [Vector4(-0.2, 135.0, 0.1, 1.0), Vector4(1.4, 163
 const LEES: Array[Vector3] = [Vector3(3.0, 71.0, 1.25), Vector3(8.4, 78.5, 1.2), Vector3(3.4, 87.0, 1.35), Vector3(-5.6, 93.0, 1.2), Vector3(-7.4, 101.5, 1.3), Vector3(-0.4, 107.5, 1.35), Vector3(7.8, 113.6, 1.2), Vector3(5.4, 122.2, 1.3)]
 ## Where you are put back to: how far along the way (z).
 const STAKES: Array[float] = [58.0, 98.0, 131.0, 178.0, 204.0, 236.0, 279.0]
-const MEDALS: Array[float] = [66.0, 78.0, 95.0]
+const MEDALS: Array[float] = [52.0, 62.0, 80.0]
 
 signal over(secs: float)
 signal caught
@@ -49,6 +49,8 @@ var rivals: Array[Dictionary] = []
 var place := 1
 var _stake := 0
 var _held: Dictionary = {}
+## Eel -> till when it keeps to itself.
+var _sulks := {}
 var _prick := 0.0
 var _ready_ := false
 var _snd: Node3D
@@ -94,8 +96,12 @@ static func warm(on_: Node3D) -> void:
 func pieces() -> Array[Callable]:
 	var out: Array[Callable] = [_lay_line, _lay_lees, _lay_thorns.bind(0), _lay_thorns.bind(1), _lay_thorns.bind(2)]
 	for i in HOLES.size():
+		out.append(_measure.bind(HOLES[i]))
+		out.append(_lay_hole.bind(HOLES[i], i))
 		out.append(_lay_eel.bind(HOLES[i], i, eels))
 	for i in UPPER.size():
+		out.append(_measure.bind(UPPER[i]))
+		out.append(_lay_hole.bind(UPPER[i], i + 20))
 		out.append(_lay_eel.bind(UPPER[i], i + 20, upper))
 	out.append(func() -> void:
 		_streaks = _wind_streaks()
@@ -137,28 +143,39 @@ func _lay_thorns(part: int) -> void:
 
 
 ## A hole in the wall at the height given, and who lives in it.
-func _lay_eel(q: Vector4, i: int, into: Array) -> void:
+## Where the hole being laid is, and the middle of the way there: three pieces to an eel, each in a frame of its own.
+var _spot := Vector3.ZERO
+var _mid := 0.0
+
+
+func _measure(q: Vector4) -> void:
 	var c: Vector2 = gorge.call("way", gorge.call("along", Vector2(0, q.y)))
 	var y: float = gorge.call("way_at", c.x, q.y).z + q.z
 	var off: float = gorge.call("wall_front", q.y, y, q.w)
 	if off > 40.0:
 		off = -float(gorge.call("way_at", c.x, q.y).x)
-	var x := c.x + (off - 0.35) * q.w
-	var root: Node3D = gorge.get("root")
+	_spot = Vector3(c.x + (off - 0.35) * q.w, y, q.y)
+	_mid = c.x
+
+
+func _lay_hole(q: Vector4, i: int) -> void:
 	var hole := GameProps.make(&"gg_hole")
-	root.add_child(hole)
-	hole.position = Vector3(x, y, q.y)
+	(gorge.get("root") as Node3D).add_child(hole)
+	hole.position = _spot
 	hole.rotation.y = -PI * 0.5 * q.w
 	hole.scale = Vector3.ONE * (0.92 if i < 20 else 0.75)
+
+
+func _lay_eel(q: Vector4, i: int, into: Array) -> void:
 	var e := EelScript.new()
 	e.size = 1.0 if i < 20 else 0.8
-	e.reach = 2.0 * absf(x - c.x) * 0.86 / e.size if i < 20 else 7.5
+	e.reach = 2.0 * absf(_spot.x - _mid) * 0.86 / e.size if i < 20 else 7.5
 	e.reach = minf(e.reach, EelScript.FULL)
 	e.round_s = 4.4 if i < 20 else 6.5 + i % 3
 	e.phase = i * 1.31
 	e.snd = snd
-	root.add_child(e)
-	e.position = Vector3(x + 0.12 * q.w, y, q.y)
+	(gorge.get("root") as Node3D).add_child(e)
+	e.position = _spot + Vector3(0.12 * q.w, 0, 0)
 	e.rotation.y = -PI * 0.5 * q.w
 	into.append(e)
 
@@ -214,6 +231,8 @@ func _physics_process(delta: float) -> void:
 	var q: Vector2 = gorge.call("here")
 	for i in eels.size():
 		if absf(HOLES[i].y - q.y) < 60.0:
+			if clock < float(_sulks.get(eels[i], -1.0)):
+				continue
 			eels[i].run(clock)
 			if not eels[i].asleep and eels[i].hits(player.global_position):
 				_bite(eels[i])
@@ -385,6 +404,13 @@ func _back_to(e: Node3D) -> int:
 func _let_go() -> void:
 	if _held.is_empty():
 		return
+	# It did not like the taste: it stays in for its next round.
+	if _held.spat:
+		var e: Node3D = _held.eel
+		_sulks[e] = clock + 6.5
+		e.out = EelScript.GONE
+		e.state = &"in"
+		e.pose()
 	_held = {}
 	player.set("flip", 0.0)
 	player.call("let_go")

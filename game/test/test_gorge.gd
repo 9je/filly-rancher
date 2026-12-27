@@ -111,7 +111,7 @@ func test_what_is_said() -> void:
 		assert_false(text.contains(char(0x2014)) or text.contains(char(0x2013)), path)
 	var say := RegEx.create_from_string("bark\\(\"[a-z]+\", \"([^\"]+)\"")
 	for m in say.search_all(FileAccess.get_file_as_string("res://world/gorge_story.gd")):
-		assert_lte(m.get_string(1).length(), 34, m.get_string(1))
+		assert_lte(m.get_string(1).length(), 32, m.get_string(1))
 	for s in Tale.MAUD_SAYS:
 		assert_lte(s.length(), 32, s)
 

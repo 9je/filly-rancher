@@ -3,6 +3,8 @@ extends SceneTree
 ## home; and one run against the clock.
 ##   -- --out=<abs> [--from=walk|race|flee|nest|timed|home] [--to=<same>] [--every=0.5] [--wide=640] [--careless] (runs into all of it)
 ##      [--skip] (no films)     GORGE_PLAY_DONE
+##   --from=edge: only what is not meant to happen: down the gap on both sides, off in the middle of the race, off with her still
+##      pinned, night, her sent away, put home by something else.  Prints GORGE_EDGE ok / BAD.
 var ev: Object = load("res://test_input/real_input.gd")
 const ORDER := ["walk", "race", "flee", "nest", "timed", "home"]
 var out := ""
@@ -63,13 +65,16 @@ func _run() -> void:
 	if "--skip" in OS.get_cmdline_user_args():
 		_skipper()
 	var i := ORDER.find(from)
-	if i > 0:
+	if i > 0 or from == "edge":
 		tale.call("set_flag", "gorge_seen")
 		if i > 2:
 			tale.call("set_flag", "gorge_met")
 			tale.call("set_flag", "gorge_done")
 		gorge.call("show_for_probe", 0.0, 44.0)
 		await create_timer(1.0).timeout
+	if from == "edge":
+		await _edge()
+		i = ORDER.size()
 	while i < ORDER.size():
 		mark("BEGIN " + ORDER[i])
 		await call("_" + String(ORDER[i]))
@@ -82,6 +87,9 @@ func _run() -> void:
 	_slow.sort()
 	_slow.reverse()
 	print("GORGE_PLAY frames over 33 ms: %d, worst %s, most draws %d, lowest she was %.1f, bites %d" % [_slow.size(), str(_slow.slice(0, 8)), _draws, _low, bites])
+	if every > 0.0 and DisplayServer.get_name() != "headless":
+		# (What gpu_run.sh waits for.)
+		preload("res://scenes/test/shot_image.gd").of(root).save_jpg(out.path_join("end.jpg"), 0.86)
 	print("GORGE_PLAY_DONE")
 	quit()
 
@@ -303,7 +311,7 @@ func _flee() -> void:
 		tale.call("_fall")
 		await create_timer(0.5).timeout
 		await until(free_, 40.0)
-	await walk(Vector2(-6.6, 253.0), 1.0, func() -> bool: return bool(tale.call("_near_rock")))
+	await walk(Vector2(-6.6, 253.4), 0.5, func() -> bool: return bool(tale.call("_near_rock")))
 	var k := 0
 	while int(tale.get("state")) == 2 and k < 40:
 		k += 1
@@ -352,3 +360,84 @@ func _home() -> void:
 	await walk_w(Vector3(114.0, 0, 30.0), 1.0)
 	mark("home at %s, inside=%s, cast left %s" % [player.global_position, gorge.get("inside"), tale.get("_set")])
 	await create_timer(1.0).timeout
+
+
+func _is(what: String, ok: bool) -> void:
+	print("GORGE_EDGE %s %s" % ["ok  " if ok else "BAD ", what])
+
+
+func _at(x: float, z: float, secs := 1.0) -> void:
+	ranch.call("_place_player", gorge.call("at", x, z, 0.3), -PI * 0.5)
+	await create_timer(secs).timeout
+
+
+## Out by the tunnel and in again.
+func _out_and_in(back := true) -> void:
+	await _at(0.0, 1.5, 0.3)
+	await _through(false)
+	await create_timer(0.6).timeout
+	_is("out: not inside, cast gone, no clock", not bool(gorge.get("inside")) and tale.get("_set") == null and int(race.get("on")) == 0)
+	if back:
+		await _through(true)
+		await create_timer(1.0).timeout
+		_is("in again: idle, cast there", bool(gorge.get("inside")) and int(tale.get("state")) == 0 and tale.get("_set") != null)
+
+
+func _edge() -> void:
+	var world := ranch.get("_world") as Object
+	# Down the gap, off the middle and from both its sides.
+	for x: float in [-14.5, -13.0, -10.0, -7.0, -5.0]:
+		for z: float in [264.0, 267.5, 271.5]:
+			ranch.call("_place_player", gorge.call("place", Vector3(x, float(gorge.call("way_at", x, z).z) + 1.0, z)), 0.0)
+			await create_timer(4.0).timeout
+			var y: float = gorge.call("local", player.global_position).y
+			var floor_: float = gorge.call("way_at", here().x, here().y).z
+			var on := ""
+			for c in player.get_slide_collision_count():
+				on += str(ranch.get_path_to(player.get_slide_collision(c).get_collider() as Node)).right(60)
+			_is("over the gap at %.1f %.1f: at %s, %.1f over the floor, on '%s'" % [x, z, here(), y - floor_, on], absf(y - floor_) < 1.6)
+	if "--gap" in OS.get_cmdline_user_args():
+		return
+	# Off in the middle of the race.
+	await _at(1.6, 49.6)
+	tale.call("set_flag", "gorge_met")
+	await until(func() -> bool: return tale.get("her") != null, 6.0)
+	tale.call("_go", true)
+	await until(func() -> bool: return int(race.get("on")) == 2, 12.0)
+	await _at(0.0, 120.0, 1.5)
+	_is("in the race", int(tale.get("state")) == 1)
+	await _out_and_in()
+	await _at(1.6, 49.6)
+	_is("she is on the line again, '%s'" % tale.call("offer", player.global_position), String(tale.call("offer", player.global_position)) == "Race")
+	# Off with her under the rock.
+	tale.set("state", 1)
+	race.call("line_up", [])
+	race.set("with_others", true)
+	tale.call("_fall")
+	await create_timer(0.5).timeout
+	await until(func() -> bool: return int(tale.get("state")) == 2 and free_(), 40.0)
+	await _at(-8.0, 288.0, 2.0)
+	_is("past her: still pinned, no win", int(tale.get("state")) == 2 and not bool(tale.call("flag", "gorge_done")))
+	await _out_and_in()
+	await _at(1.6, 49.6)
+	_is("on the line again, '%s'" % tale.call("offer", player.global_position), String(tale.call("offer", player.global_position)) == "Race")
+	# Night: she has gone home, and an unfinished gorge is still one to walk through.
+	world.call("set_elapsed", 1200.0 * 3 - 60.0)
+	await _out_and_in()
+	await _at(1.6, 49.6)
+	_is("night %s: nopony on the line, '%s'" % [tale.call("night"), tale.call("offer", player.global_position)], bool(tale.call("night")) and tale.get("her") == null and String(tale.call("offer", player.global_position)) == "")
+	# Sent.
+	world.call("set_elapsed", 1200.0 * 3 + 330.0)
+	((ranch.get("_game_state") as Object).get("story") as Object).call("set_var", "delivered_ids", ["rainbowdash"])
+	_is("sent", bool(tale.call("sent", &"rainbowdash")))
+	await _out_and_in()
+	await _at(1.6, 49.6)
+	_is("sent: '%s', Tank at the rock" % tale.call("offer", player.global_position), String(tale.call("offer", player.global_position)) == "Run it" and tale.get("her") == null and tale.get("_tank") != null)
+	tale.call("_go", false)
+	await until(func() -> bool: return int(race.get("on")) == 2, 12.0)
+	await _at(-9.0, 304.0, 2.0)
+	_is("sent: the clock stops at the line", int(race.get("on")) == 0)
+	# Put home by something else.
+	ranch.call("_place_player", Vector3(30.0, float((ranch.get("rnl_world") as Object).call("surface_at", 30.0, 30.0)) + 0.3, 30.0), 0.0)
+	await create_timer(1.5).timeout
+	_is("put home: not inside, valley there", not bool(gorge.get("inside")) and (gorge.get("rnl") as Node3D).visible and not bool(gorge.get("_hill_open")))

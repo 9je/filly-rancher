@@ -38,6 +38,7 @@ var state := &"in"
 var snd := Callable()
 var asleep := false
 var _sk: Skeleton3D
+var _body: MeshInstance3D
 var _jaw: Node3D
 var _head: Node3D
 var _dust: CPUParticles3D
@@ -83,6 +84,24 @@ static func _make() -> void:
 	src.free()
 
 
+## Asleep her sail lies down (she is run over): a mesh of her own.
+var _folded := false
+func fold() -> void:
+	if _folded:
+		return
+	_folded = true
+	var low := ArrayMesh.new()
+	for s in _mesh.get_surface_count():
+		var arr := _mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in vs.size():
+			if absf(vs[i].x) < 0.08 and vs[i].y > 0.95 and vs[i].z < 8.4:
+				vs[i].y = 0.95 + (vs[i].y - 0.95) * 0.14
+		arr[Mesh.ARRAY_VERTEX] = vs
+		low.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_body.mesh = low
+
+
 static func bone_z(i: int) -> float:
 	return FIRST + APART * i if i < BONES - 1 else 8.4
 
@@ -98,6 +117,7 @@ func _ready() -> void:
 		_sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, Vector3(0, 0, bone_z(i) - (bone_z(i - 1) if i > 0 else 0.0))))
 		_sk.set_bone_pose_position(i, _sk.get_bone_rest(i).origin)
 	var mi := MeshInstance3D.new()
+	_body = mi
 	mi.mesh = _mesh
 	mi.skin = _skin
 	mi.set_surface_override_material(0, _parts["Body"][1])
@@ -218,7 +238,7 @@ func _say(id: String, db := 0.0) -> void:
 
 ## Put it as `out`, `jaw` and the time say.
 func pose() -> void:
-	_sk.visible = out > GONE + 0.05
+	_sk.visible = out > GONE + 0.05 and not _round_the_lens()
 	_stare.visible = state == &"warn" and out > PEEK - 2.0
 	if _stare.visible:
 		# They open, they find you, they blink once.
@@ -240,6 +260,17 @@ func pose() -> void:
 			b *= -1.4
 		_sk.set_bone_pose_rotation(i, Quaternion(Vector3.UP, a) * Quaternion(Vector3.RIGHT, b))
 	_jaw.rotation.x = 0.62 * jaw - 0.04
+
+
+## The lens comes along behind you: it never looks out from inside one of them.
+func _round_the_lens() -> bool:
+	if asleep or Cinematic.is_playing() or not is_inside_tree():
+		return false
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var l := global_transform.affine_inverse() * cam.global_position
+	return absf(l.x) < 1.7 and l.y > -2.0 and l.y < 3.2 and l.z > -1.0 and l.z < out + 1.0
 
 
 ## Is `p` (in its own measure, hooves) in the way of it?

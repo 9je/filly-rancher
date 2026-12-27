@@ -359,6 +359,9 @@ func _gorge() -> void:
 	_put(30.0, 30.0)
 	await create_timer(4.0).timeout
 	part = "coming to it"
+	await _over(Vector2(100.0, 30.0))
+	await _until(func() -> bool: return bool(place.get("_built")), 30.0)
+	part = "to the mouth"
 	await _over(Vector2(123.0, 30.0))
 	part = "in"
 	await _through(true)
@@ -378,6 +381,9 @@ func _gorge() -> void:
 	part = "running it"
 	for z: float in [80.0, 100.0, 120.0, 150.0, 180.0, 205.0, 230.0, 245.0]:
 		await _glide(place.call("way", place.call("along", Vector2(0, z))), at, place.here, Cinematic.is_playing)
+	if not Cinematic.is_playing():
+		# (An eel had it.)
+		ranch.call("_place_player", at.call(Vector2(-9.0, 246.0)), 0.0)
 	part = "her wing"
 	await _until(func() -> bool: return int(tale.get("state")) == 2 and not bool(tale.get("_busy")), 40.0)
 	tale.set("_pushed", 12)

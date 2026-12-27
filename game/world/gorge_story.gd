@@ -40,6 +40,7 @@ const CARRIERS := Vector2(4.6, 309.5)
 const BOARD := Vector2(6.2, 52.0)
 ## The slope that comes down behind you: how fast.
 const SLIDE_PACE := 5.9
+const GAP := Vector2(262.4, 273.0)
 const TANK_TIME := "4:12:06.0"
 ## Who comes by of her own accord, one a day.
 const VISITORS: Array[StringName] = [&"limestonepie", &"lightningdust", &"spitfire", &"soarin", &"marblepie", &"flitter", &"cloudchaser"]
@@ -156,7 +157,7 @@ func lead() -> Node3D:
 func pieces() -> Array[Callable]:
 	return [func() -> void:
 		PonyVisuals.order(load("res://data/ponies/%s.tres" % DASH) as PonyData),
-		_lay_line, _lay_finish, _lay_nest, _lay_mother, func() -> void:
+		_lay_line, _lay_podium, _lay_carriers, _lay_suns, _lay_nest, _lay_mother, func() -> void:
 			_laid = true
 			if bool(gorge.get("inside")):
 				lay()]
@@ -218,9 +219,17 @@ func _board_text() -> void:
 	_board.text = "Tank  %s\nYou  %s" % [TANK_TIME, race.call("clock_text", best / 10.0) if best > 0 else "--"]
 
 
-func _lay_finish() -> void:
+func _lay_podium() -> void:
 	_put(&"gg_podium", PODIUM.x, PODIUM.y, 0.0, 1.0, true)
-	var c := _put(&"gg_carriers", CARRIERS.x, CARRIERS.y, -0.32, 1.0, true)
+
+
+var _carriers: Node3D
+func _lay_carriers() -> void:
+	_carriers = _put(&"gg_carriers", CARRIERS.x, CARRIERS.y, -0.32, 1.0, true)
+
+
+func _lay_suns() -> void:
+	var c := _carriers
 	for i in 5:
 		var sun := GameProps.make(&"sun_badge")
 		c.add_child(sun)
@@ -304,6 +313,8 @@ func _bridge_is(broken: bool) -> void:
 	_back_body.collision_layer = LayersScript.PROPS if broken else 0
 	_mother.out = 10.6 if broken else EelScript.GONE
 	_mother.jaw = 0.12
+	if broken and flag("gorge_done"):
+		_mother.call("fold")
 	_mother.pose()
 
 
@@ -325,18 +336,30 @@ func lay() -> void:
 	_bridge_is(done)
 	_board_text()
 	_nest_as_it_is()
+	# One of them a frame: all at once they were a stop in the middle of the tunnel, and the line is 50 m on from there.
 	# The four of them are on the line till it is run. After that there are the perches.
 	if not sent(DASH):
 		if not done and _day >= FROM_DAY:
 			for k: String in ["falcon", "bat", "owl", "butterfly"]:
-				_pet(k)
-		_stand_tank()
+				_todo.append(_pet.bind(k))
+		_todo.append(_stand_tank)
 	else:
-		_tank_alone()
-	_stand_visitors()
+		_todo.append(_tank_alone)
+	_todo.append(_stand_visitors)
+
+
+## Who is still to be stood there.
+var _todo: Array[Callable] = []
+
+
+## All of them, now: before a film.
+func _stand_all() -> void:
+	while not _todo.is_empty():
+		(_todo.pop_front() as Callable).call()
 
 
 func _clear() -> void:
+	_todo.clear()
 	if _set != null:
 		_set.queue_free()
 		_set = null
@@ -571,6 +594,7 @@ func _eel(e: Node3D, out: float, jaw: float) -> void:
 
 
 func _meet() -> void:
+	_stand_all()
 	set_flag("gorge_met")
 	var line := ROW_Z
 	_her_at(-2.6, line - 3.6, g(4.6, line))
@@ -599,6 +623,7 @@ func _meet() -> void:
 # --- the run ------------------------------------------------------------------------------------------------
 
 func _go(others: bool) -> void:
+	_stand_all()
 	if state != IDLE:
 		return
 	state = RUN
@@ -651,7 +676,7 @@ func _fly_with(delta: float) -> void:
 	var m: float = gorge.call("along", q)
 	_dash_m = lerpf(_dash_m, m + 10.0, 1.0 - exp(-2.4 * delta))
 	var c: Vector2 = gorge.call("way", _dash_m, 2.4 * sin(_t * 0.7))
-	var to: Vector3 = g(c.x, c.y, (3.7 if c.y > 180.0 and c.y < 231.0 else 2.7) + 0.25 * sin(_t * 2.1))
+	var to: Vector3 = g(c.x, c.y, (3.7 if c.y > 180.0 and c.y < 231.0 else 2.2) + 0.25 * sin(_t * 2.1))
 	var d := to - her.global_position
 	_air(clampf(d.length() * 0.6, 0.0, 1.0))
 	her.global_position = her.global_position.lerp(to, 1.0 - exp(-7.0 * delta))
@@ -664,12 +689,13 @@ func _fly_with(delta: float) -> void:
 	if q.y > 176.0:
 		bark("eyes", "Eyes in a hole? Wait!")
 	if q.y > 232.0:
-		bark("near", "Almost there! I'm so good at this!")
+		bark("near", "Almost there! I'm so good!")
 
 
 # --- her wing --------------------------------------------------------------------------------------------------
 
 func _fall() -> void:
+	_stand_all()
 	state = PIN
 	race.call("stop")
 	race.set("on", 0)
@@ -686,6 +712,7 @@ func _fall() -> void:
 		b.scale = Vector3.ONE * (0.25 + 0.07 * i)
 		b.visible = false
 		small.append(b)
+	var floor_y: float = gorge.call("way_at", -10.0, 260.0).z
 	var falcon: Node3D = _pets.get("falcon")
 	her.global_position = g(-9.0, 253.0, 4.2)
 	her.face(g(-9.0, 240.0, 3.0))
@@ -707,7 +734,9 @@ func _fall() -> void:
 					var b := small[i]
 					b.visible = true
 					b.position = Vector3(-15.0 + i * 0.5, 2.0 + i, 255.0 + (i % 3) * 1.6)
-					var to := Vector3(-12.6 + i * 1.1, float(gorge.call("h", -12.6 + i * 1.1, 257.4 - (i % 4))) + 0.3 * b.scale.x, 257.4 - (i % 4))
+					# (Round her, and none before the lens.)
+					var q := [Vector2(-12.6, 257.4), Vector2(-11.6, 256.6), Vector2(-10.6, 257.2), Vector2(-12.8, 253.6), Vector2(-8.0, 258.0), Vector2(-7.0, 257.0), Vector2(-12.0, 255.2)][i] as Vector2
+					var to := Vector3(q.x, float(gorge.call("h", q.x, q.y)) + 0.3 * b.scale.x, q.y)
 					var tw := b.create_tween()
 					tw.tween_interval(0.2 + 0.12 * i)
 					tw.tween_property(b, "position", to, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -720,7 +749,7 @@ func _fall() -> void:
 				_wings.set("swing", 0.0)
 				_wings.set("lift", -0.25)
 				_wings.influence = 1.0
-				her.express(&"oh", 0.05)
+				her.express(&"wince", 0.05)
 				_rock.visible = true
 				_rock.position = rest + Vector3(0, 5.0, 0)
 				var tw := _rock.create_tween()
@@ -728,7 +757,7 @@ func _fall() -> void:
 				tw.tween_callback(func() -> void: _snd("crack_1", _rock.global_position, 6.0))
 				gorge.call("_solid", _rock, LayersScript.PROPS)
 				_after(1.5, func() -> void: _say("I'm fine! Go! I'm FINE!"))},
-		{"from": g(-7.4, 257.5, 1.7), "to": g(-7.8, 258.4, 2.2), "look": g(-10.0, 268.0, 2.4), "look_to": g(-8.0, 290.0, 3.0), "time": 2.8, "fov": 50.0,
+		{"from": g(-7.4, 257.5, 1.7), "to": g(-7.8, 258.4, 2.2), "look": gorge.call("place", Vector3(-10.0, floor_y + 2.6, 268.0)), "look_to": g(-8.0, 290.0, 3.0), "time": 2.8, "fov": 50.0,
 			"call": func() -> void:
 				if is_instance_valid(falcon):
 					falcon.visible = true
@@ -745,7 +774,7 @@ func _fall() -> void:
 
 
 func _near_rock() -> bool:
-	return state == PIN and (gorge.call("here") as Vector2).distance_to(ROCK) < 3.8
+	return state == PIN and (gorge.call("here") as Vector2).distance_to(ROCK) < 3.2
 
 
 func _push() -> void:
@@ -803,9 +832,6 @@ func _run_for_it() -> void:
 	state = FLEE
 	var c := Vector2(-10.6, 257.6)
 	ranch.call("_place_player", g(c.x, c.y, 0.05), gorge.call("yaw_to", c, Vector2(-10, 270)))
-	var rubble := _put(&"gg_rubble", -8.0, 236.0, 0.0, 1.0, false, 0.0)
-	rubble.reparent(_set)
-	rubble.visible = false
 	var floor_y: float = gorge.call("way_at", -10.0, 260.0).z
 	var span: Node3D = gorge.get("span")
 	var mid := span.find_child("Span1", true, false) as Node3D
@@ -825,11 +851,19 @@ func _run_for_it() -> void:
 					her.express(&"happy", 0.1)
 					_say("Ha! Told you I was fine."))},
 		# The wall they came along: all of it.
-		{"from": g(-6.6, 250.0, 2.0), "to": g(-7.4, 252.0, 2.4), "look": g(-2.0, 236.0, 6.0), "time": 3.0, "fov": 58.0, "shake": 0.35, "cuts": true,
+		{"from": g(-7.4, 252.6, 1.2), "to": g(-8.0, 254.6, 1.4), "look": g(-3.6, 238.0, 3.4), "look_to": g(-5.0, 243.0, 2.2), "time": 3.0, "fov": 56.0, "shake": 0.35, "cuts": true,
 			"call": func() -> void:
 				her.express(&"oh", 0.05)
 				_snd("slide", g(0, 236, 4.0), 8.0)
-				_begin_slide(-30.0)
+				_begin_slide(-34.0)
+				var from_m := _slide_m
+				var last := [0.0]
+				var sw := _cues.create_tween()
+				sw.tween_method(func(v: float) -> void:
+					_slide_m = from_m + v
+					_t += v - last[0]
+					_roll((v - last[0]) * 0.16)
+					last[0] = v, 0.0, 22.0, 3.0)
 				for e: Node3D in race.get("upper"):
 					var tw := _cues.create_tween()
 					tw.tween_interval(randf() * 0.6)
@@ -837,7 +871,8 @@ func _run_for_it() -> void:
 					tw.tween_method(func(v: float) -> void: _eel(e, v, 0.2), 7.0, EelScript.GONE, 0.8)},
 		{"from": g(-3.6, 259.0, 3.4), "to": g(-3.8, 259.6, 3.1), "look": gorge.call("place", Vector3(-10.0, floor_y, 267.7)), "time": 4.4, "fov": 56.0, "shake": 0.2, "cuts": true,
 			"call": func() -> void:
-				_snd("crack_2", g(-10, 262, 0.0), 6.0)
+				_her_at(-8.6, 257.8, g(-10.0, 290.0))
+				_snd("crack_2", g(-9, 258, 0.0), 6.0)
 				var tw := mid.create_tween()
 				tw.tween_interval(0.5)
 				tw.tween_property(mid, "position:y", mid_at.y - 26.0, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -853,14 +888,14 @@ func _run_for_it() -> void:
 				mw.tween_method(func(v: float) -> void: _eel(_mother, v, 1.0), -2.0, 10.6, 0.34)
 				mw.tween_method(func(v: float) -> void: _eel(_mother, 10.6, v), 1.0, 0.12, 0.3)},
 		_face(0.7, 2.4, 36.0, 2.6, func() -> void:
-			_her_at(-8.6, 257.8, g(-10.0, 268.0))
 			her.express(&"determined", 0.05)
 			_say("Over her! Go, go, GO!")),
 	])
 	_bridge_is(true)
 	mid.position = mid_at
 	mid.rotation.x = 0.0
-	_her_at(-8.4, 259.0, g(-10.0, 268.0))
+	_mother.call("fold")
+	_her_at(-8.4, 259.0, g(-10.0, 290.0))
 	_dash_m = gorge.call("along", Vector2(-9.0, 260.5))
 	_tank_on = true
 	_begin_slide(-17.0)
@@ -870,11 +905,18 @@ func _run_for_it() -> void:
 func _begin_slide(from: float) -> void:
 	_slide_m = float(gorge.call("along", Vector2(-10.0, 258.0))) + from
 	if _slide.is_empty():
-		for i in 26:
+		for i in 32:
 			var n := GameProps.make(&"gg_boulder" if i % 3 else &"gg_slabrock")
 			_set.add_child(n)
-			n.scale = Vector3.ONE * (0.55 + 0.45 * fmod(i * 0.618, 1.0))
-			_slide.append({"n": n, "off": -6.4 + 12.8 * fmod(i * 0.381, 1.0), "back": 9.0 * fmod(i * 0.73, 1.0), "spin": 3.0 + 3.0 * fmod(i * 0.41, 1.0), "hop": i * 1.7})
+			n.scale = Vector3.ONE * (0.7 + 0.75 * fmod(i * 0.618, 1.0))
+			var off := -6.4 + 12.8 * fmod(i * 0.381, 1.0)
+			var back := 9.0 * fmod(i * 0.73, 1.0)
+			if i >= 26:
+				# These go by you, along the walls.
+				off = (5.6 + 0.2 * i - 5.2) * (1.0 if i % 2 else -1.0)
+				back = -4.0 - 2.2 * (i - 25)
+				n.scale *= 0.6
+			_slide.append({"n": n, "off": off, "back": back, "spin": 3.0 + 3.0 * fmod(i * 0.41, 1.0), "hop": i * 1.7})
 	if _slide_hum == null:
 		_slide_hum = AudioStreamPlayer3D.new()
 		_slide_hum.stream = load("res://assets/audio/scenes/gorge/slide.wav")
@@ -893,6 +935,9 @@ func _roll(delta: float) -> void:
 			continue
 		var c: Vector2 = gorge.call("way", _slide_m - float(s.back), s.off)
 		var y: float = gorge.call("way_at", c.x, c.y).z + 0.9 * n.scale.x + 0.8 * absf(sin(_t * 4.0 + float(s.hop)))
+		# What gets to the gap goes down it.
+		var past := maxf(0.0, c.y - GAP.x)
+		y -= past * past * 0.9
 		n.position = Vector3(c.x, y, c.y)
 		n.rotate_object_local(Vector3.RIGHT, float(s.spin) * delta)
 	if _slide_hum != null:
@@ -903,9 +948,7 @@ func _roll(delta: float) -> void:
 func _flee(delta: float) -> void:
 	var q: Vector2 = gorge.call("here")
 	var m: float = gorge.call("along", q)
-	# It stops at the gap: what gets there goes down it.
-	var edge_m: float = gorge.call("along", Vector2(-10.0, 261.0))
-	_slide_m = minf(_slide_m + SLIDE_PACE * delta, edge_m)
+	_slide_m = minf(_slide_m + SLIDE_PACE * delta, float(gorge.call("along", Vector2(-10.0, 278.0))))
 	_roll(delta)
 	if m < _slide_m + 0.6 and q.y < 261.5:
 		# Caught up with: head over heels, and further on than you were.
@@ -1061,7 +1104,7 @@ func _stand_visitors() -> void:
 			var had: bool = ranch.has_method("_owned_named_ids") and (ranch.call("_owned_named_ids") as Array).any(func(x: Variant) -> bool: return StringName(String(x)) == id)
 			if had or sent(id) or StageActor.out_there(get_tree(), id):
 				continue
-			_visitor = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % id), {}, g(-9.0, 303.0, 0.1), 4.5)
+			_visitor = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % id), {}, g(-12.0, 311.0, 0.1), 3.0)
 			if _visitor != null:
 				break
 
@@ -1085,6 +1128,8 @@ func _process(delta: float) -> void:
 	if not _laid or not bool(gorge.get("inside")) or _set == null:
 		return
 	_t += delta
+	if not _todo.is_empty():
+		(_todo.pop_front() as Callable).call()
 	for k: String in _pets:
 		var n: Node3D = _pets[k]
 		if not is_instance_valid(n):
