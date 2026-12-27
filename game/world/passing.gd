@@ -427,25 +427,41 @@ func _on_bunnies() -> void:
 	var way := ((b - a) * Vector3(1, 0, 1)).normalized()
 	var side := way.cross(Vector3.UP)
 	for i in 13:
-		var n := Critters._model(Critters.BUNNY, "Bunny", &"bunny", {"fur": FURS[i % FURS.size()]})
-		_root.add_child(n)
-		n.scale = Vector3.ONE * (1.0 + 0.14 * ((i * 7) % 5))
 		var off := side * (((i * 5) % 7) - 3.0) * 0.62 - way * (i * 0.85 + ((i * 3) % 4) * 0.3)
-		n.rotation.y = atan2(-way.x, -way.z)
-		n.global_position = g(a + off)
-		s.herd.append({"n": n, "p": a + off, "k": i * 0.37, "aside": 0.0})
+		s.herd.append({"n": null, "p": a + off, "k": i * 0.37, "aside": 0.0})
 	s.way = way
 	s.pat = 0.0
 	s.stopped = 0.0
+	_next_bunny()
+
+
+## One a frame: thirteen at once were a stop of a third of a second (2026-12-27).
+func _next_bunny() -> void:
+	for i in s.herd.size():
+		var h: Dictionary = s.herd[i]
+		if h.n != null:
+			continue
+		var n := Critters._model(Critters.BUNNY, "Bunny", &"bunny", {"fur": FURS[i % FURS.size()]})
+		_root.add_child(n)
+		n.scale = Vector3.ONE * (1.0 + 0.14 * ((i * 7) % 5))
+		n.rotation.y = atan2(-s.way.x, -s.way.z)
+		n.global_position = g(h.p)
+		h.n = n
+		return
 
 
 func _go_bunnies(delta: float) -> void:
+	_next_bunny()
 	var way: Vector3 = s.way
 	var side := way.cross(Vector3.UP)
 	var you := player.global_position
 	var out := true
 	for i in s.herd.size():
 		var h: Dictionary = s.herd[i]
+		if h.n == null:
+			h.p += way * delta * 7.2
+			out = false
+			continue
 		var n: Node3D = h.n
 		var last: bool = i == s.herd.size() - 1
 		var to_you := ((you - Vector3(h.p)) * Vector3(1, 0, 1))

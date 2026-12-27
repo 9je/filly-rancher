@@ -166,7 +166,6 @@ func tick(_phase: int, day: int) -> void:
 		_her_ordered = true
 		_put_her()
 
-
 func _near(far: float) -> bool:
 	return Vector2(player.global_position.x - bag.global_position.x, player.global_position.z - bag.global_position.z).length() < far
 
@@ -216,6 +215,8 @@ func use() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if state == TIED:
+		if _clouds.size() < CLOUDS.size() and player != null and _day >= 0 and _near(35.0):
+			_make_clouds(1)
 		return
 	_t += delta
 	match state:
@@ -471,10 +472,9 @@ func _way_out() -> Vector3:
 
 # --- up there ---------------------------------------------------------------------------------------------------------
 
-func _make_clouds() -> void:
-	if not _clouds.is_empty():
-		return
-	for i in CLOUDS.size():
+## (One a frame while you walk up to it, what is left when it goes up: all eight at once held the takeoff up.)
+func _make_clouds(most := 99) -> void:
+	for i in range(_clouds.size(), mini(CLOUDS.size(), _clouds.size() + most)):
 		var c := GameProps.make_cloud(&"cl_loose_a" if i % 2 == 0 else &"cl_loose_b")
 		var hold := Node3D.new()
 		add_child(hold)
