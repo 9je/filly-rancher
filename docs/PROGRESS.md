@@ -544,4 +544,5 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
 - Owner is at the desk: heavy work only through tools/quiet.sh, no GPU films (scratchpad/OWNER_PLAYING). The installer is settled; do not bring it up.
 - Done: ponies come over (world/coming_over.gd), card and trail with full pens (ranch.gd pen_way), 20 more looks in the warm-up. human_days.gd walks a full line home and does what the card says (PACE_LINE, PACE_OVER lines).
 - Not seen on film: the coming over, the new cards. Not measured on a quiet PC: hitches in the new places after the 20 looks.
-- Next: tools/looks_note.sh again for pen habits and Las Pegasus after the balloon (both ran out of time); human_days on days 6, 9 and 12 with the new player; films when the owner is away (P72, P101, P126, P133, coach roof).
+- Lived with the new player: days 2, 6 and 9, a pony's game every minute or two. Every place and game is through tools/looks_note.sh.
+- Next: human_days on days 4, 12 and 14; films when the owner is away (P72, P101, P126, P133, coach roof).

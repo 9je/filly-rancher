@@ -7,7 +7,8 @@ set -u
 cd "$(dirname "$0")/.."; out=$1; shift; mkdir -p "$out"
 V=scenes/test
 [ $# -gt 0 ] || set -- \
- "vegas1|las_pegasus|vegas_probe|--do=look,ride,hello,cups,show --sent=twilight" "vegas2|las_pegasus|vegas_probe|--do=ride,hello,yonder,con,office,back,home,again,contest" \
+ "vegas1|las_pegasus|vegas_probe|--do=look,ride,hello,cups,show --sent=twilight" "vegas2|las_pegasus|vegas_probe|--do=yonder,con,office,back,home,again" \
+ "vegas3|las_pegasus|vegas_probe|--do=contest" \
  "gorge|ghastly_gorge|gorge_play|--out=$out/g" "balloon||balloon_film|" "habits||habits_film|" "rematch||rematch_probe|--only=lyra" \
  "passing||passing_film|--out=$out/p" "passnight||passing_film|--night --kinds=star,gems,sprite --out=$out/p" \
  "games0||human_games|--part=0/3 --spots=1 --skills=usual --all=1" "games1||human_games|--part=1/3 --spots=1 --skills=usual --all=1" "games2||human_games|--part=2/3 --spots=1 --skills=usual --all=1"

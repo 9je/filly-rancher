@@ -125,5 +125,6 @@
 	{"cull_mode":2,"shading_mode":0,"vertex_color_is_srgb":true,"vertex_color_use_as_albedo":true},
 	{"billboard_keep_scale":true,"billboard_mode":1,"disable_fog":true,"shading_mode":0,"transparency":1},
 	{"corners":25,"packed":false,"shader":"sky_bow"},
-	{"shading_mode":0,"vertex_color_is_srgb":true,"vertex_color_use_as_albedo":true}
+	{"shading_mode":0,"vertex_color_is_srgb":true,"vertex_color_use_as_albedo":true},
+	{"cull_mode":2,"shading_mode":0}
 ]

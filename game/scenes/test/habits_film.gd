@@ -15,6 +15,12 @@ func _initialize() -> void:
 
 func _snap(id: String) -> void:
 	cam.make_current()
+	# (tools/looks_note.sh: nothing is drawn there, and it waited here for good.)
+	if DisplayServer.get_name() == "headless":
+		await process_frame
+		print("HABIT %d %s" % [shots, id])
+		shots += 1
+		return
 	await RenderingServer.frame_post_draw
 	var img := Shot.of(root)
 	img.resize(800, 450)
