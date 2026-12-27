@@ -102,6 +102,12 @@ func _every_frame() -> void:
 	var now := Time.get_ticks_usec()
 	var d := root.get_process_delta_time()
 	_clock += d
+	if "--hair" in args and int(_clock * 2.0) != int((_clock - d) * 2.0) and tale.get("gladmane") != null:
+		var h := (tale.get("gladmane") as Node3D).find_child("Wear_vg_pomp", true, false) as Node3D
+		if h != null and h.get_child_count() > 0:
+			var c := h.get_child(0) as Node3D
+			var up := (tale.get("gladmane") as Node3D).global_basis.orthonormalized().inverse() * c.global_basis.orthonormalized()
+			print("HAIR %.1f child rot %s scale %.2f pos %s seen in body %s clip %s" % [_clock, c.rotation, c.scale.x, c.position, up.get_euler(), (tale.get("gladmane") as Node3D).get("anim").current_animation])
 	var ms := int(1000.0 * (Performance.get_monitor(Performance.TIME_PROCESS) + 0.0))
 	if ms > int(_worst.get(part, 0)):
 		_worst[part] = ms
@@ -406,17 +412,31 @@ func _con() -> void:
 	var c: Node3D = tale.get("con")
 	var o: Vector3 = place.get("O")
 	var end := _clock + 260.0
+	# Round 0 he only looks to the front: a pony with sense goes round behind him. --front: the hard way.
+	var back := "--front" not in args
+	var were := 0
 	while bool(c.get("on")) and _clock < end:
 		var a: Node3D = c.call("target")
 		var side := signf(a.global_position.x - o.x)
 		var from_side := signf((place.call("here") as Vector2).x)
 		if from_side != side and (place.call("here") as Vector2).length() > 3.0:
-			for p: Vector2 in [Vector2(-7.4, 13.8), Vector2(-3.0, 16.4), Vector2(4.6, 14.4), Vector2(9.0, 13.4), Vector2(12.6, 15.0), Vector2(17.4, 9.6)] if side > 0.0 else [Vector2(17.4, 9.6), Vector2(12.6, 15.0), Vector2(9.0, 13.4), Vector2(4.6, 14.4), Vector2(-3.0, 16.4), Vector2(-7.4, 13.8)]:
+			var way: Array = [Vector2(-12.4, -5.4), Vector2(-7.0, -11.6), Vector2(0.0, -15.6), Vector2(7.0, -11.6), Vector2(13.6, -4.0)] if back else [Vector2(-7.4, 13.8), Vector2(-3.0, 16.4), Vector2(4.6, 14.4), Vector2(9.0, 13.4), Vector2(12.6, 15.0), Vector2(17.4, 9.6)]
+			if side < 0.0:
+				way.reverse()
+			for p: Vector2 in way:
 				var w := 0.0
 				while "--bad" not in args and c.get("carrying") and c.call("eye_on", o + Vector3(p.x, 0, p.y)) and w < 9.0:
 					await process_frame
 					w += root.get_process_delta_time()
 				await walk(p.x, p.y, 1.0, 9.0)
+				if int(c.get("caught")) != were:
+					were = c.get("caught")
+					mark("CAUGHT %d going to %s, he at %s turned %.2f" % [were, p, (tale.get("gladmane") as Node3D).global_position - o, (tale.get("gladmane") as Node3D).rotation.y])
+					break
+		if _clock > end:
+			break
+		if signf((place.call("here") as Vector2).x) != side:
+			continue
 		await go_to(a.global_position, 2.6, 9.0)
 		if c.call("offer", player.global_position) != "":
 			await press_e()
@@ -445,7 +465,8 @@ func _office() -> void:
 			await tap(&"move_back")
 	hold(&"interact", false)
 	mark("strikes %d" % int(b.get("strikes")))
-	await until(in_room(&"hall"), 90.0)
+	# (The office is in the hall: only his box says that all of it has been played.)
+	await until(func() -> bool: return bool(tale.call("flag", "vegas_box")) and not Cinematic.is_playing(), 90.0)
 
 
 func _back() -> void:
@@ -472,7 +493,8 @@ func _again() -> void:
 
 func _contest() -> void:
 	if place.get("room") != &"stage":
-		await _ride()
+		if place.get("room") == &"":
+			await _ride()
 		tale.call("enter", &"stage", -29.9, 2.2, -29.9, -4.0)
 	await create_timer(0.5).timeout
 	await walk(-29.9, -3.2, 0.8)

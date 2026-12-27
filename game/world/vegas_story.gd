@@ -294,8 +294,10 @@ func pieces() -> Array[Callable]:
 	var out: Array[Callable] = crowd.call("pieces")
 	for who: String in ["gladmane", "flim", "flam"]:
 		out.append(_cast.bind(who))
+		out.append(_dress.bind(who))
 	out.append(_star)
 	out.append(_statue)
+	out.append(_gild)
 	return out
 
 
@@ -305,22 +307,28 @@ func may_step(next: Callable) -> bool:
 		return false
 	match next.get_method():
 		&"_make":
-			return _read_already(Folk.TOURISTS[next.get_bound_arguments()[0]][0].donor)
+			return _body_ready(Folk.TOURISTS[next.get_bound_arguments()[0]][0].donor)
 		&"_cast":
-			return _read_already(Folk.LOOKS[next.get_bound_arguments()[0]].donor)
+			return _body_ready(Folk.LOOKS[next.get_bound_arguments()[0]].donor)
 		&"_statue":
-			return _read_already(Folk.LOOKS.gladmane.donor)
+			return _body_ready(Folk.LOOKS.gladmane.donor)
 		&"_star":
 			return is_sent(STAR) or is_yours(STAR) or StageActor.may_stand(STAR)
 	return true
 
 
-static func _read_already(donor: String) -> bool:
-	return PonyVisuals._read_first(DonorTable.model_path(donor))
+## Read, and put together on a worker (PonyVisuals.order).
+static func _body_ready(donor: String) -> bool:
+	return PonyVisuals.at_hand(load("res://data/ponies/%s.tres" % donor) as PonyData)
 
 
 func _cast(who: String) -> void:
-	set(who, _stand_in(who))
+	set(who, Folk.actor(self, who, Vector3(0, -200, 0), 0.0, false))
+	(get(who) as StageActor).visible = false
+
+
+func _dress(who: String) -> void:
+	Folk.clothe((get(who) as StageActor).body, who)
 
 
 func _stand_in(who: String) -> StageActor:
@@ -343,7 +351,13 @@ func _statue() -> void:
 	statue = Node3D.new()
 	statue.name = "Statue"
 	(place.call("group", &"hall") as Node3D).add_child(statue)
-	Folk.make("gladmane", statue)
+	Folk.bare("gladmane", statue)
+	statue.visible = false
+
+
+func _gild() -> void:
+	Folk.clothe(statue.get_child(0), "gladmane")
+	statue.visible = true
 	var an := statue.get_child(0).get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	if an != null and an.has_animation(&"rear"):
 		an.play(&"rear")
@@ -815,7 +829,7 @@ func _ride() -> void:
 	hold_you(true)
 	coaster.ready_up(guide, last)
 	await film([
-		{"from": at(-1.7, -57.4, 3.4), "to": at(-1.2, -58.6, 3.1), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
+		{"from": at(-5.2, -60.2, 2.9) if last else at(-1.7, -57.4, 3.4), "to": at(-4.6, -60.6, 2.8) if last else at(-1.2, -58.6, 3.1), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			say(guide, "on", _or("Backwards. My idea.", "Backwards. It wasn't my idea.") if last else _or("Four days, my tail. Hold on!", "Bar's down. That's that, then."))},
 		coaster.shot(),
@@ -995,8 +1009,10 @@ func _con_done() -> void:
 			flim.express(&"deadpan", 0.4)
 			flam.express(&"deadpan", 0.4)
 			after(0.6, func() -> void: say(flam, "sell", "...I sold NINE."))},
-		face_shot(flim, 0.4, 2.1, 4.2, func() -> void:
-			say(flim, "brags", "He only brags behind that door. To money.")),
+		# (To you, not to his brother: from between them the lens was in Flam's ear.)
+		{"from": at(-8.35, 6.1, 1.5), "to": at(-8.45, 5.95, 1.5), "look": at(-9.35, 4.3, 1.4), "time": 4.2, "fov": 40.0, "call": func() -> void:
+			flim.face(player.global_position)
+			say(flim, "brags", "He only brags behind that door. To money.")},
 		face_shot(guide, -0.45, 2.0, 3.4, func() -> void:
 			guide.express(&"coy", 0.0)
 			say(guide, "money", "How impossibly rich do you need her?")),
@@ -1030,7 +1046,7 @@ func _impossibly_rich() -> void:
 	g.face(player.global_position)
 	g.clip(&"idle")
 	await film([
-		{"from": place.call("office", 0.2, 3.3, 1.2), "to": place.call("office", 0.3, 3.0, 2.3), "look": place.call("office", 0.7, 0.6, 0.4), "look_to": place.call("office", 0.5, 0.6, 1.6), "time": 4.4, "fov": 54.0, "with_you": true, "call": func() -> void:
+		{"from": place.call("office", 0.1, 3.5, 1.3), "to": place.call("office", 0.2, 3.7, 1.8), "look": place.call("office", 0.35, 0.7, 0.75), "look_to": place.call("office", 0.3, 0.7, 1.45), "time": 4.4, "fov": 56.0, "with_you": true, "call": func() -> void:
 			snd("win", player.global_position, -6.0)
 			after(0.8, func() -> void: say(g, "rich", "Miss... Impossibly Rich, is it?"))},
 		face_shot(g, 0.45, 2.1, 4.2, func() -> void:

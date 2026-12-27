@@ -6,6 +6,7 @@ extends Node3D
 signal over(won: bool)
 
 const GameProps := preload("res://world/game_props.gd")
+const Folk := preload("res://world/gala_folk.gd")
 const KeysScript := preload("res://world/vegas_keys.gd")
 ## What he says, each once it has gone out over the hall.
 const LINES: Array[String] = ["I tell each brother the other said it.", "Keep 'em feudin', they work for free.", "Four-day line? There's no line, honey.",
@@ -25,6 +26,7 @@ var strikes := 0
 var phase := ""
 var _t := 0.0
 var _long := 2.0
+var _size := 1.0
 var _clock := 0.0
 var _box: Node3D
 var _lamp: OmniLight3D
@@ -117,6 +119,8 @@ func _process(delta: float) -> void:
 		"wait":
 			if _t > _long:
 				_start("brag", 2.0)
+	if not on:  # (That was the last line of it.)
+		return
 	_keys.call("hot", &"interact", phase == "brag" and not held)
 	_keys.call("hot", &"move_back", phase == "nod")
 
@@ -147,13 +151,8 @@ func _walk(dt: float) -> void:
 
 ## It grows with every word.
 func hair(size: float, turned := 0.0) -> void:
-	var h := _him().find_child("Wear_vg_pomp", true, false) as Node3D
-	if h == null or h.get_child_count() == 0:
-		return
-	var c := h.get_child(0) as Node3D
-	c.scale = c.scale.lerp(Vector3.ONE * size, 0.12)
-	c.rotation.z = turned * sin(_clock * 28.0) * 0.4
-	c.rotation.y = turned * 1.6 * _way
+	_size = lerpf(_size, size, 0.12)
+	Folk.hair_at(_him(), Vector3(0, turned * 1.6 * _way, turned * sin(_clock * 28.0) * 0.4), _size)
 
 
 func _bragging(dt: float) -> void:
@@ -223,7 +222,8 @@ func end(won: bool) -> void:
 
 
 func put_away() -> void:
-	hair(1.0)
+	_size = 1.0
+	Folk.hair_at(_him())
 	if _box != null:
 		_box.queue_free()
 		_box = null

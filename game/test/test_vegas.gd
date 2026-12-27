@@ -119,6 +119,19 @@ func test_the_tourists_have_everything_they_wear() -> void:
 			assert_false(on.has(&"vg_cap") or on.has(&"vg_visor") or on.has(&"vg_bellhat"), "guest %d is bareheaded" % i)
 
 
+## Moved by the con and by the brag, his hair comes back to how it sits: written over, it lay on his face in the office.
+func test_his_hair_goes_back_on_his_head() -> void:
+	var h := Node3D.new()
+	add_child_autofree(h)
+	var him := Folk.make("gladmane", h)
+	var c := him.find_child("Wear_vg_pomp", true, false).get_child(0) as Node3D
+	var was := c.basis
+	Folk.hair_at(him, Vector3(-0.5, 0.4, 0.2), 1.6)
+	assert_false(c.basis.is_equal_approx(was), "it moves")
+	Folk.hair_at(him)
+	assert_true(c.basis.is_equal_approx(was), "and comes back")
+
+
 ## A shirt was black wherever its pony was far enough off to lose its lines: what she wears there had not got its color.
 func test_a_shirt_keeps_its_color_far_off() -> void:
 	var near := Folk.cloth()

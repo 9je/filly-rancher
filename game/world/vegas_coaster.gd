@@ -560,7 +560,8 @@ func _look(dt: float) -> void:
 	var id: String = _legs[leg].id
 	var room := id in ["stage", "back", "hall"]
 	var behind := 4.7 if room else 6.6
-	var high_ := 2.3 if room else 3.1
+	# (Backwards, the lens goes first, and what stands on the rails went by inside it: over the top of that.)
+	var high_ := 2.3 if room else 4.7 if backwards else 3.1
 	var o: Vector3 = place.get("O")
 	var way := -1.0 if backwards else 1.0
 	var e := _back_there(m - behind * way)

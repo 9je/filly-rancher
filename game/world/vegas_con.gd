@@ -7,6 +7,7 @@ signal over(won: bool)
 
 const GameProps := preload("res://world/game_props.gd")
 const Crowd := preload("res://world/gala_crowd.gd")
+const Folk := preload("res://world/gala_folk.gd")
 const REACH := 11.5
 const HALF := 0.46
 ## How long he can look at you with a secret before he says so.
@@ -213,10 +214,7 @@ func _watch(dt: float) -> void:
 
 ## It leans toward a secret.
 func _hair(k: float) -> void:
-	var h := _him().find_child("Wear_vg_pomp", true, false) as Node3D
-	if h == null or h.get_child_count() == 0:
-		return
-	(h.get_child(0) as Node3D).rotation.x = -0.5 * k + 0.06 * sin(_t * 30.0) * k
+	Folk.hair_at(_him(), Vector3(-0.5 * k + 0.06 * sin(_t * 30.0) * k, 0, 0))
 
 
 func _got_you() -> void:

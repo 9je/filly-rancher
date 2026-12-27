@@ -138,10 +138,22 @@ static func take_off(body: Node3D, id: StringName) -> void:
 
 ## A body under `on`, painted, dressed and standing.
 static func make(who: String, on: Node3D) -> Node3D:
+	var body := bare(who, on)
+	clothe(body, who)
+	return body
+
+
+## The two halves of make(), for whoever has a frame for each.
+static func bare(who: String, on: Node3D) -> Node3D:
 	var tourist := who.begins_with("tourist")
 	var look := PonyLook.from_stock(LOOKS[who] if LOOKS.has(who) else TOURISTS[int(who.trim_prefix("tourist"))][0] if tourist else GUESTS[int(who.trim_prefix("guest"))][0])
 	var body := build(look)
 	on.add_child(body)
+	return body
+
+
+static func clothe(body: Node3D, who: String) -> void:
+	var tourist := who.begins_with("tourist")
 	match who:
 		"celestia", "luna":
 			_sister(body, who)
@@ -186,7 +198,17 @@ static func make(who: String, on: Node3D) -> Node3D:
 			if a.has_animation(gait):
 				a.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.play(&"idle")
-	return body
+
+
+## His great wave of hair, moved from how it sits on him: its own rotation is the head bone's, and written over it lay on his face.
+static func hair_at(body: Node, turn := Vector3.ZERO, size := 1.0) -> void:
+	var h := body.find_child("Wear_vg_pomp", true, false) as Node3D
+	if h == null or h.get_child_count() == 0:
+		return
+	var c := h.get_child(0) as Node3D
+	if not c.has_meta(&"rest"):
+		c.set_meta(&"rest", c.basis)
+	c.basis = (c.get_meta(&"rest") as Basis) * Basis.from_euler(turn) * Basis.from_scale(Vector3.ONE * size)
 
 
 # --- cheap to draw ----------------------------------------------------------------------------------
@@ -485,12 +507,12 @@ static func build(look: PonyLook) -> Node3D:
 
 
 ## One for a scene: she speaks, looks and turns like any other (encounters/stage_actor.gd).
-static func actor(parent: Node, who: String, at: Vector3, yaw := 0.0) -> StageActor:
+static func actor(parent: Node, who: String, at: Vector3, yaw := 0.0, dressed := true) -> StageActor:
 	var a := StageActor.new()
 	a.name = "Actor_" + who
 	a.id = StringName(who)
 	parent.add_child(a)
-	a.body = make(who, a)
+	a.body = make(who, a) if dressed else bare(who, a)
 	a.anim = a.body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	a.acting = PonyActing.attach(a.body)
 	a.life = StageActor.PonyLifeScript.attach(a.body, a, a.anim)

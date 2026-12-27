@@ -40,6 +40,7 @@ func pieces() -> Array[Callable]:
 	var out: Array[Callable] = []
 	for i in MANY:
 		out.append(_make.bind(i))
+		out.append(_clothe.bind(i))
 	return out
 
 
@@ -51,10 +52,15 @@ func _make(i: int) -> void:
 	var n := Node3D.new()
 	n.name = "Guest%d" % i
 	add_child(n)
-	Folk.make("%s%d" % [cast, i], n)
+	Folk.bare("%s%d" % [cast, i], n)
 	n.visible = false
 	who.append(n)
 	rest.append(0.0)
+
+
+## In a frame of its own: a body and its clothes in one were 38 ms.
+func _clothe(i: int) -> void:
+	Folk.clothe(who[i].get_child(0), "%s%d" % [cast, i])
 
 
 static func anim(n: Node3D) -> AnimationPlayer:
