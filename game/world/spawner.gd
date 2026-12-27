@@ -528,7 +528,8 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 		var data: PonyData = pony.get_data()
 		# (Nor one who stands where a story is about to be: she goes home, the ground is free by the time you are there.)
 		var in_the_way := _kept_free.any(func(at: Vector2) -> bool: return at.distance_to(Vector2(pony.global_position.x, pony.global_position.z)) < SCENE_APART + GAME_ROOM)
-		if data != null and data.available(phase, weather) and not in_the_way:
+		# (Nor one whose area was shut when she came, with no room for her game in it: it is open now, and there is some near.)
+		if data != null and data.available(phase, weather) and not in_the_way and not _cramped(pony, data):
 			continue
 		if pony.leave():
 			left += 1
@@ -1433,6 +1434,14 @@ func _field_near(centre: Vector3, zone: StringName, need: float) -> Vector3:
 		found[0] = hit["position"]
 		return true)
 	return found[0]
+
+
+func _cramped(pony: Node3D, data: PonyData) -> bool:
+	var m := marker_of(pony)
+	if m == null or m.zone_id == &"ranch" or not open_zone.is_valid() or not _is_open(m.zone_id) or not RnlLayout.active:
+		return false
+	var need := _need_of(data)
+	return not _game_room(pony.global_position, need) and _field_near(m.global_position, m.zone_id, need) != Vector3.INF
 
 
 ## ROOM FOR HER GAME within a short walk (playtest 2026-12-24, "pony games spawning in walls"). A preference too.
