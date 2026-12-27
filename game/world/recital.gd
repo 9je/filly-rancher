@@ -47,6 +47,7 @@ const PAY := 80
 
 ## The front row, in the stage's frame: x right as you look out from it, z toward the wall.
 const YOURS := Vector3(0, 0, 5.4)
+const SIT_FROM := 3.5
 const HEN_SEATS: Array[Vector3] = [Vector3(-1.2, 0, 5.4), Vector3(1.2, 0, 5.4), Vector3(-2.4, 0, 5.5)]
 const HEN_COLORS: Array[Color] = [Color(0.95, 0.89, 0.79), Color(0.62, 0.34, 0.16), Color(0.93, 0.68, 0.3)]
 const HEN_FROM: Array[Vector3] = [Vector3(5.5, 0, 10.0), Vector3(-6.0, 0, 6.5), Vector3(6.5, 0, 5.0)]
@@ -1223,7 +1224,8 @@ func _be_seated() -> void:
 func offer(from: Vector3) -> String:
 	if state != SEAT or Cinematic.is_playing():
 		return ""
-	return "sit down" if _flat(from, _s(YOURS)) < 2.8 else ""
+	# (2.8 before: between the chair and the stage you stood at 2.81, and E said nothing. recital_film.gd, 2026-12-27.)
+	return "sit down" if _flat(from, _s(YOURS)) < SIT_FROM else ""
 
 
 func use() -> bool:

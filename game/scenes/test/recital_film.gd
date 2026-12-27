@@ -127,6 +127,8 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	paused = false
+	# (Without a screen the valley's stories are off, and the hens never came: 2026-12-27.)
+	ranch.set("_interactive", true)
 	player = ranch.get("player")
 	rig = (ranch.get("hunt").get("encounters") as Node).get("rig")
 	story = ranch.get("_game_state").get("story")
@@ -240,7 +242,7 @@ func _show() -> void:
 	await _to(it.call("seat_mark"), 0.9, 8.0)
 	_look(it.call("stage_at"), 1.0)
 	await _wait(1.0)
-	print("RECITAL offer '%s'" % it.call("offer", player.global_position))
+	print("RECITAL offer '%s' %.1f m from the seat, %.1f from its mark, you %s seat %s stage %s" % [it.call("offer", player.global_position), player.global_position.distance_to(_s(it.get("YOURS"))), player.global_position.distance_to(it.call("seat_mark")), player.global_position, _s(it.get("YOURS")), it.call("stage_at")])
 	await _press(&"interact")
 	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _fail("would not sit")
