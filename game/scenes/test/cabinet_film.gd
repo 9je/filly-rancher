@@ -114,6 +114,15 @@ func _run() -> void:
 	world.call("set_elapsed", 1200.0 * day + (690.0 if part in ["after", "two"] else 330.0))
 	cab = ranch.call("vanishing_cabinet")
 	var stage: Vector3 = cab.call("stage_at")
+	# (The change of the hour the clock was set past: whoever has a game where the show is goes home, spawner.gd refresh().)
+	# (From somewhere else: whose game you are in stays for it.)
+	ranch.call("_place_player", Vector3(4.0, 4.0, 40.0), 0.0)
+	await _wait(14.0)
+	print("CAB ground kept for stories: %s, the stage %s, %s" % [ranch.call("_story_ground"), stage, ranch.get("spawner").call("refresh", 1, 0, day, player.global_position)])
+	await _wait(6.0)
+	for pony: Node3D in ranch.get("spawner").call("get_spawned"):
+		if pony.global_position.distance_to(stage) < 30.0:
+			print("CAB near the stage: %s, %.1f m, leaving %s, pinned %s" % [pony.name, pony.global_position.distance_to(stage), pony.call("is_leaving"), pony.has_meta(&"pinned")])
 	player.global_position = stage + Vector3(-9, 0.6, 14)
 	var d0 := stage - player.global_position
 	rig.call("reset_look", atan2(-d0.x, -d0.z))
@@ -129,6 +138,14 @@ func _end() -> void:
 
 func _fail(why: String) -> void:
 	_say(why)
+	var near: Variant = ranch.get("hunt").get("encounters").call("busy_near", ranch.get("player"))
+	var games: Dictionary = (ranch.get("hunt").get("encounters") as Node).get("_games")
+	for g: Variant in games.values():
+		if is_instance_valid(g) and is_instance_valid(g.get("pony")):
+			var at := (g.get("pony") as Node3D).global_position
+			print("CAB game %s %s, %.1f m from you, %.1f m from the stage, took part %s" % [(g.get("pony") as Node).name, g.get("phase"), at.distance_to((ranch.get("player") as Node3D).global_position), at.distance_to(cab.call("stage_at")), (g as Node).has_meta(&"took_part")])
+	print("CAB why: scene_free %s room %s nothing on %s, game near %s, out and free %s" % [ranch.call("scene_free"), ranch.call("room_since"), ranch.call("_nothing_on"),
+		near, ranch.get("happenings").call("out_and_free")])
 	print("CAB_FAIL ", why)
 	quit(1)
 

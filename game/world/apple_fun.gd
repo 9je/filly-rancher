@@ -235,6 +235,17 @@ func refresh() -> void:
 func _stand_jail() -> void:
 	var c := _stand(&"ap_cell", JAIL, PI * 0.5)
 	town.call("solid", c, LayersScript.PROPS)
+	# Its roof too: only the bars were solid, and from beside it the lens stood inside the boards.
+	var roof := StaticBody3D.new()
+	roof.collision_layer = LayersScript.PROPS
+	roof.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.8, 0.4, 2.0)
+	cs.shape = box
+	roof.add_child(cs)
+	c.add_child(roof)
+	roof.position = Vector3(0, 2.25, 0)
 	var root: Node3D = town.get("_root")
 	for i in 2:
 		var w := GameProps.make(&"ap_wanted")
@@ -693,6 +704,7 @@ func _round_up() -> void:
 	_begin("weeds")
 	story.call("_hint", "Run at them. Into the jail.")
 	var far := 0.0
+	_dodged = 0.0
 	while loose() > 0:
 		await get_tree().process_frame
 		if not _here():
@@ -723,6 +735,11 @@ func _round_up() -> void:
 			story.call("say", host, "bows", "There's always one in there.")
 			story.call("after", 1.7, func() -> void: host.express(&"neutral", 0.5)))] if on else []))
 	_end()
+
+
+## How long the last one goes on getting out of your way, in seconds of it.
+const DODGES := 12.0
+var _dodged := 0.0
 
 
 ## Where a loose one may roll: the street, and in at the jail.
@@ -772,10 +789,16 @@ func _weeds_step(delta: float) -> void:
 		var off := p - me
 		if act == "weeds":
 			if boss and off.length() < 4.2 and off.length() > 1.4 and p.distance_to(MOUTH) > 3.0:
-				# It has done this before.
-				want = off.normalized().rotated(0.7 if fmod(t, 5.0) < 2.5 else -0.7) * 5.2
+				# It has done this before. (And gets tired of it: the last one kept a player who knew what to do at it for a minute.)
+				_dodged += delta
+				want = off.normalized().rotated(0.7 if fmod(t, 5.0) < 2.5 else -0.7) * lerpf(5.2, 1.6, minf(1.0, _dodged / DODGES))
 			if off.length() < 0.95 + float(w.r) and float(w.cool) <= 0.0:
-				w["v"] = off.normalized() * (4.6 + 0.45 * run.length()) + run * 0.35
+				# (Pushed more or less at the jail, it goes at the jail.)
+				var way := off.normalized()
+				var home := (MOUTH - p).normalized()
+				if way.dot(home) > 0.35:
+					way = way.lerp(home, 0.6).normalized()
+				w["v"] = way * (4.6 + 0.45 * run.length()) + run * 0.35
 				w["cool"] = 0.35
 				w["hop"] = 1.0
 				story.call("snd", "skid", (w.n as Node3D).global_position, 1.0, 14.0, randf_range(1.1, 1.4))

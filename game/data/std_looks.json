@@ -1,4 +1,5 @@
 [
+	{"billboard_keep_scale":true,"billboard_mode":1.0,"cull_mode":2.0,"distance_fade_mode":1.0,"shading_mode":0.0,"transparency":1.0,"vertex_color_is_srgb":true,"vertex_color_use_as_albedo":true},
 	{"billboard_keep_scale":true,"billboard_mode":2.0,"cull_mode":2.0,"distance_fade_mode":1.0,"shading_mode":0.0,"transparency":1.0},
 	{"cull_mode":2.0},
 	{"specular_mode":2.0},

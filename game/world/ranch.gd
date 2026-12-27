@@ -3290,7 +3290,22 @@ func _story_ground() -> Array:
 	for s: Variant in [_strays, _want_it]:
 		if is_instance_valid(s) and bool(s.call("wants_the_lawn")):
 			out.append(s.call("lawn"))
+	# And wherever else a story of the valley waits for you: Redheart's game lay 4 m from Trixie's cabinet, and the show
+	# could not begin for as long as you stood there waiting for it (2026-12-27).
+	var story := get_story()
+	if story != null and _world != null:
+		for id in CalendarScript.unfinished(story, _too_late):
+			var ask := "stage_at" if id in [&"vanishing_cabinet", &"recital"] else "here"
+			var tale: Node3D = call(id) if id in WAITS_AT else null
+			if tale != null and tale.has_method(ask):
+				var at: Vector3 = tale.call(ask)
+				if at.is_finite():
+					out.append(Vector2(at.x, at.z))
 	return out
+
+
+const WAITS_AT: Array[StringName] = [&"vanishing_cabinet", &"recital", &"mail_round", &"spike_hoard", &"see_saw", &"rainbow_run", &"rainboom_day",
+	&"cider_race", &"hurricane", &"pinkie_day"]
 
 
 ## WANT IT, NEED IT (world/want_it.gd): Day 4, the field behind Sunny Acres.

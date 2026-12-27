@@ -1,6 +1,6 @@
 extends "res://scenes/test/apple_play.gd"
 ## BEST KEPT STATION, PLAYED with keys (world/apple_fun.gd, world/apple_station.gd).
-##   -- --out=<abs> --do=hello,hats,weeds,photo,bank,lever,names [--throw] [--had=hats,weeds,photo] [--sent=trixie,...] [--brae=gone]
+##   -- --out=<abs> --do=hello,hats,weeds,photo,eaves,bank,lever,names [--throw] [--had=hats,weeds,photo] [--sent=trixie,...] [--brae=gone]
 ##      [--every=0.5] [--wide=640]   APP_DONE
 ## Each part starts from what the ones before it leave behind. She plays it as somepony does: late on the keys, not dead straight.
 var fun: Node3D
@@ -132,6 +132,16 @@ func _do_hats() -> void:
 		mark("throw %d: %d still bare (was %d)" % [tries, (fun.get("bare") as Array).size(), n])
 	await calm()
 	mark("hats done=%s town=%d" % [fun.call("done", &"hats"), fun.call("population")])
+
+
+## Is she seen when the lens is over an eave: beside the jail, beside a carriage.
+func _do_eaves() -> void:
+	for e: Array in [[Vector2(-5.9, 19.6), -PI * 0.5], [Vector2(-5.7, 20.6), -PI * 0.5], [Vector2(-5.7, 18.4), -PI * 0.75], [Vector2(-8.4, 17.6), 0.0], [Vector2(-3.0, -29.6), 0.0], [Vector2(-3.0, -29.6), PI * 0.5]]:
+		ranch.call("_place_player", town.call("at", e[0].x, e[0].y, 0.1), e[1])
+		rig.call("reset_look", e[1])
+		await create_timer(2.0).timeout
+		var cam := root.get_viewport().get_camera_3d()
+		print("APP eave %s: her %s, lens %s, %.2f m, tube %s, live %s" % [e, player.global_position, cam.global_position, cam.global_position.distance_to(player.global_position + Vector3.UP * 0.9), rig.get("_see_through_on"), cam == rig.get("_camera")])
 
 
 func _do_weeds() -> void:

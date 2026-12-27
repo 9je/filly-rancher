@@ -2467,8 +2467,26 @@ const BACK := 1.12
 
 
 ## A soft puff (steam, dust) that swells, rises and is gone.
+## Thins out as the lens comes into it: one at the finish filled the whole picture (Rainbow Dash's last race).
+static var _puff_stuff: StandardMaterial3D = null
+
+
 func puff(at: Vector3, size: float, color: Color, rise := 0.8, secs := 0.9) -> void:
 	var s := glow_sprite(&"puff", at, size, color)
+	if _puff_stuff == null:
+		_puff_stuff = StandardMaterial3D.new()
+		_puff_stuff.albedo_texture = s.texture
+		_puff_stuff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_puff_stuff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_puff_stuff.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_puff_stuff.vertex_color_use_as_albedo = true
+		_puff_stuff.vertex_color_is_srgb = true
+		_puff_stuff.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_puff_stuff.billboard_keep_scale = true
+		_puff_stuff.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		_puff_stuff.distance_fade_min_distance = 0.8
+		_puff_stuff.distance_fade_max_distance = 2.6
+	s.material_override = _puff_stuff
 	s.scale = Vector3.ONE * 0.4
 	var tw := s.create_tween().set_parallel()
 	tw.tween_property(s, "global_position:y", at.y + rise, secs)

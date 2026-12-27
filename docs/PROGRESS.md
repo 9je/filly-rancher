@@ -513,3 +513,8 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
 - Models: tools/blender_props/props_vegas.py. After `tools/fix_stale_imports.py`, check out the palettes' .import files again
   (cloud, overture, vegas): it makes compressed textures of them, and the colors run into each other.
 - Not done: voices (captions only).
+
+## THE CHECKER, 2026-12-27 (wt-proof): the list of the last playtest, played and filmed by somepony who did not do the work
+- docs/playtest-2026-12-24.md has the state of every row; pictures in playtest/2026-12-27/. Still to film: P24, P51, P72, P82, P100, P101, P104, P108, P116, P119, P122, P125, P126, P133, P143, and the rest of P20, P32, P34, P58.
+- Mended and not yet seen on film: the salt bar's camera, the shot of the pin on the train roof, the jail's roof and the tumbleweeds in Appleloosa, dust near the lens (char_game.gd puff), Sunset coming up beside you on the beach.
+- tools/stage_watch.py: cab1, cab2, rec_hello, rec_show, mail_hello, run_hello and str_see did not get to their scenes here. The cabinet's reason: the probe is in a pony's game beside the stage. The others were not looked into.
