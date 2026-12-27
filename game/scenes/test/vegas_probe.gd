@@ -86,12 +86,58 @@ func _run() -> void:
 		mark("BEGIN")
 		await call("_" + p)
 		mark("END")
+		if p == "home":
+			await create_timer(5.0).timeout
+			_what_is_left()
 	for k: String in _worst:
 		if k != "boot":
 			print("VEGAS work in %s: worst %d ms, most draws %d" % [k, _worst[k], int(_draws.get(k, 0))])
 	print("VEGAS flags %s" % [["vegas_met", "vegas_hi", "vegas_flim", "vegas_flam", "vegas_flitter", "vegas_rode", "vegas_told", "vegas_out", "vegas_dark", "vegas_cut", "vegas_done", "vegas_hers"].filter(func(f: String) -> bool: return tale.call("flag", f))])
 	print("VEGAS_DONE")
 	quit()
+
+
+## WHAT IT LEFT BEHIND: the valley before you climbed in, against the valley you came home to.
+var _before := {}
+func _state() -> Dictionary:
+	var out := {}
+	var sky: Object = ranch.get("sky_rig")
+	var env := sky.get("_environment") as Environment
+	for q: Dictionary in env.get_property_list():
+		if int(q.usage) & PROPERTY_USAGE_STORAGE:
+			out["env." + String(q.name)] = env.get(q.name)
+	for n: Node in ranch.get_children() + ranch.get_node(^"HUD").get_children() + player.get_children():
+		if n is CanvasItem or n is Node3D:
+			out["seen." + String(ranch.get_path_to(n))] = n.get("visible")
+	for n: Node in player.find_children("Wear_*", "", true, false):
+		out["worn." + n.name] = true
+	for i in AudioServer.bus_count:
+		out["bus." + AudioServer.get_bus_name(i)] = [snappedf(AudioServer.get_bus_volume_db(i), 0.1), AudioServer.is_bus_mute(i), AudioServer.get_bus_effect_count(i)]
+	for n: Node in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer3D", true, false):
+		if n.get("playing") and n.get("stream") != null and ("vegas" in String(n.get("stream").resource_path) or place.is_ancestor_of(n) or tale.is_ancestor_of(n)):
+			out["sound." + String(n.get("stream").resource_path)] = n.get("volume_db")
+	out["time_scale"] = Engine.time_scale
+	out["physics"] = player.is_physics_processing()
+	out["camera"] = String(root.get_camera_3d().get_path())
+	out["inside"] = place.get("inside")
+	out["room"] = place.get("room")
+	out["mode"] = tale.get("mode")
+	var c := ranch.get_node_or_null(^"HUD/Compass")
+	if c != null:
+		out["compass"] = (c.get("places") as Array).map(func(d: Dictionary) -> String: return String(d.get("name", "?")))
+	return out
+
+
+func _what_is_left() -> void:
+	if _before.is_empty():
+		return
+	var now := _state()
+	for k: String in now:
+		if str(now[k]) != str(_before.get(k)):
+			print("VEGAS LEFT %s: %s -> %s" % [k, str(_before.get(k, "nothing")).left(120), str(now[k]).left(120)])
+	for k: String in _before:
+		if not now.has(k):
+			print("VEGAS LEFT %s: %s -> gone" % [k, str(_before[k]).left(120)])
 
 
 func mark(s: String) -> void:
@@ -270,6 +316,8 @@ func _ride() -> void:
 	mark("a balloon; lead=%s" % (tale.call("lead") != null))
 	await until(func() -> bool: return bool(place.get("_built")), 60.0)
 	mark("built while you walked")
+	if _before.is_empty():
+		_before = _state()
 	await go_to(place.call("valley_at", 0.0, Vector2(3.6, -1.6)), 1.0)
 	await create_timer(1.0).timeout
 	await press_e()
@@ -446,6 +494,8 @@ func _con() -> void:
 
 func _office() -> void:
 	var b: Node3D = tale.get("brag")
+	if place.get("room") != &"hall":
+		tale.call("enter", &"hall", -8.0, 6.8, -8.0, 4.0)
 	if part == "office" and not bool(tale.get("_busy")):
 		tale.call("_con_over", true)
 	await until(func() -> bool: return bool(b.get("on")), 60.0)

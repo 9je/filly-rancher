@@ -221,7 +221,7 @@ func use() -> bool:
 		"listen", "whisper it":
 			con.use()
 		"look behind it":
-			enter(&"back", 0.0, -92.4, 0.0, -108.0)
+			enter(&"back", 0.0, -97.4, 0.0, -108.0)  # (Nearer the door, and the lens was in the wall.)
 			guide.visible = false
 		"pull it down":
 			_pull()
@@ -829,7 +829,7 @@ func _ride() -> void:
 	hold_you(true)
 	coaster.ready_up(guide, last)
 	await film([
-		{"from": at(-5.2, -60.2, 2.9) if last else at(-1.7, -57.4, 3.4), "to": at(-4.6, -60.6, 2.8) if last else at(-1.2, -58.6, 3.1), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
+		{"from": at(-3.5, -62.7, 2.9) if last else at(-1.7, -57.4, 3.4), "to": at(-3.2, -62.7, 2.7) if last else at(-1.2, -58.6, 3.1), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			say(guide, "on", _or("Backwards. My idea.", "Backwards. It wasn't my idea.") if last else _or("Four days, my tail. Hold on!", "Bar's down. That's that, then."))},
 		coaster.shot(),
@@ -1077,7 +1077,7 @@ func _he_finds_it() -> void:
 			after(0.5, func() -> void:
 				g.express(&"laugh", 0.2)
 				say(g, "button", "A hoof on the button! Oh, that's GOOD."))),
-		{"from": place.call("office", -1.6, 2.6, 1.7), "to": place.call("office", -1.4, 2.4, 1.7), "look": place.call("office", 0.45, 0.7, 1.6), "time": 6.4, "fov": 46.0, "call": func() -> void:
+		{"from": place.call("office", -1.9, -1.9, 1.75), "to": place.call("office", -1.6, -1.7, 1.7), "look": place.call("office", 0.45, 0.6, 1.75), "time": 6.4, "fov": 48.0, "call": func() -> void:
 			mic.create_tween().tween_property(mic, "global_position", place.call("office", 0.45, 0.02, 1.95), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			g.express(&"smug", 0.0)
 			after(0.7, func() -> void: say(g, "so", "So what? Who'd believe you?"))
@@ -1134,7 +1134,7 @@ func _down_it_comes() -> void:
 					snd("crash", at(0.0, 6.0), 4.0, 20.0)
 					show.call("_drops", at(0.0, 4.0, 1.4), 90, 8.0)
 					crowd.call("all", "up", 1.2)))},
-		{"from": at(3.4, 16.4, 1.7), "to": at(3.0, 16.0, 1.7), "look": at(-0.4, 20.6, 1.2), "time": 3.6, "fov": 50.0, "call": func() -> void:
+		{"from": at(3.4, 16.4, 1.7), "to": at(3.0, 16.0, 1.7), "look": at(-0.4, 20.6, 1.2), "time": 2.6, "fov": 50.0, "call": func() -> void:
 			gladmane.visible = true
 			gladmane.global_position = at(-4.4, 17.0)
 			gladmane.face(at(0.0, 23.0))
@@ -1295,6 +1295,7 @@ func _finish(text: String) -> void:
 	hold_you(false)
 	var p: Vector2 = place.get("BEHIND")
 	enter(&"hall", p.x + 2.6, p.y + 1.4, 0.0, 6.0)
+	put(guide, p.x + 4.6, p.y + 0.4, p.x + 3.0, p.y + 1.6)
 	grant(BITS)
 	_got_off(text)
 	after(3.4, func() -> void:
@@ -1436,7 +1437,7 @@ func _passing() -> void:
 ## What the others have to say, if you stop by them: [which of them, what].
 const GOSSIP := {
 	&"port": [[0, "We came for the weekend. What month is it?"]],
-	&"hall": [[0, "I'm up two bits! I'm down four hundred."], [2, "The nachos are free. The soup isn't."], [4, "I came on holiday. I work here now."], [5, "Is it night out? They took the clocks."]],
+	&"hall": [[0, "I'm up two bits! I'm down four hundred."], [2, "The nachos are free. The soup isn't."], [4, "I came on vacation. I work here now."], [5, "Is it night out? They took the clocks."]],
 	&"arcade": [[0, "It's about to pay. It's been about to since spring."], [2, "Shh. I'm winning."], [3, "It wants a fifth hoof."]],
 	&"yonder": [[3, "I'm holding a place for my grandson. And his."]],
 }

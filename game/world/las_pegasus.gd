@@ -967,6 +967,7 @@ func _process(delta: float) -> void:
 
 
 var _glow := -1.0
+var _bright := 1.0
 ## Nopony here has heard of what you owe: the valley's dread stops at the balloon.
 func _tone() -> void:
 	var sky: Object = ranch.get("sky_rig")
@@ -980,6 +981,7 @@ func _tone() -> void:
 		# The bulbs shine: here, by night, the light of them goes past their edges (and nothing else is this bright).
 		if _glow < 0.0:
 			_glow = env.glow_intensity
+			_bright = env.glow_hdr_threshold
 		env.glow_hdr_threshold = lerpf(3.0, 1.15, night)
 		env.glow_intensity = lerpf(_glow, 0.75, night)
 	var tone: WorldTone = ranch.get("world_tone")
@@ -1101,6 +1103,7 @@ func be_inside(on_: bool) -> void:
 		var sky: Object = ranch.get("sky_rig")
 		if _glow >= 0.0 and sky != null and sky.get("_environment") != null:
 			(sky.get("_environment") as Environment).glow_intensity = _glow
+			(sky.get("_environment") as Environment).glow_hdr_threshold = _bright
 			_glow = -1.0
 		light(0.0)
 	if ranch.has_method("in_the_wood"):

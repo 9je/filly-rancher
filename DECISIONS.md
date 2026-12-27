@@ -1850,3 +1850,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - A silence over 2.6 s between two spoken lines has to be named, with what fills it, in test_talk_and_cuts.gd.
 - In the pens everypony with a voice speaks, whoever has been quiet longest first, none of her lines twice until she has said them all, kept in the save. One of them every 32 s while you stay. The ten with a voice were given old recordings that make sense in a pen; the other 32 say nothing.
 - Twilight's "Is it Tuesday? I lost Tuesday." stays out: the owner did not like it on the 24th.
+- 2026-12-27, Las Pegasus (docs/AREA_LASPEGASUS.md), the calls made while finishing it:
+  - Its sky is teal by day as in the show, and violet by night, which the show never has: the bulbs are the light, and it has to be dark for that.
+  - The guests are its own twelve, dressed as tourists, not the gala's. Two are bareheaded on purpose: they get a pompadour at the contest.
+  - The whispers are fair, not easy: round behind him and you are not caught at all in the first round, across his nose you are. He gets slower each time he catches you, so nopony is stuck there.
+  - In the back rooms the smiling sun on the switch is behind its lever while the lights are on. It is seen when you pull it.
+  - Every line of it is a caption. No voices were made; the list is at the end of the area's page.
+  - Guests' clothes keep their color far off (gala_folk.gd): one color sheet was painted on the near material only. The gala's guests had the same fault.

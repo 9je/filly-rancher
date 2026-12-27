@@ -96,7 +96,8 @@ brown hat in the lost and found; a claw machine that says its odds; nachos and c
 - The sky is teal by day as in the show; violet and dark by night, so that the bulbs are the light.
 - The guests are its own (`TOURISTS` in gala_folk.gd): visors, caps, cameras, holiday shirts, paper flowers, a bellhop.
   Two are bareheaded on purpose: they are in the contest and get a pompadour.
-- A body is only made once her donor's model has been read by the worker (vegas_story.gd `may_step`).
+- A body is put together on a worker first (vegas_story.gd `may_step`, PonyVisuals.at_hand) and gets her clothes a frame later.
+- What Gladmane's hair does, it does through gala_folk.gd `hair_at`: from how it sits on him, never by its own rotation.
 - The color in the jars and in the pipes is as strong as paint and lights the back rooms by itself. In the pipes it goes one
   way: to the switch, and up.
 
@@ -136,3 +137,7 @@ lamp to a yak!" / "...I sold NINE." / "...has left the buildin'!" / "Who is the 
 mustache."
 Flitter: "I quit. They laughed at me." / "They laughed WITH you. How'd you do that?" / "...Nopony ever checked." / "I flew. It's
 much quicker." A pony in the line: "Back of the line! We've been here since Tuesday." The whispers: vegas_con.gd ROUNDS.
+The guests, when you come near (vegas_story.gd GOSSIP): "We came for the weekend. What month is it?" / "I'm up two bits! I'm down
+four hundred." / "The nachos are free. The soup isn't." / "I came on vacation. I work here now." / "Is it night out? They took the
+clocks." / "It's about to pay. It's been about to since spring." / "Shh. I'm winning." / "It wants a fifth hoof." / "I'm holding a
+place for my grandson. And his."
