@@ -790,7 +790,7 @@ func _ending() -> void:
 	var you := C + Vector3(1.5, -0.05, 4.4)
 	var him := C + Vector3(-2.6, -0.05, 4.2)
 	await story.call("film", [
-		{"from": _pin.global_position + Vector3(0.9, 0.9, 1.9), "to": _pin.global_position + Vector3(0.7, 0.8, 1.6), "look": _pin.global_position + Vector3(-0.3, 0.45, 0), "time": 1.5, "fov": 44.0, "call": func() -> void:
+		{"from": _pin.global_position + Vector3(1.7, 1.55, 3.3), "to": _pin.global_position + Vector3(1.5, 1.45, 3.0), "look": _pin.global_position + Vector3(-0.75, 0.8, 0), "time": 1.7, "fov": 44.0, "call": func() -> void:
 			story.call("after", 0.35, func() -> void:
 				var rod := _pin.find_child("Pin", true, false) as Node3D
 				rod.create_tween().tween_property(rod, "position:y", 0.42, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

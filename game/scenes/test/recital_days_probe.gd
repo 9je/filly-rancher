@@ -4,7 +4,8 @@ extends SceneTree
 ## there, every scene that comes up played a little and skipped. After each step everything under the set is
 ## counted: there, seen, at its own size and place, in its own paint.
 ## First, that the last hen of a stuck save goes to her chair by herself (LAST_HEN).
-##   -- [--days=12]     DAYSPROBE_DONE
+## --unmet: the player has never met her. Five days by her stage: nothing of it may be there, and no scene of hers begins.
+##   -- [--days=12] [--unmet]     DAYSPROBE_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const GameProps := preload("res://world/game_props.gd")
 var ranch: Node3D
@@ -42,6 +43,28 @@ func _look(tag: String) -> void:
 	print("DAYS %s state=%s her=%s nodes=%d sets=%d loose_hens=%d hens_in=%s bad=%s" % [tag, it.get("state"), it.get("cellist") != null, n, sets, stray, it.call("hens_in"), bad.slice(0, 6)])
 
 
+func _unmet(player: CharacterBody3D) -> void:
+	it = ranch.call("recital")
+	var bad := 0
+	for day in range(3, 8):
+		for phase in 4:
+			var t := 20.0
+			for k in phase:
+				t += float(ranch.get("_world").get_script().get("PHASE_SECONDS")[k])
+			ranch.get("_world").call("set_elapsed", 1200.0 * day + t)
+			for at: Vector3 in [Vector3(4, 0, 12), Vector3(0, 0, 6), Vector3(0, 0, 45)]:
+				player.global_position = it.call("_s", at) + Vector3(0, 0.6, 0)
+				for f in 120:
+					await process_frame
+					if it.get("_root") != null or it.get("cellist") != null or bool(it.call("cast_out")):
+						bad += 1
+					if Cinematic.is_playing() and f > 40:
+						Cinematic.shared(self).skip()
+			print("UNMET d%d p%d known=%s set=%s state=%s" % [day, phase, it.call("known"), it.get("_root") != null, it.get("state")])
+	print("DAYSPROBE_%s bad=%d" % ["DONE" if bad == 0 else "FAIL", bad])
+	quit()
+
+
 func _run() -> void:
 	# (Headless, the stories only take their turns for a bot. Saves go to the sandbox this is run in.)
 	(load("res://world/boot_intent.gd") as GDScript).set("bot", true)
@@ -52,7 +75,12 @@ func _run() -> void:
 	var player: CharacterBody3D = ranch.get("player")
 	var story: Object = ranch.get("_game_state").get("story")
 	for f in ["has_scoop", "met_fennel", "tumble_joined", "cine_octavia", "cine_fluttershy", "rec_met"]:
+		if f in ["cine_octavia", "rec_met"] and "--unmet" in OS.get_cmdline_user_args():
+			continue
 		story.call("set_flag", f)
+	if "--unmet" in OS.get_cmdline_user_args():
+		await _unmet(player)
+		return
 	story.call("set_var", "rec_pages", 15)
 	story.call("set_var", "rec_hens", 5)
 	it = ranch.call("recital")

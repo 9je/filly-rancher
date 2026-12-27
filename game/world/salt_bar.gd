@@ -257,7 +257,8 @@ func _contest() -> void:
 	add_child(cam)
 	cam.fov = 48.0
 	cam.far = 900.0
-	cam.global_position = _floor(Vector2(-11.0, 1.5)) + Vector3(0, 2.2, 0)
+	# (Off to the side: from right behind her, her own head was in front of the salt for the whole of it.)
+	cam.global_position = _floor(Vector2(-11.2, 2.5)) + Vector3(0, 2.2, 0)
 	cam.look_at(_floor(Vector2(-15.0, 0.72)) + Vector3(0, 1.0, 0))
 	cam.current = true
 	_open_gauge()

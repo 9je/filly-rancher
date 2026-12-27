@@ -148,6 +148,9 @@ func _run() -> void:
 		story.call("set_flag", "stray_told")
 		story.call("set_var", "delivered_named_ids", ["fluttershy"])
 		story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), ["fluttershy"])
+	# (Applejack's third morning has been: her pigs live there.)
+	if "--pigs" in OS.get_cmdline_user_args():
+		story.call("set_var", "aj_n", 3)
 	ranch.get("_world").call("set_elapsed", 1200.0 * day + (690.0 if part == "after" else 330.0))
 	ranch.get("_world").call("pin", 2 if part == "after" else 1, 0)
 	it = ranch.call("strays")
@@ -264,6 +267,17 @@ func _told() -> void:
 	await _lead()
 
 
+## How near a pig is to anypony on the way to the house.
+func _pigs_by() -> void:
+	var pigs: Array = ((ranch.call("kept_stories") as Array)[0] as Node).get("pigs")
+	var least := 99.0
+	for p: Dictionary in pigs:
+		var at: Vector3 = (p["m"] as Node3D).global_position
+		for w: Vector3 in [(it.get("_lead") as Object).get("at"), it.call("door_mark"), player.global_position]:
+			least = minf(least, Vector2(at.x - w.x, at.z - w.z).length())
+	print("STRAY pigs %d, nearest %.1f m" % [pigs.size(), least])
+
+
 func _lead() -> void:
 	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
 		var games: Dictionary = (ranch.get("hunt").get("encounters") as Node).get("_games")
@@ -282,6 +296,7 @@ func _lead() -> void:
 			await _herd()
 			continue
 		await _to((it.get("_lead") as Object).get("at"), 4.0, 2.5)
+		_pigs_by()
 		await _wait(0.4)
 	if not await _until(func() -> bool: return int(it.get("state")) == 4, 12.0):
 		return _fail("never there")
