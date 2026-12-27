@@ -2,14 +2,15 @@
 """The web installer's pictures (owner 2026-12-21: "i want the installer to be cuter more pony
 pics no sound"). Builds every bitmap FillyRancher.iss uses from pony renders out of the game:
 
-  shots: game/scenes/test/installer_portraits.gd, through the GPU runner, e.g.
-    bash scratchpad/gpu_run.sh instport "/abs/shots/trixie_body_l.png" \\
-      -s res://scenes/test/installer_portraits.gd -- --out=/abs/shots
+  shots: game/scenes/test/installer_poses.gd, through the GPU runner, e.g.
+    bash scratchpad/gpu_run.sh instport "/abs/shots/rd_jump.png" \\
+      -s res://scenes/test/installer_poses.gd --fixed-fps 60 -- --out=/abs/shots
   then: python3 tools/installer/make_art.py /abs/shots [preview.png]
 
 Writes, next to this file (24-bit BMPs, the sizes Inno picks by display scale):
   wizard_100/150/200.bmp   202x386 / 303x579 / 404x772  welcome + finish banner
   small_100/150/200.bmp    55x55 / 83x83 / 110x110      inner pages' corner badge
+  maud_, rainbow_, pinkie_  the same badge with another face, for the other pages
   herd_100/150/200.bmp     320x120 / 480x180 / 640x240  the friends on the welcome page
   photo_100/150/200.bmp    320x120 / 480x180 / 640x240  the group photo on the finish page
 """
@@ -48,9 +49,9 @@ def gradient(w, h, stops):
     return col.resize((w, h)).convert("RGBA")
 
 
-def pony(name, view):
+def pony(name):
     """Her cutout, cropped to her own outline."""
-    im = Image.open(os.path.join(SHOTS, "%s_%s.png" % (name, view))).convert("RGBA")
+    im = Image.open(os.path.join(SHOTS, name + ".png")).convert("RGBA")
     return im.crop(im.getchannel("A").getbbox())
 
 
@@ -183,41 +184,43 @@ def sky(w, h):
 
 
 # ---------------------------------------------------------------- the banner
+def stand(c, name, x, foot, h, air=0.0, tilt=0.0):
+    """One pony on the grass (or `air` above it, her shadow left behind)."""
+    p = fit_h(pony(name), h)
+    if tilt:
+        p = p.rotate(tilt, Image.BICUBIC, expand=True)
+    shadow(c, x, foot - h * 0.012, p.width * (0.34 if not air else 0.26), h * 0.022, 60)
+    c.alpha_composite(p, (round(x - p.width / 2), round(foot - air - p.height)))
+
+
 def banner():
+    """Pinkie is over the moon. Maud is too. Derpy flies by; Fluttershy is not sure about any of it."""
     W, H = 808, 1544  # twice the 200% size; every size is cut down from it
     c = sky(W, H)
     glow(c, W * 0.86, H * 0.08, W * 0.34, (255, 250, 220), 200)
-    cloud(c, W * 0.2, H * 0.33, W * 0.1, 225)
-    cloud(c, W * 0.86, H * 0.4, W * 0.08, 215)
+    cloud(c, W * 0.17, H * 0.36, W * 0.1, 225)
+    cloud(c, W * 0.9, H * 0.29, W * 0.07, 215)
     far, _ = hill(W, H, H * 0.55, H * 0.02, 3.3, (205, 232, 222, 255), None, 1.6)
     c.alpha_composite(far)
+    dp = fit_w(pony("derpy_fly"), W * 0.4).rotate(-9, Image.BICUBIC, expand=True)
+    c.alpha_composite(dp, (round(W * 0.55), round(H * 0.285)))
     back, bpts = hill(W, H, H * 0.6, H * 0.025, 0.4, (191, 232, 181, 255), (222, 246, 210, 255))
-    # The friends peek over the far hill at Fluttershy's sides.
-    friends = [("twilight", "front_r", W * 0.2, W * 0.34, 0.5), ("rainbowdash", "front_l", W * 0.82, W * 0.33, 0.48)]
-    for name, view, x, bw, show in friends:
-        p = fit_w(pony(name, view), bw)
-        top = crest_y(bpts, x) - p.height * show
-        c.alpha_composite(p, (round(x - p.width / 2), round(top)))
+    fs = fit_w(pony("shy_cower"), W * 0.25)
+    c.alpha_composite(fs, (round(-W * 0.015), round(crest_y(bpts, W * 0.12) - fs.height * 0.56)))
     c.alpha_composite(back)
     front, fpts = hill(W, H, H * 0.74, H * 0.018, 2.1, (152, 214, 138, 255), (196, 236, 176, 255))
-    # Pinkie bounces up from behind the near hill, small, between them.
-    pk = fit_w(pony("pinkiepie", "front_l"), W * 0.27)
-    px = W * 0.8
-    c.alpha_composite(pk, (round(px - pk.width / 2), round(crest_y(fpts, px) - pk.height * 0.5)))
     c.alpha_composite(front)
-    flowers(c, fpts, H * 0.03, 14, W * 0.014, 7)
-    fs = fit_h(pony("fluttershy", "front_r"), H * 0.52)
-    fx, fb = W * 0.44, H * 0.985
-    shadow(c, fx + fs.width * 0.02, fb - H * 0.006, fs.width * 0.45, H * 0.016)
-    c.alpha_composite(fs, (round(fx - fs.width / 2), round(fb - fs.height)))
-    bottom = title(c, W / 2, H * 0.045, W * 0.25)
+    flowers(c, fpts, H * 0.03, 16, W * 0.014, 7)
+    stand(c, "maud", W * 0.83, H * 0.95, H * 0.36)
+    stand(c, "pinkie_jump", W * 0.45, H * 0.98, H * 0.43, H * 0.075, 6)
+    title(c, W / 2, H * 0.045, W * 0.25)
     for sx, sy, sr in [(0.12, 0.05, 0.03), (0.9, 0.2, 0.024), (0.08, 0.22, 0.018), (0.93, 0.05, 0.016)]:
         sparkle(c, W * sx, H * sy, W * sr)
     return c.convert("RGB")
 
 
 # ---------------------------------------------------------------- the corner badge
-def badge():
+def badge(name="derpy_face", frac=0.5, top=0.0, wide=0.9):
     S = 440  # four times the 200% size
     c = Image.new("RGBA", (S, S), WHITE + (255,))
     disc = gradient(S, S, [(0.0, (252, 214, 236)), (1.0, (206, 230, 255))])
@@ -228,8 +231,9 @@ def badge():
     ring = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     ImageDraw.Draw(ring).ellipse((r0, S * 0.12, S - r0, S - r0 * 0.4), outline=(255, 160, 205, 255),
                                  width=round(S * 0.025))
-    head = bust(pony("fluttershy", "front_r"), 0.5)
-    head = fit_w(head, S * 0.9)
+    head = pony(name)
+    head = head.crop((0, round(head.height * top), head.width, round(head.height * frac)))  # (Trixie: less hat)
+    head = fit_w(head, S * wide)
     # Inside the disc, but her ears and the crown of her mane pop out over its rim.
     hx, hy = round(S / 2 - head.width / 2 + S * 0.02), round(S * 0.02)
     clip = Image.new("L", (S, S), 0)
@@ -264,49 +268,36 @@ def card_finish(c, W, H, radius):
 
 
 def herd():
-    """The welcome page: the friends crowding the hill to say hello."""
+    """The welcome page: the Crusaders got there first."""
     W, H = 1280, 480  # twice the 200% size
     c = card_base(W, H, 0.3)
-    front, fpts = hill(W, H, H * 0.72, H * 0.035, 1.2, (152, 214, 138, 255), (196, 236, 176, 255), 2.0)
-    # One row of eight, zig-zag: every other pony stands a step back, so every face shows.
-    row = [("derpyhooves", "front_r"), ("octavia", "front_r"), ("twilight", "front_r"),
-           ("applejack", "front_r"), ("rarity", "front_l"), ("pinkiepie", "front_l"),
-           ("trixie", "front_l"), ("rainbowdash", "front_l")]
-    backs = [(i, n, v) for i, (n, v) in enumerate(row) if i % 2 == 1]
-    fronts = [(i, n, v) for i, (n, v) in enumerate(row) if i % 2 == 0]
-    for i, n, v in backs:
-        x = W * (0.075 + 0.121 * i)
-        p = fit_h(pony(n, v), H * 0.8)
-        c.alpha_composite(p, (round(x - p.width / 2), round(H * 0.66 - p.height * 0.6)))
+    front, fpts = hill(W, H, H * 0.74, H * 0.03, 1.2, (152, 214, 138, 255), (196, 236, 176, 255), 2.0)
     c.alpha_composite(front)
-    for i, n, v in fronts:
-        x = W * (0.075 + 0.121 * i)
-        p = fit_h(pony(n, v), H * 0.95)
-        c.alpha_composite(p, (round(x - p.width / 2), round(H * 1.0 - p.height * 0.64)))
-    flowers(c, fpts, H * 0.06, 0, H * 0.02, 3)
+    flowers(c, fpts, H * 0.05, 14, H * 0.02, 3)
+    stand(c, "bonbon", W * 0.2, H * 0.93, H * 0.72)
+    stand(c, "lyra", W * 0.085, H * 0.97, H * 0.76)
+    stand(c, "octavia", W * 0.83, H * 0.94, H * 0.74)
+    stand(c, "scoot", W * 0.35, H * 0.95, H * 0.6, H * 0.12, 7)
+    stand(c, "bloom", W * 0.66, H * 0.95, H * 0.64, H * 0.08, -6)
+    stand(c, "sweetie", W * 0.505, H * 0.99, H * 0.62, H * 0.24)
     return card_finish(c, W, H, 40)
 
 
 def photo():
-    """The finish page: Fluttershy and the five, a photo on the ranch."""
+    """The finish page: everypony jumps for the photo. The Great and Powerful Trixie does not jump."""
     W, H = 1280, 480
     c = card_base(W, H, 1.9)
-    front, fpts = hill(W, H, H * 0.74, H * 0.03, 0.2, (152, 214, 138, 255), (196, 236, 176, 255), 2.0)
+    front, fpts = hill(W, H, H * 0.76, H * 0.03, 0.2, (152, 214, 138, 255), (196, 236, 176, 255), 2.0)
     c.alpha_composite(front)
     flowers(c, fpts, H * 0.05, 18, H * 0.02, 11)
-    # Back to front: who stands where, her feet's y, her height, the way she faces.
-    cast = [
-        ("applejack", "body_r", 0.1, 0.88, 0.62), ("rarity", "body_l", 0.9, 0.88, 0.62),
-        ("pinkiepie", "front_r", 0.4, 0.84, 0.62),
-        ("twilight", "front_r", 0.27, 0.99, 0.74), ("rainbowdash", "front_l", 0.73, 0.99, 0.74),
-        ("fluttershy", "front_r", 0.52, 1.08, 0.88),
-    ]
-    for n, v, x, foot, hh in cast:
-        p = fit_h(pony(n, v), H * hh)
-        shadow(c, W * x, H * foot - H * 0.012, p.width * 0.36, H * 0.018, 60)
-        c.alpha_composite(p, (round(W * x - p.width / 2), round(H * foot - p.height)))
-    sparkle(c, W * 0.44, H * 0.1, H * 0.05)
-    sparkle(c, W * 0.58, H * 0.2, H * 0.035)
+    for n, x, foot, hh, air, tilt in [
+            ("aj_jump", 0.1, 0.95, 0.76, 0.06, 5), ("twi_jump", 0.27, 0.97, 0.7, 0.16, -6),
+            ("rarity_jump", 0.73, 0.96, 0.7, 0.05, 8), ("rd_jump", 0.9, 0.96, 0.7, 0.18, -8)]:
+        stand(c, n, W * x, H * foot, H * hh, H * air, tilt)
+    stand(c, "trixie_face", W * 0.5, H * 0.985, H * 0.92)
+    for x, y, r, col in [(0.4, 0.2, 0.07, (255, 170, 214)), (0.61, 0.16, 0.08, (255, 226, 130)),
+                         (0.385, 0.45, 0.045, (170, 206, 255)), (0.63, 0.44, 0.045, (200, 170, 255)), (0.44, 0.07, 0.03, WHITE)]:
+        sparkle(c, W * x, H * y, H * r, col)
     return card_finish(c, W, H, 40)
 
 
@@ -332,6 +323,9 @@ def main():
     for k, v in sets.items():
         for p, im in v:
             print(os.path.basename(p), im.size)
+    # Another face in the corner of each page (FillyRancher.iss CurPageChanged).
+    for stem, *how in [("maud", "maud", 0.47, 0.0, 0.82), ("rainbow", "rd_jump", 0.5, 0.0, 0.8), ("pinkie", "pinkie_jump", 0.62, 0.0, 0.78)]:
+        save_set(badge(*how), stem, {100: (55, 55), 150: (83, 83), 200: (110, 110)})
     if PREVIEW:
         # The 200% set side by side on a mock wizard grey, the 100% badge too.
         wz = sets["wizard"][2][1]

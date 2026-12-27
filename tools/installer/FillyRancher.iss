@@ -13,7 +13,9 @@
 #ifndef PackSize
   #define PackSize "650000000"
 #endif
-#define PackUrl "https://tf2sex.com/fillyrancher/FillyRancher-v" + AppVer + ".7z"
+#ifndef PackUrl
+  #define PackUrl "https://tf2sex.com/fillyrancher/FillyRancher-v" + AppVer + ".7z"
+#endif
 
 [Setup]
 AppId={{8C1F6B2E-5A4D-4F7B-9E3A-F1A7C0DE2012}
@@ -24,6 +26,8 @@ AppPublisher=Filly Rancher
 DefaultDirName={autopf}\Filly Rancher
 DefaultGroupName=Filly Rancher
 DisableProgramGroupPage=yes
+; (Inno leaves the welcome page out unless told: the herd on it was never seen before 2026-12-27.)
+DisableWelcomePage=no
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 WizardStyle=modern
@@ -48,9 +52,9 @@ SelectDirDesc=Where should the ranch be built?
 SelectDirLabel3=The ranch will be set up in this folder.
 ReadyLabel1=Saddled up and ready to ride.
 ReadyLabel2a=Click Install to download the ranch and settle in.
-InstallingLabel=Unpacking hay bales, fences and ponies...
+InstallingLabel=Unpacking hay bales, fences and Pinkies...
 FinishedHeadingLabel=The ponies are waiting!
-FinishedLabel=Filly Rancher is ready to play. Fluttershy saved you a spot by the pens.
+FinishedLabel=Filly Rancher is ready to play. Trixie says you may applaud.
 ClickFinish=Click Finish, and mind the bunnies.
 ExitSetupMessage=Leave now? The ponies will be so disappointed.%n%nYou can run this installer again any time.
 
@@ -65,6 +69,9 @@ Source: "herd_200.bmp"; Flags: dontcopy
 Source: "photo_100.bmp"; Flags: dontcopy
 Source: "photo_150.bmp"; Flags: dontcopy
 Source: "photo_200.bmp"; Flags: dontcopy
+Source: "maud_*.bmp"; Flags: dontcopy
+Source: "rainbow_*.bmp"; Flags: dontcopy
+Source: "pinkie_*.bmp"; Flags: dontcopy
 Source: "{tmp}\FillyRancher.7z"; DestDir: "{app}"; ExternalSize: {#PackSize}; \
   Flags: external extractarchive recursesubdirs createallsubdirs ignoreversion
 
@@ -81,7 +88,7 @@ Filename: "{app}\FillyRancher.exe"; Description: "Gallop into Filly Rancher now"
 Type: filesandordirs; Name: "{app}"
 
 [Code]
-// No sound (owner 2026-12-21: "no sound"). More ponies instead: the friends on the welcome
+// No sound (owner 2026-12-21: "no sound"), nothing that moves, and small (owner 2026-12-27). More ponies instead: the friends on the welcome
 // page and a group photo on the finish page, under the text.
 var
   DownloadPage: TDownloadWizardPage;
@@ -148,10 +155,26 @@ begin
   PhotoImage := AddPicture(WizardForm.FinishedPage, 'photo');
 end;
 
+// Somepony else in the corner.
+procedure CornerPony(Name: String);
+var
+  FileName: String;
+begin
+  FileName := Name + '_' + ScaleSuffix + '.bmp';
+  ExtractTemporaryFile(FileName);
+  WizardForm.WizardSmallBitmapImage.Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + FileName);
+end;
+
 procedure CurPageChanged(CurPageID: Integer);
 var
   Below: Integer;
 begin
+  if CurPageID = wpSelectTasks then
+    CornerPony('maud')
+  else if CurPageID = wpReady then
+    CornerPony('rainbow')
+  else if CurPageID = wpInstalling then
+    CornerPony('pinkie');
   if CurPageID = wpWelcome then begin
     // The welcome text is three short lines; the herd stands under it.
     PlacePicture(HerdImage, WizardForm.WelcomeLabel2.Left, WizardForm.WelcomeLabel2.Width,
@@ -160,8 +183,11 @@ begin
       WizardForm.WelcomeLabel2.Height := HerdImage.Top - WizardForm.WelcomeLabel2.Top - ScaleY(4);
   end else if CurPageID = wpFinished then begin
     Below := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height;
-    if WizardForm.RunList.Visible then
+    if WizardForm.RunList.Visible then begin
+      // (One line in it, but it takes the whole page: the photo had no room and was never shown before 2026-12-27.)
+      WizardForm.RunList.Height := ScaleY(26);
       Below := WizardForm.RunList.Top + WizardForm.RunList.Height;
+    end;
     PlacePicture(PhotoImage, WizardForm.FinishedLabel.Left, WizardForm.FinishedLabel.Width,
       Below + ScaleY(8), WizardForm.FinishedPage.Height - ScaleY(16));
   end;
@@ -183,7 +209,7 @@ begin
         if DownloadPage.AbortedByUser then
           Log('Download cancelled by the player.')
         else begin
-          Error := 'The ranch could not be downloaded (' + GetExceptionMessage + ').' + #13#10#13#10 + 'Check your connection and try again.';
+          Error := 'Derpy: "I just don''t know what went wrong!"' + #13#10#13#10 + 'The ranch could not be downloaded (' + GetExceptionMessage + ').' + #13#10#13#10 + 'Check your connection and try again.';
           SuppressibleMsgBox(Error, mbCriticalError, MB_OK, IDOK);
         end;
         Result := False;
