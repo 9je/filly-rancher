@@ -96,7 +96,7 @@ func _run() -> void:
 		await physics_frame
 	# Round the valley: toward each of these, by turning the lens the way a hand would and holding forward.
 	RI.press(&"move_forward")
-	for goal: Vector2 in [Vector2(-28, -34), Vector2(0, 25), Vector2(62, 24), Vector2(74, -52), Vector2(26, -88), Vector2(-74, -49), Vector2(-89, -14), Vector2(-70, 22)]:
+	for goal: Vector2 in [Vector2(-28, -34), Vector2(-70, 22)] if "--short" in OS.get_cmdline_user_args() else [Vector2(-28, -34), Vector2(0, 25), Vector2(62, 24), Vector2(74, -52), Vector2(26, -88), Vector2(-74, -49), Vector2(-89, -14), Vector2(-70, 22)]:
 		t = 0
 		while Vector2(bag.global_position.x - goal.x, bag.global_position.z - goal.y).length() > 7.0 and t < 1300:
 			var way := goal - Vector2(bag.global_position.x, bag.global_position.z)

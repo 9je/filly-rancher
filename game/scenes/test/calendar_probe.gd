@@ -150,6 +150,8 @@ func _walk_off() -> void:
 
 
 func _round(n := 2) -> void:
+	# (The twenty seconds of nothing after a thing, ranch.gd _mind_the_pace: gone by.)
+	ranch.set("_room", 0.0)
 	for k in n:
 		for id: StringName in ranch.get("STORY_TURNS"):
 			ranch.call("_story_turn", id)
@@ -289,7 +291,7 @@ func _table() -> void:
 	for l: Array in [["the doll", "want_it", ["lz_met", "lz_done"]], ["see-saw", "see_saw", ["saw_met", "saw_done"]], ["Pinkies", "pinkie_day", ["pk_met", "pk_done"]], ["cider", "cider_race", ["cider_met", "cider_done"]], ["swarm", "swarm_day", ["swarm_met", "swarm_done"]], ["hurricane", "hurricane", ["wind_met", "wind_done"]], ["rainboom", "rainboom_day", ["boom_met", "boom_done", "boom_drunk"]]]:
 		var tale := func() -> Object: return _tale(l[1])
 		_add(l[0], func() -> Vector2: var h: Vector3 = tale.call().call("here"); return Vector2(h.x, h.z), func() -> bool:
-				return Cal.is_open(story, l[1]) and not _has(l[2][1]) and bool(tale.call().call("_open")),
+				return Cal.is_open(story, l[1]) and not _has(l[2][1]) and bool(tale.call().call("_open")) and not (l[1] == "see_saw" and bool(tale.call().call("sent_off"))),
 			func() -> bool: return int(tale.call().get("state")) != 0,
 			func() -> String: _flag(l[2]); return "done",
 			func() -> String: return "" if _has(l[2][1]) or not Cal.is_open(story, l[1]) else "you, by day")
@@ -614,6 +616,12 @@ func _day() -> void:
 				await _round(3)
 				await _wait(0.4)
 				await _round(1)
+				# (Some lay their ground a thing at a time, read on another thread: nobody walks up to one in half a second.)
+				for k in 40:
+					if bool((t.there as Callable).call()):
+						break
+					await _wait(0.1)
+					await _round(1)
 				if not bool((t.there as Callable).call()):
 					print("CAL D%02d STUCK %s (%s): open, and nothing stands there; free=%s mid=%s lead=%s" % [day + 1, t.id, HOURS[h][0], ranch.call("scene_free"), ranch.call("mid_story"), ranch.call("_story_lead_kind")])
 					continue
@@ -636,6 +644,7 @@ func _day() -> void:
 		await _round(1)
 		await _quiet()
 		any = any or not offers.is_empty()
+		ranch.set("_room", 0.0)
 		if not bool(ranch.call("scene_free")):
 			print("CAL D%02d %s HELD: no scene can begin" % [day + 1, HOURS[h][0]])
 			_why_not()

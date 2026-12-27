@@ -28,6 +28,8 @@ const SIZE := 0.026
 const FLOOR := 0.42
 const YOU_AT := Vector3(-0.5, FLOOR, 0.1)
 const HER_AT := Vector3(0.55, FLOOR, 0.0)
+const GOLDEN: Array[int] = [1, 4]
+const GOLD := Color(0.95, 0.80, 0.26)
 const REACH := 4.2
 const SPEED := 13.0
 const CLIMB := 6.0
@@ -39,7 +41,8 @@ const WIDE := 3.6
 const EDGE := Rect2(-118, -118, 238, 224)
 const NEED := 2.6
 const LENS := 13.0
-const LOOK := {"v": 2, "donor": "berrypunch", "race": "earth", "coat": "ee7fb0", "mane": "f7e9a0", "mane2": "fbf3c4", "tail": "f7e9a0", "eyes": "8a4fb0"}
+const LOOK_UP := 4.0
+const LOOK := {"v": 2, "donor": "berrypunch", "race": "earth", "coat": "ee7fb0", "mane": "f6dc78", "mane2": "f9e89e", "tail": "f6dc78", "eyes": "8a4fb0"}
 const CLOUDS: Array[Vector3] = [Vector3(-70, 21, 22), Vector3(-28, 24, -34), Vector3(18, 22, -14), Vector3(6, 27, 48),
 	Vector3(62, 23, 24), Vector3(74, 26, -52), Vector3(26, 22, -88), Vector3(-66, 25, 66)]
 const A_CLOUD := 4
@@ -70,6 +73,7 @@ var _gone: Array[int] = []
 var _said := {}
 var _say_at := 0.0
 var _solid: CollisionShape3D
+var _body: StaticBody3D
 var _step := Vector3.ZERO
 var _dash: StageActor
 
@@ -88,12 +92,21 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable, world: N
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
 			mi.scale = Vector3.ONE * SIZE
+			# The rim and the skirt came in pure yellow; in the show they are gold.
+			for i: int in GOLDEN:
+				var gold := mesh.surface_get_material(i) as ShaderMaterial if i < mesh.get_surface_count() else null
+				if gold != null:
+					gold = gold.duplicate() as ShaderMaterial
+					gold.set_shader_parameter(&"use_texture", false)
+					gold.set_shader_parameter(&"albedo", GOLD)
+					mi.set_surface_override_material(i, gold)
 			bag.add_child(mi)
 		# It is the same one: it no longer hangs over the town as well.
 		var still := world.get_node_or_null("Props/" + KEY) as Node3D
 		if still != null:
 			still.hide()
 	var body := StaticBody3D.new()
+	_body = body
 	body.collision_layer = CollisionLayers.PROPS
 	body.collision_mask = 0
 	_solid = CollisionShape3D.new()
@@ -285,6 +298,8 @@ func _fly(delta: float) -> void:
 		_yaw = lerp_angle(_yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-1.2 * delta))
 	_sway(want - flat, delta)
 	_ride()
+	if _t < 1.8:
+		_look_out(delta)
 	_burst_clouds()
 	_look_down(p)
 	_spot_t -= delta
@@ -336,6 +351,7 @@ func clear_height(p: Vector3, ahead := true) -> float:
 
 ## The nearest ground with room for it that is not behind a gate you have not opened.
 func spot_near(p: Vector3) -> Vector3:
+	var others := _others(p)
 	for ring in 13:
 		var r := ring * 4.0
 		var n := maxi(1, ring * 6)
@@ -346,8 +362,43 @@ func spot_near(p: Vector3) -> Vector3:
 				continue
 			if ranch.has_method("_behind_shut_gate") and bool(ranch.call("_behind_shut_gate", q)):
 				continue
+			if others.any(func(o: Vector3) -> bool: return Vector2(o.x - q.x, o.z - q.z).length() < o.y) or _something_on(q):
+				continue
 			return g(q)
 	return Vector3.INF
+
+
+## Whoever and whatever stands about down there: (x, how much room it wants, z). The Crusaders were landed on, trough, pigs and all.
+func _others(p: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for id: StringName in [&"scene_cast", &"small_thing"]:
+		for n: Node in get_tree().get_nodes_in_group(id):
+			var n3 := n as Node3D
+			if n3 != null and n3 != her and not is_ancestor_of(n3) and n3.is_visible_in_tree() and _in_reach(n3.global_position, p):
+				out.append(Vector3(n3.global_position.x, 6.0, n3.global_position.z))
+	var flock: Variant = ranch.get("spawner")
+	if flock != null:
+		for n: Node3D in flock.call("get_spawned"):
+			if is_instance_valid(n) and _in_reach(n.global_position, p):
+				out.append(Vector3(n.global_position.x, 4.5, n.global_position.z))
+	return out
+
+
+static func _in_reach(a: Vector3, p: Vector3) -> bool:
+	return Vector2(a.x - p.x, a.z - p.z).length() < 60.0
+
+
+## What you have built yourself, and anything put up since the ground was measured.
+func _something_on(q: Vector3) -> bool:
+	var shape := PhysicsShapeQueryParameters3D.new()
+	var ball := CylinderShape3D.new()
+	ball.radius = 2.2
+	ball.height = 2.0
+	shape.shape = ball
+	shape.transform.origin = g(q, 1.9)
+	shape.collision_mask = CollisionLayers.PROPS
+	shape.exclude = [_body.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(shape, 1).is_empty()
 
 
 func _land() -> bool:
@@ -538,6 +589,16 @@ func _lens(far: float) -> void:
 	var rig: Object = hunt.encounters.get("rig")
 	if rig != null and rig.has_method("stand_back"):
 		rig.call("stand_back", far)
+
+
+## Up here you look out, not down: the lens comes up to where the hills are, once, and then it is yours.
+func _look_out(delta: float) -> void:
+	var hunt: Variant = ranch.get("hunt")
+	var rig: Object = hunt.encounters.get("rig") if hunt != null and hunt.encounters != null else null
+	if rig == null or not rig.has_method("add_look_delta"):
+		return
+	var up := (LOOK_UP - float(rig.call("get_look_pitch_degrees"))) * (1.0 - exp(-2.5 * delta))
+	rig.call("add_look_delta", 0.0, deg_to_rad(up) * (1.0 if bool(rig.get("invert_look")) else -1.0))
 
 
 func _snd(id: StringName) -> void:
