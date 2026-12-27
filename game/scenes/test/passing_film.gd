@@ -112,6 +112,10 @@ func _run() -> void:
 			player.global_position = p.call("g", a, 0.3)
 			await physics_frame
 			t += 1
+		# Read and put together ahead, as may() has it in the game: begun cold she cost 110 ms of a frame.
+		var who: Variant = (p.get("WHO") as Dictionary).get(StringName(id))
+		while who != null and not StageActor.may_stand(who):
+			await process_frame
 		var ok: bool = p.call("begin", id)
 		print("PASSING %s began %s after %d%s" % [kind, ok, t, "" if ok else " BAD"])
 		t = 0
