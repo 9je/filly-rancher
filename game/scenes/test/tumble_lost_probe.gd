@@ -47,7 +47,7 @@ func _run() -> void:
 	story.call("set_var", "gray_sent", 6)
 	l = ranch.call("tumble_tag")
 	ranch.get("_world").call("set_elapsed", 10.0 * 1200.0 + 100.0)
-	await _till(func() -> bool: return int(l.get("state")) == 1, 8.0)
+	await _till(func() -> bool: return int(l.get("state")) == 1, 40.0)
 	print("TLP %s: tag on her, state %d mode %d" % [case, int(l.get("state")), int(_her().get("mode"))])
 	if case == "step_game":
 		await _a_game()

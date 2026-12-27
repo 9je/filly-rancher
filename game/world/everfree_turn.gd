@@ -175,7 +175,7 @@ func _come(delta: float) -> void:
 			_passed[i] = true
 			tale.call("_snd", "everfree/rise", w.global_position, 3.0)
 			for k in 3:
-				tale.call("_world_snd", "hoof_wood_%d" % (1 + randi() % 4), w.global_position, 3.0, 0.7)
+				tale.call("_snd", "world/hoof_wood_%d" % (1 + randi() % 4), w.global_position, 3.0)
 			if player.is_on_floor() and Vector2(player.velocity.x, player.velocity.z).length() > 1.0:
 				player.call("stumble", 0.35)
 	if there == wolves.size() or _t > 8.0:

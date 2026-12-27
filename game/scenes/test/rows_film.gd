@@ -303,3 +303,55 @@ func _row_reveal() -> void:
 			if not Cinematic.is_playing():
 				break
 			await process_frame
+
+
+## A canon pony's scene, walked up to; and where everypony is before it and after (P30, P125, P108).   --ids=rarity,octavia
+func _row_canon() -> void:
+	var sp: Node = ranch.get("spawner")
+	(sp.get("_arrivals") as Array).clear()
+	for id in String(args.get("ids", "rarity")).split(","):
+		ranch.get("_world").call("set_elapsed", 1200.0 * 8 + 420.0)
+		story.call("set_flag", "cine_%s" % id, false)
+		var her: Node3D = null
+		for k in 40:
+			ranch.get("hunt").get("canon").call("place_all", sp, {}, 0)
+			for p: Node3D in sp.call("get_spawned"):
+				if is_instance_valid(p) and p.has_meta(&"canon_id") and StringName(p.get_meta(&"canon_id")) == StringName(id):
+					her = p
+			if her != null:
+				break
+			await wait(0.5)
+		if her == null:
+			print("CANON nopony ", id)
+			continue
+		var a := her.global_position
+		var from := a
+		for j in 16:
+			var q := a + Vector3(cos(TAU * j / 16.0), 0, sin(TAU * j / 16.0)) * 15.0
+			if OpenGround.room(q.x, q.z) > 1.2 and OpenGround.clear(a, q, 0.4):
+				from = q
+				break
+		await put(from, a)
+		await pic("%s before, you %s she %s" % [id, player.global_position.round(), her.global_position.round()])
+		var who := her
+		RealInput.key(KEY_W, true)
+		var t := 0.0
+		while t < 9.0 and not Cinematic.is_playing():
+			if is_instance_valid(who):
+				look(who.global_position)
+			await physics_frame
+			t += 1.0 / 60.0
+		RealInput.key(KEY_W, false)
+		print("CANON %s begins %s" % [id, Cinematic.is_playing()])
+		var n := 0
+		while Cinematic.is_playing() and n < 70:
+			await pic("%s scene %d" % [id, n])
+			n += 1
+			await wait(1.0)
+		for k in 5:
+			var at := ""
+			for p: Node3D in sp.call("get_spawned"):
+				if is_instance_valid(p) and p.has_method("get_data") and p.call("get_data") != null and p.call("get_data").id == StringName(id):
+					at = str(p.global_position.round())
+			await pic("%s after %d, you %s she %s" % [id, k, player.global_position.round(), at])
+			await wait(0.8)

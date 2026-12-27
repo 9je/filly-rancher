@@ -131,6 +131,22 @@ func _free() -> bool:
 	return not ranch.has_method("_free_for_the_end") or bool(ranch.call("_free_for_the_end"))
 
 
+## Its carts and barrels stand all over the lawn, from the morning it is laid to its end.
+func stands_near(at: Vector2) -> bool:
+	return state in [WAIT, BUSY] and at.distance_to(PlayScript.MID) < 24.0
+
+
+## Somepony who lives with you has her own story out there today.
+func _taken() -> bool:
+	var kept: Variant = ranch.get("_kept_stories")
+	if not kept is Array:
+		return false
+	for k: Variant in kept:
+		if is_instance_valid(k) and int(k.get("state")) != 0 and (k.call("place") as Vector2).distance_to(PlayScript.MID) < 24.0:
+			return true
+	return false
+
+
 func _flat(at: Vector2) -> float:
 	return Vector2(player.global_position.x, player.global_position.z).distance_to(at)
 
@@ -151,7 +167,7 @@ func tick(phase: int, day: int) -> void:
 	var far := _flat(SPOT)
 	match state:
 		CLOSED:
-			if _open() and far < NEAR and not sent_off():
+			if _open() and far < NEAR and not sent_off() and not _taken():
 				_lay()
 		WAIT:
 			if not _open() or far > FAR:

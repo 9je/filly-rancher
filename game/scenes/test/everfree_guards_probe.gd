@@ -286,7 +286,8 @@ func _do_hall() -> void:
 	await _walk(Vector2(-2.0, 156.0), false, func() -> bool: return Cinematic.is_playing())
 	await _film_over(90.0)
 	print("EFG found=%s her=%s" % [tale.call("found"), is_instance_valid(tale.get("her"))])
-	await create_timer(1.0).timeout
+	# (What a player is left with, 2026-12-24: "not immediately clear what to do after".)
+	await create_timer(14.0 if _arg("--linger") else 1.0).timeout
 	# And back in, another day: they are there.
 	await _go_in(-2.0, 148.0)
 	await create_timer(1.0).timeout

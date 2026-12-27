@@ -75,6 +75,7 @@ func _run() -> void:
 	var story: Object = ranch.call("get_story")
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro"]:
 		story.call("set_flag", f)
+	story.call("set_flag", "lz_done") if not "--doll" in args else null
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"applejack"))
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"fluttershy"))
 	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)

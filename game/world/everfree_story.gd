@@ -1188,7 +1188,8 @@ func _wood_tick(at: Vector3) -> void:
 
 
 func _snd(id: String, at: Vector3, db := 0.0) -> void:
-	var path := "res://assets/audio/scenes/%s.wav" % id
+	# ("world/...": one of the valley's own.)
+	var path := "res://assets/audio/%s%s.wav" % ["" if id.begins_with("world/") else "scenes/", id]
 	if not ResourceLoader.exists(path):
 		return
 	var p := AudioStreamPlayer3D.new()

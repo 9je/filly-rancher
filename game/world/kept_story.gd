@@ -185,6 +185,10 @@ func _taken() -> bool:
 	var gala: Node3D = ranch.get("_gala")
 	if gala != null and gala.call("stands_near", place()):
 		return true
+	# Nor on the lawn while the doll's things stand on it (the "HELP" cloth lay under a market stall, 2026-12-27).
+	var doll: Node3D = ranch.get("_want_it")
+	if doll != null and doll.call("stands_near", place()):
+		return true
 	# Nor under the balloon.
 	var vegas: Node3D = ranch.get("_vegas")
 	return vegas != null and vegas.call("stands_near", place())
