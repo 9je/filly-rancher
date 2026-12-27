@@ -206,7 +206,9 @@ func tick(base: Dictionary, delta: float) -> void:
 			continue
 		if encounters != null:
 			encounters.player = player
-			encounters.stands_by(pony, dist, beam == null or bool(beam.call("has_follow_room")), canon != null and canon.handles(pony))
+			var staged := canon != null and canon.handles(pony)
+			if not staged or not canon.held(pony):
+				encounters.stands_by(pony, dist, beam == null or bool(beam.call("has_follow_room")), staged)
 		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
 		if canon != null and canon.handles(pony):
 			canon.player = player
