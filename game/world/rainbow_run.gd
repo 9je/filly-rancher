@@ -1,5 +1,5 @@
 extends Node3D
-## RAINBOW DASH'S PRACTICE (for Ben; docs/STORY_SPINE.md). A story you act in, from Day 7: the long
+## RAINBOW DASH'S PRACTICE (for Ben; docs/STORY_SPINE.md). A story you act in, from Day 5: the long
 ## grass behind the farmhouse, where a loose end of rainbow flies over the roof like a kite.
 ##
 ## She has borrowed a bit of the rainbow for a race track. She is not asleep on that cloud; she is
@@ -30,7 +30,7 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 const RUN_SHADER := preload("res://shaders/rainbow_run.gdshader")
 
 const HER := &"rainbowdash"
-const FIRST_DAY := 6
+const FIRST_DAY := 4
 const PAY := 120
 ## The track: round a line along the grass, west to east, HALF each way from the middle.
 const MID := Vector2(-85.0, -42.5)

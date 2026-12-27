@@ -73,9 +73,9 @@ func _to(at: Vector3, speed: float) -> void:
 
 func test_not_before_its_day_and_not_at_night() -> void:
 	_settle(s.call("here"))
-	s.call("tick", WorldStateScript.Phase.DAY, 14)
+	s.call("tick", WorldStateScript.Phase.DAY, 9)
 	assert_eq(s.get("state"), s.CLOSED)
-	s.call("tick", WorldStateScript.Phase.NIGHT, 15)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 10)
 	assert_eq(s.get("state"), s.CLOSED)
 
 

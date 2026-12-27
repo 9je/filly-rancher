@@ -96,7 +96,7 @@ func _hold(to: Vector2) -> void:
 
 func test_not_before_its_day_and_not_by_night() -> void:
 	_settle(s.call("here"))
-	s.call("tick", WorldStateScript.Phase.DAY, 17)
+	s.call("tick", WorldStateScript.Phase.DAY, 11)
 	assert_eq(s.get("state"), s.CLOSED)
 	s.call("tick", WorldStateScript.Phase.NIGHT, 18)
 	assert_eq(s.get("state"), s.CLOSED)

@@ -13,7 +13,7 @@ extends Node3D
 ## kindness), and every dawn she is in there. The gray one gets its color back a day at a time.
 ## If you send her: Angel, by an empty cart.
 ##
-## In the story: var sick_n (seen to), sick_day (the last of them), gray_day; flags sick_open, sick_done.
+## In the story: var sick_n (seen to), sick_day (the last of them), sick_gray_day (it was "gray_day", which is gray_pony.gd's: seeing to it sent her away for the day); flags sick_open, sick_done.
 
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
@@ -248,7 +248,7 @@ func _animal(i: int) -> Node3D:
 		2:
 			a = Critters.chicken()
 		_:
-			var k := healed(_day - int(_var("gray_day", _day))) if n >= COUNT else 0.0
+			var k := healed(_day - int(_var("sick_gray_day", _var("sick_day", _day)))) if n >= COUNT else 0.0
 			a = WoodScript._bunny(ASH.lerp(FUR, k if k > 0.2 else 0.0))
 			a.scale = Vector3.ONE * 1.2
 			if n >= COUNT:
@@ -756,7 +756,7 @@ func _seen_to() -> void:
 	_story().call("set_var", "sick_day", _day)
 	if n >= COUNT:
 		_story().call("set_flag", "sick_done")
-		_story().call("set_var", "gray_day", _day)
+		_story().call("set_var", "sick_gray_day", _day)
 		PonyScript.kindness = KIND
 		ranch.call("_toast", "Kind hooves: wild ponies are less afraid of you.")
 	if pet != null:

@@ -1554,6 +1554,10 @@ func _bind_game_state() -> void:
 		return _game_state.uniqueness.next_look(_game_state.world_seed, opts)
 	# Rares gated by what she has built and one new legendary a day (game/systems/rare_gate.gd).
 	spawner.gate = rare_allowed
+	spawner.open_zone = is_region_open
+	var door := get_node_or_null(^"Buildings/Farmhouse") as Node3D
+	if door != null:
+		spawner.home = door.global_position
 
 	# Every write -- the one at the house AND the one on quit -- pulls the live world in
 	# through this first. Without it, quitting would save whatever the state last happened
@@ -2606,7 +2610,7 @@ func crystal_caves() -> Node3D:
 	return _caves
 
 
-## CANTERLOT (world/canterlot.gd): crash the gala. A coach on the mail road, from Day 17's evening (story_calendar.gd).
+## CANTERLOT (world/canterlot.gd): crash the gala. A coach on the mail road, from Day 12's evening (story_calendar.gd).
 const CanterlotScript := preload("res://world/canterlot.gd")
 var _gala: Node3D = null
 
@@ -2623,7 +2627,7 @@ func canterlot() -> Node3D:
 	return _gala
 
 
-## LAS PEGASUS (world/las_pegasus.gd): a balloon on the mail road, from Day 7 (story_calendar.gd).
+## LAS PEGASUS (world/las_pegasus.gd): a balloon on the mail road, from Day 10 (story_calendar.gd).
 const LasPegasusScript := preload("res://world/las_pegasus.gd")
 var _vegas: Node3D = null
 
@@ -2896,6 +2900,49 @@ func twitchy_tail() -> Node3D:
 	return _twitchy
 
 
+## PASSING BY (world/passing.gd): on a long quiet walk, a small thing out of the show crosses your road.
+const PassingScript := preload("res://world/passing.gd")
+var _passing: Node3D = null
+
+
+func passing() -> Node3D:
+	if _passing == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_passing = PassingScript.new()
+		add_child(_passing)
+		_passing.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _passing
+
+
+## THE TWINKLING BALLOON (world/balloon_ride.gd): Cherry Berry's rides over the whole valley.
+const BalloonScript := preload("res://world/balloon_ride.gd")
+var _balloon: Node3D = null
+
+
+func balloon_ride() -> Node3D:
+	if _balloon == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_balloon = BalloonScript.new()
+		add_child(_balloon)
+		_balloon.call("setup", self, player, Callable(rnl_world, "height_at"), rnl_world)
+	return _balloon
+
+
+## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
+const PenHabitsScript := preload("res://world/pen_habits.gd")
+var _pen_habits: Node3D = null
+
+
+func pen_habits() -> Node3D:
+	if _pen_habits == null and player != null and _game_state != null:
+		_pen_habits = PenHabitsScript.new()
+		add_child(_pen_habits)
+		_pen_habits.call("setup", self, player)
+	return _pen_habits
+
+
+func in_the_balloon() -> bool:
+	return _balloon != null and bool(_balloon.call("riding"))
+
+
 ## The small stories of the ponies you keep, those built on world/kept_story.gd.
 ## (Loaded with the ranch: read and compiled when they were first asked for, they were half a second in the middle of
 ## somepony's scene.)
@@ -2981,9 +3028,40 @@ func pump() -> Node3D:
 	return _pump
 
 
+## ONE THING, THEN ROOM TO WALK, THEN THE NEXT (owner 2026-12-26: "a bit boring with the spread out ponies and then randomly a ton of
+## ponies on you one after another"). Some 45 things ask scene_free(), and all of them were told yes in the same second: on a
+## Day 5 morning Tumble's paper, the slip under the sheet, a talk and a pony's game began within 16 s. Whatever ends, the
+## next to begin BY ITSELF waits this long. What you ask for (E) and what you have walked to because the card said so do not.
+const AFTER_A_SCENE := 20.0
+const AFTER_A_TALK := 8.0
+const AFTER_WAKING := 14.0
+## This close to where the card sends you, you came for it.
+const CAME_FOR_IT := 14.0
+var _room := 0.0
+
+
+func _mind_the_pace(delta: float) -> void:
+	if Cinematic.is_playing() or at_a_game() or mid_story():
+		_room = AFTER_A_SCENE
+	elif people != null and people.is_talking() or _passing != null and StringName(_passing.get("now")) != &"":
+		_room = maxf(_room, AFTER_A_TALK)
+	else:
+		_room = maxf(0.0, _room - delta)
+
+
+## Has there been room since the last thing?
+func room_since() -> bool:
+	return _room <= 0.0 and not in_the_balloon()
+
+
+func _came_for_it() -> bool:
+	return player != null and _valley_mark != null and _guide_node == _valley_mark \
+			and player.global_position.distance_to(_valley_mark.global_position) < CAME_FOR_IT
+
+
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+	return (room_since() or _came_for_it()) and not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach() \
@@ -2998,6 +3076,8 @@ func at_a_game() -> bool:
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
 func mid_story() -> bool:
+	if in_the_balloon():
+		return true
 	# (The parade goes through the whole town, past everypony who has something to say.)
 	if _swarm_day != null and int(_swarm_day.get("state")) == 2:
 		return true
@@ -3067,7 +3147,7 @@ func recital() -> Node3D:
 	return _recital
 
 
-## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 14.
+## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 10.
 const UrsaNightScript := preload("res://world/ursa_night.gd")
 var _ursa: Node3D = null
 
@@ -3096,7 +3176,7 @@ func mail_round() -> Node3D:
 	return _mail_round
 
 
-## SWARM OF THE CENTURY (world/swarm.gd): the town and the way out of it, from Day 16.
+## SWARM OF THE CENTURY (world/swarm.gd): the town and the way out of it, from Day 11.
 const SwarmScript := preload("res://world/swarm.gd")
 var _swarm_day: Node3D = null
 
@@ -3110,7 +3190,7 @@ func swarm_day() -> Node3D:
 	return _swarm_day
 
 
-## THE CIDER RACE (world/cider_race.gd): Day 21, the field by Sunny Acres, the Flim Flam brothers and their machine.
+## THE CIDER RACE (world/cider_race.gd): Day 15, the field by Sunny Acres, the Flim Flam brothers and their machine.
 const CiderRaceScript := preload("res://world/cider_race.gd")
 var _cider_race: Node3D = null
 
@@ -3124,7 +3204,7 @@ func cider_race() -> Node3D:
 	return _cider_race
 
 
-## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 19, on Rainbow Dash's back, off the edge of Cloudsdale.
+## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 13, on Rainbow Dash's back, off the edge of Cloudsdale.
 const RainboomDayScript := preload("res://world/rainboom_day.gd")
 var _rainboom_day: Node3D = null
 
@@ -3166,7 +3246,7 @@ func see_saw() -> Node3D:
 	return _see_saw
 
 
-## TOO MANY PINKIES (world/pinkie_day.gd): Day 20, on the green by your house.
+## TOO MANY PINKIES (world/pinkie_day.gd): Day 14, on the green by your house.
 const PinkieDayScript := preload("res://world/pinkie_day.gd")
 var _pinkie_day: Node3D = null
 
@@ -3180,7 +3260,7 @@ func pinkie_day() -> Node3D:
 	return _pinkie_day
 
 
-## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 18, at the Lake, on Fluttershy's back.
+## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 12, at the Lake, on Fluttershy's back.
 const HurricaneScript := preload("res://world/hurricane.gd")
 var _hurricane: Node3D = null
 
@@ -6920,6 +7000,7 @@ func _bind_hunt() -> void:
 	# Character games ask more later in the week (playtest 2026-12-20 G5); the first stays easy.
 	hunt.encounters.day_fn = func() -> int: return (_world.cycle_index() + 1) if _world != null else 1
 	hunt.encounters.first_fn = hunt.first_easy
+	hunt.encounters.room_fn = room_since
 	# SHE GOES HOME ON HER OWN (docs/ENCOUNTERS.md; owner: the line "looks a little funny"):
 	# won over, she trots to the pen yard and waits there; she comes to meet you at the pens.
 	follower_line.home_at = _pen_yard_spot()
@@ -7763,6 +7844,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
 		door = _runaway.call("offer", player.global_position)
+	if door == "" and _balloon != null and player != null:
+		door = _balloon.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7800,6 +7883,12 @@ func interaction_candidates() -> Array[Dictionary]:
 	# (And in the middle of a Crusaders' job E is the job's: Bramble took it, two steps off.)
 	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")):
 		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
+	# Up in the balloon E sets it down, whatever is under it (all of the above is measured flat).
+	if in_the_balloon():
+		out.clear()
+		var down := String(_balloon.call("offer", player.global_position))
+		if down != "":
+			out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, down))
 	return out
 
 
@@ -7983,7 +8072,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
+			return in_the_balloon() and bool(_balloon.call("use")) \
+				or _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
 				or _late != null and bool(_late.get("busy")) and bool(_late.call("use")) \
 				or _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
 				or _runaway != null and bool(_runaway.call("use")) \
@@ -8021,7 +8111,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _night_small != null and bool(_night_small.call("use")) \
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
-				or _pump != null and bool(_pump.call("use"))
+				or _pump != null and bool(_pump.call("use")) \
+				or _balloon != null and bool(_balloon.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -8645,10 +8736,35 @@ func _sleep_with_fade() -> void:
 		rest_till_night()
 	else:
 		sleep_till_dawn()
+		await _dream()
 	await get_tree().create_timer(0.4).timeout
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
+	_room = AFTER_WAKING
 	show_morning_card()
+
+
+const DreamScript := preload("res://ui/dream.gd")
+
+
+## What is new this morning, before you wake to it (ui/dream.gd): the place first, then whose story.
+func _dream() -> void:
+	_calendar()
+	var story := get_story()
+	if story == null or _world == null or OS.get_cmdline_user_args().has("--no-text"):
+		return
+	var new: Array = []
+	for place: bool in [true, false]:
+		for st: Dictionary in CalendarScript.ORDER:
+			if st.has("place") == place and int(story.get_var(CalendarScript.key(st.id), CalendarScript.NOT_YET)) == _world.cycle_index() \
+					and not CalendarScript.is_done(story, st):
+				new.append(st.id)
+	if new.is_empty():
+		return
+	var d := DreamScript.new()
+	add_child(d)
+	await d.show_for(new)
+	d.queue_free()
 
 
 ## WOKEN IN THE DARK. One sound, a long way off: the cart's bell, or the press. Then your eyes, not all at
@@ -9841,13 +9957,17 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if not floor_hit.is_empty():
 			g = (floor_hit["position"] as Vector3).y
 		var offset: float = absf(pos.y - g)
-		var marker := _nearest_marker(home)
+		# (Her own field, not the nearest: two of them reach into each other.)
+		var marker: ZoneMarker = spawner.marker_of(pony)
+		if marker == null:
+			marker = _nearest_marker(home)
 		var from_marker := INF
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
 			if from_marker > spawner.reach_of(marker) + 0.01:
 				in_zone = false
+				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:
 			on_ground = false
 			print("RANCH off the ground: %s at %s" % [pony.name, pos])
@@ -12705,7 +12825,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
@@ -12736,6 +12856,7 @@ func _calendar() -> void:
 	var story := get_story()
 	if story != null and _world != null:
 		CalendarScript.new_day(story, _world.cycle_index(), _may_begin, _too_late)
+		CalendarScript.new_place(story, _world.cycle_index(), _may_begin, _too_late)
 
 
 ## Is the pony of it somepony you know? The same as the stories ask, before they are asked.
@@ -12782,6 +12903,15 @@ func valley_next() -> Array:
 		return [_valley_mark, words if words != "" else String(CalendarScript.of(id).card)]
 	# Nothing new: one of the two later visits to the caves, if it is the day for it (world/caves_again.gd).
 	var more := String(_caves.get("story").get("again").call("words")) if _caves != null else ""
+	# The gray pony in the Everfree, and what she wants (world/gray_pony.gd).
+	var hers := String(_gray.call("card")) if _gray != null and is_region_open(&"everfree") else ""
+	if more == "" and hers != "":
+		if _valley_mark == null:
+			_valley_mark = Node3D.new()
+			_valley_mark.name = "ValleyMark"
+			add_child(_valley_mark)
+		_valley_mark.global_position = _gray.call("hollow")
+		return [_valley_mark, hers]
 	if more != "":
 		if _valley_mark == null:
 			_valley_mark = Node3D.new()
@@ -12895,6 +13025,7 @@ func _mind_doubles(delta: float) -> void:
 func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
+	_mind_the_pace(delta)
 	_arrival(delta)
 	_derpy_find()
 	_gate_lures(delta)

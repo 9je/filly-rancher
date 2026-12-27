@@ -5,7 +5,7 @@ extends SceneTree
 ## the goal and follows it for a while, sees something and goes there instead, plays a pony's game if one starts, tries E
 ## on what offers it, looks into the shop and the Palace, walks off the path, and goes to bed.
 ##   godot --headless --fixed-fps 30 --path game -s res://scenes/test/human_days.gd -- --day=3 [--secs=1000] [--seed=1] [--skill=usual]
-##     [--trace] [--trail] [--frames=/abs/dir --every=2] [--from=40 (s into the day)]
+##     [--pace] (what begins, when, and how long after the last: PACE lines, and who stands where: HERD) [--trace] [--trail] [--frames=/abs/dir --every=2] [--from=40 (s into the day)]
 ##   DAYEV {json}    one kind of trouble: k, what, n (times), s (seconds), at (where first), when
 ##   DAYSUM {json}   the day in one line       DAYS_DONE
 ## What it looks for is in _judge(): each has its own few lines there.
@@ -123,6 +123,7 @@ func _history() -> void:
 
 func _run() -> void:
 	day = int(args.get("day", "1")) - 1
+	Cinematic.name_callers = args.has("pace")
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
@@ -181,6 +182,8 @@ func _live(secs: float) -> void:
 	while t < secs and not _bed:
 		await physics_frame
 		t += DT
+		if args.has("pace"):
+			_pace()
 		if paused or String(ranch.call("blocking_menu")) != "":
 			await _menu()
 			continue
@@ -219,6 +222,52 @@ func _live(secs: float) -> void:
 			if not player.can_process() or not player.is_physics_processing() or not player.is_on_floor():
 				print("TRACE_HELD process %s physics %s floor %s v %s carried %s game %s mode %s" % [player.can_process(), player.is_physics_processing(), player.is_on_floor(), player.velocity, player.get(&"carried"), _her_game, player.process_mode])
 			print("TRACE %.0f %s at %s card '%s' prompt '%s' guide %s" % [t, plan, player.global_position.snapped(Vector3.ONE * 0.1), _card(), _prompt(), ranch.call("guide_goal")])
+
+
+## THE PACE OF A DAY (owner 2026-12-26: "a bit boring with the spread out ponies and then randomly a ton of ponies on you one
+## after another"): each thing that begins, whether she asked for it (E within the last second and a half), and the gap before it.
+var _on := ""
+var _last_end := 0.0
+var _herd_at := -99.0
+
+
+func _pace() -> void:
+	var now := ""
+	if Cinematic.is_playing():
+		now = "scene:" + Cinematic.now_from
+	else:
+		for id: Variant in (enc.get("_games") as Dictionary):
+			var g: Variant = (enc.get("_games") as Dictionary)[id]
+			if is_instance_valid(g) and not (g as CharGame).won and StringName((g as CharGame).phase) in [&"show", &"play"] \
+					and is_instance_valid((g as CharGame).pony) and CharGame.flat((g as CharGame).pony.global_position, player.global_position) < 14.0:
+				now = "game:" + String((g as CharGame).pony.call("get_data").id)
+				if (g as CharGame).pony.has_meta(&"first_turn"):
+					_e_at = t
+		var by: Object = ranch.get("_passing")
+		if now == "" and by != null and not StringName(by.get("now")) in [&"", &"out"]:
+			now = "pass:" + String(by.get("now"))
+		if now == "" and String(ranch.call("blocking_menu")) == "talk":
+			now = "talk"
+	if now != _on:
+		if now != "":
+			print("PACE %d %.0f %s gap %.0f asked %s at (%.0f, %.0f)" % [day + 1, t, now, t - _last_end, t - _e_at < 1.5, player.global_position.x, player.global_position.z])
+		else:
+			_last_end = t
+		_on = now
+	if t - _herd_at >= 60.0:
+		_herd_at = t
+		var near: Array[float] = []
+		var all: Array[String] = []
+		for n: Node in get_nodes_in_group(&"pony_body"):
+			var b := n as Node3D
+			if b == null or not b.is_visible_in_tree() or not b.has_method("get_data") or b.is_in_group(&"penned"):
+				continue
+			var d: Object = b.call("get_data")
+			near.append(CharGame.flat(b.global_position, player.global_position))
+			all.append("%s@%.0f,%.0f" % [d.get("id") if d != null else "?", b.global_position.x, b.global_position.z])
+		near.sort()
+		print("HERD %d %.0f you (%.0f, %.0f) near %s all %s" % [day + 1, t, player.global_position.x, player.global_position.z,
+			near.slice(0, 4).map(func(x: float) -> int: return int(x)), " ".join(all)])
 
 
 func _scene_name() -> String:

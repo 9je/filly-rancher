@@ -7,11 +7,16 @@ extends Node3D
 ## own colors climb up her, hooves to ears, and you see who she was, and the tag round her neck:
 ## the same sunny tag you tie on yours. Then they drain away.
 ## One gift a day. Bring her the jar that falls off the late cart (late_cart.gd) and it is hers:
-## her color comes up and stays, and the tag comes off. Nopony says a word about any of it, here or anywhere.
+## her color comes up and stays, and the tag comes off.
+## WHERE IT GOES (owner 2026-12-26: "The color changing pony you find didn't make sense before and didn't make sense now"). It
+## came up and drained away for no reason you could see, and she never said a word. Now it runs down her into THE TAG: the
+## card lights up as she goes gray, and clicks shut. It is said by the picture; she only says what it is like. And the
+## card on the screen says what she wants, and whose the jar is (ranch.gd valley_next).
 
 const Worn := preload("res://world/worn_tag.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const GameProps := preload("res://world/game_props.gd")
+const BarkScript := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const LateCartScript := preload("res://world/late_cart.gd")
 const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
@@ -30,6 +35,9 @@ const GIVE_RADIUS := 2.6
 const ROW_R := 1.9
 const COLOR_H := 2.7
 const PAY := 40
+## What she says as it comes up her, and as it goes, by how many gifts she has had.
+const COMES: Array[String] = ["Oh. I was peach.", "There I am.", "Hello, me."]
+const GOES: Array[String] = ["...And there it goes.", "It never lets me keep it.", "One day it'll be full."]
 ## The rainbow row: [model, tint or no tint, size].
 const ROW: Array = [[&"apple", Color(0.93, 0.2, 0.22), 1.5], [&"carrot", Color(1.0, 0.52, 0.12), 1.1],
 	[&"daffodil", Color(0, 0, 0, 0), 1.5], [&"gem_long", Color(0.3, 0.8, 0.4), 1.5],
@@ -94,6 +102,15 @@ func fed_today() -> bool:
 ## You have the jar off the late cart, and she has not had it yet.
 func has_jar() -> bool:
 	return bool(_story().call("has_flag", "color_jar")) and not whole()
+
+
+## What the card on the screen says of her, and "" when there is nothing to do here today.
+func card() -> String:
+	if _story() == null or whole() or not bool(_story().call("has_flag", "gray_seen")):
+		return ""
+	if has_jar():
+		return "The jar: hers, in the Everfree"
+	return "" if fed_today() else "The gray pony wants %s" % want()[2]
 
 
 ## She has her color back.
@@ -478,12 +495,15 @@ func _thank(i: int, n: int, pay: Callable) -> void:
 			player.velocity = Vector3.ZERO
 			her.call("dash_to", stand, 1.5)},
 		{"from": near, "to": near - way * 0.3 - side * 0.5, "look": stand + Vector3(0, 0.85, 0), "look_to": chest + Vector3(0, 0.3, 0),
-			"time": 3.4 + hold, "fov": 40.0, "call": func() -> void: _bloom(hold)},
+			"time": 3.4 + hold, "fov": 40.0, "call": func() -> void:
+				_bloom(hold)
+				_says(COMES[n % COMES.size()], 1.5)},
+		# From her ears down, and into the card on her chest.
+		{"from": near - way * 0.3 - side * 0.5, "to": tag_cam + way * 0.9 + side * 0.3 + Vector3(0, 0.25, 0), "look": chest + Vector3(0, 0.3, 0), "look_to": tag_at + Vector3(0, 0.2, 0),
+			"time": 3.0, "fov": 40.0, "call": func() -> void: _drain(2.7)},
+		{"from": tag_cam + way * 0.25, "to": tag_cam - side * 0.12, "look": tag_at, "time": 2.4, "fov": 34.0, "call": func() -> void:
+			_says(GOES[n % GOES.size()], 0.5)},
 	]
-	if n == 0:
-		shots.append({"from": tag_cam, "to": tag_cam - side * 0.12, "look": tag_at, "time": 2.6, "fov": 32.0})
-	shots.append({"from": near - way * 0.3 - side * 0.5, "to": near - side * 0.4, "look": chest + Vector3(0, 0.3, 0), "time": 3.4, "fov": 40.0,
-		"call": func() -> void: _fade_out(2.0)})
 	shots.append({"from": wide, "to": wide + Vector3(0, 0.3, 0), "look": chest, "look_to": _at(DEEP[0]) + Vector3(0, 0.8, 0), "time": 2.6, "fov": 44.0,
 		"call": func() -> void: her.call("dash_to", _at(DEEP[0]), 2.6)})
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
@@ -594,6 +614,9 @@ func _bloom(hold: float) -> void:
 	her.call("play_action", &"hop") if hold > 2.0 else her.set(&"scene_pose", &"")
 	_sound(&"sparkle", her.global_position)
 	var tw := create_tween()
+	get_tree().create_timer(1.3).timeout.connect(func() -> void:
+		if her != null and is_instance_valid(her):
+			her.call("show_face", &"happy", hold + 2.0))
 	tw.tween_method(_set_color, 0.0, COLOR_H, 2.2).set_trans(Tween.TRANS_SINE)
 	var c := Color(String(LOOK["coat"]))
 	var p := BloomCeremonyScript.sparkles([c, Color(String(LOOK["mane"]))] as Array[Color])
@@ -604,10 +627,70 @@ func _bloom(hold: float) -> void:
 	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
 
 
-## And drain away again, from her ears down.
-func _fade_out(secs: float) -> void:
+## And away again, from her ears down: in small lights to the card, which shines while it drinks, and clicks shut.
+func _drain(secs: float) -> void:
 	_set_color(COLOR_H)
-	create_tween().tween_method(_set_color, COLOR_H, -0.3, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	her.call("show_face", &"worried", secs + 6.0)
+	create_tween().tween_method(_set_color, COLOR_H, -0.3, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var there := func() -> Vector3:
+		var c: Variant = _tag.get("card") if is_instance_valid(_tag) else null
+		return (c as Node3D).global_position if is_instance_valid(c) else her.global_position + Vector3(0, 0.85, 0)
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 0.75
+	lamp.shadow_enabled = false
+	lamp.light_energy = 0.0
+	lamp.light_color = Color(1.0, 0.8, 0.45)
+	add_child(lamp)
+	lamp.global_position = there.call() + (player.global_position - her.global_position).normalized() * 0.22
+	var up := lamp.create_tween()
+	up.tween_property(lamp, "light_energy", 0.8, secs * 0.75)
+	up.tween_interval(secs * 0.25 + 0.7)
+	up.tween_callback(func() -> void: _sound(&"card_flip", lamp.global_position))
+	up.tween_property(lamp, "light_energy", 0.0, 0.12)
+	up.tween_callback(lamp.queue_free)
+	_sound(&"sparkle", her.global_position)
+	var paints := [Color(String(LOOK["mane"])), Color(String(LOOK["coat"])), Color(String(LOOK["mane2"]))]
+	for i in 26:
+		var m := MeshInstance3D.new()
+		m.mesh = _mote()
+		m.material_override = _mote_paint(paints[i % 3])
+		m.visible = false
+		add_child(m)
+		var share := i / 26.0
+		var high := lerpf(1.75, 0.15, share)
+		var a := i * 2.4
+		var from := her.global_position + Vector3(cos(a) * 0.42, high, sin(a) * 0.42)
+		var tw := m.create_tween()
+		tw.tween_interval(share * secs * 0.85)
+		tw.tween_callback(m.show)
+		tw.tween_method(func(k: float) -> void:
+			m.global_position = from.lerp(there.call(), k * k) + Vector3(0, sin(k * PI) * 0.12, 0)
+			m.scale = Vector3.ONE * lerpf(1.0, 0.35, k), 0.0, 1.0, 0.75)
+		tw.tween_callback(m.queue_free)
+
+
+static var _mote_mesh: SphereMesh
+static func _mote() -> SphereMesh:
+	if _mote_mesh == null:
+		_mote_mesh = SphereMesh.new()
+		_mote_mesh.radius = 0.028
+		_mote_mesh.height = 0.056
+		_mote_mesh.radial_segments = 8
+		_mote_mesh.rings = 4
+	return _mote_mesh
+
+
+static func _mote_paint(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c.lightened(0.25)
+	return m
+
+
+func _says(words: String, after: float) -> void:
+	get_tree().create_timer(after).timeout.connect(func() -> void:
+		if her != null and is_instance_valid(her):
+			BarkScript.pop(her, words, 2.6))
 
 
 func _sound(id: StringName, at: Vector3) -> void:

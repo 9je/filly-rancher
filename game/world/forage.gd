@@ -138,5 +138,5 @@ func _process(delta: float) -> void:
 	_check_t = 0.2
 	var at := picker.global_position
 	for i in spots.size():
-		if ripe[i] and Vector2(spots[i].x - at.x, spots[i].z - at.z).length() < PICK_RADIUS:
+		if ripe[i] and absf(spots[i].y - at.y) < 3.5 and Vector2(spots[i].x - at.x, spots[i].z - at.z).length() < PICK_RADIUS:
 			pick(i)

@@ -70,7 +70,31 @@ static func _begin(l: Label3D, over: Node3D, text: String, secs: float, who: Str
 	if not is_instance_valid(over) or l.is_queued_for_deletion():
 		return
 	l.visible = not _as_caption(over, text, secs, who)
+	if l.visible:
+		_give_way(l)
 	_say_it(over, text, who)
+
+
+## WORDS OVER WORDS: a call from down the road ("CUTIE MARK CRUSADER PIG FEEDERS!", 60 m off) lay right across what the pony
+## in front of you was saying, since every line is the same size however far it is. While you play, the nearer one has it.
+const DOWN_THE_ROAD := 18.0
+
+
+static func _give_way(l: Label3D) -> void:
+	var cam := l.get_viewport().get_camera_3d()
+	if cam == null or Cinematic.is_playing():
+		return
+	var far := l.global_position.distance_to(cam.global_position)
+	for n: Node in l.get_tree().get_nodes_in_group(&"barks"):
+		var o := n as Label3D
+		if o == null or o == l or not o.visible or o.is_queued_for_deletion():
+			continue
+		var there := o.global_position.distance_to(cam.global_position)
+		if there > DOWN_THE_ROAD and there > far:
+			o.visible = false
+		elif far > DOWN_THE_ROAD:
+			l.visible = false
+			return
 
 
 ## How long a line takes to read, at an easy pace.

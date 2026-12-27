@@ -310,7 +310,8 @@ func populate_paced(phase: int, weather: int, pace: Callable) -> int:
 ## worker threads while the valley goes up (lag 1A: 2 s of every start).
 func draw_herd(phase: int, weather: int) -> Array[Array]:
 	var picks: Array[Array] = []
-	var markers := get_markers()
+	var markers := _from_home_out()
+	var visiting := 0
 	if markers.is_empty():
 		push_error("Spawner: no ZoneMarker found under '%s' -- nothing to populate" % zones_path)
 		return picks
@@ -340,16 +341,15 @@ func draw_herd(phase: int, weather: int) -> Array[Array]:
 		var fresh := _without(pool, taken)
 		# Never a second of anybody: every pony is a character now (no Drifters to fill in).
 		pool = fresh if not fresh.is_empty() or not DRIFTERS else _without(pool, _owned())
-		if pool.is_empty():
-			continue
 		var drawn_here := {}
 
 		# NOBODY TWICE ACROSS MARKERS (P8 suite: two wild Sweetie Belles at boot). Each marker
 		# drew from its own pool with nobody struck out of the next marker's, so a named pony
 		# zoned in two places could be drawn in both. What a marker draws is struck out of every
 		# LATER marker's pool (within one marker the table behaves as it always has).
-		var table := SpawnTableScript.new(pool, rng)
-		for i in range(marker.spawn_count):
+		var table := SpawnTableScript.new(pool, rng) if not pool.is_empty() else null
+		var missing := marker.spawn_count
+		for i in range(marker.spawn_count if table != null else 0):
 			var data: PonyData = table.draw()
 			# NOBODY TWICE IN ONE MARKER EITHER (playtest 2026-12-07 item 20: three wild
 			# Rainbow Dashes at once in the friend's log, two Red Hearts in a VM boot). The
@@ -368,7 +368,15 @@ func draw_herd(phase: int, weather: int) -> Array[Array]:
 					% [marker.zone_id, i])
 				continue
 			picks.append([data, marker])
+			missing -= 1
 		taken.merge(drawn_here)
+		for i in missing:
+			var guest := _visitor(marker, entries, phase, weather, taken, visiting, rng)
+			if guest == null:
+				break
+			visiting += 1
+			taken[guest.id] = true
+			picks.append([guest, marker])
 	return picks
 
 
@@ -522,7 +530,7 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 		if pony.leave():
 			left += 1
 
-	var markers := get_markers()
+	var markers := _from_home_out()
 	if markers.is_empty():
 		_last_phase = phase
 		_last_weather = weather
@@ -535,6 +543,11 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 	var staying := _staying_by_marker()
 	var leaving := _leaving_by_marker()
 	var taken := _standing_ids()
+	var visiting := 0
+	for pony in get_spawned():
+		var there: ZoneMarker = _marker_by_pony.get(pony.get_instance_id())
+		if not pony.is_leaving() and is_instance_valid(there) and there.zone_id == &"ranch" and pony.get_data() != null and _is_visitor(pony.get_data()):
+			visiting += 1
 	var arrived := 0
 	var unfilled := 0
 	var made_room := 0
@@ -574,9 +587,13 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 				# `rng` per draw whatever it is handed, so the stream stays deterministic.
 				var choices := _without(pool, taken)
 				if choices.is_empty():
-					unfilled += 1
-					continue
-				data = SpawnTableScript.new(choices, rng).draw()
+					data = _visitor(marker, entries, phase, weather, taken, visiting, rng)
+					if data == null:
+						unfilled += 1
+						continue
+					visiting += 1
+				else:
+					data = SpawnTableScript.new(choices, rng).draw()
 				if data == null:
 					push_error("Spawner: SpawnTable.draw() returned null for zone '%s' slot %d"
 						% [marker.zone_id, i])
@@ -700,6 +717,11 @@ func _newcomers(pool: Array[PonyData], taken: Dictionary) -> Array[PonyData]:
 ##
 ## Picked off `rng` rather than taking the first, so which of an interchangeable few goes
 ## home is the hour's own decision and is stable for a given save, cycle and phase.
+## The field she was put in, or null.
+func marker_of(pony: Node) -> ZoneMarker:
+	return _marker_by_pony.get(pony.get_instance_id())
+
+
 func _evictable(marker: ZoneMarker, rng: RandomNumberGenerator) -> CharacterBody3D:
 	var candidates: Array[CharacterBody3D] = []
 	for pony in get_spawned():
@@ -748,6 +770,51 @@ func _pool_for(marker: ZoneMarker, entries: Array[PonyData], phase: int,
 ## the ranch's answer, if it gave one. It says no to a pony whose decoration is not built
 ## (PonyData.needs_decor) and to a new legendary on a day that already had one.
 var gate: Callable
+
+
+## NEAR HOME FIRST, AND COMPANY FROM OVER THE FENCE (owner 2026-12-26: "a bit boring with the spread out ponies"). On Day 1
+## four ponies stood on ground you could walk to, two of them 165 m from your door: the five home fields share one short
+## list, and the far ones had drawn it dry before the near ones were asked. Now the fields fill from `home` outward, those
+## behind a shut fence last, and a field with nopony left of its own has everyday ponies over from the shut regions.
+## (scenes/test/herd_map.gd prints who stands where.)
+var home := Vector3.INF
+## Can you walk into this zone yet? (the ranch's answer)
+var open_zone: Callable
+## So many at once: the regions keep the rest for when you get there.
+const VISITORS := 5
+
+
+func _is_open(zone: StringName) -> bool:
+	return not open_zone.is_valid() or zone == &"ranch" or bool(open_zone.call(zone))
+
+
+func _from_home_out() -> Array[ZoneMarker]:
+	var all := get_markers()
+	if home == Vector3.INF:
+		return all
+	var rank := {}
+	for m in all:
+		rank[m] = Vector2(m.global_position.x - home.x, m.global_position.z - home.z).length() + (0.0 if _is_open(m.zone_id) else 10000.0)
+	all.sort_custom(func(a: ZoneMarker, b: ZoneMarker) -> bool: return rank[a] < rank[b])
+	return all
+
+
+func _is_visitor(data: PonyData) -> bool:
+	return not data.spawn_zones.is_empty() and not data.spawn_zones.has(&"ranch")
+
+
+## Somepony from a shut region for a home field, or null.
+func _visitor(marker: ZoneMarker, entries: Array[PonyData], phase: int, weather: int, taken: Dictionary, out: int,
+		rng: RandomNumberGenerator) -> PonyData:
+	if marker.zone_id != &"ranch" or not open_zone.is_valid() or out >= VISITORS:
+		return null
+	var may: Array[PonyData] = []
+	for data in entries:
+		if data.rarity == PonyData.Rarity.COMMON and _is_visitor(data) and not taken.has(data.id) \
+				and data.available(phase, weather) and _gated_in(data) \
+				and data.spawn_zones.all(func(z: StringName) -> bool: return not _is_open(z)):
+			may.append(data)
+	return may[rng.randi_range(0, may.size() - 1)] if not may.is_empty() else null
 
 
 func _gated_in(data: PonyData) -> bool:

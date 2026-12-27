@@ -1,4 +1,4 @@
-# Las Pegasus (Day 7, by balloon)
+# Las Pegasus (Day 10, by balloon)
 
 Code: `game/world/las_pegasus.gd` (the place), `vegas_story.gd` (who is in it, what goes on), one file a game.
 Models: `tools/blender_props/props_vegas.py` -> `game/assets/models/vegas/`, clothes in `games/` (`vg_*`).

@@ -275,6 +275,9 @@ func rest_now() -> void:
 
 ## Must a pony `dist` from the player leave them alone for now?
 func resting(pony: Node3D, _dist: float) -> bool:
+	# (Nor right on top of a scene or a talk: ranch.gd _mind_the_pace. E by her begins hers at once all the same.)
+	if room_fn.is_valid() and not bool(room_fn.call()) and not pony.has_meta(FIRST_TURN):
+		return true
 	if _rest_at == Vector3.INF or player == null or not is_instance_valid(player) or pony.has_meta(FIRST_TURN):
 		return false
 	var gone := (player as Node3D).global_position.distance_to(_rest_at)
@@ -320,6 +323,7 @@ func _char_end(pony: Node3D) -> void:
 ## 2 from Day 3; a rare pony asks one step more. The first pony is always 0.
 var day_fn: Callable
 var first_fn: Callable
+var room_fn: Callable
 
 
 func game_tier(pony: Node3D) -> int:

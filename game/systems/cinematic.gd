@@ -75,6 +75,9 @@ const SKIP_ACTIONS: Array[StringName] = [&"ui_cancel"]
 static var _shared: Cinematic
 ## Review probes set this: each shot's start is printed with the frame it starts on.
 static var log_shots := false
+## Who asked for the scene that is on ("file:function"): only for the probes.
+static var now_from := ""
+static var name_callers := false
 ## The same lines log_shots prints, kept for a caller that can't read stdout (the replay stage).
 static var shot_log: Array[String] = []
 
@@ -216,7 +219,7 @@ func _bar() -> ColorRect:
 
 ## Play `shots`; resolves when the scene ends (or is skipped). See the class comment.
 func play(shots: Array, opts: Dictionary = {}) -> bool:
-	var by := _called_by() if _watch != null else ""
+	var by := _called_by() if _watch != null or name_callers else ""
 	# (Asked again each time: with two of them waiting, both began at once when the first was over.)
 	var can_start: Callable = opts.get("can_start", Callable())
 	while playing or can_start.is_valid() and not bool(can_start.call()):
@@ -229,6 +232,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			await get_tree().process_frame
 	if _watch != null:
 		_watch.call(&"scene_starts", by)
+	now_from = by
 	playing = true
 	_skip = false
 	_skip_held = 0.0

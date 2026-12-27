@@ -1,14 +1,18 @@
 extends RefCounted
-## ONE NEW THING A DAY (owner 2026-12-24: "the story unfolds really fast and none of it's clear"). The valley's
-## stories and places used to open each on a day of its own, nearly all of them by Day 7. Now they wait for their
-## turn here: at most one new one in a morning, a new place never the morning after another, and none at all while
-## three lie about unfinished. What has begun is never taken away, in an old save either.
+## ONE STORY A DAY, AND SOMEWHERE NEW EVERY DAY OR TWO. The stories used to open nearly all by Day 7 (owner 2026-12-24:
+## "the story unfolds really fast and none of it's clear"), so they wait for their turn here: one in a morning, none
+## while three lie about unfinished. The PLACES stood in the same line, and the second one opened on Day 9 (owner
+## 2026-12-26: "a bit boring"; he wants the world bigger, sooner). They have a line of their own now: the beach on Day 2,
+## the train on Day 3, and on; one in a morning, none while two wait for you. Nothing here comes AT you: that is one at
+## a time whatever the day (ranch.gd _mind_the_pace). What has begun is never taken away, in an old save either.
 ## ranch.gd asks once a round (_calendar) and tells a story whose turn it is not that it is still the day before
 ## the first (NOT_YET); the stories keep their own rules for the rest.
 
 const NOT_YET := -1
 ## No new one while this many are open and not finished.
 const PLENTY := 3
+## And no new place while this many wait.
+const PLENTY_PLACES := 2
 ## Nothing else of the ponies you keep begins on a day that has this many new things (kept_turns.gd).
 const NEW_IN_A_DAY := 2
 
@@ -16,26 +20,26 @@ const NEW_IN_A_DAY := 2
 ## `after` a flag it needs; `place` somewhere of its own; `card` who, and where.
 const ORDER: Array[Dictionary] = [
 	{"id": &"strays", "day": 1, "begun": ["stray_met", "stray_told"], "done": "stray_down", "card": "Fluttershy, by the barn"},
+	{"id": &"tide_beach", "day": 1, "begun": ["beach_open", "beach_met"], "done": "beach_done", "place": true, "card": "The beach, over the river"},
 	{"id": &"vanishing_cabinet", "day": 2, "begun": ["cab_intro"], "done": "cab_broken", "card": "Trixie, by your house"},
+	{"id": &"appleloosa", "day": 2, "begun": ["apple_ticket", "apple_met"], "done": "apple_done", "place": true, "card": "The train, old station"},
 	{"id": &"want_it", "day": 3, "begun": ["lz_met"], "done": "lz_done", "card": "Twilight, west field"},
-	{"id": &"tide_beach", "day": 4, "begun": ["beach_open", "beach_met"], "done": "beach_done", "place": true, "card": "The beach, over the river"},
+	{"id": &"rainbow_run", "day": 4, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house"},
+	{"id": &"deep_everfree", "day": 4, "begun": ["wood_met"], "done": "wood_found", "after": "stray_down", "place": true, "card": "Angel, to the Everfree"},
 	{"id": &"recital", "day": 5, "begun": ["rec_met"], "done": "rec_done", "card": "Octavia, by Sunny Acres"},
-	{"id": &"las_pegasus", "day": 6, "begun": ["vegas_met"], "done": "vegas_done", "place": true, "card": "A balloon, by your house"},
-	{"id": &"see_saw", "day": 7, "begun": ["saw_met"], "done": "saw_done", "card": "Applejack, up a tower"},
-	{"id": &"deep_everfree", "day": 8, "begun": ["wood_met"], "done": "wood_found", "after": "stray_down", "place": true, "card": "Angel, to the Everfree"},
-	{"id": &"spike_hoard", "day": 9, "begun": ["burp_met", "burp_caught"], "done": "burp_done", "card": "Spike, on the lawn"},
-	{"id": &"appleloosa", "day": 10, "begun": ["apple_ticket", "apple_met"], "done": "apple_done", "place": true, "card": "The train, old station"},
-	{"id": &"rainbow_run", "day": 11, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house"},
-	{"id": &"crystal_caves", "day": 12, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves"},
-	{"id": &"mail_round", "day": 13, "begun": ["mail_met"], "done": "mail_done", "card": "Derpy, on the town road"},
-	{"id": &"cloudsdale", "day": 14, "begun": ["cloud_met"], "done": "cloud_done", "after": "dash_done", "place": true, "card": "A cloud, in the west field"},
-	{"id": &"ursa_night", "day": 15, "begun": ["ursa_boast"], "done": "ursa_done", "card": "Trixie, on her stage"},
-	{"id": &"canterlot", "day": 16, "begun": ["gala_met"], "done": "gala_done", "place": true, "card": "The gala, on the mail road"},
-	{"id": &"swarm_day", "day": 17, "begun": ["swarm_met"], "done": "swarm_done", "card": "Pinkie, on the town road"},
-	{"id": &"hurricane", "day": 18, "begun": ["wind_met"], "done": "wind_done", "card": "Dash, at the lake"},
-	{"id": &"rainboom_day", "day": 19, "begun": ["boom_met"], "done": "boom_done", "after": "dash_done", "card": "Dash, behind your house"},
-	{"id": &"pinkie_day", "day": 20, "begun": ["pk_met"], "done": "pk_done", "card": "Pinkie. All of her."},
-	{"id": &"cider_race", "day": 21, "begun": ["cider_met"], "done": "cider_done", "card": "Cider, by Sunny Acres"},
+	{"id": &"see_saw", "day": 6, "begun": ["saw_met"], "done": "saw_done", "card": "Applejack, up a tower"},
+	{"id": &"crystal_caves", "day": 6, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves"},
+	{"id": &"mail_round", "day": 7, "begun": ["mail_met"], "done": "mail_done", "card": "Derpy, on the town road"},
+	{"id": &"cloudsdale", "day": 7, "begun": ["cloud_met"], "done": "cloud_done", "after": "dash_done", "place": true, "card": "A cloud, in the west field"},
+	{"id": &"spike_hoard", "day": 8, "begun": ["burp_met", "burp_caught"], "done": "burp_done", "card": "Spike, on the lawn"},
+	{"id": &"ursa_night", "day": 9, "begun": ["ursa_boast"], "done": "ursa_done", "card": "Trixie, on her stage"},
+	{"id": &"las_pegasus", "day": 9, "begun": ["vegas_met"], "done": "vegas_done", "place": true, "card": "Dash, by her balloon"},
+	{"id": &"swarm_day", "day": 10, "begun": ["swarm_met"], "done": "swarm_done", "card": "Pinkie, on the town road"},
+	{"id": &"hurricane", "day": 11, "begun": ["wind_met"], "done": "wind_done", "card": "Dash, at the lake"},
+	{"id": &"canterlot", "day": 11, "begun": ["gala_met"], "done": "gala_done", "place": true, "card": "The gala, on the mail road"},
+	{"id": &"rainboom_day", "day": 12, "begun": ["boom_met"], "done": "boom_done", "after": "dash_done", "card": "Dash, behind your house"},
+	{"id": &"pinkie_day", "day": 13, "begun": ["pk_met"], "done": "pk_done", "card": "Pinkie. All of her."},
+	{"id": &"cider_race", "day": 14, "begun": ["cider_met"], "done": "cider_done", "card": "Cider, by Sunny Acres"},
 ]
 
 
@@ -77,36 +81,35 @@ static func unfinished(story: Object, gone: Callable) -> Array[StringName]:
 	return out
 
 
-## The day's one, once a day: "" for none. `may(id)`: she can be there at all (you know her).
+## The day's story, once a day: "" for none. `may(id)`: she can be there at all (you know her).
 static func new_day(story: Object, day: int, may: Callable, gone: Callable) -> StringName:
-	if int(story.call("get_var", "cal_day", NOT_YET)) == day:
+	return _new(story, day, may, gone, false, "cal_day", PLENTY)
+
+
+## The day's new place, the same way, in a line of its own.
+static func new_place(story: Object, day: int, may: Callable, gone: Callable) -> StringName:
+	return _new(story, day, may, gone, true, "cal_place_day", PLENTY_PLACES)
+
+
+static func _new(story: Object, day: int, may: Callable, gone: Callable, place: bool, once: String, plenty: int) -> StringName:
+	if int(story.call("get_var", once, NOT_YET)) == day:
 		return &""
-	if unfinished(story, gone).size() >= PLENTY:
-		story.call("set_var", "cal_day", day)
+	if unfinished(story, gone).filter(func(id: StringName) -> bool: return of(id).has("place") == place).size() >= plenty:
+		story.call("set_var", once, day)
 		return &""
 	for s in ORDER:
-		if day < int(s.day) or is_open(story, s.id) or not bool(may.call(s.id)):
+		if s.has("place") != place or day < int(s.day) or is_open(story, s.id) or not bool(may.call(s.id)):
 			continue
 		if s.has("after") and not bool(story.call("has_flag", s.after)):
-			continue
-		if s.has("place") and day - _last_place(story) < 2:
 			continue
 		story.call("set_var", key(s.id), day)
 		if bool(gone.call(s.id)):
 			# What is left of it stands there; it is nopony's turn, so the next has the morning.
 			continue
-		story.call("set_var", "cal_day", day)
+		story.call("set_var", once, day)
 		return s.id
 	# Nopony yet: whoever you meet later today may still have it.
 	return &""
-
-
-static func _last_place(story: Object) -> int:
-	var last := -9
-	for s in ORDER:
-		if s.has("place"):
-			last = maxi(last, int(story.call("get_var", key(s.id), -9)))
-	return last
 
 
 ## How many new things this day has had: the morning's one, what a kept pony began, a job of Spike's.

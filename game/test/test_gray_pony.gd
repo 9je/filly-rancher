@@ -91,3 +91,22 @@ func test_one_gift_a_day_and_the_next_day_wants_another() -> void:
 func test_the_words_on_the_prompt() -> void:
 	var I := preload("res://world/interaction.gd")
 	assert_true(I.PRIORITY.has(I.Kind.GIVE))
+
+
+## "The color changing pony you find didn't make sense" (owner 2026-12-26): the card says what she wants, and whose the jar is.
+func test_the_card_says_what_to_do_and_nothing_when_there_is_nothing() -> void:
+	gray.call("new_day", 1)
+	assert_eq(gray.call("card"), "The gray pony wants a daffodil")
+	ranch._game_state.story.v["gray_day"] = 1
+	assert_eq(gray.call("card"), "", "one a day")
+	ranch._game_state.story.v["color_jar"] = true
+	assert_string_contains(gray.call("card"), "jar")
+	ranch._game_state.story.v["gray_whole"] = true
+	assert_eq(gray.call("card"), "")
+	ranch._game_state.story.v = {}
+	assert_eq(gray.call("card"), "", "not before you have met her")
+
+
+## Fluttershy's sick barn wrote "gray_day" too, and sent her away for the day (2026-12-27).
+func test_no_other_story_uses_her_name_for_the_day() -> void:
+	assert_false((load("res://world/sick_barn.gd") as GDScript).source_code.contains('"set_var", "gray_day"'))
