@@ -98,6 +98,10 @@ static func dress(root: Node3D) -> void:
 				mi.set_surface_override_material(i, palette())
 			elif src.resource_name == "m_cloudpal":
 				mi.set_surface_override_material(i, cloud_palette())
+			elif src.resource_name == "m_vegaspal":
+				mi.set_surface_override_material(i, vegas_palette())
+			elif src.resource_name == "m_vegasbulb":
+				mi.set_surface_override_material(i, vegas_bulbs())
 			elif src.resource_name == "m_cloud":
 				mi.set_surface_override_material(i, cloud())
 			elif src.resource_name == "m_glass":
@@ -146,6 +150,37 @@ static func make_cloud(id: StringName) -> Node3D:
 	dress(n)
 	_mark(n, id)
 	return n
+
+
+## LAS PEGASUS' (world/las_pegasus.gd; tools/blender_props/props_vegas.py): its own picture of colors, and one material
+## for every light there is.
+const VEGAS_DIR := "res://assets/models/vegas/"
+static var _vegas_pal: ShaderMaterial = null
+static var _vegas_bulbs: ShaderMaterial = null
+
+
+static func make_vegas(id: StringName) -> Node3D:
+	var n := (load(VEGAS_DIR + id + ".glb") as PackedScene).instantiate() as Node3D
+	dress(n)
+	return n
+
+
+static func vegas_palette() -> ShaderMaterial:
+	if _vegas_pal == null:
+		var src := StandardMaterial3D.new()
+		src.resource_name = "m_vegaspal"
+		src.albedo_texture = load(VEGAS_DIR + "vegas_palette.png")
+		_vegas_pal = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+	return _vegas_pal
+
+
+static func vegas_bulbs() -> ShaderMaterial:
+	if _vegas_bulbs == null:
+		_vegas_bulbs = ShaderMaterial.new()
+		_vegas_bulbs.resource_name = "m_vegasbulb"
+		_vegas_bulbs.shader = load("res://shaders/vegas_bulb.gdshader")
+		_vegas_bulbs.set_shader_parameter(&"picture", load(VEGAS_DIR + "vegas_palette.png"))
+	return _vegas_bulbs
 
 
 static func cloud_palette() -> ShaderMaterial:
@@ -197,6 +232,9 @@ static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 				var own := m.duplicate() as ShaderMaterial
 				if m.next_pass != null:
 					own.next_pass = m.next_pass.duplicate()
+				# And its far-off twin (ToonStyler.BARE_META): a shirt went black where its pony lost its lines.
+				if m.has_meta(ToonStyler.BARE_META):
+					own.set_meta(ToonStyler.BARE_META, (m.get_meta(ToonStyler.BARE_META) as Material).duplicate())
 				mi.set_surface_override_material(i, own)
 				mine.append(own)
 		root.set_meta(&"tints", mine)
@@ -206,8 +244,10 @@ static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 			c = color.lerp(Color.WHITE, 0.45)
 		elif m.resource_name == "m_tint_d":
 			c = Color.from_hsv(color.h, minf(color.s * 1.12 + 0.03, 1.0), color.v * 0.76)
-		m.set_shader_parameter(&"albedo", c)
-		m.set_shader_parameter(&"emission", c)
-		m.set_shader_parameter(&"emission_energy", glow)
+		for each: Variant in [m, m.get_meta(ToonStyler.BARE_META) if m.has_meta(ToonStyler.BARE_META) else null]:
+			if each != null:
+				(each as ShaderMaterial).set_shader_parameter(&"albedo", c)
+				(each as ShaderMaterial).set_shader_parameter(&"emission", c)
+				(each as ShaderMaterial).set_shader_parameter(&"emission_energy", glow)
 		if m.next_pass != null:
 			(m.next_pass as ShaderMaterial).set_shader_parameter(&"albedo", color)

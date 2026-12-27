@@ -24,6 +24,7 @@ const OF := {
 	&"mail_round": [&"mail_sack", Vector3(0, 20, 6), "mail/slap"],
 	&"cloudsdale": [&"raincloud", Vector3(0, 0, 0), "cloud/thunder"],
 	&"spike_hoard": [&"gem_heart", Vector3(0, 0, 8), "spike/burp"],
+	&"las_pegasus": [&"vg_shades", Vector3(8, 0, -10), "vegas/win"],
 	&"ursa_night": [&"star", Vector3(0, 0, 10), "ursa/yawn"],
 	&"swarm_day": [&"sw_sprite", Vector3(0, 20, 0), "swarm/hic"],
 	&"hurricane": [&"lone_feather", Vector3(0, 0, 24), "wind/lift"],

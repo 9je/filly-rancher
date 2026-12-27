@@ -16,6 +16,8 @@ const LOOKS := {
 	# The brothers Flim and Flam (world/cider_race.gd), from the show's pictures.
 	"flim": {"v": 2, "donor": "shiningarmor", "race": "unicorn", "coat": "f8ec9c", "mane": "d8343e", "mane2": "fff0f0", "tail": "d8343e", "eyes": "4f9e5c"},
 	"flam": {"v": 2, "donor": "shiningarmor", "race": "unicorn", "coat": "f8ec9c", "mane": "d8343e", "mane2": "fff0f0", "tail": "d8343e", "eyes": "4f9e5c"},
+	# Gladmane (world/vegas_story.gd): his mane is under the pompadour.
+	"gladmane": {"v": 2, "donor": "shiningarmor", "race": "earth", "coat": "6f6cc8", "mane": "f3f0fc", "mane2": "e2dcf6", "tail": "f3f0fc", "eyes": "4fae62"},
 	"guard": {"v": 2, "donor": "caramel", "race": "earth", "coat": "ece8f2", "mane": "4a78c8", "eyes": "3a6ab8"},
 	"dame": {"v": 2, "donor": "lyra", "race": "unicorn", "coat": "ff8ec4", "mane": "ffd6ec", "mane2": "ffb4da", "tail": "ffd6ec", "eyes": "6a8fd8", "parts": {"mane": "fluttershy", "tail": "fluttershy"}},
 	"coco": {"v": 2, "donor": "cocopommel", "race": "earth", "coat": "f3e6d2", "mane": "8ac8d6", "mane2": "d86a8a", "eyes": "5ab0c8"},
@@ -36,6 +38,23 @@ const GUESTS: Array = [
 	[{"v": 2, "donor": "carrottop", "race": "earth", "coat": "c8f06a", "mane": "e85aa0", "eyes": "4a6ad0"}, "6a7af0", &"ga_feather"],
 ]
 
+## The ponies who lose their bits in Las Pegasus (world/vegas_story.gd): a look, and all she has on. (The third and the
+## eighth go bareheaded: they have a pompadour coming, vegas_contest.gd.)
+const TOURISTS: Array = [
+	[{"v": 2, "donor": "cheerilee", "race": "earth", "coat": "f4b6c8", "mane": "eceaf4", "mane2": "d4d0e6", "eyes": "4a90c8"}, {&"vg_visor": "3fbf6a", &"vg_shirt": "f6f4ee", &"ga_glasses": ""}],
+	[{"v": 2, "donor": "shiningarmor", "race": "unicorn", "coat": "7ac0e8", "mane": "3a5a9a", "eyes": "e8a030"}, {&"vg_cap": "3f86e8", &"vg_shirt": "ff8f3a", &"vg_camera": ""}],
+	[{"v": 2, "donor": "berrypunch", "race": "earth", "coat": "c89af0", "mane": "ff9ad0", "eyes": "58c46a"}, {&"vg_specs": "ea4a9c", &"vg_lei": ""}],
+	[{"v": 2, "donor": "carrottop", "race": "earth", "coat": "f8d878", "mane": "e4e2ee", "mane2": "c8c4dc", "eyes": "5a6ad0"}, {&"vg_visor": "4cc6bd", &"vg_shirt": "f6f4ee"}],
+	[{"v": 2, "donor": "caramel", "race": "earth", "coat": "9ad08a", "mane": "7a4a2a", "eyes": "b05ac8"}, {&"vg_bellhat": "", &"vg_belljacket": ""}],
+	[{"v": 2, "donor": "minuette", "race": "unicorn", "coat": "ff9a8a", "mane": "fff0c0", "eyes": "4a90d8"}, {&"vg_specs": "f8f4ff", &"vg_shirt": "4cc6bd", &"vg_lei": ""}],
+	[{"v": 2, "donor": "nightlight", "race": "unicorn", "coat": "e8cf9a", "mane": "8a5a3a", "eyes": "3ab0a0"}, {&"vg_cap": "e23b3b", &"vg_shirt": "7d4cc4", &"vg_camera": ""}],
+	[{"v": 2, "donor": "lyra", "race": "unicorn", "coat": "8ae6dc", "mane": "ff7ac0", "eyes": "f0a030"}, {&"vg_shirt": "ff5fae", &"vg_camera": ""}],
+	[{"v": 2, "donor": "cheerilee", "race": "earth", "coat": "c8e0f4", "mane": "f4f2fa", "mane2": "dcd8ec", "eyes": "d85a90"}, {&"vg_visor": "ea4a9c", &"vg_shirt": "f6f4ee", &"vg_lei": ""}],
+	[{"v": 2, "donor": "pokeypierce", "race": "unicorn", "coat": "e87a6a", "mane": "4a3ab0", "eyes": "50c878"}, {&"vg_specs": "22222e", &"vg_shirt": "3f86e8"}],
+	[{"v": 2, "donor": "berrypunch", "race": "earth", "coat": "ffd0a0", "mane": "e8604a", "eyes": "c85a9a"}, {&"vg_cap": "ffe04e", &"vg_lei": "", &"vg_camera": ""}],
+	[{"v": 2, "donor": "carrottop", "race": "earth", "coat": "b8e07a", "mane": "e85aa0", "eyes": "4a6ad0"}, {&"vg_cap": "4cc6bd", &"vg_shirt": "ffe04e"}],
+]
+
 ## [bone, at (her own space; "eyes" and "crown" are measured on her), turn, scale]
 const WEAR := {
 	&"ga_gown": ["Pelvis", Vector3.ZERO, Vector3.ZERO, 1.0], &"ga_bodice": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0],
@@ -51,6 +70,12 @@ const WEAR := {
 	&"ga_mustache": ["Head", "eyes", Vector3(0, -0.20, -0.30), 1.0],
 	&"cr_boater": ["Head", "crown", Vector3(0, 0.08, 0.02), 1.0], &"cr_vest": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"cr_mustache": ["Head", "eyes", Vector3(0, -0.20, -0.30), 1.0],
+	&"vg_pomp": ["Head", "crown", Vector3(0, -0.15, -0.05), 1.0], &"vg_suit": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
+	&"vg_wig": ["Head", "crown", Vector3.ZERO, 1.0], &"vg_shades": ["Head", "eyes", Vector3(0, 0.0, -0.20), 1.0],
+	&"vg_visor": ["Head", "crown", Vector3(0, 0.03, -0.05), 1.16], &"vg_cap": ["Head", "crown", Vector3(0, 0.0, 0.0), 1.0],
+	&"vg_bellhat": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.0], &"vg_specs": ["Head", "eyes", Vector3(0, 0.0, -0.21), 1.0],
+	&"vg_camera": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"vg_shirt": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
+	&"vg_lei": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"vg_belljacket": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"lz_frazzle": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.6], &"lz_nest": ["Head", "crown", Vector3(0, 0.02, 0.06), 0.9],
 }
 
@@ -113,9 +138,22 @@ static func take_off(body: Node3D, id: StringName) -> void:
 
 ## A body under `on`, painted, dressed and standing.
 static func make(who: String, on: Node3D) -> Node3D:
-	var look := PonyLook.from_stock(LOOKS[who] if LOOKS.has(who) else GUESTS[int(who.trim_prefix("guest"))][0])
+	var body := bare(who, on)
+	clothe(body, who)
+	return body
+
+
+## The two halves of make(), for whoever has a frame for each.
+static func bare(who: String, on: Node3D) -> Node3D:
+	var tourist := who.begins_with("tourist")
+	var look := PonyLook.from_stock(LOOKS[who] if LOOKS.has(who) else TOURISTS[int(who.trim_prefix("tourist"))][0] if tourist else GUESTS[int(who.trim_prefix("guest"))][0])
 	var body := build(look)
 	on.add_child(body)
+	return body
+
+
+static func clothe(body: Node3D, who: String) -> void:
+	var tourist := who.begins_with("tourist")
 	match who:
 		"celestia", "luna":
 			_sister(body, who)
@@ -127,6 +165,9 @@ static func make(who: String, on: Node3D) -> Node3D:
 			put_on(body, &"cr_boater")
 			if who == "flam":
 				put_on(body, &"cr_mustache")
+		"gladmane":
+			put_on(body, &"vg_suit")
+			put_on(body, &"vg_pomp")
 		"guard":
 			put_on(body, &"ga_armor")
 			put_on(body, &"ga_helm")
@@ -135,6 +176,10 @@ static func make(who: String, on: Node3D) -> Node3D:
 			put_on(body, &"ga_bodice", Color("ffc4e4"))
 			put_on(body, &"ga_tiara")
 		_:
+			if tourist:
+				var on_: Dictionary = TOURISTS[int(who.trim_prefix("tourist"))][1]
+				for id: StringName in on_:
+					put_on(body, id, Color(on_[id]) if on_[id] != "" else Color.WHITE)
 			if who.begins_with("guest"):
 				var row: Array = GUESTS[int(who.trim_prefix("guest"))]
 				if row[1] != "":
@@ -142,7 +187,7 @@ static func make(who: String, on: Node3D) -> Node3D:
 					put_on(body, &"ga_bodice", Color(row[1]))
 				put_on(body, row[2], Color(row[1]) if row[1] != "" else Color.WHITE)
 	# Celestia's crown and mane, and Moondancer's things, come off or change by themselves.
-	if who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
+	if tourist or who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
 		one_cloth(body)
 	_spare(body)
 	if ToonStyler.shading_enabled:
@@ -153,7 +198,17 @@ static func make(who: String, on: Node3D) -> Node3D:
 			if a.has_animation(gait):
 				a.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.play(&"idle")
-	return body
+
+
+## His great wave of hair, moved from how it sits on him: its own rotation is the head bone's, and written over it lay on his face.
+static func hair_at(body: Node, turn := Vector3.ZERO, size := 1.0) -> void:
+	var h := body.find_child("Wear_vg_pomp", true, false) as Node3D
+	if h == null or h.get_child_count() == 0:
+		return
+	var c := h.get_child(0) as Node3D
+	if not c.has_meta(&"rest"):
+		c.set_meta(&"rest", c.basis)
+	c.basis = (c.get_meta(&"rest") as Basis) * Basis.from_euler(turn) * Basis.from_scale(Vector3.ONE * size)
 
 
 # --- cheap to draw ----------------------------------------------------------------------------------
@@ -197,16 +252,26 @@ static func _picture(is_gray: bool) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Where that color is on the picture; a new one is painted on.
+static var _wet := false
+## The new colors go on the picture: once when all she wears has been looked at, not once a color.
+static func _paint() -> void:
+	if not _wet:
+		return
+	_wet = false
+	for k in 2:
+		if _cloth[k] != null:
+			var t := _picture(k == 1)
+			# (And on what she wears far off, without lines: every color but the first few was black there.)
+			for m: Variant in [_cloth[k], _cloth[k].next_pass, _cloth[k].get_meta(ToonStyler.BARE_META, null)]:
+				if m != null:
+					(m as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
+
+
+## Where that color is on the picture; a new one is painted on (_paint).
 static func _uv(c: Color) -> Vector2:
 	if not _swatch.has(c):
 		_swatch[c] = mini(_swatch.size(), SWATCHES.x * SWATCHES.y / 2 - 1)
-		for k in 2:
-			if _cloth[k] != null:
-				var t := _picture(k == 1)
-				_cloth[k].set_shader_parameter(&"albedo_texture", t)
-				if _cloth[k].next_pass != null:
-					(_cloth[k].next_pass as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
+		_wet = true
 	var i: int = _swatch[c]
 	return Vector2(i % SWATCHES.x + 0.5, SWATCHES.y / 2.0 + i / SWATCHES.x + 0.5) / Vector2(SWATCHES)
 
@@ -288,6 +353,7 @@ static func one_cloth(body: Node3D) -> MeshInstance3D:
 	out.skin = skin
 	sk.add_child(out)
 	out.skeleton = NodePath("..")
+	_paint()
 	out.set_surface_override_material(0, cloth())
 	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return out
@@ -451,12 +517,12 @@ static func build(look: PonyLook) -> Node3D:
 
 
 ## One for a scene: she speaks, looks and turns like any other (encounters/stage_actor.gd).
-static func actor(parent: Node, who: String, at: Vector3, yaw := 0.0) -> StageActor:
+static func actor(parent: Node, who: String, at: Vector3, yaw := 0.0, dressed := true) -> StageActor:
 	var a := StageActor.new()
 	a.name = "Actor_" + who
 	a.id = StringName(who)
 	parent.add_child(a)
-	a.body = make(who, a)
+	a.body = make(who, a) if dressed else bare(who, a)
 	a.anim = a.body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	a.acting = PonyActing.attach(a.body)
 	a.life = StageActor.PonyLifeScript.attach(a.body, a, a.anim)

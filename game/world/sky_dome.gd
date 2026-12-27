@@ -82,6 +82,9 @@ func _tick(delta: float, snap: bool) -> void:
 	# Nor from Canterlot itself (world/canterlot.gd), where the first stars are out.
 	var gala: float = sky_rig.call("gala")
 	want = lerpf(want, 0.45 + 0.55 * float(sky_rig.call("gala_dark")), gala)
+	# Over Las Pegasus at night they are the violet of the sky they hang in.
+	if gala > 0.0 and bool(sky_rig.call("in_vegas")):
+		_mat.set_shader_parameter(&"cloud_tint", (Color.WHITE.lerp(lc, 0.45) * clampf(energy + 0.25, 0.35, 1.0)).lerp(Color(0.36, 0.24, 0.62), float(sky_rig.call("gala_dark"))))
 	# Cloudsdale has its own clouds, and they are round.
 	if sky_rig.call("in_clouds"):
 		_mat.set_shader_parameter(&"cloud_alpha", 1.0 - far.x)

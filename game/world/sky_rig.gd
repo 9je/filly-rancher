@@ -929,6 +929,31 @@ const GALA := {
 	KEY_FOG_BEGIN: 90.0, KEY_FOG_END: 560.0, KEY_SHADE_AIR: Color(0.020, 0.012, 0.048), KEY_SHADOW_OPACITY: 0.85, KEY_RAIN_AMOUNT: 0}
 
 
+## LAS PEGASUS (world/las_pegasus.gd): gold over teal when you come, and a violet night for its lights.
+const VEGAS := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.91, 0.76), KEY_LIGHT_ENERGY: 0.86, KEY_SUN_ELEVATION: 36.0, KEY_SUN_AZIMUTH: 34.0,
+	KEY_SKY_TOP: Color(0.07, 0.46, 0.74), KEY_SKY_HORIZON: Color(0.62, 1.06, 1.08),
+	KEY_GROUND_HORIZON: Color(0.74, 1.02, 1.04), KEY_GROUND_BOTTOM: Color(0.36, 0.72, 0.84),
+	KEY_AMBIENT_ENERGY: 0.32, KEY_AMBIENT_COLOR: Color(0.76, 0.84, 0.96), KEY_FOG_DENSITY: 0.0012,
+	KEY_FOG_BEGIN: 120.0, KEY_FOG_END: 700.0, KEY_SHADE_AIR: Color(0.014, 0.018, 0.044), KEY_SHADOW_OPACITY: 0.85, KEY_RAIN_AMOUNT: 0}
+const VEGAS_NIGHT := {KEY_LIGHT_COLOR: Color(0.74, 0.72, 1.0), KEY_LIGHT_ENERGY: 0.36, KEY_SKY_TOP: Color(0.03, 0.03, 0.17),
+	KEY_SKY_HORIZON: Color(0.36, 0.16, 0.50), KEY_GROUND_HORIZON: Color(0.30, 0.15, 0.46), KEY_GROUND_BOTTOM: Color(0.09, 0.07, 0.26),
+	KEY_AMBIENT_ENERGY: 0.26, KEY_AMBIENT_COLOR: Color(0.60, 0.52, 0.94)}
+var _their_day: Dictionary = GALA
+var _their_night: Dictionary = GALA_NIGHT
+
+
+func set_vegas(k: float, night: float, indoors := false) -> void:
+	_their_day = VEGAS if k > 0.0 else GALA
+	_their_night = VEGAS_NIGHT if k > 0.0 else GALA_NIGHT
+	_gala_dark = clampf(night, 0.0, 1.0) if k > 0.0 else 0.0
+	set_gala(k, indoors)
+
+
+func in_vegas() -> bool:
+	return _their_day == VEGAS
+
+
 func set_gala(k: float, indoors := false) -> void:
 	_gala = clampf(k, 0.0, 1.0)
 	_gala_room = indoors
@@ -956,17 +981,17 @@ func gala_dark() -> float:
 
 func _gala_sky() -> Dictionary:
 	var out := _current.duplicate()
-	for key: String in GALA:
+	for key: String in _their_day:
 		if key == KEY_RAIN_AMOUNT:
 			out[key] = 0
 			continue
-		var v: Variant = GALA[key]
+		var v: Variant = _their_day[key]
 		if _gala_room and key == KEY_SUN_ELEVATION:
 			v = 52.0
 		elif _gala_room and key == KEY_LIGHT_ENERGY:
 			v = 0.74
-		if _gala_dark > 0.0 and GALA_NIGHT.has(key):
-			v = lerp(v, GALA_NIGHT[key], _gala_dark)
+		if _gala_dark > 0.0 and _their_night.has(key):
+			v = lerp(v, _their_night[key], _gala_dark)
 		if out.has(key) and _gala < 1.0:
 			v = lerp(out[key], v, _gala) if out[key] is Color else lerpf(float(out[key]), float(v), _gala)
 		out[key] = v

@@ -183,7 +183,11 @@ func _taken() -> bool:
 				return true
 	# Nor in front of the gala's coach.
 	var gala: Node3D = ranch.get("_gala")
-	return gala != null and gala.call("stands_near", place())
+	if gala != null and gala.call("stands_near", place()):
+		return true
+	# Nor under the balloon.
+	var vegas: Node3D = ranch.get("_vegas")
+	return vegas != null and vegas.call("stands_near", place())
 
 
 ## The one in the pen.

@@ -1870,3 +1870,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-27: Down the gap at the gorge is a second and a bit of falling, not the whole 34 m: there are ledges in it that nopony could climb out of. You are put back on the side you were on.
 - 2026-12-27: An eel that has had you keeps to itself for a round, or it takes you again as you land. One that comes out over the lens is not drawn while the lens is inside it.
 - 2026-12-27: Medals at the gorge: 52, 62 and 80 s (a bot that waits for every eel runs it in 48 to 73 s, by what the eels are up to).
+- 2026-12-27, Las Pegasus (docs/AREA_LASPEGASUS.md), the calls made while finishing it:
+  - It opens on Day 10, in the places' own line: between Cloudsdale (8) and Canterlot (12), which had the longest gap. Its dream is a pair of star sunglasses.
+  - Its sky is teal by day as in the show, and violet by night, which the show never has: the bulbs are the light, and it has to be dark for that.
+  - The guests are its own twelve, dressed as tourists, not the gala's. Two are bareheaded on purpose: they get a pompadour at the contest.
+  - The whispers are fair, not easy: round behind him and you are not caught at all in the first round, across his nose you are. He gets slower each time he catches you, so nopony is stuck there.
+  - In the back rooms the smiling sun on the switch is behind its lever while the lights are on. It is seen when you pull it.
+  - Every line of it is a caption. No voices were made; the list is at the end of the area's page.
+  - Guests' clothes keep their color far off (gala_folk.gd): one color sheet was painted on the near material only. The gala's guests had the same fault.

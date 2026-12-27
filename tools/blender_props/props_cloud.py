@@ -28,7 +28,9 @@ class Stone(Part):
 
 class Cloud:
     """balls: (centre, (rx, ry, rz)) in Godot's axes. cell: the skin's own grain."""
-    def __init__(self, name, balls, cell=0.12, smooth=6, floor=None):
+    def __init__(self, name, balls, cell=0.12, smooth=6, floor=None, flat=0.0):
+        # flat: nothing of it stands above y 0 nearer the middle than this (what is walked on is flat).
+        self.flat = flat
         self.name, self.balls, self.cell, self.smooth, self.floor = name, balls, cell, smooth, floor
 
 
@@ -66,6 +68,11 @@ def commit_cloud(c):
     V = np.empty(n * 3)
     out.vertices.foreach_get("co", V)
     V = V.reshape(-1, 3)
+    if c.flat:
+        over = np.clip((np.hypot(V[:, 0], V[:, 1]) - c.flat) / 2.0, 0, 1)
+        V[:, 2] = np.where(V[:, 2] > 0, V[:, 2] * (.02 + .98 * over), V[:, 2])
+        out.vertices.foreach_set("co", V.ravel())
+        out.update()
     N = np.empty(n * 3)
     out.vertices.foreach_get("normal", N)
     N = N.reshape(-1, 3)
