@@ -5,10 +5,10 @@ extends "res://world/valley_place.gd"
 ## By day the best view there is. At night the meteors, and a wish. Most of them fall. One goes up, from Sunny Acres.
 
 const WALK := [Vector3(-55.5, 1.551, -56.6), Vector3(-65.712, 6.635, -68.365), Vector3(-54.636, 12.541, -78.496), Vector3(-51.342, 19.219, -91.476)]
-const SCOPE := Vector2(-71.6, -87.6)
-const CLOTH := Vector2(-73.8, -90.3)
+const SCOPE := Vector2(-72.4, -88.3)
+const CLOTH := Vector2(-69.0, -85.4)
 const ACRES := Vector3(-90.0, 8.0, -6.0)
-const FOV := 13.0
+const FOV := 17.0
 const TURN := 0.55
 ## What there is to see: where, and what you say. (By night, the second.)
 const SIGHTS := [
@@ -116,8 +116,8 @@ func _start() -> void:
 	_hold = player.global_position
 	var r := rig()
 	var mine: Camera3D = r.call("get_camera") if r != null else null
-	var f := -mine.global_basis.z if mine != null else Vector3(1, 0, 0)
-	_look = Vector2(atan2(f.x, f.z), 0.0)
+	# (It is pointed at the town. She left it so.)
+	_look = Vector2(atan2(46.0, 74.0), -0.2)
 	_cam = Camera3D.new()
 	_cam.fov = FOV
 	if mine != null:

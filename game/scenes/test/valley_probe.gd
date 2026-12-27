@@ -3,7 +3,7 @@ extends SceneTree
 ##   look.sh valley_x valley_probe VALLEY_DONE 12 --stills=stills.json [--hour=day|dusk|night]
 ##       one picture a line of the file: {"name", "from": [x, up from the ground, z], "to": [x, up, z], "fov"}
 ##   ... --do=steps.json   played with real keys, a picture every --every frames. A step: {"at": [x, z]} put there, {"face": [x, z]},
-##       {"go": secs} forward, {"hold": [action, secs]}, {"e": 1}, {"wait": secs}, {"up": deg} the lens, {"say": "a note in the log"},
+##       {"go": secs} forward, {"to": [x, z]} all the way there, {"hold": [action, secs]}, {"e": 1}, {"wait": secs}, {"up": deg} the lens, {"say": "a note in the log"},
 ##       {"send": id} she is sent, {"hour": "night"}, {"dash": 1} the gallop on or off
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Shot := preload("res://scenes/test/shot_image.gd")
@@ -102,6 +102,16 @@ func _play() -> void:
 					(rig as Node3D).global_rotation.y = atan2(player.global_position.x - float(s.face[0]), player.global_position.z - float(s.face[1]))
 				await _for(0.017)
 			RI.release(&"move_forward")
+		if s.has("to"):
+			var t := 0.0
+			RI.press(&"move_forward")
+			while Vector2(player.global_position.x - float(s.to[0]), player.global_position.z - float(s.to[1])).length() > 0.7 and t < 6.0:
+				(rig as Node3D).global_rotation.y = atan2(player.global_position.x - float(s.to[0]), player.global_position.z - float(s.to[1]))
+				await _for(0.017)
+				t += 1.0 / 60.0
+			RI.release(&"move_forward")
+			if t >= 6.0:
+				print("STUCK on the way to %s at %s" % [s.to, player.global_position.snappedf(0.1)])
 		if s.has("hold"):
 			RI.press(StringName(s.hold[0]))
 			await _for(float(s.hold[1]))

@@ -3,15 +3,16 @@ extends "res://world/valley_place.gd"
 ## cutting it, white mounds, snow on the trees, the green plow with yellow spokes and its yellow flag with an apple. Everything on
 ## the list is ticked but one. So: one corner of winter, and you may skate on it. You have no brakes. Twilight had none either.
 
-const MID := Vector2(62.5, -130.3)
-const HALF := Vector2(9.6, 3.7)
+const MID := Vector2(58.5, -128.0)
+## (No further back and no further east: rocks and the foot of the hill come up through it there.)
+const HALF := Vector2(9.2, 2.6)
 const PUSH := 7.5
 const TOP := 9.5
 const DRAG := 0.32
 const MARKS := 260
-const DRIFTS := [["a", 62.0, -136.6, 0.0, 1.5], ["a", 72.5, -134.6, 0.4, 1.1], ["a", 52.0, -135.0, -0.4, 1.2], ["b", 49.6, -130.4, 1.4, 1.0], ["b", 75.6, -130.2, 1.6, 1.0],
-	["c", 52.6, -126.8, 0.7, 1.0], ["b", 57.0, -123.9, 0.25, 0.8], ["c", 71.5, -125.8, -0.5, 1.0], ["c", 74.3, -126.8, -0.9, 0.8]]
-const ON_AT := Vector2(65.0, -125.2)
+const DRIFTS := [["a", 62.0, -136.6, 0.0, 1.5], ["a", 72.5, -134.6, 0.4, 1.1], ["a", 52.0, -135.0, -0.4, 1.2], ["b", 46.6, -131.4, 1.4, 1.0], ["b", 71.6, -129.0, 1.6, 1.0],
+	["c", 47.0, -123.6, 0.7, 0.8], ["c", 71.6, -125.6, -0.9, 0.8]]
+const ON_AT := Vector2(61.0, -124.6)
 var ice: float
 var on := false
 var vel := Vector3.ZERO
@@ -33,7 +34,7 @@ func mid() -> Vector2:
 
 
 func pieces() -> Array[Callable]:
-	var out: Array[Callable] = [_sheet, _plow, _things, _path]
+	var out: Array[Callable] = [_sheet, _shore, _plow, _things, _path]
 	for d: Array in DRIFTS:
 		out.append(_drift.bind(d))
 	out.append(_caps)
@@ -41,7 +42,7 @@ func pieces() -> Array[Callable]:
 
 
 func _sheet() -> void:
-	ice = g(MID.x, MID.y + 5.4).y + 0.02
+	ice = g(MID.x, MID.y + 4.2).y + 0.02
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -52,14 +53,9 @@ func _sheet() -> void:
 			st.add_vertex(Vector3.ZERO if k < 0 else Vector3(cos(a) * (HALF.x + 2.6), 0, sin(a) * (HALF.y + 1.9)))
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	mat.albedo_color = Color(0.74, 0.90, 0.98)
-	mat.roughness = 0.35
-	m.material_override = mat
+	m.material_override = _paint(Color(0.40, 0.72, 0.95), "valley_ice")
 	add_child(m)
 	m.position = Vector3(MID.x, ice, MID.y)
-	_shore()
 	var body := StaticBody3D.new()
 	body.collision_layer = CollisionLayers.PROPS
 	body.collision_mask = 0
@@ -75,15 +71,12 @@ func _sheet() -> void:
 	_marks = MultiMesh.new()
 	_marks.transform_format = MultiMesh.TRANSFORM_3D
 	var q := PlaneMesh.new()
-	q.size = Vector2(0.055, 1.0)
+	q.size = Vector2(0.085, 1.0)
 	_marks.mesh = q
 	_marks.instance_count = MARKS
 	var mm := MultiMeshInstance3D.new()
 	mm.multimesh = _marks
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = Color(0.92, 0.98, 1.0)
-	mm.material_override = white
+	mm.material_override = _paint(Color(1.0, 1.0, 1.0), "valley_scratch")
 	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mm)
 	for i in MARKS:
@@ -95,6 +88,18 @@ func _sheet() -> void:
 			var a := loop + i * 0.36
 			var b := loop + (i + 1) * 0.36
 			_scratch(Vector3(c.x + cos(a) * r * 1.5, ice, c.y + sin(a) * r * 0.8), Vector3(c.x + cos(b) * r * 1.5, ice, c.y + sin(b) * r * 0.8))
+
+
+## In the valley's own light, like every prop.
+static func _paint(c: Color, called: String) -> Material:
+	var src := StandardMaterial3D.new()
+	src.resource_name = called
+	src.albedo_color = c
+	if not ToonStyler.shading_enabled:
+		return src
+	var m := ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+	m.next_pass = null
+	return m
 
 
 ## Snow lying on the grass all round it, ragged at the edge.
@@ -119,11 +124,7 @@ func _shore() -> void:
 	st.generate_normals()
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.95, 0.97, 1.0)
-	mat.roughness = 1.0
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.material_override = mat
+	m.material_override = _paint(Color(0.99, 0.99, 1.0), "valley_snow")
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 
@@ -136,12 +137,14 @@ func _scratch(a: Vector3, b: Vector3) -> void:
 
 
 func _drift(d: Array) -> void:
-	put(StringName("vp_drift_" + String(d[0])), g(d[1], d[2]) - Vector3(0, 0.1, 0), d[3], true, d[4])
+	var n := put(StringName("vp_drift_" + String(d[0])), g(d[1], d[2]) - Vector3(0, 0.1, 0), d[3], true, d[4])
+	for b: Node in n.find_children("*", "StaticBody3D", true, false):
+		b.add_to_group(&"lens_passes")
 
 
 func _plow() -> void:
-	put(&"vp_plow", g(46.8, -127.0), 0.9)
-	_flag = put(&"vp_flag", g(44.6, -125.0), 0.0)
+	put(&"vp_plow", g(45.2, -127.4), 0.9)
+	_flag = put(&"vp_flag", g(43.2, -125.4), 0.0)
 
 
 func _things() -> void:
@@ -191,6 +194,7 @@ func use() -> bool:
 	var way := Vector3(MID.x - _pos.x, 0, MID.y - _pos.z).normalized()
 	vel = way * 3.4
 	_yaw = atan2(-way.x, -way.z)
+	_t_on = 0.0
 	_turned = 0.0
 	_first_loop = 0
 	_last = _pos
@@ -203,6 +207,8 @@ func stop() -> void:
 		return
 	on = false
 	busy = false
+	if rig() != null and rig().has_method("stand_back"):
+		rig().call("stand_back", 0.0)
 	# Off, onto the grass by the list, if she is near it; else where she stands.
 	player.call("carry_to", _pos + Vector3(0, 0.03, 0))
 	player.call("let_go")
@@ -219,10 +225,25 @@ func _physics_process(delta: float) -> void:
 	f = (f * Vector3(1, 0, 1)).normalized()
 	var stick := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	glide(f * -stick.y + f.cross(Vector3.UP) * stick.x, delta)
-	player.call("carry_to", _pos)
+	player.call("carry_to", _pos, true)
+	_lens(delta)
 	player.call("carried_facing", _yaw, clampf(-_spin * 0.06, -0.22, 0.22))
 
 
+## A little back and a little down: it is the ice you look at.
+func _lens(delta: float) -> void:
+	var r := rig()
+	if r == null or not r.has_method("stand_back"):
+		return
+	r.call("stand_back", 8.5)
+	if r.has_method("get_look_pitch_degrees") and _t_on < 1.2:
+		_t_on += delta
+		var up := (-22.0 - float(r.call("get_look_pitch_degrees"))) * (1.0 - exp(-4.0 * delta))
+		r.call("add_look_delta", 0.0, deg_to_rad(up) * (1.0 if bool(r.get("invert_look")) else -1.0))
+
+
+var _t_on := 0.0
+var _quiet := 0.0
 var _spin := 0.0
 ## `wish`: where the stick pushes, in the world.
 func glide(wish: Vector3, delta: float) -> void:
@@ -283,7 +304,8 @@ func _bump(k: Vector2) -> void:
 	if hard > 2.6:
 		burst(&"puff", _pos + out * 0.5 + Vector3(0, 0.7, 0), Color(1, 1, 1, 0.95), 14, 1.8, 1.8, 0.9, 0.8)
 		snd("cloud/snow", _pos, 0.0, 0.9)
-		if hard > 5.0:
+		if hard > 5.0 and _t > _quiet:
+			_quiet = _t + 2.4
 			say(player, ["Oof.", "Brakes!", "I meant to do that."][_mark_n % 3], 1.6)
 
 

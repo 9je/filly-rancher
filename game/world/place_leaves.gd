@@ -4,7 +4,8 @@ extends "res://world/valley_place.gd"
 ## flanks, and an arrow Rainbow Dash turned the wrong way. The leaves only come down if somepony runs. So run past them.
 ## The board at the end says who was to run with you.
 
-const LINE: Array[Vector2] = [Vector2(-104, 64), Vector2(-102.5, 72), Vector2(-97, 80), Vector2(-88, 84), Vector2(-79, 86), Vector2(-69, 87.5)]
+const LINE: Array[Vector2] = [Vector2(-102.2, 67.4), Vector2(-101.5, 73), Vector2(-95.5, 79), Vector2(-88, 84), Vector2(-79, 86), Vector2(-69, 87.5)]
+## (The first of it is past the basket of carrots, which was here before.)
 const WIDE := 4.4
 const GALLOP := 4.6
 const COLORS: Array[Color] = [Color(0.93, 0.42, 0.10), Color(0.82, 0.18, 0.14), Color(0.95, 0.72, 0.18)]
@@ -239,6 +240,20 @@ func shed(t: Node3D) -> void:
 	tw.tween_callback(c.hide)
 
 
+## Leaves the lens is in are not drawn (it goes through the valley's own crowns too, and is not stopped by them).
+func _clear_lens() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for t in trees:
+		if not is_instance_valid(t) or bare.has(t):
+			continue
+		var k := smoothstep(2.3, 3.3, cam.global_position.distance_to(t.global_position + Vector3(0, 4.4, 0)))
+		if k != float(t.get_meta(&"seen", 1.0)):
+			t.set_meta(&"seen", k)
+			(t.find_child("Crown", true, false) as MeshInstance3D).set_instance_shader_parameter(&"dither_fade", k)
+
+
 func new_day() -> void:
 	for t: Node3D in bare:
 		if not is_instance_valid(t):
@@ -288,6 +303,8 @@ func stop() -> void:
 func _process(delta: float) -> void:
 	var p := Vector2(player.global_position.x, player.global_position.z)
 	var v: Vector3 = player.velocity
+	if near:
+		_clear_lens()
 	if Vector2(v.x, v.z).length() > GALLOP and state != SET:
 		for t in trees:
 			if is_instance_valid(t) and Vector2(t.position.x, t.position.z).distance_to(p) < 6.2 and not bare.has(t):

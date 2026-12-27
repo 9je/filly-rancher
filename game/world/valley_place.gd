@@ -97,8 +97,13 @@ func sent(id: StringName) -> bool:
 func say(over: Node3D, text: String, secs := 2.6, up := 0.0) -> void:
 	if not is_instance_valid(over):
 		return
+	# (One line at a time over anypony: the new one takes the old one's place.)
+	var was: Variant = over.get_meta(&"valley_line") if over.has_meta(&"valley_line") else null
+	if is_instance_valid(was):
+		(was as Node).queue_free()
 	var h := Node3D.new()
 	over.add_child(h)
+	over.set_meta(&"valley_line", h)
 	h.position.y = up
 	BarkScript.pop(h, text, secs)
 	var tw := h.create_tween()
@@ -195,6 +200,20 @@ func show_it(at: Vector3, secs: float, back: float, high: float, toward := 0.3) 
 	var odd: Variant = ranch.call("odd_things") if ranch.has_method("odd_things") else null
 	if odd != null and odd.get("finds") != null:
 		(odd.get("finds") as Object).call("view", at, secs, back, high, toward)
+
+
+## The same, from around `at`: the first place `back` off that sees all of `sees`, near `first` (a way on the ground) if it can.
+func show_from(at: Vector3, sees: Array[Vector3], secs: float, back: float, high: float, first: float) -> void:
+	var odd: Variant = ranch.call("odd_things") if ranch.has_method("odd_things") else null
+	if odd == null or odd.get("finds") == null:
+		return
+	var from: Array[Vector3] = []
+	for d: float in [1.0, 0.75]:
+		for up: float in [0.0, 1.4]:
+			for a: float in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]:
+				from.append(at + Vector3(sin(first + a) * back * d, high + up, cos(first + a) * back * d))
+	if not (odd.get("finds") as Object).call("view_from", from, at, sees, secs):
+		show_it(at, secs, back, high)
 
 
 func rig() -> Object:

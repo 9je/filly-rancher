@@ -230,7 +230,8 @@ func use() -> bool:
 		"be Gladmane":
 			_contest()
 		_:
-			return finds.use(player.global_position)
+			# (It is not made till you have been there: E on anything after it in ranch.gd's line stopped at a null.)
+			return finds != null and finds.use(player.global_position)
 	return true
 
 

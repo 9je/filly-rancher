@@ -1098,6 +1098,30 @@ for _k, _s, _a, _b in (("a", 1, "orange_d", "orange"), ("b", 2, "red_d", "red"),
     v_fall("vp_fall_" + _k, _s, _a, _b)
 
 
+@model("vp_pool")
+def _():
+    """A pool of rainbow in a rim of cloud, 3 across, lying on her lawn; it moves in the game (Swirl turns)."""
+    p = Part("Rim", sharp=60)
+    p.puffs("white", [((math.sin(a) * 1.38, .02, math.cos(a) * 1.18), (.34, .17, .30)) for a in [math.tau * k / 14 for k in range(14)]], 11, 7)
+    w = Part("Swirl", (0, .10, 0), sharp=30)
+    keys = ["red", "orange", "gold", "leaf_l", "sky", "violet"]
+    n = 36
+    for j in range(6):
+        r0, r1 = 1.28 * j / 6, 1.28 * (j + 1) / 6
+        vs, fs = [], []
+        for k in range(n):
+            a = math.tau * k / n
+            for r in (r0, r1):
+                t = a + r * 1.5
+                q = r * (1 + .10 * math.sin(3 * a))
+                vs.append((math.sin(t) * q, .10, math.cos(t) * q * .88))
+        for k in range(n):
+            m = (k + 1) % n
+            fs.append([2 * k, 2 * k + 1, 2 * m + 1, 2 * m])
+        w.add(vs, fs, keys[5 - j])
+    return [p, w]
+
+
 def v_split(p):
     """A face drawn from both sides gets corners of its own for the second: Blender drops one of two on the same corners."""
     seen = set()

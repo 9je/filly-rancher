@@ -40,6 +40,7 @@ var _nod := 0.0
 var _splashed := false
 static var _mesh: ArrayMesh
 static var _skin: Skin
+static var _molded: Array = []
 
 
 func mid() -> Vector2:
@@ -47,16 +48,15 @@ func mid() -> Vector2:
 
 
 func pieces() -> Array[Callable]:
-	return [_mold, _body, _coils, _rest]
+	return [_mold, _press, _body, _coils, _rest]
 
 
 ## His neck is one straight mesh: its bones are made here, by how high each corner is (as world/gorge_eel.gd does it).
 func _mold() -> void:
-	if _mesh != null:
+	if _mesh != null or not _molded.is_empty():
 		return
 	var src := GameProps.make(&"vp_steven")
 	var mi := src.find_child("Body", true, false) as MeshInstance3D
-	var made := ArrayMesh.new()
 	for s in mi.mesh.get_surface_count():
 		var arr := mi.mesh.surface_get_arrays(s)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -73,12 +73,21 @@ func _mold() -> void:
 			weights[i * 4 + 1] = k - a
 		arr[Mesh.ARRAY_BONES] = bones
 		arr[Mesh.ARRAY_WEIGHTS] = weights
+		_molded.append(arr)
+	src.free()
+
+
+func _press() -> void:
+	if _mesh != null:
+		return
+	var made := ArrayMesh.new()
+	for arr: Array in _molded:
 		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_molded = []
 	_skin = Skin.new()
 	for i in BONES:
 		_skin.add_bind(i, Transform3D(Basis.IDENTITY, Vector3(0, -APART * i, 0)))
 	_mesh = made
-	src.free()
 
 
 func _body() -> void:
@@ -205,7 +214,9 @@ func use() -> bool:
 		_speak(lines[_said % lines.size()], 3.0)
 		_hello = 3.0
 		return true
-	show_it(_all.position + Vector3(0, 3.4, 0), 4.6, 10.5, 1.2, 0.32)
+	# (From down the river, by the bridge: his face, and her at the bank. His head is all that must be clear: a crown hangs by his chest.)
+	var mid_of_it := (_all.position + Vector3(0, 3.0, 0)).lerp(player.global_position + Vector3(0, 0.9, 0), 0.25)
+	show_from(mid_of_it, [_all.position + Vector3(0, 5.0, 0)], 4.6, 9.0, 0.6, -0.3)
 	if not _asked:
 		_asked = true
 		state = WAILING
@@ -270,15 +281,15 @@ func _process(delta: float) -> void:
 				jaw = 0.5 + 0.12 * sin(_st * 17.0)
 				shut = 1.0
 			elif _st < 3.3:
-				# And over he goes.
-				bend = Vector2(0.0, 0.235)
+				# And over he goes, down the river (that is where the lens is).
+				bend = Vector2(0.0, -0.235)
 				nod = -0.3
 				arm = Vector3(-1.0, 0, 0)
 				jaw = 0.3
 				shut = 1.0
 				if _st > 2.4 and not _splashed:
 					_splashed = true
-					_splash(_all.global_transform * Vector3(-4.6, 0.3, 0), 1.6)
+					_splash(_all.global_transform * Vector3(4.6, 0.3, 0), 1.6)
 			elif _st > WAIL:
 				state = SAD
 				_speak(CRIES[1], 2.8)

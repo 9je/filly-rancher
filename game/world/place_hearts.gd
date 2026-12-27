@@ -60,7 +60,10 @@ func use() -> bool:
 	(_full.find_child("Drink", true, false) as Node3D).hide()
 	snd("beach/gulp", _full.global_position)
 	burst(&"heart", player.global_position + Vector3(0, 1.4, 0), Color(1.0, 0.42, 0.65), 12, 1.6, 1.8, 1.3, 0.5)
-	show_it(_dear.global_position + Vector3(0, 0.8, 0), EVERY * LINES.size(), 6.5, 1.6, 0.45)
+	# (From the open side, south: the both of them.)
+	var her := player.global_position + Vector3(0, 1.0, 0)
+	var dear := _dear.global_position + Vector3(0, 0.7, 0)
+	show_from(her.lerp(dear, 0.5), [her, dear], EVERY * LINES.size(), 5.4, 0.9, 0.45)
 	return true
 
 

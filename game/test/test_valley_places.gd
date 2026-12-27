@@ -80,8 +80,8 @@ func _run(id: String, secs: float) -> void:
 
 func test_there_are_eight_and_each_offers_one_thing() -> void:
 	assert_eq((v.get("up") as Dictionary).size(), 8)
-	for at: Array in [[5.5, 46.5, "ask what's wrong"], [-104.0, 64.0, "take a number"], [62.5, -125.5, "skate"], [0.0, -119.0, "drink"],
-			[100.0, 5.0, "bounce"], [-71.6, -87.0, "look"], [109.0, -72.5, "say hello"], [-115.3, 109.5, "take it", 0.3]]:
+	for at: Array in [[5.5, 46.5, "ask what's wrong"], [-102.2, 67.0, "take a number"], [59.5, -124.8, "skate"], [0.0, -119.0, "drink"],
+			[100.0, 5.0, "bounce"], [-72.4, -87.6, "look"], [109.0, -72.5, "say hello"], [-115.3, 109.5, "take it", 0.3]]:
 		_at(at[0], at[1], at[3] if at.size() > 3 else 0.0)
 		assert_eq(String(v.call("offer", you.global_position)), at[2])
 
@@ -209,7 +209,7 @@ func test_too_slow_and_it_lets_you_out_with_nothing() -> void:
 
 
 func test_you_never_leave_the_ice_till_you_stop() -> void:
-	_at(62.5, -125.5)
+	_at(59.5, -124.8)
 	v.call("use")
 	assert_true(bool(_place("ice").get("busy")))
 	for i in 900:
@@ -222,7 +222,7 @@ func test_you_never_leave_the_ice_till_you_stop() -> void:
 
 
 func test_a_figure_eight_is_seen_and_a_circle_is_not() -> void:
-	_at(62.5, -125.5)
+	_at(59.5, -124.8)
 	v.call("use")
 	var p := _place("ice")
 	var had := ranch.paid
@@ -256,7 +256,7 @@ func test_her_house_is_to_let_once_she_is_sent() -> void:
 
 
 func test_the_telescope_gives_you_back() -> void:
-	_at(-71.6, -87.0)
+	_at(-72.4, -87.6)
 	v.call("use")
 	assert_true(bool(_place("star").get("busy")))
 	_run("star", 0.2)
@@ -267,7 +267,7 @@ func test_the_telescope_gives_you_back() -> void:
 
 
 func test_a_wish_is_for_the_night_and_one_a_day() -> void:
-	_at(-73.8, -90.3)
+	_at(-69.0, -85.4)
 	assert_eq(String(v.call("offer", you.global_position)), "take a cookie")
 	v.call("tick", 3, 0)
 	assert_eq(String(v.call("offer", you.global_position)), "make a wish")

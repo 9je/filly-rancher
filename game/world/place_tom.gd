@@ -34,7 +34,7 @@ func _card() -> void:
 
 
 func _path() -> void:
-	stones([Vector2(97.0, -70.5), Vector2(102.0, -71.5), Vector2(106.0, -73.5)])
+	stones([Vector2(99.0, -66.5), Vector2(103.5, -69.0), Vector2(107.0, -72.6)])
 
 
 func offer(p: Vector3) -> String:

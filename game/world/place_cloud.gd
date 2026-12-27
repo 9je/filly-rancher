@@ -5,9 +5,10 @@ extends "res://world/valley_place.gd"
 ## Three clouds that throw you. Nothing up there but the view, the post and the pool. If she was sent, it is to let.
 
 const PADS: Array[Vector3] = [Vector3(100.0, 0.25, 5.0), Vector3(102.5, 6.4, 8.5), Vector3(97.5, 11.3, 6.5)]
-const LAWN := Vector3(90.5, 19.7, -1.6)
+const LAWN := Vector3(90.6, 19.7, -1.4)
 const BOX := Vector2(88.2, 1.0)
-const POOL := Vector2(92.8, -9.2)
+## (The falls' own pool is up against her door, over a step nopony can climb. This is on the lawn.)
+const POOL := Vector2(86.8, -3.4)
 const SIZE := 0.42
 const HOP := 0.85
 const TASTES: Array[String] = ["SPICY!", "Still spicy.", "Why is it still spicy?"]
@@ -20,6 +21,7 @@ var _lawn_y := 19.7
 var _let: Node3D
 var _mail: Node3D
 var _tasted := 0
+var _swirl: Node3D
 
 
 func mid() -> Vector2:
@@ -27,7 +29,7 @@ func mid() -> Vector2:
 
 
 func pieces() -> Array[Callable]:
-	return [_pad.bind(0), _pad.bind(1), _pad.bind(2), _box, _post]
+	return [_pad.bind(0), _pad.bind(1), _pad.bind(2), _box, _pool, _post]
 
 
 func _spot(i: int) -> Vector3:
@@ -58,6 +60,19 @@ func _box() -> void:
 	letters(_let, "TO LET", Vector3(0, 1.22, 0.082), 0.20)
 	letters(_let, "Sunny Acres", Vector3(-0.10, 0.98, 0.082), 0.10)
 	_let.visible = sent(&"rainbowdash")
+
+
+func _pool() -> void:
+	var y := func(x: float, z: float) -> float: return _top(POOL.x + x, POOL.y + z, 19.5)
+	var up := Vector3(y.call(-1.1, 0.0) - y.call(1.1, 0.0), 2.2, y.call(0.0, -1.0) - y.call(0.0, 1.0)).normalized()
+	var p := put(&"vp_pool", Vector3(POOL.x, y.call(0.0, 0.0) + 0.06, POOL.y), 0.0, false)
+	p.basis = Basis(Quaternion(Vector3.UP, up))
+	_swirl = p.find_child("Swirl", true, false)
+
+
+func _process(delta: float) -> void:
+	if _swirl != null:
+		_swirl.rotate_y(-0.7 * delta)
 
 
 func _post() -> void:
