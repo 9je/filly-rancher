@@ -1886,3 +1886,17 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-27, the Doctor's game made over: a time loop. The first round cannot be finished (the hand runs once 60% are turned), so that everybody meets it. Your last three selves run their rounds beside you; bump into one and that round starts again.
 - 2026-12-27, Flitter's game made over: the ribbon is half as long, and the dragonflies then help raise a spout off a small reservoir. Run either way round; stand still and it sinks. In it is Derpy, or Cloudchaser the other visit, when the spout walks too.
 - 2026-12-27, Night Light's game made over: the moon swing stays, what you jump at is a bingo card. The first card wants one line, the second (in his unicorn surge, everything afloat) two; from the third leap at it (the second when the squares float) one will do. Twilight Velvet is named and not shown: there is no model of her, and none is made by hand.
+- 2026-12-27, the places between the places (docs/VALLEY_PLACES.md; owner: "it feels bigger and better", "a bit boring"), the calls made while building it:
+  - Eight, chosen by measuring the walks from your door: the longest stretches with nothing in 13 m were 8 to 13 s. They stand clear of every open spot the ponies' games use (open_ground.gd FIELDS; a test holds that).
+  - Open from the first day, on no card and in no calendar: they are for a walk. The first E at each pays 30 bits, the eighth 200. They are counted apart from the secrets.
+  - Rainbow Dash's house and the hill were in the map already and out of reach. Clouds and a walk of boards lead up; nothing was moved.
+  - Steven Magnet is a model of ours: he is no pony, and there was none to use. His mustache is the color of your tail, kept in the save, and his back is a second crossing.
+  - The leaves need a gallop, not the race: whoever runs through sees it. The race is only a clock.
+  - The temple never hurts and never keeps you: 5 s to get out, 5 s shut in at most. Its boulder is left out: the wiki says the show has none.
+  - The pond is the only winter in the valley. Skating is not physics: you slide inside an oval and bounce off the snow, so you can not get stuck.
+  - E on anything late in ranch.gd's line did nothing and raised an error once Las Pegasus was there and not yet visited (vegas_story.gd asked its finds, which were null). Mended there: the balloon and the secrets had it too.
+  - The pond is narrow (18 by 5 m): rocks and the foot of the hill come up right behind it. The start of the run is past a basket of carrots that was there before.
+  - Rainbow Dash's own pool is behind a step nopony can climb, so the one you taste is a new one on her lawn.
+  - Their models are read by other threads before the first piece goes up, and their solids are in data/solid_book.res.
+  - Clusters of flowers are no longer solid (rnl_world.gd): they lie flat, so on a slope she ran into one nopony could see, right before the start of the run.
+  - Walkable ground over 20 m from anything: 24% before, 13% after (measured on the open-ground map).

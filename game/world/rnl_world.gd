@@ -871,6 +871,10 @@ func _canopy(xf: Transform3D, mesh: Mesh) -> void:
 
 func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, size: Vector3,
 		is_tree: bool, mesh: Mesh, key: String) -> void:
+	# Flowers in the grass stop nopony (2026-12-27): a cluster of them is 8 m across and lies flat, so on a slope it stuck out
+	# of the hill at the height of her head, and she ran into nothing (the way to the Running of the Leaves).
+	if key.contains("flower_cluster"):
+		return
 	var scale := t.basis.get_scale()
 	var foot := size.x * scale.x * size.y * scale.z
 	# Big or long things take their real shape, not a box: the six hills that ring the valley
