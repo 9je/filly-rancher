@@ -210,12 +210,13 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [ ] Morning gate for the owner: a recorded real-input 20-minute playthrough with sound (run_bot.sh MOVIE=), then the owner plays 20 min before deciding to show friends. Fallback: show the cutscene reel.
 
 
-## 2026-12-27 02:30 -- RESUME HERE (the owner is asleep: "go crazy"; plan at the top of PLAN.md)
+## 2026-12-27 03:25 -- RESUME HERE (the owner is asleep: "go crazy"; plan at the top of PLAN.md)
 - Live: v0.1.12. NO BUILD goes out until the owner says so; next playtest about Jan 4-5, build ready Jan 3.
-- On wt-ground2 (.worktrees/ground2), not pushed yet: places open sooner, pacing (stretches over 45 s with nothing: 51% of the time -> 24%, longest 162 -> 103 s), the gray pony, ponies passing by, dreams of tomorrow, the Twinkling Balloon, what ponies do in their pens (pen_habits.gd).
-- Helpers: wt-vegas (.worktrees/gala, nearly done), wt-gorge, wt-games (four minigames). Merge in that order; none may bring scratch_g/ (335 MB of pictures) or commit c50adc82 along. After an area: --import, ground map, solids, a day in story_calendar.gd and a dream (test_dream.gd wants one for each).
-- The cider race STUCK in the calendar probe was the probe's own doing (it marked the doll's story done without its end, and Apple Bloom stayed on that set); fixed in the probe, being run again.
-- To look at: 160 ms frame when the balloon takes off, 173 to 314 ms when a passing pony first shows; looks not yet noted for the warm-up.
+- On wt-ground2 (.worktrees/ground2): places open sooner, pacing (stretches over 45 s with nothing: 51% of the time -> 24%, longest 162 -> 103 s), the gray pony, ponies passing by, dreams of tomorrow, the Twinkling Balloon, what ponies do in their pens, **Ghastly Gorge** (merged, Day 6 card, on foot from Day 1), **Las Pegasus** (merged, Day 10), **once more** (world/rematch.gd: a pony you keep asks for the hard round, for stars; rematch_probe.gd).
+- Helpers: wt-valley (.worktrees/gala: landmarks, side paths, views), wt-games (.worktrees/games: four minigames). Neither may bring scratch_g/ or commit c50adc82 along.
+- The calendar probe (22 days, sends and keeps) was clean before the two new places; it knows them now and has to be run again.
+- Suite tw25 on the merge of both places: three known ones, and two that were real and are fixed (pen_habits.gd read a file past systems/reader.gd; two sounds too loud).
+- To look at: frame times in the gorge and round the Las Pegasus balloon on a quiet PC (place_hitch.gd --place=gorge), 160 ms when the Twinkling Balloon takes off, 173 to 314 ms when a passing pony first shows (both spread out since, not measured again); looks not yet noted for the warm-up; the solids' book and the valley bake with the new places; captions without voices in both (docs/AREA_GORGE.md, docs/AREA_LASPEGASUS.md).
 
 ## 2026-12-25 05:15 -- earlier handoff (the owner is asleep: "keep going no test tonight, use subagents")
 - Live: v0.1.11. NO BUILD until the owner asks. Everything since is on wt-wind (.worktrees/hurricane), the tree where all is merged; core-loop and master get it after a clean suite, pushed before midnight 12-25.

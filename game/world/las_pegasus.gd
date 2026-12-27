@@ -409,7 +409,7 @@ func _bridge() -> void:
 
 
 func _isle() -> void:
-	put(&"front", &"vg_isle", 0.0, 0.0, 0.0, 1.0, -0.06)
+	put(&"front", &"vg_isle", 0.0, 0.0, 0.0, 1.0, -0.10)
 	put(&"yonder", &"vg_isle", 0.0, -58.0, 0.0, 0.5, -0.05)
 	floor_(-37.0, 37.0, -37.0, 37.0)
 	floor_(-18.0, 18.0, -78.0, -37.0)
