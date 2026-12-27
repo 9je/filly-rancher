@@ -2,7 +2,7 @@ extends SceneTree
 ## WHERE A NEW PLACE STOPS THE GAME (lag 1A): she comes to it as a player does, at a gallop, and its first
 ## scene starts. Every frame over 45 ms says what the main thread did in it: pieces of the place put up,
 ## physics ticks, pipelines built, who joined the tree. The jumps the probe makes itself are named PROBE.
-##   -- --place=beach|cloud|apple|caves|deep|magic|settings|casino|meadow|none [--boot-times] [--old-pace] (a piece a physics tick) [--shots=<abs dir>]   PLACE_HITCH_DONE
+##   -- --place=beach|gorge|cloud|apple|caves|deep|magic|settings|casino|meadow|none [--boot-times] [--old-pace] (a piece a physics tick) [--shots=<abs dir>]   PLACE_HITCH_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PACE := 8.5
 var ranch: Node
@@ -58,6 +58,12 @@ func _run() -> void:
 		w.sort()
 		w.reverse()
 		print("PLACE_HITCH %-7s %-28s over 45 ms: %2d, over 100: %d, pipes %d, worst %s" % [id, p, w.size(), w.filter(func(x: int) -> bool: return x > 100).size(), _built[p], str(w.slice(0, 6))])
+	for k: String in _all:
+		var f := (_all[k] as Array).map(func(x: Array) -> float: return x[0])
+		var g := (_all[k] as Array).map(func(x: Array) -> float: return x[1])
+		f.sort()
+		g.sort()
+		print("HITCH_USUAL [%s] frames=%d ms: median %.0f, 95%% %.0f, worst %.0f; gpu ms: median %.1f, 95%% %.1f" % [k, f.size(), f[f.size() / 2], f[f.size() * 95 / 100], f[-1], g[g.size() / 2], g[g.size() * 95 / 100]])
 	print("PLACE_HITCH_DONE")
 	quit()
 
@@ -76,7 +82,12 @@ func _todo() -> Array:
 	return (place.get("_steps") as Array).map(func(c: Callable) -> String: return String(c.get_method()) + str(c.get_bound_arguments()).left(24)) if place != null else []
 
 
+## Part -> [ms, gpu ms] of every frame of it.
+var _all := {}
+
+
 func _watch() -> void:
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var last := Time.get_ticks_usec()
 	var cpu := _cpu_ms()
 	var pipes := _pipes()
@@ -95,6 +106,9 @@ func _watch() -> void:
 			_worst[part] = []
 		var did := BootClock.take()
 		_built[part] = int(_built.get(part, 0)) + pi - pipes
+		if not _all.has(part):
+			_all[part] = []
+		(_all[part] as Array).append([ms, RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())])
 		if ms > 45.0:
 			(_worst[part] as Array).append(roundi(ms))
 			var who := {}
@@ -349,6 +363,54 @@ func _caves() -> void:
 		var l: Vector3 = place.call("local", player.global_position)
 		return Vector2(l.x, l.z))
 	await create_timer(5.0).timeout
+
+
+func _gorge() -> void:
+	place = ranch.call("ghastly_gorge")
+	tale = place.get("story")
+	await _day(2)
+	part = "PROBE jump"
+	_put(30.0, 30.0)
+	await create_timer(4.0).timeout
+	part = "coming to it"
+	await _over(Vector2(100.0, 30.0))
+	await _until(func() -> bool: return bool(place.get("_built")), 30.0)
+	part = "to the mouth"
+	await _over(Vector2(123.0, 30.0))
+	part = "in"
+	await _through(true)
+	part = "first look"
+	var at := func(q: Vector2) -> Vector3: return place.call("at", q.x, q.y, 0.1)
+	await _glide(Vector2(0.0, 9.0), at, place.here, func() -> bool: return bool(tale.get("_busy")))
+	await _until(Cinematic.is_playing, 5.0)
+	await create_timer(10.5).timeout
+	part = "down"
+	for q: Vector2 in [Vector2(-9, 17), Vector2(-10.2, 34), Vector2(1.6, 49.6)]:
+		await _glide(q, at, place.here)
+	await create_timer(1.0).timeout
+	part = "the race's scene"
+	tale.call("use")
+	await _until(Cinematic.is_playing, 5.0)
+	await _until(func() -> bool: return int(place.get("race").get("on")) == 2, 40.0)
+	part = "running it"
+	for z: float in [80.0, 100.0, 120.0, 150.0, 180.0, 205.0, 230.0, 245.0]:
+		await _glide(place.call("way", place.call("along", Vector2(0, z))), at, place.here, Cinematic.is_playing)
+	if not Cinematic.is_playing():
+		# (An eel had it.)
+		ranch.call("_place_player", at.call(Vector2(-9.0, 246.0)), 0.0)
+	part = "her wing"
+	await _until(func() -> bool: return int(tale.get("state")) == 2 and not bool(tale.get("_busy")), 40.0)
+	tale.set("_pushed", 12)
+	tale.set("_tank_m", 1.0)
+	tale.call("_push")
+	part = "the slide"
+	await _until(func() -> bool: return not bool(tale.get("_busy")) and not Cinematic.is_playing(), 40.0)
+	# (Over the gap, not along the bottom of it.)
+	var over := func(q: Vector2) -> Vector3: return place.call("place", Vector3(q.x, float(place.call("way_at", q.x, q.y).z) + 0.15, q.y))
+	await _glide(Vector2(-10.0, 276.0), over, place.here)
+	await _glide(Vector2(-6.0, 292.0), at, place.here)
+	part = "the end"
+	await create_timer(30.0).timeout
 
 
 func _deep() -> void:

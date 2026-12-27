@@ -519,6 +519,7 @@ scenes/cloud/hoof_cloud_1.wav|synth:synth/cloudsdale_sfx.py|
 scenes/cloud/hoof_cloud_2.wav|synth:synth/cloudsdale_sfx.py|
 scenes/cloud/hoof_cloud_3.wav|synth:synth/cloudsdale_sfx.py|
 ambient/bed_crystal_caves.ogg|synth:synth/caves_sfx.py|
+ambient/bed_ghastly_gorge.ogg|synth:synth/gorge_sfx.py|
 # A HOOF IN THE WATER: recorded, "40 CC0 water / splash / slime SFX" by rubberduck, CC0 1.0,
 # https://opengameart.org/content/40-cc0-water-splash-slime-sfx (splash_02, 03, 05, 07 to 12 and loop_water_03 of
 # https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip), cut and layered by tools/make_water_steps.py.

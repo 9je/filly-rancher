@@ -2649,6 +2649,23 @@ func on_the_beach() -> bool:
 	return _beach != null and bool(_beach.get("inside"))
 
 
+## GHASTLY GORGE (world/ghastly_gorge.gd): the cleft at the end of the East Field's path. On foot, any day.
+const GhastlyGorgeScript := preload("res://world/ghastly_gorge.gd")
+var _gorge: Node3D = null
+
+
+func ghastly_gorge() -> Node3D:
+	if _gorge == null and deep_everfree() != null:
+		_gorge = GhastlyGorgeScript.new()
+		add_child(_gorge)
+		_gorge.call("setup", self, player, rnl_world)
+	return _gorge
+
+
+func in_the_gorge() -> bool:
+	return _gorge != null and bool(_gorge.get("inside"))
+
+
 ## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
 ## the story opens it yet: enter() stands her in it, leave() puts her back.
 const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
@@ -3046,7 +3063,7 @@ func scene_free() -> bool:
 	return (room_since() or _came_for_it()) and not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
-		and not in_the_clouds() and not on_the_beach() \
+		and not in_the_clouds() and not on_the_beach() and not in_the_gorge() \
 		and not at_the_gala()
 
 
@@ -6506,6 +6523,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_WOOD
 	elif on_the_beach():
 		zone = SoundScript.ZONE_SHORE
+	elif in_the_gorge():
+		zone = SoundScript.ZONE_GORGE
 	elif _rainbow_factory != null and bool(_rainbow_factory.get("inside")):
 		zone = SoundScript.ZONE_FACTORY
 	elif _apple != null and bool(_apple.get("inside")):
@@ -7751,6 +7770,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _deep.get("story").call("offer", player.global_position)
 	if door == "" and _beach != null and player != null:
 		door = _beach.get("story").call("offer", player.global_position)
+	if door == "" and _gorge != null and player != null:
+		door = _gorge.get("story").call("offer", player.global_position)
 	if door == "" and _recital != null and player != null:
 		door = _recital.call("offer", player.global_position)
 	if door == "" and _mail_round != null and player != null:
@@ -8064,6 +8085,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _deep != null and bool(_deep.get("story").call("use")) \
 				or _beach != null and bool(_beach.get("story").call("use")) \
+				or _gorge != null and bool(_gorge.get("story").call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _swarm_day != null and bool(_swarm_day.call("use")) \
@@ -12697,6 +12719,9 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_SHORE:
 		music.call("play_context", _beach.get("story").call("tune"))
 		return
+	if zone == SoundScript.ZONE_GORGE:
+		music.call("play_context", _gorge.get("story").call("tune"))
+		return
 	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
 		music.call("play_context", _deep.get("story").get("tune"))
 		return
@@ -12796,7 +12821,7 @@ func _migrate_intro_flags() -> void:
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
-	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
+	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits"]
@@ -12924,7 +12949,7 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 			return hurricane().call("here") if bool(hurricane().call("_open")) else Vector3.INF
 		&"rainbow_run":
 			return rainbow_run().call("here") if bool(rainbow_run().call("_open")) else Vector3.INF
-		&"deep_everfree", &"tide_beach", &"crystal_caves":
+		&"deep_everfree", &"tide_beach", &"crystal_caves", &"ghastly_gorge":
 			# Whoever comes to fetch you is met on the way.
 			return (call(id) as Node).get("MOUTH")
 		&"appleloosa":
@@ -12944,7 +12969,7 @@ func _story_turn(id: StringName) -> void:
 	# (The train is there to be taken from its first day: you buy the ticket yourself, so it is nothing that comes at you. It was
 	# held back to Day 11 with the stories, and nothing stood by the rails till then: owner 2026-12-26, "Where's appleoosa
 	# train". Its card still waits for its turn.)
-	if id != &"appleloosa" and get_story() != null and not CalendarScript.is_open(get_story(), id):
+	if id not in [&"appleloosa", &"ghastly_gorge"] and get_story() != null and not CalendarScript.is_open(get_story(), id):
 		day = CalendarScript.NOT_YET
 	match id:
 		&"late_cart":
@@ -12955,7 +12980,7 @@ func _story_turn(id: StringName) -> void:
 			var barn := get_node_or_null(^"Buildings/Barn") as Building
 			if barn != null and sky_rig != null and player != null:
 				sky_rig.call("set_under_roof", barn.contains_point(player.global_position) or _caves != null and bool(_caves.get("inside")))
-		&"deep_everfree", &"crystal_caves", &"tide_beach":
+		&"deep_everfree", &"crystal_caves", &"tide_beach", &"ghastly_gorge":
 			var place: Node3D = call(id)
 			if place != null:
 				place.get("story").call("tick", phase, day)
@@ -15282,7 +15307,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 
 ## Off the farm's own ground, in one of the places that lie by themselves.
 func in_another_place() -> bool:
-	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gala, _rainbow_factory]:
+	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
 			return true
 	return false

@@ -65,6 +65,8 @@ func _run() -> void:
 		if p == null:
 			print("HABIT none ", id)
 			continue
+		# (The Crusaders are out in town together by day, and not in your pen as well.)
+		StageActor.bring_back(p)
 		h.call("begin", p, pen)
 		h.set("_look", 1.0e9)
 		var d: Dictionary = h.get("at_it")[-1]

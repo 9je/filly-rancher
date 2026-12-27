@@ -27,6 +27,7 @@ const ORDER: Array[Dictionary] = [
 	{"id": &"rainbow_run", "day": 4, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house"},
 	{"id": &"deep_everfree", "day": 4, "begun": ["wood_met"], "done": "wood_found", "after": "stray_down", "place": true, "card": "Angel, to the Everfree"},
 	{"id": &"recital", "day": 5, "begun": ["rec_met"], "done": "rec_done", "card": "Octavia, by Sunny Acres"},
+	{"id": &"ghastly_gorge", "day": 5, "begun": ["gorge_met"], "done": "gorge_done", "place": true, "card": "Dash, in Ghastly Gorge"},
 	{"id": &"see_saw", "day": 6, "begun": ["saw_met"], "done": "saw_done", "card": "Applejack, up a tower"},
 	{"id": &"crystal_caves", "day": 6, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves"},
 	{"id": &"mail_round", "day": 7, "begun": ["mail_met"], "done": "mail_done", "card": "Derpy, on the town road"},

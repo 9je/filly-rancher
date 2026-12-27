@@ -78,6 +78,8 @@ const ZONE_CAVES := &"caves"
 const ZONE_GALA := &"gala"
 ## The beach (world/tide_beach.gd): it brings its own waves (world/beach_tide.gd), in time with the real ones.
 const ZONE_SHORE := &"shore"
+## Ghastly Gorge (world/ghastly_gorge.gd): wind over a crack in the ground, water, and something that breathes.
+const ZONE_GORGE := &"gorge"
 
 # --- the one sanctioned neigh -------------------------------------------------------------
 #
@@ -165,6 +167,9 @@ const LIBRARY: Dictionary = {
 		"bus": BUS_AMBIENT, "volume_db": -6.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_desert": {
 		"paths": ["res://assets/audio/ambient/bed_desert.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_ghastly_gorge": {
+		"paths": ["res://assets/audio/ambient/bed_ghastly_gorge.ogg"],
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_crystal_caves": {
 		"paths": ["res://assets/audio/ambient/bed_crystal_caves.ogg"],
@@ -551,6 +556,9 @@ const ZONE_BEDS: Dictionary = {
 		{"id": &"bed_gala", "volume_db": 0.0},
 	],
 	ZONE_SHORE: [],
+	ZONE_GORGE: [
+		{"id": &"bed_ghastly_gorge", "volume_db": 0.0},
+	],
 }
 
 
@@ -1005,7 +1013,7 @@ func _pick_stream(entry_data: Dictionary, id: StringName = &"") -> AudioStream:
 ## bed named by both is carried once at the louder of the two levels.
 func _wanted_beds() -> Dictionary:
 	var wanted: Dictionary = {}
-	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CAVES, ZONE_CLOUD, ZONE_SHORE, ZONE_GALA] else []
+	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CAVES, ZONE_CLOUD, ZONE_SHORE, ZONE_GORGE, ZONE_GALA] else []
 	if phase_rows is Array:
 		for row: Dictionary in phase_rows:
 			var id: StringName = StringName(row.get("id", &""))
