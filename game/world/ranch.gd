@@ -7260,11 +7260,16 @@ func _canon_body_ready() -> void:
 
 
 ## Where won-over ponies wait for you: beside the first pen plot, on the lane side.
+## From the first plot. Clear ground 3 m round, between the two gates, and clear of both pen hands' places (people.gd SPOTS): it
+## was a meter from Old Fennel's, and whoever waited there ran into her and stayed (yard_probe.gd, 2026-12-27).
+const PEN_YARD := Vector3(10.0, 0.0, 9.0)
+
+
 func _pen_yard_spot() -> Vector3:
 	var slot := get_node_or_null(^"Plots/Slot1") as Node3D
 	if slot == null:
 		return Vector3.INF
-	return slot.global_position + Vector3(6.0, 0.0, -3.0)
+	return slot.global_position + PEN_YARD
 
 
 ## Every pony the hunt may work on: the spawner's herd and any Escape Artist out of her pen.

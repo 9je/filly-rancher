@@ -58,3 +58,17 @@ func test_by_any_pen_with_room_you_are_home() -> void:
 	assert_true(line.call("_you_are_home"))
 	open.clear()
 	assert_false(line.call("_you_are_home"), "a full pen calls nopony")
+
+
+## Old Fennel stood a meter from the middle of the yard where they wait, and they ran into her for good.
+func test_nopony_of_the_town_stands_in_the_yard() -> void:
+	var ranch: Script = load("res://world/ranch.gd")
+	var people: Script = load("res://world/people.gd")
+	var plots: PackedStringArray = FileAccess.get_file_as_string("res://world/ranch.tscn").split('[node name="Slot1"')
+	var nums := plots[1].get_slice("Transform3D(", 1).get_slice(")", 0).split_floats(",")
+	var yard: Vector3 = Vector3(nums[9], 0, nums[11]) + (ranch.get_script_constant_map()["PEN_YARD"] as Vector3)
+	var spots: Dictionary = people.get_script_constant_map()["SPOTS"]
+	assert_gt(spots.size(), 4)
+	for who: StringName in spots:
+		var at: Vector3 = spots[who][0]
+		assert_gt(Vector2(at.x - yard.x, at.z - yard.z).length(), 3.2, String(who))
