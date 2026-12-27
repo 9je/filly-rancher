@@ -20,7 +20,8 @@ cd "$(dirname "$0")/.."
 
 SITE="https://tf2sex.com/fillyrancher"
 DEST="dev:/srv/tf2sex/data/site/fillyrancher/"
-INSTALLER_URL="$SITE/"
+# (Players get the installer on GitHub, not from a page of ours (owner, 2026-12-27); tools/github_release.sh puts it on every release.)
+INSTALLER_URL="https://github.com/9je/filly-rancher/releases/latest"
 G=(tools/bin/godot --headless --path game)
 LOG_DIR="$(mktemp -d)"
 

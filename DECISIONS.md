@@ -1932,3 +1932,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - A pony's game ground is looked up on the measured map (85 m, her own area, or any open one once hers is). One whose area was shut and cramped moves at the next change of hour after it opens.
 - Passing by: after half a minute of quiet (it was 38 s and more), 55 s between two. Ponies in your line do not block it. New: Elizabeak (stare, do not chase; 15 bits), a parasprite with the hiccups (10), and at night up to three falling stars ("Owl's Well That Ends Well", 15 each), the sprite and the gems. By day no stars.
 - The shy stray joins from 4.4 m (it could stand still at 4.0 for 45 s).
+
+## 2026-12-27: where the installer is
+- On GitHub, on every release, always named FillyRancher-Setup.exe (tools/github_release.sh); it fetches the game from tf2sex.com. No page of ours for it on tf2sex.com (owner). The game's "get the installer" goes to releases/latest, v0.1.12 included (its latest.json was changed, that line only).
+- tf2sex.com hands out .gz copies where there are any: the next update is about 180 MB instead of 330 (owner said yes).
