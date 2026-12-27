@@ -16,6 +16,8 @@ const LOOKS := {
 	# The brothers Flim and Flam (world/cider_race.gd), from the show's pictures.
 	"flim": {"v": 2, "donor": "shiningarmor", "race": "unicorn", "coat": "f8ec9c", "mane": "d8343e", "mane2": "fff0f0", "tail": "d8343e", "eyes": "4f9e5c"},
 	"flam": {"v": 2, "donor": "shiningarmor", "race": "unicorn", "coat": "f8ec9c", "mane": "d8343e", "mane2": "fff0f0", "tail": "d8343e", "eyes": "4f9e5c"},
+	# Gladmane (world/vegas_story.gd): his mane is under the pompadour.
+	"gladmane": {"v": 2, "donor": "shiningarmor", "race": "earth", "coat": "8f98d8", "mane": "d9d2f2", "mane2": "f0ecfb", "tail": "d9d2f2", "eyes": "4fae62"},
 	"guard": {"v": 2, "donor": "caramel", "race": "earth", "coat": "ece8f2", "mane": "4a78c8", "eyes": "3a6ab8"},
 	"dame": {"v": 2, "donor": "lyra", "race": "unicorn", "coat": "ff8ec4", "mane": "ffd6ec", "mane2": "ffb4da", "tail": "ffd6ec", "eyes": "6a8fd8", "parts": {"mane": "fluttershy", "tail": "fluttershy"}},
 	"coco": {"v": 2, "donor": "cocopommel", "race": "earth", "coat": "f3e6d2", "mane": "8ac8d6", "mane2": "d86a8a", "eyes": "5ab0c8"},
@@ -51,6 +53,8 @@ const WEAR := {
 	&"ga_mustache": ["Head", "eyes", Vector3(0, -0.20, -0.30), 1.0],
 	&"cr_boater": ["Head", "crown", Vector3(0, 0.08, 0.02), 1.0], &"cr_vest": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"cr_mustache": ["Head", "eyes", Vector3(0, -0.20, -0.30), 1.0],
+	&"vg_pomp": ["Head", "crown", Vector3.ZERO, 1.0], &"vg_suit": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
+	&"vg_wig": ["Head", "crown", Vector3.ZERO, 1.0], &"vg_shades": ["Head", "eyes", Vector3(0, 0.0, -0.20), 1.0],
 	&"lz_frazzle": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.6], &"lz_nest": ["Head", "crown", Vector3(0, 0.02, 0.06), 0.9],
 }
 
@@ -127,6 +131,9 @@ static func make(who: String, on: Node3D) -> Node3D:
 			put_on(body, &"cr_boater")
 			if who == "flam":
 				put_on(body, &"cr_mustache")
+		"gladmane":
+			put_on(body, &"vg_suit")
+			put_on(body, &"vg_pomp")
 		"guard":
 			put_on(body, &"ga_armor")
 			put_on(body, &"ga_helm")

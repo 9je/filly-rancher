@@ -16,7 +16,7 @@ func test_one_a_day_in_order_and_places_never_two_mornings_running() -> void:
 	var st := Story.new()
 	var got: Array[StringName] = []
 	var last_place := -9
-	for day in 22:
+	for day in 23:
 		var id: StringName = Cal.new_day(st, day, yes, no)
 		assert_eq(Cal.new_day(st, day, yes, no), &"", "once a day")
 		if id == &"":
@@ -38,7 +38,7 @@ func test_no_new_one_while_three_lie_about() -> void:
 		Cal.new_day(st, day, yes, no)
 	assert_eq(Cal.unfinished(st, no), [&"strays", &"vanishing_cabinet", &"want_it"] as Array[StringName], "the oldest first")
 	_finish(st, &"want_it")
-	assert_eq(Cal.new_day(st, 12, yes, no), &"recital")
+	assert_eq(Cal.new_day(st, 12, yes, no), &"tide_beach")
 	assert_eq(Cal.new_day(st, 13, yes, no), &"")
 
 
@@ -88,13 +88,13 @@ func test_the_cards_are_short() -> void:
 		assert_lte(String(s.card).length(), 26, String(s.id))
 
 
-## The order v0.1.11 shipped with, before the doll and the see-saw moved everything after them on (2026-12-25).
+## The order v0.1.11 shipped with, before the doll, the see-saw and Las Pegasus moved everything after them on (2026-12-25).
 const OLD := [&"strays", &"vanishing_cabinet", &"recital", &"tide_beach", &"mail_round", &"deep_everfree", &"spike_hoard",
 	&"appleloosa", &"rainbow_run", &"crystal_caves", &"ursa_night", &"cloudsdale", &"swarm_day", &"canterlot", &"hurricane",
 	&"rainboom_day", &"pinkie_day", &"cider_race"]
 
 
-func test_a_game_begun_on_the_old_calendar_gets_the_rest_and_both_new_ones_once_each() -> void:
+func test_a_game_begun_on_the_old_calendar_gets_the_rest_and_the_new_ones_once_each() -> void:
 	for upto in range(1, 20):
 		var st := Story.new()
 		for i in mini(upto, OLD.size()):
@@ -111,4 +111,4 @@ func test_a_game_begun_on_the_old_calendar_gets_the_rest_and_both_new_ones_once_
 			got.append(id)
 			_finish(st, id)
 		assert_eq(got.size(), Cal.ORDER.size() - mini(upto, OLD.size()), "saved on day %d: all the rest comes" % upto)
-		assert_true(got.has(&"want_it") and got.has(&"see_saw"), "and the two new ones, saved on day %d" % upto)
+		assert_true(got.has(&"want_it") and got.has(&"see_saw") and got.has(&"las_pegasus"), "and the new ones, saved on day %d" % upto)

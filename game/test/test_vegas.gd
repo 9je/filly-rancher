@@ -1,0 +1,94 @@
+extends GutTest
+## Las Pegasus (world/las_pegasus.gd, vegas_*.gd): what can be known without looking.
+
+const Place := preload("res://world/las_pegasus.gd")
+const Tale := preload("res://world/vegas_story.gd")
+const Cups := preload("res://world/vegas_cups.gd")
+const Show := preload("res://world/vegas_show.gd")
+const Ride := preload("res://world/vegas_coaster.gd")
+const Con := preload("res://world/vegas_con.gd")
+const Contest := preload("res://world/vegas_contest.gd")
+const Track := preload("res://world/vegas_track.gd")
+
+
+func test_which_days_the_balloon_is_there() -> void:
+	assert_false(Tale.today(-1, 0, false, -9, 2), "not before it is told")
+	assert_true(Tale.today(6, 0, false, -9, 2))
+	assert_false(Tale.today(6, 3, false, -9, 2), "not at night")
+	assert_false(Tale.today(6, 1, false, 6, 2), "not twice in a day")
+	assert_false(Tale.today(8, 0, true, 6, 2), "three days on")
+	assert_true(Tale.today(9, 0, true, 6, 2))
+	assert_false(Tale.today(20, 0, true, 6, 0), "nothing left to see")
+
+
+func test_the_pea_can_be_followed() -> void:
+	for r in Cups.ROUNDS.size():
+		for seed_ in 40:
+			var steps := Cups.plan(Cups.ROUNDS[r], seed_ % 3, seed_)
+			assert_between(Cups.ends(steps, seed_ % 3), 0, 3)
+			for k in range(1, steps.size()):
+				if steps[k][0] == "swap":
+					assert_ne(steps[k], steps[k - 1], "never the same two at once again")
+
+
+func test_every_bar_can_be_reached() -> void:
+	for i in Show.BARS.size() - 1:
+		var open := 0.0
+		var t := 0.0
+		while t < Show.BEAT:
+			if Show.reach(i, t) > 0.12:
+				open += 0.01
+			t += 0.01
+		assert_gt(open, 0.25, "from bar %d: %.2f s of every swing" % [i, open])
+
+
+func test_the_ride_goes_round_and_nothing_on_it_is_too_close() -> void:
+	var main := Track.new(Place.rows(), true)
+	assert_gt(main.length, 500.0)
+	var last := -99.0
+	for r: Array in Ride.LINE:
+		var d := main.nearest(r[0]) + float(r[1])
+		assert_gt(d, last, "%s comes after the one before" % [r])
+		last = d
+	var end := 0.0
+	for leg: Dictionary in Ride.legs_first(main):
+		var t: Track = leg.track
+		end = leg.get("to", t.length)
+		assert_gt(end, float(leg.get("from", 0.0)) + 5.0, leg.id)
+		assert_true(leg.room in Place.ROOMS, leg.id)
+		var s: float = leg.get("from", 0.0)
+		while s < end - 0.5:
+			assert_lt(t.at(s).origin.distance_to(t.at(s + 0.5).origin), 0.8, "%s holds together at %.1f" % [leg.id, s])
+			assert_true(t.at(s).basis.is_finite(), leg.id)
+			s += 0.5
+	# Where the switch throws you, the two of them meet.
+	var from := main.at(main.nearest(Vector3(-86.6, 30.5, 17))).origin
+	assert_lt(from.distance_to(Ride.spur().at(0.0).origin), 1.0)
+
+
+func test_what_you_are_told_to_press() -> void:
+	assert_eq(Ride.key_for({"what": "sign", "side": 0, "up": -1}), &"move_back")
+	assert_eq(Ride.key_for({"what": "balloon", "side": 1, "up": 0}), &"move_left", "away from it")
+	assert_eq(Ride.key_for({"what": "star", "side": 1, "up": 0}), &"move_right")
+	assert_eq(Ride.key_for({"what": "star", "side": 0, "up": 1}), &"move_forward")
+
+
+func test_the_figures_of_the_contest() -> void:
+	for n: int in Contest.LONG:
+		for seed_ in 20:
+			var f := Contest.figure(n, seed_)
+			assert_eq(f.size(), n)
+			for k in range(1, n):
+				assert_ne(f[k], f[k - 1])
+
+
+func test_all_the_places_have_their_models() -> void:
+	for d: StringName in Place.DOORS:
+		assert_true(d in Place.ROOMS)
+		for r: Array in Place.DOORS[d]:
+			assert_true(r[0] in Place.ROOMS)
+	assert_eq(Con.ROUNDS.size(), 3)
+	for id: String in ["vg_car", "vg_loose", "vg_icon_show", "vg_box", "vg_mic", "vg_half", "vg_breaker", "vg_shelf", "vg_picture", "vg_switch", "vg_pdog"]:
+		assert_true(ResourceLoader.exists("res://assets/models/vegas/%s.glb" % id), id)
+	for id: String in ["lounge.ogg", "galop.ogg", "wild.ogg", "burner.wav", "ding.wav", "hum.wav", "chain.wav", "buzz.wav", "zap.wav", "rush.wav", "flash.wav", "psst.wav", "dark.wav"]:
+		assert_true(ResourceLoader.exists("res://assets/audio/scenes/vegas/" + id), id)

@@ -71,7 +71,7 @@ RUNS = {
 
 # Whose day it has to be for them to come (scenes/test/ps_boot.gd, FILLY_OPEN), by the start of the run's name.
 OPEN = {"run_": "rainbow_run", "cloud": "rainbow_run,cloudsdale", "everfree": "deep_everfree", "str_": "strays", "cab_": "vanishing_cabinet", "beach": "tide_beach",
-    "apple": "appleloosa", "gala": "canterlot", "mail": "mail_round", "dead": "mail_round"}
+    "apple": "appleloosa", "gala": "canterlot", "vegas": "las_pegasus", "mail": "mail_round", "dead": "mail_round"}
 
 
 def run_one(out, name, skip=""):

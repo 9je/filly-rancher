@@ -2622,6 +2622,24 @@ func canterlot() -> Node3D:
 	return _gala
 
 
+## LAS PEGASUS (world/las_pegasus.gd): a balloon on the mail road, from Day 7 (story_calendar.gd).
+const LasPegasusScript := preload("res://world/las_pegasus.gd")
+var _vegas: Node3D = null
+
+
+func in_las_pegasus() -> bool:
+	return _vegas != null and bool(_vegas.get("inside"))
+
+
+func las_pegasus() -> Node3D:
+	# Canterlot first: past it Las Pegasus answers for its own ground, and passes the rest on.
+	if _vegas == null and canterlot() != null:
+		_vegas = LasPegasusScript.new()
+		add_child(_vegas)
+		_vegas.call("setup", self, player, rnl_world)
+	return _vegas
+
+
 func in_the_caves(on: bool) -> void:
 	_stay_behind(on, Vector2(84.0, -104.0))
 
@@ -2968,7 +2986,7 @@ func scene_free() -> bool:
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach() \
-		and not at_the_gala()
+		and not at_the_gala() and not in_las_pegasus()
 
 
 ## A pony's own game is on and you are in it: no scene starts itself over that (owner 2026-12-24: "cutscenes
@@ -4866,7 +4884,7 @@ var _veil_said := 0.0
 
 func _tick_veils(delta: float) -> void:
 	_veil_said = maxf(0.0, _veil_said - delta)
-	if player == null or _game_state == null or _in_palace or in_factory() or in_the_clouds() or at_the_gala():
+	if player == null or _game_state == null or _in_palace or in_factory() or in_the_clouds() or at_the_gala() or in_las_pegasus():
 		return
 	# A scene moves her where it likes; a game that spills over the edge is played out.
 	var free := Cinematic.is_playing() or not scene_free() or (hunt != null and hunt.encounters != null
@@ -6371,6 +6389,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_CAVES
 	elif _gala != null and bool(_gala.get("inside")):
 		zone = SoundScript.ZONE_GALA
+	elif in_las_pegasus():
+		zone = SoundScript.ZONE_VEGAS
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -7070,6 +7090,9 @@ func rare_allowed(data: PonyData) -> bool:
 	# Moondancer is at the gala (world/gala_story.gd), and nowhere else.
 	if data != null and RnlLayout.active and data.id == &"moondancer":
 		return false
+	# Flitter is the star of a show in Las Pegasus (world/vegas_story.gd), and nowhere else.
+	if data != null and RnlLayout.active and data.id == &"flitter":
+		return false
 	# Sunset is on the beach (world/beach_story.gd), and nowhere else.
 	if data != null and RnlLayout.active and data.id == &"sunsetshimmer":
 		return false
@@ -7629,6 +7652,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _caves.get("story").call("offer", player.global_position)
 	if door == "" and _gala != null and player != null:
 		door = _gala.call("offer", player.global_position)
+	if door == "" and _vegas != null and player != null:
+		door = _vegas.call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
 		door = _first_sight.call("offer", player.global_position)
 	if door == "" and _heist != null and player != null:
@@ -7920,6 +7945,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _cloud != null and bool(_cloud.call("use")) \
 				or _caves != null and bool(_caves.get("story").call("use")) \
 				or _gala != null and bool(_gala.call("use")) \
+				or _vegas != null and bool(_vegas.call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use")) \
@@ -8356,8 +8382,8 @@ func _physics_process(delta: float) -> void:
 	# Nor behind Sunny Acres' wall: there the hour is whenever she came in.
 	# Up in Cloudsdale the valley's day waits: a shift is a day, and its evening comes with her down
 	# (world/cloud_shift.gd).
-	# Canterlot has one evening, and the valley waits for it to end (world/canterlot.gd).
-	if _interactive and _world != null and not in_factory() and not in_the_clouds() and not at_the_gala():
+	# Canterlot has one evening, and Las Pegasus one night, and the valley waits for them to end.
+	if _interactive and _world != null and not in_factory() and not in_the_clouds() and not at_the_gala() and not in_las_pegasus():
 		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).
@@ -12524,8 +12550,8 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_CAVES and StringName(_caves.get("story").get("tune")) != &"":
 		music.call("play_context", _caves.get("story").get("tune"))
 		return
-	# The gala has its own band (gala_story.gd).
-	if zone == SoundScript.ZONE_GALA:
+	# The gala has its own band (gala_story.gd), and so has the resort (vegas_story.gd).
+	if zone == SoundScript.ZONE_GALA or zone == SoundScript.ZONE_VEGAS:
 		music.call("play_context", &"hush")
 		return
 	music.call("play_context", music_context(zone,
@@ -12611,7 +12637,7 @@ func _migrate_intro_flags() -> void:
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
-	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
+	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town"]
@@ -12740,6 +12766,9 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 		&"canterlot":
 			var coach: Node3D = canterlot().get("story").call("lead")
 			return coach.global_position if coach != null else Vector3.INF
+		&"las_pegasus":
+			var basket: Node3D = las_pegasus().get("story").call("lead")
+			return basket.global_position if basket != null else Vector3.INF
 	return Vector3.INF
 
 
@@ -14771,6 +14800,8 @@ func _story_lead() -> Node3D:
 		var at: Node3D = _gala.get("story").call("lead")
 		if at != null:
 			return at
+	if _vegas != null and _vegas.get("story").call("lead") != null:
+		return _vegas.get("story").call("lead")
 	if _deep != null and _deep.get("story").call("lead") != null:
 		return _deep.get("story").call("lead")
 	if _beach != null and _beach.get("story").call("lead") != null:
@@ -14824,6 +14855,8 @@ func _story_lead_kind() -> String:
 			return "card:" + String(k.get("card"))
 	if _gala != null and _gala.get("story").call("lead") == at:
 		return "card:" + String(_gala.get("story").get("card"))
+	if _vegas != null and _vegas.get("story").call("lead") == at:
+		return "card:" + String(_vegas.get("story").get("card"))
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	if _improve != null and _improve.call("lead") == at:
@@ -15052,7 +15085,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 
 ## Off the farm's own ground, in one of the places that lie by themselves.
 func in_another_place() -> bool:
-	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gala, _rainbow_factory]:
+	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gala, _vegas, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
 			return true
 	return false

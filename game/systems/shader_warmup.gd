@@ -317,6 +317,7 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
 	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
+	(load("res://world/las_pegasus.gd") as GDScript).call("warm", stall)
 	(load("res://world/show_finds.gd") as GDScript).call("warm", stall)
 	(load("res://world/tide_beach.gd") as GDScript).call("warm", stall)
 	(load("res://world/sand_writing.gd") as GDScript).call("warm", stall)
