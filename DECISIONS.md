@@ -1850,3 +1850,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - A silence over 2.6 s between two spoken lines has to be named, with what fills it, in test_talk_and_cuts.gd.
 - In the pens everypony with a voice speaks, whoever has been quiet longest first, none of her lines twice until she has said them all, kept in the save. One of them every 32 s while you stay. The ten with a voice were given old recordings that make sense in a pen; the other 32 say nothing.
 - Twilight's "Is it Tuesday? I lost Tuesday." stays out: the owner did not like it on the 24th.
+- 2026-12-27, Ghastly Gorge (docs/AREA_GORGE.md; wiki pages and episode galleries looked at): it joins at the end of the East Field's dirt path (126, 30), which led to nothing. On foot, no toll, no key, no calendar: open from the first day, Rainbow Dash and her race from Day 3. Two copies of one cleft, as at the Everfree; no fade, no load.
+- 2026-12-27: The gorge's race is not a lap race and not rainbow_run.gd: the course is the opponent (wind, thorns, eels, the slide). Nopony is knocked out of it and nothing is lost: an eel hands you back at the last stake. The four others wait for you a little, so it is a race to see; the place you are in is never what decides it.
+- 2026-12-27: An eel's warning (eyes, grit, a rumble) is 1.2 s and is never made shorter; only the beat between them changes from day to day.
+- 2026-12-27: Who crosses with Dash wins, as in the show; that is Tank, on your back. You are told so ("Not you.") and paid.
+- 2026-12-27: The Sunny Acres carriers at the finish are six, the sixth as big as a pony. Dash says "They sent six." and nothing more. From then on the perches on the line are empty, and nopony says a word about that.
+- 2026-12-27: The mother eel is the bridge from then on, asleep. The stone middle never comes back.
+- 2026-12-27: Whoever stands under a turned node is turned wrong by StageActor.face(): the gorge hangs from a root turned a quarter, so its ponies have a parent of their own that is not.

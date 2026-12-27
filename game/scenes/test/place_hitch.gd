@@ -2,7 +2,7 @@ extends SceneTree
 ## WHERE A NEW PLACE STOPS THE GAME (lag 1A): she comes to it as a player does, at a gallop, and its first
 ## scene starts. Every frame over 45 ms says what the main thread did in it: pieces of the place put up,
 ## physics ticks, pipelines built, who joined the tree. The jumps the probe makes itself are named PROBE.
-##   -- --place=beach|cloud|apple|caves|deep|magic|settings|casino|meadow|none [--boot-times] [--old-pace] (a piece a physics tick) [--shots=<abs dir>]   PLACE_HITCH_DONE
+##   -- --place=beach|gorge|cloud|apple|caves|deep|magic|settings|casino|meadow|none [--boot-times] [--old-pace] (a piece a physics tick) [--shots=<abs dir>]   PLACE_HITCH_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PACE := 8.5
 var ranch: Node
@@ -349,6 +349,46 @@ func _caves() -> void:
 		var l: Vector3 = place.call("local", player.global_position)
 		return Vector2(l.x, l.z))
 	await create_timer(5.0).timeout
+
+
+func _gorge() -> void:
+	place = ranch.call("ghastly_gorge")
+	tale = place.get("story")
+	await _day(2)
+	part = "PROBE jump"
+	_put(30.0, 30.0)
+	await create_timer(4.0).timeout
+	part = "coming to it"
+	await _over(Vector2(123.0, 30.0))
+	part = "in"
+	await _through(true)
+	part = "first look"
+	var at := func(q: Vector2) -> Vector3: return place.call("at", q.x, q.y, 0.1)
+	await _glide(Vector2(0.0, 9.0), at, place.here, func() -> bool: return bool(tale.get("_busy")))
+	await _until(Cinematic.is_playing, 5.0)
+	await create_timer(10.5).timeout
+	part = "down"
+	for q: Vector2 in [Vector2(-9, 17), Vector2(-10.2, 34), Vector2(1.6, 49.6)]:
+		await _glide(q, at, place.here)
+	await create_timer(1.0).timeout
+	part = "the race's scene"
+	tale.call("use")
+	await _until(Cinematic.is_playing, 5.0)
+	await _until(func() -> bool: return int(place.get("race").get("on")) == 2, 40.0)
+	part = "running it"
+	for z: float in [80.0, 100.0, 120.0, 150.0, 180.0, 205.0, 230.0, 245.0]:
+		await _glide(place.call("way", place.call("along", Vector2(0, z))), at, place.here, Cinematic.is_playing)
+	part = "her wing"
+	await _until(func() -> bool: return int(tale.get("state")) == 2 and not bool(tale.get("_busy")), 40.0)
+	tale.set("_pushed", 12)
+	tale.set("_tank_m", 1.0)
+	tale.call("_push")
+	part = "the slide"
+	await _until(func() -> bool: return not bool(tale.get("_busy")) and not Cinematic.is_playing(), 40.0)
+	await _glide(Vector2(-10.0, 276.0), at, place.here)
+	await _glide(Vector2(-6.0, 292.0), at, place.here)
+	part = "the end"
+	await create_timer(30.0).timeout
 
 
 func _deep() -> void:

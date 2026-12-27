@@ -147,7 +147,7 @@ func _build() -> void:
 	holder.add_child(dome)
 	i += 1
 	# The crystal caves (world/crystal_caves.gd), the beach (world/tide_beach.gd) and the pump (world/pump.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run", "ursa", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame",
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "gorge_ground", "gorge_water", "paper_screen", "pump_fill", "color_run", "ursa", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame",
 			"cave_niche", "cloud", "frosted_glass", "gild", "halo", "hill_gray", "rainbow", "rainbow_run", "region_veil", "spike_eye", "stonework", "twister", "underlay", "outline"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
@@ -322,6 +322,7 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
 	(load("res://world/show_finds.gd") as GDScript).call("warm", stall)
 	(load("res://world/tide_beach.gd") as GDScript).call("warm", stall)
+	(load("res://world/ghastly_gorge.gd") as GDScript).call("warm", stall)
 	(load("res://world/sand_writing.gd") as GDScript).call("warm", stall)
 	(load("res://systems/horn_glow.gd") as GDScript).call("warm", stall, ranch.get("player"))
 	# (Looks that are written out in a script and in no file: the lamps' light in the air on the Everfree path. And

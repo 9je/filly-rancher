@@ -39,7 +39,7 @@ const LIFTS: Array[float] = [0.0, 0.45, 0.9]
 ## What of the ranch is scenery. Everything else under it is some story's own set, put where it is on purpose (the mail slot
 ## a shot looks out through).
 const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl", "SunnyBack", "Pump", "ShowStand", "ValleyFrame", "Forage", "DeepEverfree",
-	"CrystalCaves", "TideBeach", "NoFlySign", "NightLights", "GuideTrail", "Cloudsdale", "Appleloosa", "Canterlot", "NightCarts"]
+	"CrystalCaves", "TideBeach", "GhastlyGorge", "NoFlySign", "NightLights", "GuideTrail", "Cloudsdale", "Appleloosa", "Canterlot", "NightCarts"]
 
 
 ## (Of one gather: what hangs on the same node is of the same kind, and one node of the valley has hundreds.)

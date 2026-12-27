@@ -669,7 +669,7 @@ func be_inside(on: bool) -> void:
 	(rnl as Node3D).visible = not on
 	if on:
 		_away.clear()
-		for id: NodePath in [^"ValleyFrame", ^"Buildings", ^"Attendants", ^"DeepEverfree", ^"Strip", ^"GuideTrail", ^"Appleloosa", ^"CrystalCaves", ^"TideBeach", ^"Cloudsdale"]:
+		for id: NodePath in [^"ValleyFrame", ^"Buildings", ^"Attendants", ^"DeepEverfree", ^"Strip", ^"GuideTrail", ^"Appleloosa", ^"CrystalCaves", ^"TideBeach", ^"GhastlyGorge", ^"Cloudsdale"]:
 			var n := ranch.get_node_or_null(id) as Node3D
 			if n != null and n.visible:
 				n.visible = false

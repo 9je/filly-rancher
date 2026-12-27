@@ -4,9 +4,9 @@ extends SceneTree
 ## every way, hopping, from round the mouth and from every bend of its tunnel. Taken to the other side from beside the
 ## tunnel, or deep in the hill outside it, is a LEAK. Before that the crystal wall's own scene is played, and every solid
 ## thing that is not as it was is said.
-##   godot --headless ... -s res://scenes/test/hill_leak.gd -- --place=caves|beach|wood --part=0..3 [--shut]
+##   godot --headless ... -s res://scenes/test/hill_leak.gd -- --place=caves|beach|wood|gorge --part=0..3 [--shut]
 ##   HILL_LEAK_DONE leaks=<n>
-const PLACES := {"caves": ["crystal_caves", "caves_met"], "beach": ["tide_beach", "beach_open"], "wood": ["deep_everfree", ""]}
+const PLACES := {"caves": ["crystal_caves", "caves_met"], "beach": ["tide_beach", "beach_open"], "wood": ["deep_everfree", ""], "gorge": ["ghastly_gorge", "gorge_seen"]}
 
 func _initialize() -> void:
 	_run.call_deferred()
