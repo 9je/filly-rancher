@@ -40,6 +40,7 @@ var ev := {}
 var _shot := 0
 var _shot_at := 0.0
 var _overs := 0
+var _was_full := false
 var _came: Node3D
 var _over_why := ""
 
@@ -799,6 +800,21 @@ func _next() -> void:
 			_count(&"heard them", "at their fire", 0.0)
 			plan = {"k": &"fire", "until": t + 45.0}
 			return
+	# A FULL LINE IS WALKED HOME, as anypony is told to ("Pen them first"): she wandered a day with one, and no game may begin then
+	# (day 2, 2026-12-27: read as an empty valley for a morning).
+	var beam: Object = ranch.get("beam")
+	if beam != null and not bool(beam.call("has_follow_room")):
+		if not _was_full:
+			_was_full = true
+			print("PACE_LINE %d %.0f full" % [day + 1, t])
+		var open := _pens().filter(func(p: Object) -> bool: return not bool(p.call("is_full")))
+		if not open.is_empty() and rng.randf() < 0.75:
+			open.sort_custom(func(x: Node3D, y: Node3D) -> bool: return CharGame.flat(x.global_position, player.global_position) < CharGame.flat(y.global_position, player.global_position))
+			plan = {"k": &"pens", "to": (open[0] as Node3D).global_position + Vector3(0, 0, 5.5), "until": t + 60.0}
+			return
+	elif _was_full:
+		_was_full = false
+		print("PACE_LINE %d %.0f room" % [day + 1, t])
 	if dayt > 330.0 and not _shopped:
 		_shopped = true
 		plan = {"k": &"shop", "to": _door_of(^"Buildings/Market"), "until": t + 60.0}

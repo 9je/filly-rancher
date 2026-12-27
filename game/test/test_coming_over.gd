@@ -35,7 +35,13 @@ class FakeSpawner extends Node:
 	func ground_for(_p: Node3D, at: Vector3, _w: float) -> Vector3: return at if room else Vector3.INF
 
 
+class Beam extends Node:
+	var room := true
+	func has_follow_room() -> bool: return room
+
+
 class FakeRanch extends Node3D:
+	var beam := Beam.new()
 	var hunt := FakeHunt.new()
 	var spawner := FakeSpawner.new()
 	var game := false
@@ -60,6 +66,7 @@ func before_each() -> void:
 	ranch.add_child(ranch.hunt)
 	ranch.hunt.add_child(ranch.hunt.encounters)
 	ranch.add_child(ranch.spawner)
+	ranch.add_child(ranch.beam)
 	var you := You.new()
 	ranch.add_child(you)
 	over = Over.new()
@@ -147,3 +154,25 @@ func test_one_who_missed_you_may_come_once_more() -> void:
 		h.to = Vector3.INF
 		over.call("_physics_process", 0.1)
 		assert_eq((over.get("had") as Array).has(&"lyra"), i == 1)
+
+
+func test_she_turns_when_you_do() -> void:
+	var you := over.get("player") as CharacterBody3D
+	you.velocity = Vector3(0, 0, -7)
+	var h := _her("lyra", Vector3(6, 0, -44))
+	over.call("begin", h, Vector3(0, 0, -24))
+	over.call("_physics_process", 1.1)
+	assert_eq(h.to, Vector3(0, 0, -24), "you are still coming")
+	you.velocity = Vector3(0, 0, 7)
+	you.global_position = Vector3(0, 0, 0)
+	h.global_position = Vector3(4, 0, 6)
+	over.call("_physics_process", 1.1)
+	assert_eq(h.to, Vector3(0, 0, 24), "you have turned round, and so has she")
+
+
+func test_nopony_comes_to_a_full_line() -> void:
+	ranch.beam.room = false
+	over.set("quiet", 200.0)
+	over.call("_physics_process", 1.1)
+	assert_eq(over.get("why"), "a full line")
+	assert_null(over.get("her"))

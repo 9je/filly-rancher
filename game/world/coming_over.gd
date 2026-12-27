@@ -24,6 +24,10 @@ const REACH := 13.0
 const OFF := 13.0
 const SPEED := 6.6
 const ASK_EVERY := 1.0
+## She turns with you for this long, if where she is going has come to be this far from you.
+const TURNS_TILL := 18.0
+const ASTRAY := 52.0
+const GIVES_UP := 26.0
 ## You are this far from where she stopped: she never met you, and may come once more.
 const MISSED := 32.0
 
@@ -38,6 +42,7 @@ var _day := -1
 var _phase := 0
 var _ask := 0.0
 var _t := 0.0
+var _to := Vector3.INF
 var _missed: Array[StringName] = []
 ## What kept them, for a probe.
 var why := ""
@@ -73,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_ask = ASK_EVERY
 	why = "night" if _phase >= 3 else "a scene or a talk" if not bool(ranch.call("scene_free")) else "a story's ground" if not bool(ranch.call("room_for_a_game")) \
-			else "a menu" if String(ranch.call("blocking_menu")) != "" else "standing" if not player.is_on_floor() or _way().length() < 2.5 else ""
+			else "a full line" if not _room_in_line() else "a menu" if String(ranch.call("blocking_menu")) != "" else "standing" if not player.is_on_floor() or _way().length() < 2.5 else ""
 	if why != "":
 		return
 	var who := wanted()
@@ -92,6 +97,12 @@ var _came := false
 
 func on_now() -> bool:
 	return her != null or _came and since < HER_TURN
+
+
+## (Nopony comes for nothing: with your line full no game may begin. Day 2, 2026-12-27: that was the whole of the empty stretch.)
+func _room_in_line() -> bool:
+	var beam: Variant = ranch.get("beam")
+	return not (beam is Object and is_instance_valid(beam)) or bool((beam as Object).call("has_follow_room"))
 
 
 func _way() -> Vector3:
@@ -127,6 +138,9 @@ func wanted() -> Array[Node3D]:
 ## Open ground ahead of you with room for her game, where she is before you are past; Vector3.INF if there is none.
 func ground_for(p: Node3D) -> Vector3:
 	var way := _way()
+	# (Stood still: in front of you.)
+	if way.length() < 2.5:
+		way = -player.global_basis.z * 2.5
 	for ahead in AHEAD:
 		var at: Vector3 = (ranch.get("spawner") as Object).call("ground_for", p, player.global_position + way.normalized() * ahead, REACH)
 		if at == Vector3.INF:
@@ -149,6 +163,8 @@ func begin(p: Node3D, at: Vector3) -> void:
 	p.set_meta(COMING, true)
 	# (What she had set out where she stood is put away.)
 	enc.call("put_away_waving", p)
+	_to = at
+	_ask = ASK_EVERY
 	p.call("dash_to", at, SPEED)
 
 
@@ -157,7 +173,19 @@ func _on_her_way(delta: float) -> void:
 	if not is_instance_valid(her) or not her.is_inside_tree():
 		her = null
 		return
-	if bool(her.call("is_dashing")) and _t < 14.0:
+	# YOU HAVE TURNED OFF: so does she (day 2, 2026-12-27: five set out in five minutes, to where you had been going, and each
+	# stopped 45 to 60 m from you).
+	_ask -= delta
+	if _ask <= 0.0 and _t < TURNS_TILL:
+		_ask = ASK_EVERY
+		var off := _to - player.global_position
+		if _flat(_to, player.global_position) > ASTRAY or (off.dot(_way()) < 0.0 and _flat(_to, player.global_position) > OFF + 5.0):
+			var at := ground_for(her)
+			if at != Vector3.INF:
+				_to = at
+				her.call("dash_to", at, SPEED)
+				return
+	if bool(her.call("is_dashing")) and _t < GIVES_UP:
 		return
 	her.remove_meta(COMING)
 	if her.has_method("play_action"):

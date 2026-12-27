@@ -94,10 +94,6 @@ func tick(phase: int, day: int) -> void:
 
 ## Nothing going on, by the ranch's own word, and nothing of ours.
 func _still() -> bool:
-	# (Nor while somepony is on her way over to you, or has just come: a hen held up Berry Punch's game, 2026-12-27.)
-	var over: Variant = ranch.get("_coming_over")
-	if over is Node and bool((over as Node).call("on_now")):
-		return false
 	return bool(ranch.call("scene_free")) and not Cinematic.is_playing() and not bool(ranch.call("mid_story")) \
 			and String(ranch.call("blocking_menu")) == ""
 
@@ -127,6 +123,10 @@ func _process(delta: float) -> void:
 	# (Asked again a second later: which of them has room here, and can be stood up yet.)
 	quiet = QUIET - 1.0
 	_from = player.global_position - _way() * MOVED
+	# (Not while somepony is on her way over to you, or has just come: a hen held up Berry Punch's game, 2026-12-27.)
+	var over: Variant = ranch.get("_coming_over")
+	if over is Node and bool((over as Node).call("on_now")):
+		return
 	begin(_pick())
 
 
