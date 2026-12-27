@@ -16,7 +16,7 @@ const COLORS: Array[Color] = [Color(0.93, 0.42, 0.10), Color(0.82, 0.18, 0.14), 
 const KINDS: Array[StringName] = [&"vp_fall_a", &"vp_fall_b", &"vp_fall_c"]
 ## Who was down to run, and what the board says when she is out.
 const RUNNERS := [[&"applejack", "Applejack"], [&"rainbowdash", "Rainbow Dash"], [&"twilight", "Twilight"], [&"pinkiepie", "Pinkie Pie"], [&"derpy", "Derpy"]]
-const BOARD := Vector2(-64.6, 84.8)
+const BOARD := Vector2(-63.8, 85.0)
 const PAY := 20
 ## The time to beat, and what it is worth, once a day.
 const PAR := 8.0
@@ -145,8 +145,8 @@ func _finish() -> void:
 
 func _board() -> void:
 	var b := put(&"vp_board", g(BOARD.x, BOARD.y), -0.35)
-	letters(b, "RUNNING OF THE LEAVES", Vector3(0, 1.67, 0.06), 0.125, Color(0.70, 0.25, 0.08))
-	_list = letters(b, "", Vector3(0, 1.20, 0.06), 0.122)
+	letters(b, "RUNNING OF THE LEAVES", Vector3(0, 1.67, 0.06), 0.112, Color(0.70, 0.25, 0.08))
+	_list = letters(b, "", Vector3(0, 1.165, 0.06), 0.112)
 	_write()
 
 
