@@ -29,7 +29,8 @@ const HornGlow := preload("res://systems/horn_glow.gd")
 const ALL: Array[StringName] = [&"bunnies", &"muffin", &"hen", &"apples", &"sprite", &"dash", &"pops"]
 const WHO := {&"muffin": &"derpyhooves", &"apples": &"applejack", &"dash": &"rainbowdash", &"pops": &"twilight"}
 ## Quiet this long, and on your way; and this long from one to the next.
-const QUIET := 18.0
+## (Counted from when the ranch gives you back to yourself, 20 s after a scene: half a minute in all.)
+const QUIET := 10.0
 const BETWEEN := 55.0
 const MOVED := 9.0
 ## A pony whose game could begin keeps this much of the ground to herself.
@@ -105,7 +106,7 @@ func _process(delta: float) -> void:
 		_from = Vector3.INF
 		return
 	quiet += delta
-	if _from == Vector3.INF or quiet < QUIET - 5.0:
+	if _from == Vector3.INF or quiet < QUIET - 3.0:
 		_from = player.global_position
 	if quiet < QUIET or since < BETWEEN or _phase >= 3 or not player.is_on_floor():
 		return
