@@ -140,6 +140,15 @@ func goal_state() -> Dictionary:
 		"x": _goal_mark.position.x + _goal_mark.size.x * 0.5 - _left()}
 
 
+## One more, from today on (the train's station: owner 2026-12-26, "Where's appleoosa train").
+func add_place(name_: String, icon: int, node: Node3D) -> void:
+	if places.any(func(p: Dictionary) -> bool: return p.get("node") == node):
+		return
+	var list := places.duplicate()
+	list.append({"name": name_, "icon": icon, "node": node})
+	set_places(list)
+
+
 func set_places(list: Array[Dictionary]) -> void:
 	places = list
 	for i in _icons:

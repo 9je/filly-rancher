@@ -267,11 +267,12 @@ func _room_push() -> Vector3:
 	# Standing beside you, she is not shoved off as you step up to talk (N17), short of being
 	# walked right into.
 	if attended():
-		return _player_keep_out(0.75)
+		return _player_keep_out(0.75) + _path_push(PATH_CLOSE)
 	if not _far:
 		push += _space_push()
 	# Following (Tumble at her heels): she makes room like a pony does (systems/body_space.gd).
 	push += _player_keep_out()
+	push += _path_push(PATH_SEE)
 	if mode == Mode.FOLLOW:
 		push += BodySpaceScript.push_on(self)
 	elif BodySpaceScript.has_zone(&"talk"):
@@ -306,6 +307,63 @@ func _player_keep_out(keep := PLAYER_KEEP_OUT) -> Vector3:
 	if d < IN_YOU:
 		hard = maxf(hard, 3.2)
 	return away.normalized() * hard
+
+
+## OUT OF YOUR WAY (playtest 2026-12-26: "first pony standing in way still"; filmed: Marigold outside Sunny Acres on the
+## first morning, and nothing to do but walk round her). All of the above answers somepony who has stopped; whoever
+## walked on into her stood against her for as long as he pushed. Now she steps out of the line he is walking, ACROSS
+## it, never along it (along it she was herded into the Market's wall), to the side she is on already if there is room
+## there. Near enough by then to be talked to, so coming up to her to talk is as it was.
+const PATH_SEE := 2.3
+const PATH_CLOSE := 1.3
+const PATH_HALF := 1.05
+const PATH_PUSH := 4.0
+var _path_side := 0.0
+var _path_t := 0.0
+
+
+## Which way the player is going, or wants to with something against him (the keys held); ZERO: nowhere.
+func _player_way() -> Vector3:
+	if watch == null or not is_instance_valid(watch):
+		return Vector3.ZERO
+	var body := watch as CharacterBody3D
+	if body == null:
+		return Vector3.ZERO
+	var v := _flat(body.velocity)
+	if v.length() > 1.5:
+		return v.normalized()
+	if body.has_method("_movement_basis") and body.is_physics_processing():
+		var keys := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if keys.length() > 0.3:
+			var b: Basis = body.call("_movement_basis")
+			return _flat(b.x * keys.x + b.z * keys.y).normalized()
+	return Vector3.ZERO
+
+
+func _path_push(see: float) -> Vector3:
+	_path_t = maxf(0.0, _path_t - get_physics_process_delta_time())
+	if watch == null or not is_instance_valid(watch) or global_position.distance_squared_to(watch.global_position) > see * see + 1.2:
+		return Vector3.ZERO
+	var way := _player_way()
+	var off := _flat(global_position - watch.global_position)
+	var along := off.dot(way)
+	if way == Vector3.ZERO or along <= 0.0 or along > see:
+		return Vector3.ZERO
+	var across := way.cross(Vector3.UP).normalized()
+	var beside := off.dot(across)
+	if absf(beside) >= PATH_HALF:
+		return Vector3.ZERO
+	if _path_t <= 0.0 or _path_side == 0.0:
+		_path_side = 1.0 if beside >= 0.0 else -1.0
+		var space := get_world_3d().direct_space_state
+		var from := global_position + Vector3.UP * 0.8
+		if _ray_room(space, from, across * _path_side, 1.8) < 1.8:
+			if _ray_room(space, from, across * -_path_side, 2.6) < 2.6:
+				_path_side = 0.0
+				return Vector3.ZERO
+			_path_side = -_path_side
+	_path_t = 0.8
+	return across * _path_side * PATH_PUSH
 
 
 ## How far the player or a wild pony has moved her off her spot. It grows while someone stands
@@ -453,8 +511,14 @@ func _fall_rescue() -> void:
 	var at := home
 	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target):
 		at = (follow_target as Node3D).global_position
+	# The factory and the jobs' rooms are built 160 m down: beside you, or in her own place there, she has not fallen.
+	# (Tumble followed you into the factory and was put on its roof twice a second. The long gate, 2026-12-25.)
+	if global_position.y > at.y - 25.0:
+		return
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 80, 0), at + Vector3(0, -120, 0))
+	# (Down there from under the roof, not from above it.)
+	var up := 80.0 if at.y > FALL_RESCUE_Y else 1.5
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, up, 0), at + Vector3(0, -120, 0))
 	q.exclude = [get_rid()]
 	var hit := space.intersect_ray(q)
 	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else at.y
@@ -606,9 +670,28 @@ var _lead_back := false
 var _lead_off := 0.0
 var _lead_stall := 0.0
 var _lead_hop := 0.0
+## BESIDE THE LINE, NOT ON IT (playtest 2026-12-26, "first pony standing in way still"; filmed: she led you to the first
+## pony and stood between you and her, hiding all of it). One side till it is walled off.
+const LEAD_LANE := 2.0
+var _lead_side := 1.0
+var _lane_t := 0.0
 
 
-## Where she leads from here: her spot in front of a player at `at`, or INF (he is as good as there).
+## The side with room for her, `at` the player's and `dir` the way they go.
+func _pick_lane(at: Vector3, dir: Vector3, delta: float) -> void:
+	_lane_t -= delta
+	if _lane_t > 0.0:
+		return
+	_lane_t = 0.5
+	var space := get_world_3d().direct_space_state
+	var from := at + dir * 3.0 + Vector3.UP * 0.8
+	var across := dir.cross(Vector3.UP)
+	if _ray_room(space, from, across * _lead_side, LEAD_LANE + 0.8) < LEAD_LANE + 0.8 \
+			and _ray_room(space, from, across * -_lead_side, LEAD_LANE + 0.8) >= LEAD_LANE + 0.8:
+		_lead_side = -_lead_side
+
+
+## Where she leads from here: ahead of a player at `at` and to one side, or INF (he is as good as there).
 func lead_spot(at: Vector3) -> Vector3:
 	if lead_to == Vector3.INF:
 		return Vector3.INF
@@ -618,11 +701,14 @@ func lead_spot(at: Vector3) -> Vector3:
 		stop = shun_radius + 1.0
 	if to.length() < maxf(LEAD_NEAR, stop + 1.5):
 		return Vector3.INF
-	return at + to.normalized() * minf(LEAD_AHEAD, to.length() - stop)
+	var dir := to.normalized()
+	return at + dir * minf(LEAD_AHEAD, to.length() - stop) + dir.cross(Vector3.UP) * LEAD_LANE * _lead_side
 
 
 func _lead_step(me: Vector3, at: Vector3, vel: Vector3, delta: float) -> Vector3:
 	_lead_off -= delta
+	if lead_to != Vector3.INF and is_inside_tree():
+		_pick_lane(at, _flat(lead_to - at).normalized(), delta)
 	var spot := lead_spot(at)
 	if spot == Vector3.INF or _lead_off > 0.0:
 		return Vector3.INF

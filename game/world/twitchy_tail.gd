@@ -8,6 +8,7 @@ extends Node3D
 ## She leaves the mattress there. It stays there.
 ## vars tail_n (days done), tail_day; flags tail_done.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
@@ -271,7 +272,8 @@ func _process(delta: float) -> void:
 			if _call_t <= 0.0 and _far(her.global_position) < 20.0:
 				_call_t = 9.0 if n < 2 else 5.0
 				_twitch()
-				BarkScript.pop(her, ["Twitchy tail! Take cover!", "No shadows! Watch my tail!", "It won't stop."][n], 3.4, HER)
+				if CallsYou.may(ranch, her):
+					BarkScript.pop(her, ["Twitchy tail! Take cover!", "No shadows! Watch my tail!", "It won't stop."][n], 3.4, HER)
 		PLAY:
 			_push(delta)
 		SEEK:

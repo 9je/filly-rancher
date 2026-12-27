@@ -456,7 +456,7 @@ func _newcomer(cin: Cinematic) -> void:
 		ranch.call("_place_player", by.call(0.0, 0.05, 11.6), atan2(-d.basis.z.x, -d.basis.z.z))
 	var there := func(on: bool) -> void:
 		(player if boss else m).visible = on
-	var tag := GameProps.bright(GameProps.make(&"home_tag"))
+	var tag := GameProps.bright(GameProps.make(&"sun_tag"))
 	add_child(tag)
 	tag.visible = false
 	var face_ := Basis(d.basis.x, Vector3.UP, d.basis.z).orthonormalized()

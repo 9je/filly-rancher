@@ -115,13 +115,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 
 	# Her first meeting: a confident howdy. No take of hers fits it (her only proof take is
 	# the APPLE.MOV line), so it plays as a caption with her mouth moving.
-	var close := st.close(4.6, "applejack/howdy", "Howdy! Ah'm Applejack. Best apples in all of Equestria, right here.", 0.9, 36.0, 2.5, 30.0)
+	var close := st.close(4.6, "applejack/howdy", "Howdy! Ah'm Applejack. Best apples in all of Equestria, right here.", 0.45, 36.0, 2.5, 30.0)
 	var shots := [
 		# 1. The row: her at the near tree, bucking it, easy and sure. Apples drum down.
 		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.8, "fov": 42.0, "ease": "linear"},
 		# 2. The bucket, low: apples thunking in, the pile rising.
 		# Higher than take 8's (0.35): it looks down into the bucket at the pile, over her legs.
-		st.insert(2.4, bucket_at + Vector3(0, 0.1, 0), 1.5, 0.85, 36.0),
+		st.insert(2.8, bucket_at + Vector3(0, 0.1, 0), 1.5, 0.85, 36.0),
 		# 3. Wider: one more big buck; the last apple drops, right on top of the pile. A nod.
 		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.0, "fov": 42.0},
 		# 4. Her, close, to you: the howdy, a grin.

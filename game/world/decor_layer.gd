@@ -81,9 +81,11 @@ func _statue(pony: StringName) -> Node3D:
 		PonyWings.set_spread(body, true)
 		var cloud := GameProps.make(&"cloud")
 		root.add_child(cloud)
-		cloud.position = Vector3(0, PLINTH_TOP + 0.05, 0.25)
-		cloud.scale = Vector3(0.8, 0.55, 0.8)
-		body.position.y += 0.22
+		# Under the hooves she rears on: they come down 0.42 m behind her middle and 0.12 over it. (She hung in the air
+		# with the cloud in front of her feet. 2026-12-25.)
+		cloud.position = Vector3(0, PLINTH_TOP + 0.05, 0.4)
+		cloud.scale = Vector3(1.5, 0.6, 1.7)
+		body.position.y += 0.1
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		carve(mi)
 	# Posed once she stands in the world (an animation set before that never takes).
@@ -194,6 +196,9 @@ static func _stone(tone: Color, bright := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/toon.gdshader")
 	m.set_shader_parameter(&"albedo", tone)
+	# Shaded by her own form only, as the living ponies' faces are: her forelock's hard shadow lay across one eye and
+	# made it black (playtest 2026-12-24, "eyes are fucked").
+	m.set_shader_parameter(&"cast_shadow", 0.0)
 	if bright:
 		m.set_shader_parameter(&"keeps_color", true)
 	return m

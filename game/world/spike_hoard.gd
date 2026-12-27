@@ -286,7 +286,7 @@ func _make(on: Node3D, what: Array) -> Node3D:
 	n.add_child(p)
 	p.scale = Vector3.ONE * float(what[1])
 	GameProps.tint(p, Color(str(what[3])))
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	n.add_child(tag)
 	tag.scale = Vector3.ONE * 0.62
 	tag.position = Vector3(0.12, -0.02, 0.2) if what[0] == &"ribbon_bow" else Vector3(0.1, 0.16, 0.34)
@@ -354,7 +354,7 @@ func _cord_thing(on: Node3D, i: int) -> Node3D:
 	var n := Node3D.new()
 	on.add_child(n)
 	if i % 2:
-		var tag := GameProps.make(&"home_tag")
+		var tag := GameProps.make(&"sun_tag")
 		n.add_child(tag)
 		tag.scale = Vector3.ONE * 0.95
 		tag.position.y = -0.27

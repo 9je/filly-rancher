@@ -532,8 +532,7 @@ func _look(cam: Camera3D) -> void:
 	if above.is_empty() and not roof.is_empty() and String(roof[1]).to_lower().contains("ground"):
 		shot.under += 1
 	for w: Dictionary in here:
-		if w.sk == subject.get("sk"):
-			continue
+		# (The one the shot is of as well: Octavia's own head had the lens in it for 2.6 s and she was passed over here.)
 		if _off_body(w, lens) < 0.02:
 			shot.lens_in += 1
 			shot.lens_by[w.name] = int(shot.lens_by.get(w.name, 0)) + 1
@@ -687,7 +686,9 @@ func _spine(w: Dictionary) -> Array:
 
 func _off_body(w: Dictionary, p: Vector3) -> float:
 	var s := _spine(w)
-	return minf(Geometry3D.get_closest_point_to_segment(p, s[0], s[1]).distance_to(p) - 0.3, _face(w).distance_to(p) - 0.32)
+	return min(Geometry3D.get_closest_point_to_segment(p, s[0], s[1]).distance_to(p) - 0.3, _face(w).distance_to(p) - 0.32,
+		# (And her whole head, which is as deep as it is wide: the lens was in Octavia's cheek, half a meter from between her eyes.)
+		Geometry3D.get_closest_point_to_segment(p, s[2], _face(w)).distance_to(p) - 0.4)
 
 
 func _apart(a: Dictionary, b: Dictionary) -> float:

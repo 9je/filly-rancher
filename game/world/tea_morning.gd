@@ -14,6 +14,7 @@ extends Node3D
 ##
 ## heist_board.gd owns it. In the story: heist_night_day, flag heist_tea, var tea_statues.
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const BarkScript := preload("res://ui/bark.gd")
@@ -184,8 +185,18 @@ func _lay() -> void:
 		_wall(h)
 	for i in mini(ids.size(), HIDES):
 		var a := StageActor.spawn(_set, StringName(str(ids[i])), Vector3.ZERO)
+		if not _housed(str(ids[i])):
+			Worn.put_on(a)
 		ponies.append({"id": StringName(str(ids[i])), "node": a, "hide": (i * 2 + i / 3) % HIDES, "where": HID, "on": 0.0, "cake": null, "side": 1.0 if i % 2 == 0 else -1.0})
 		_stand(ponies[i])
+
+
+## Her tag hangs over her own door by now (saved_homes.gd).
+func _housed(id: String) -> bool:
+	for home: Array in _story().call("get_var", "homes_up", []):
+		if home.has(id):
+			return true
+	return false
 
 
 func _put(id: StringName, p: Vector2, up := 0.0, s := 1.0) -> Node3D:

@@ -16,6 +16,7 @@ extends Node3D
 ## In the story: flag first_sight (done), var reveal_route; var reveal_way (which of the three, from its
 ## first scene on); var fs_her (who she is, once picked).
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const RecitalScript := preload("res://world/recital.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
@@ -426,12 +427,9 @@ func _body(at: Vector3) -> StageActor:
 	return a
 
 
-## The tag you know, on its ribbon.
+## The tag you know.
 func _tag(a: StageActor) -> void:
-	var tag := GameProps.make(&"home_tag")
-	a.add_child(tag)
-	tag.position = Vector3(0, 0.82, -0.62)
-	tag.rotation.y = PI
+	Worn.put_on(a)
 
 
 func _coat() -> Color:
@@ -534,16 +532,12 @@ func _from_the_balcony() -> void:
 		# All of it, over your shoulder.
 		{"from": _w(3.5, 5.9, 23.9), "to": _w(3.1, 5.5, 24.6), "look": _w(0.4, 4.8, 46.0), "time": 4.0, "fov": 64.0},
 		press.slide("works_again", "Again! Again!"),
-		# And there you are.
+		# And there she is, and glad of it.
 		{"from": _w(0.9, 2.5, 33.0), "look": _w(0.6, 3.3, 27.0), "time": 2.6, "fov": 50.0, "ease": "hold",
 			"call": func() -> void:
 				her.face(_w(RAIL.x, 0, RAIL.z))
 				her.express(&"happy", 0.2)
 				_later(0.5, func() -> void: her.clip(&"hop"))},
-		{"time": 1.7, "fov": 36.0, "dof": "look", "ease": "hold",
-			"setup": func() -> Dictionary:
-				var f: Vector3 = your_face.call()
-				return {"from": f + Vector3(0.5, 0.0, 2.5), "look": f}},
 		press.belt(),
 		press.drip(),
 		press.slam(),

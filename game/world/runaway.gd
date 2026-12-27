@@ -13,6 +13,7 @@ extends Node3D
 ##
 ## In the story: var run_day (the last night of it), var ran_free (who got away).
 
+const Worn := preload("res://world/worn_tag.gd")
 const StockScript := preload("res://systems/stock_palette.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -354,10 +355,12 @@ func use() -> bool:
 
 func _send() -> void:
 	state = BUSY
-	var tag := GameProps.make(&"home_tag")
-	her.add_child(tag)
-	tag.position = Vector3(0, 0.72, -0.42)
-	SceneSound.play(ranch, &"bonk", -12.0, 1.4)
+	# You put it over her ears, and she lets you.
+	her.clip(&"idle")
+	Worn.put_on(her).call("fly_on", player.global_position + Vector3(0, 1.0, 0), 1.0, func() -> void: SceneSound.play(ranch, &"bonk", -12.0, 1.4))
+	await get_tree().create_timer(1.35).timeout
+	if not is_instance_valid(her):
+		return
 	her.clip(&"walk")
 	var house := (ranch.get_node(^"Buildings/Depot") as Node3D).global_position
 	var way := ((house - her.global_position) * Vector3(1, 0, 1)).normalized()

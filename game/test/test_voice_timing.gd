@@ -187,6 +187,35 @@ func _lines(body: String, src: String) -> Array:
 	return out
 
 
+## Every film in `src`: {row, of (its function), cuts, end, lines [[at, take]], busy (the most cuts in five seconds), marked}.
+## A shot that goes on from "here" is no cut, and one marked `cuts` is meant.
+func films(src: String) -> Array:
+	var by := {}
+	for s: Array in _shots(src):
+		var body := src.substr(s[0], int(s[1]) - int(s[0]) + 1)
+		if not by.has(s[2]):
+			var fn := src.rfind("\nfunc ", s[0])
+			if fn < 0 or src.rfind("\nstatic func ", s[0]) > fn:
+				fn = src.rfind("\nstatic func ", s[0]) + 7
+			by[s[2]] = {"row": src.count("\n", 0, s[0]) + 1, "of": src.substr(fn + 6, src.find("(", fn) - fn - 6), "cuts": [], "end": 0.0, "lines": [], "shots": [], "marked": []}
+		var f: Dictionary = by[s[2]]
+		for l: Array in _lines(body, src):
+			f.lines.append([float(f.end) + float(l[0]), l[1]])
+		if not f.shots.is_empty() and not body.contains("\"from\": \"here\"") and not body.contains("\"holds\": true"):
+			f.cuts.append(f.end)
+			if body.contains("\"cuts\": true"):
+				f.marked.append(f.end)
+		f.shots.append(_length(body))
+		f.end = float(f.end) + (_length(body) if not is_inf(_length(body)) else 60.0)
+	for f: Dictionary in by.values():
+		f.lines.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		f.busy = 0
+		var plain: Array = f.cuts.filter(func(c: float) -> bool: return not f.marked.has(c))
+		for c: float in plain:
+			f.busy = maxi(f.busy, plain.filter(func(d: float) -> bool: return d >= c and d < c + 5.0).size())
+	return by.values()
+
+
 func test_every_line_is_over_before_the_next() -> void:
 	var checked := 0
 	for dir in DIRS:

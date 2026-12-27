@@ -1,14 +1,20 @@
 extends "res://world/kept_story.gd"
 ## APPLEJACK'S ROPE. Her own story, once she lives with you: the pasture behind the barn.
-## Day 1: the pigs are out. Hold E to swing the rope, let go when the ring is on one; let it run while the rope is red,
-## reel while it hangs.  They will not go near the stump.
+## Day 1: the pigs are out. An arrow hangs over the next one: get near, press, and it is caught. What the rope then does
+## is the joke, another each time (owner 2026-12-26: "too complex for no reward"). They will not go near the stump.
+## How it ends is hers: Applejack's "Day" Off (S6E10, looked up on mlp.fandom.com 2026-12-26). She feeds the pigs by
+## a routine that opens and shuts the gate, babbles, and does "the chicken dance! To show 'em that if they didn't get
+## to eatin' their food, the chickens would." It fixed something once, and nopony has needed it in years.
 ## Day 2: so the stump goes. Two taps of her hoof and heave, together, seven times. There is a well under it that
 ## nopony dug.
 ## Day 3: the rope goes down. Something bumps it: let go then. A pail; a bow; and a hat like the one on her head.
 ## She asks you something. You can nod, or walk away.
+## Each day she pays you in front of you: a bag of bits and a basket of her apples (owner: "and we got nothing"; it
+## was 25 bits a pig, in the corner, in the middle of the chase).
 ## What stays: the stump, then the well with boards over it, the pigs, and a hat on a post.
 ## flags aj_done, aj_told.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const LensScript := preload("res://world/show_cam.gd")
 
@@ -24,25 +30,29 @@ const Strays := preload("res://world/strays.gd")
 const NAMES: Array[String] = ["That one's Breakfast.", "Her boy, Lunch.", "Brunch. He's shy.", "Snack! C'mere, Snack!", "Don't ask about Supper."]
 ## How far the pigs keep from the stump, and from you.
 const SHY := 4.2
-const SCARE := 4.0
-const REACH := Vector2(2.6, 9.0)
-const LOOP := 1.15
+const SCARE := 6.0
+## The rope reaches this far, and never misses what the arrow is on.
+const REACH := 5.0
 const HEAVES := 7
 const BEAT := 0.62
 const CLOSE := 0.3
 const DEEP := 14.0
 const THINGS: Array[StringName] = [&"aj_pail", &"ribbon_bow", &"aj_hat"]
-const PAY := 25
+## What she hands over, a day each: as other days of this size pay (rainboom_day.gd, cider_race.gd).
+const BITS: Array[int] = [150, 175, 200]
+const APPLES: Array[int] = [10, 15, 20]
+## Their trough, and where each eats at it.
+const TROUGH := Vector2(-105.8, -29.1)
 
-enum { IDLE, SWING, FLY, HELD }
+enum { IDLE, FLY, HELD }
 
 ## The probe reads these.
 var pigs: Array[Dictionary] = []
 var caught := 0
 var rope := IDLE
-var aim := Vector3.ZERO
+## The pig the arrow is on.
+var mark := -1
 var held := -1
-var strain := false
 var pulls := 0
 var beat_in := 0.0
 var depth := 0.0
@@ -56,8 +66,7 @@ var _loop: MeshInstance3D
 var _line: MeshInstance3D
 var _line2: MeshInstance3D
 var _ring: Decal
-var _len := 0.0
-var _wrong := 0.0
+var _arrow: Sprite3D
 var _call_t := 0.0
 var _beat_n := 0
 var _heaved := false
@@ -66,6 +75,12 @@ var _next_bump := 0.0
 var _hook: Node3D
 var _busy := false
 var _snorts := 0.0
+## The one that looks up from its supper.
+var _stare := -1
+## Where you are held while the rope has its joke, which way you look, and how.
+var _stood := Vector3.ZERO
+var _toward := 0.0
+var _pose := &"idle"
 var _aside := false
 
 
@@ -109,6 +124,10 @@ func _keep() -> void:
 	if done >= 3:
 		_prop(_home, &"aj_post", _g(STUMP + Vector2(1.9, 0.9)))
 		_prop(_home, &"aj_hat", _g(STUMP + Vector2(1.93, 0.9), 0.93), 0.4).rotation.z = 0.12
+	# (Low enough for a pig: made for Appleloosa's buffalo.)
+	_prop(_home, &"ap_trough", _g(TROUGH)).scale.y = 0.55
+	for i in 9:
+		_prop(_home, &"heap_apple", _g(TROUGH + Vector2(-1.0 + 0.25 * i, 0.12 * (i % 3 - 1)), 0.36), i, 1.5)
 	for i in PIGS:
 		_pig(i, done > 0)
 
@@ -136,6 +155,10 @@ func _pig(i: int, tame: bool) -> void:
 	pigs.append({"m": m, "to": m.global_position, "wait": randf() * 2.0, "got": tame, "step": 0.0})
 
 
+func _at_trough(k: int) -> Vector2:
+	return TROUGH + Vector2(-1.2 + 0.6 * k, -1.0)
+
+
 func _run_pig(k: int, delta: float) -> void:
 	var p: Dictionary = pigs[k]
 	var m: Node3D = p["m"]
@@ -144,12 +167,17 @@ func _run_pig(k: int, delta: float) -> void:
 	var quick := 1.1 if p["got"] else 1.7
 	p["wait"] -= delta
 	var off := (at - player.global_position) * Vector3(1, 0, 1)
-	if k == held:
-		# It runs from you as far as the rope lets it, or stands and pants.
-		to = at + off.normalized() * 2.0 if strain else at
-		quick = 3.6
+	var eats: bool = p["got"] and state in [BUSY, PLAY] and n == 0
+	if k == held or p.get("led", false):
+		to = at
+	elif eats:
+		to = _g(_at_trough(k))
+		quick = 3.4
+	elif state == PLAY and n == 0 and k == PIGS - 1 and caught < PIGS - 1:
+		# Supper runs from nopony.
+		to = at
 	elif not p["got"] and off.length() < SCARE and state == PLAY:
-		quick = 4.4 if k < PIGS - 1 else 5.4
+		quick = 3.8
 		to = at + off.normalized().rotated(Vector3.UP, 0.7 * sin(_t * 1.3 + k)) * 3.0
 		p["to"] = to
 		p["wait"] = 0.6
@@ -163,15 +191,13 @@ func _run_pig(k: int, delta: float) -> void:
 		p["wait"] = randf_range(2.0, 6.0)
 	elif at.distance_to(to) < 0.4 and p["wait"] <= 0.0:
 		var a := randf() * TAU
-		var home := FIELD + (Vector2(5.0, 1.5) if p["got"] and state == PLAY else Vector2.ZERO)
-		p["to"] = _g(home + Vector2(cos(a), sin(a)) * randf() * (2.4 if p["got"] and state == PLAY else 7.5))
+		p["to"] = _g(FIELD + Vector2(cos(a), sin(a)) * randf() * 7.5)
 		p["wait"] = randf_range(1.0, 4.0)
-	if k != held and not p["got"] and state == PLAY and rope in [SWING, FLY]:
-		# What is it doing up there?
-		quick *= 0.45
 	var way := (to - at) * Vector3(1, 0, 1)
-	var goes := 0.0
-	if way.length() > 0.35:
+	var goes := 5.0 if k == held or p.get("led", false) else 0.0
+	if eats and way.length() <= 0.35:
+		m.rotation.y = lerp_angle(m.rotation.y, PI, clampf(delta * 8.0, 0.0, 1.0))
+	if way.length() > (0.1 if eats else 0.35):
 		var step := way.normalized() * quick * delta
 		var next := Vector2(at.x + step.x, at.z + step.z)
 		# Never by the stump; never out of the pasture.
@@ -191,7 +217,7 @@ func _run_pig(k: int, delta: float) -> void:
 	var sw := sin(p["step"]) * clampf(goes * 0.35, 0.0, 0.7)
 	for l: Array in [["LegFL", 1.0], ["LegBR", 1.0], ["LegFR", -1.0], ["LegBL", -1.0]]:
 		(m.find_child(l[0], true, false) as Node3D).rotation.x = sw * float(l[1])
-	(m.find_child("Head", true, false) as Node3D).rotation.x = 0.1 * sin(_t * 2.0 + k) - (0.3 if goes > 2.5 else 0.0)
+	(m.find_child("Head", true, false) as Node3D).rotation.x = 0.1 * sin(_t * 2.0 + k) - (0.3 if goes > 2.5 else 0.0) if not eats or goes > 0.2 or _stare == k else 0.32 + 0.16 * sin(_t * 13.0 + k)
 	(m.find_child("Tail", true, false) as Node3D).rotation.z = 0.5 * sin(_t * (12.0 if goes > 2.0 else 3.0) + k)
 
 
@@ -206,17 +232,22 @@ func _lay() -> void:
 
 func _struck() -> void:
 	player.set_physics_process(true)
+	if rope != IDLE:
+		_free()
 	rope = IDLE
 	held = -1
 	asks = false
 	_busy = false
-	for x: Node in [_loop, _line, _line2, _ring]:
+	mark = -1
+	_stare = -1
+	for x: Node in [_loop, _line, _line2, _ring, _arrow]:
 		if x != null and is_instance_valid(x):
 			x.queue_free()
 	_loop = null
 	_line = null
 	_line2 = null
 	_ring = null
+	_arrow = null
 	# Laid out again as it now is.
 	_home_for = "?"
 
@@ -231,7 +262,7 @@ func offer(_from: Vector3) -> String:
 			return "nod" if _far(her.global_position) < 4.5 else ""
 		match n:
 			0:
-				return ["hold to swing", "let go", "", "hold to reel"][rope]
+				return "rope it" if rope == IDLE and _near() else ""
 			1:
 				return "heave"
 			2:
@@ -246,6 +277,8 @@ func use() -> bool:
 		_begin()
 	elif asks:
 		_told(true)
+	elif n == 0:
+		_throw()
 	elif n == 1:
 		_heave()
 	return true
@@ -277,9 +310,17 @@ func _begin() -> void:
 			_loop.mesh = t
 			_loop.material_override = _line.material_override
 			_set.add_child(_loop)
-			_ring = GroundCue.make(Color(1.0, 0.85, 0.35), LOOP)
+			_loop.visible = false
+			_ring = GroundCue.make(Color(1.0, 0.8, 0.2), 0.95, 1.6)
 			_set.add_child(_ring)
-			_ring.visible = false
+			_arrow = Sprite3D.new()
+			_arrow.texture = GroundCue.picture(&"arrow")
+			_arrow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			_arrow.no_depth_test = true
+			_arrow.render_priority = 5
+			_arrow.modulate = Color(1.0, 0.8, 0.2)
+			_arrow.pixel_size = 1.1 / GroundCue.SIZE
+			_set.add_child(_arrow)
 			for p in pigs:
 				p["got"] = false
 			her.global_position = _g(FIELD + Vector2(7.6, 1.5))
@@ -329,7 +370,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["My pigs are out!", "Grab an end, sugarcube.", "Brought more rope."][n], 3.2, HER)
 	if state != PLAY or _busy:
@@ -341,7 +382,7 @@ func _process(delta: float) -> void:
 	var down := InputMap.has_action(&"interact") and Input.is_action_pressed(&"interact")
 	match n:
 		0:
-			_lasso(delta, down)
+			_lasso()
 		1:
 			_tug(delta)
 		2:
@@ -350,153 +391,408 @@ func _process(delta: float) -> void:
 
 # --- day one: pigs --------------------------------------------------------------------------------------------------------
 
-func _lasso(delta: float, down: bool) -> void:
-	# Where you look, not where you happen to stand.
-	var cam := get_viewport().get_camera_3d()
-	var ahead := -cam.global_basis.z if cam != null else -player.global_basis.z
-	if cam != null and cam.has_meta(&"forward"):
-		ahead = cam.get_meta(&"forward")
-	ahead = (ahead * Vector3(1, 0, 1)).normalized()
-	match rope:
-		IDLE:
-			_loop.visible = false
-			_ring.visible = false
-			(_line.mesh as ImmediateMesh).clear_surfaces()
-			_len = 0.0
-			if down and _wrong <= 0.0:
-				rope = SWING
-			_wrong = maxf(0.0, _wrong - delta)
-		SWING:
-			# Out, and back, and out: as long as you hold it.
-			_len += delta / 1.25
-			aim = player.global_position + ahead * lerpf(REACH.x, REACH.y, pingpong(_len, 1.0))
-			aim = _g(Vector2(aim.x, aim.z))
-			# It leans to the pig you mean; on one, the ring says so.
-			var k := _under(1.9)
-			if k >= 0:
-				var p := (pigs[k]["m"] as Node3D).global_position
-				aim = aim.lerp(p, 0.55)
-			GroundCue.set_color(_ring, Color(0.45, 1.0, 0.5) if _under(LOOP) >= 0 else Color(1.0, 0.85, 0.35))
-			_ring.visible = true
-			_ring.global_position = aim
-			var over := player.global_position + Vector3(0, 2.25, 0) + Vector3(cos(_t * 11.0), 0, sin(_t * 11.0)) * 0.28
-			_loop.visible = true
-			_loop.scale = Vector3.ONE * lerpf(0.7, 1.25, minf(_len, 1.0))
-			_loop.global_position = over
-			_loop.rotation = Vector3(0.18 * sin(_t * 11.0), 0, 0.18 * cos(_t * 11.0))
-			_draw(_line, _mouth(), over + Vector3(cos(_t * 11.0), 0, sin(_t * 11.0)) * 0.7, 0.0)
-			_snorts -= delta
-			if _snorts <= 0.0:
-				_snorts = 0.57
-				SceneSound.play(ranch, &"spin_swish", -16.0, 1.3)
-			if not down:
-				_throw()
-		HELD:
-			_reel(delta, down)
-
-
-## The pig nearest to where the ring is, no further off than that.
-func _under(near: float) -> int:
-	var best := -1
-	for k in pigs.size():
-		var d := (pigs[k]["m"] as Node3D).global_position.distance_to(aim)
-		if not pigs[k]["got"] and d < near:
+## The arrow is on the nearest: gold, and green once the rope reaches. Supper is the last of them.
+func _lasso() -> void:
+	if rope != IDLE:
+		return
+	var was := mark
+	mark = -1
+	var near := INF
+	for k in PIGS:
+		if pigs[k]["got"] or k == PIGS - 1 and caught < PIGS - 1:
+			continue
+		# (Not from one to the other and back while two run side by side.)
+		var d := _far((pigs[k]["m"] as Node3D).global_position) - (1.5 if k == was else 0.0)
+		if d < near:
 			near = d
-			best = k
-	return best
+			mark = k
+	_arrow.visible = mark >= 0
+	_ring.visible = mark >= 0
+	if mark < 0:
+		return
+	var at := (pigs[mark]["m"] as Node3D).global_position
+	var c := Color(0.45, 1.0, 0.4) if _near() else Color(1.0, 0.8, 0.2)
+	GroundCue.set_color(_ring, c)
+	_arrow.modulate = c
+	_ring.global_position = at
+	_arrow.global_position = at + Vector3(0, 2.0 + 0.22 * absf(sin(_t * 5.0)), 0)
 
 
-func _throw() -> void:
-	var best := _under(LOOP)
-	rope = FLY
-	_ring.visible = false
-	SceneSound.play(ranch, &"whoosh_by", -14.0, 1.6)
-	var from := _loop.global_position
-	var to := aim + Vector3(0, 0.12, 0)
+func _near() -> bool:
+	return mark >= 0 and _far((pigs[mark]["m"] as Node3D).global_position) < REACH
+
+
+## `f` gets 0 to 1 over `secs`. False if the story was struck meanwhile.
+func _over(secs: float, f: Callable) -> bool:
 	var u := 0.0
 	while u < 1.0:
 		await get_tree().process_frame
-		if state != PLAY or _loop == null:
-			return
-		u = minf(1.0, u + get_process_delta_time() / 0.34)
-		if best >= 0:
-			to = (pigs[best]["m"] as Node3D).global_position + Vector3(0, 0.12, 0)
-		_loop.global_position = from.lerp(to, u) + Vector3(0, sin(u * PI) * 0.9, 0)
-		_loop.rotation = Vector3.ZERO
-		_draw(_line, _mouth(), _loop.global_position, 0.3)
-	if best < 0:
-		SceneSound.play(ranch, &"rump_thud", -18.0, 1.6)
-		await get_tree().create_timer(0.35, false).timeout
-		if state == PLAY:
-			rope = IDLE
-		return
-	held = best
-	_len = _far((pigs[best]["m"] as Node3D).global_position)
-	strain = true
-	_wrong = 0.0
-	_call_t = 1.0
-	SceneSound.play(ranch, &"pinkie_squeak", -4.0, 0.7)
-	rope = HELD
+		if state != PLAY or _loop == null or not is_instance_valid(_loop):
+			return false
+		u = minf(1.0, u + get_process_delta_time() / secs)
+		f.call(u)
+		player.call("carry_to", _stood, true)
+		player.call("carried_facing", _toward, 0.0, _pose)
+	return true
 
 
-## Red and humming, it runs: let it. Slack, it pants: reel.
-func _reel(delta: float, down: bool) -> void:
-	var m: Node3D = pigs[held]["m"]
-	_call_t -= delta
-	if _call_t <= 0.0:
-		strain = not strain
-		_call_t = randf_range(0.8, 1.2) if strain else randf_range(1.0, 1.4)
-		_wrong = 0.0
-	if strain:
-		_len = minf(_len + delta * 1.6, 10.0)
-		_wrong = _wrong + delta if down else 0.0
-	elif down:
-		_len -= delta * 4.6
-	var way := (m.global_position - player.global_position) * Vector3(1, 0, 1)
-	if way.length() > _len:
-		var p := player.global_position + way.normalized() * maxf(_len, 1.0)
-		m.global_position = _g(Vector2(p.x, p.z))
-	_color(Color("e2543c") if strain else Color("e9c98a"))
+## Look at this, past your own shoulder, unless your hand is on the view.
+func _show(at: Vector3, secs: float) -> void:
+	var rig: Node = ranch.get("_rig")
+	if rig != null and rig.has_method("glance"):
+		rig.call("glance", at, secs, 0.45)
+
+
+func _look_on(at: Vector3) -> void:
+	var rig: Node = ranch.get("_rig")
+	if rig != null and rig.has_method("glance_on"):
+		rig.call("glance_on", at)
+
+
+## From where her head is drawn: her body turns inside `player`, which does not.
+func _mouth() -> Vector3:
+	var v := player.get("visuals") as Node3D
+	var yaw := v.global_rotation.y if v != null else player.global_rotation.y
+	return player.get_global_transform_interpolated().origin + Basis(Vector3.UP, yaw) * Vector3(0, 0.98, -0.72)
+
+
+func _on_neck(m: Node3D, taut := true) -> void:
+	_loop.scale = Vector3.ONE * 0.52 * m.scale.x
+	_loop.global_position = m.global_position + Vector3(0, 0.45, 0) * m.scale.x
+	_draw(_line, _mouth(), _loop.global_position, 0.0 if taut else 0.35, 0.05 if taut else 0.0)
+
+
+func _throw() -> void:
+	var k := mark
+	var m: Node3D = pigs[k]["m"]
+	rope = FLY
+	_ring.visible = false
+	_arrow.visible = false
 	_loop.visible = true
-	_loop.scale = Vector3.ONE * 0.52
-	_loop.global_position = m.global_position + Vector3(0, 0.45, 0)
-	_draw(_line, _mouth(), _loop.global_position, 0.0 if strain or down else 0.35, 0.05 if strain else 0.0)
-	if _wrong > 0.42:
-		BarkScript.pop(her, "Easy! Let 'er run!", 1.8, HER)
-		SceneSound.play(ranch, &"pinkie_boing", -8.0, 1.4)
-		held = -1
-		_color(Color("e9c98a"))
-		_wrong = 0.6
-		rope = IDLE
+	var off := m.global_position - player.global_position
+	_stood = player.global_position
+	_toward = atan2(-off.x, -off.z)
+	_pose = &"idle"
+	player.velocity = Vector3.ZERO
+	player.call("face", _toward)
+	_show(m.global_position, 6.0)
+	SceneSound.play(ranch, &"whoosh_by", -14.0, 1.6)
+	var from := _mouth() + Vector3(0, 1.0, 0)
+	if not await _over(0.34, func(u: float) -> void:
+			_loop.scale = Vector3.ONE * lerpf(1.2, 0.8, u)
+			_loop.rotation.y = u * 6.0
+			_loop.global_position = from.lerp(m.global_position + Vector3(0, 0.3, 0), u) + Vector3(0, sin(u * PI) * 0.9, 0)
+			_draw(_line, _mouth(), _loop.global_position, 0.3)):
 		return
-	if _len < 1.9:
-		var k := held
-		held = -1
-		pigs[k]["got"] = true
-		pigs[k]["to"] = _g(FIELD + Vector2(5.0, 1.5))
-		caught += 1
-		_pay(PAY)
-		SceneSound.play(ranch, &"okay_sparkle", -6.0)
-		_color(Color("e9c98a"))
-		_wrong = 0.5
-		rope = IDLE
-		BarkScript.pop(her, NAMES[k], 2.8, HER)
-		her.clip(&"nod")
-		if caught == PIGS:
-			_busy = true
-			get_tree().create_timer(3.2, false).timeout.connect(_pigs_in)
+	held = k
+	rope = HELD
+	SceneSound.play(ranch, &"pinkie_squeak", -2.0, 0.7)
+	SceneSound.play(ranch, &"rope_twang", -4.0)
+	var went: bool
+	match caught:
+		0:
+			went = await _yank([k])
+		1:
+			went = await _dragged(k)
+		2:
+			# Two for one.
+			var other := -1
+			for i in PIGS - 1:
+				if i != k and not pigs[i]["got"]:
+					other = i
+			went = await _yank([k, other])
+		_:
+			went = await _supper_wont(k)
+	if not went:
+		return
+	held = -1
+	_loop.visible = false
+	(_line.mesh as ImmediateMesh).clear_surfaces()
+	_free()
+	rope = IDLE
+	if caught == PIGS:
+		_busy = true
+		get_tree().create_timer(1.6, false).timeout.connect(_supper_time)
 
 
-func _pigs_in() -> void:
+func _got(k: int) -> void:
+	pigs[k]["got"] = true
+	pigs[k]["led"] = false
+	caught += 1
+	BarkScript.pop(her, NAMES[k], 2.4, HER)
+	her.clip(&"nod")
+
+
+## One tug, and over your head it goes.
+func _yank(which: Array) -> bool:
+	var ms := which.map(func(k: int) -> Node3D: return pigs[k]["m"])
+	for k: int in which:
+		pigs[k]["led"] = true
+	if which.size() > 1:
+		# The other was only standing there.
+		var a: Vector3 = ms[1].global_position
+		var b := _g(Vector2(ms[0].global_position.x + 0.7, ms[0].global_position.z + 0.2))
+		if not await _over(0.35, func(u: float) -> void:
+				ms[1].global_position = a.lerp(b, u) + Vector3(0, sin(u * PI) * 0.5, 0)
+				_on_neck(ms[0])):
+			return false
+		SceneSound.play(ranch, &"pinkie_squeak", -2.0, 0.9)
+	_pose = &"rear"
+	SceneSound.play(ranch, &"fall_whistle", -12.0, 1.5)
+	var from := ms.map(func(m: Node3D) -> Vector3: return m.global_position)
+	if not await _over(1.05, func(u: float) -> void:
+			for i in ms.size():
+				var m: Node3D = ms[i]
+				m.global_position = (from[i] as Vector3).lerp(_g(_at_trough(which[i])), u) + Vector3(0, sin(u * PI) * (3.4 + 0.7 * i), 0)
+				m.rotation = Vector3(-u * TAU, PI, 0)
+			_look_on(ms[0].global_position)
+			if u < 0.55:
+				_on_neck(ms[0])
+			else:
+				_loop.visible = false
+				(_line.mesh as ImmediateMesh).clear_surfaces()):
+		return false
+	for i in ms.size():
+		ms[i].rotation = Vector3(0, PI, 0)
+		_dust(ms[i].global_position, 4)
+		_got(which[i])
+	_pose = &"idle"
+	SceneSound.play(ranch, &"pinkie_boing", -4.0)
+	SceneSound.play(ranch, &"rump_thud", -10.0, 1.5)
+	return await _over(0.5, func(_u: float) -> void: pass)
+
+
+## This one has you.
+func _dragged(k: int) -> bool:
+	var m: Node3D = pigs[k]["m"]
+	pigs[k]["led"] = true
+	var a := m.global_position
+	var z := _g(_at_trough(k))
+	# Once round the pasture on the way there.
+	var mid := _g(FIELD + Vector2(1.0, 6.5))
+	_pose = &"sit"
+	SceneSound.play(ranch, &"rope_strain", -6.0)
+	SceneSound.play(ranch, &"wall_slide", -8.0, 1.3)
+	var puffs := [0.0]
+	if not await _over(2.4, func(u: float) -> void:
+			var p := a.lerp(mid, u).lerp(mid.lerp(z, u), u)
+			p = _g(Vector2(p.x, p.z))
+			var way := p - m.global_position
+			if Vector2(way.x, way.z).length() > 0.005:
+				m.rotation.y = atan2(-way.x, -way.z)
+			m.global_position = p
+			_look_on(p)
+			var gap := (p - _stood) * Vector3(1, 0, 1)
+			_toward = atan2(-gap.x, -gap.z)
+			if gap.length() > 2.4:
+				var q := p - gap.normalized() * 2.4
+				_stood = _g(Vector2(q.x, q.z), 0.03)
+			if u > puffs[0]:
+				puffs[0] += 0.09
+				_dust(player.global_position, 2)
+			_on_neck(m)):
+		return false
+	SceneSound.play(ranch, &"rump_thud", -4.0)
+	_got(k)
+	return await _over(0.5, func(_u: float) -> void: pass)
+
+
+## The big one. You heave; it thinks about it; then it goes, since it was going that way.
+func _supper_wont(k: int) -> bool:
+	var m: Node3D = pigs[k]["m"]
+	SceneSound.play(ranch, &"rope_strain", -4.0)
+	_pose = &"struggle"
+	if not await _over(1.5, func(_u: float) -> void: _on_neck(m)):
+		return false
+	SceneSound.play(ranch, &"cluck", -6.0, 0.4)
+	_pose = &"idle"
+	if not await _over(0.7, func(_u: float) -> void: _on_neck(m, false)):
+		return false
+	_got(k)
+	held = -1
+	_loop.visible = false
+	(_line.mesh as ImmediateMesh).clear_surfaces()
+	return await _over(1.8, func(_u: float) -> void: _look_on(m.global_position))
+
+
+func _free() -> void:
+	player.call("let_go")
+	var rig: Node = ranch.get("_rig")
+	if rig != null and rig.has_method("glance"):
+		rig.call("glance", player.global_position, 0.0)
+
+
+## The dance (see the top): it is for the pigs, and the pigs have started.
+func _supper_time() -> void:
 	if state != PLAY:
 		return
-	_busy = false
+	state = BUSY
 	(_line.mesh as ImmediateMesh).clear_surfaces()
 	_loop.visible = false
+	_ring.visible = false
+	_arrow.visible = false
+	for k in PIGS:
+		(pigs[k]["m"] as Node3D).global_position = _g(_at_trough(k))
+		(pigs[k]["m"] as Node3D).rotation = Vector3(0, PI, 0)
+	var t := _g(TROUGH)
+	her.global_position = _g(TROUGH + Vector2(0.6, 1.9))
+	her.face(t)
+	ranch.call("_place_player", _g(TROUGH + Vector2(-2.6, 1.7), 0.03), -PI * 0.3)
+	await film([
+		{"from": t + Vector3(0.1, 1.8, 6.0), "to": t + Vector3(0.0, 1.65, 5.4), "look": t + Vector3(0.1, 0.6, 0.0), "time": 3.0, "fov": 42.0, "with_you": true,
+			"call": func() -> void:
+				her.global_position = _g(TROUGH + Vector2(2.2, 0.9))
+				her.face(t + Vector3(0.4, 0, 3.5))
+				her.express(&"determined", 0.1)
+				_after(0.4, func() -> void: _speak("dance", "Pigs won't eat without the dance."))},
+		# From behind the pigs: her, and nothing held back.
+		{"from": t + Vector3(-0.7, 1.55, -3.5), "to": t + Vector3(-0.5, 1.5, -3.1), "look": t + Vector3(0.3, 0.95, 1.9), "time": 3.8, "fov": 42.0, "with_you": true,
+			"call": _chicken},
+		{"from": t + Vector3(0.5, 1.5, 2.9), "to": t + Vector3(0.45, 1.4, 2.5), "look": t + Vector3(0.0, 0.45, -0.9), "time": 2.8, "fov": 44.0,
+			"call": func() -> void:
+				player.visible = false
+				her.visible = false
+				for i in 3:
+					_after(0.2 + 0.4 * i, func() -> void: SceneSound.play(ranch, &"cluck", -8.0, 1.0 + 0.1 * i))
+				_after(1.4, func() -> void:
+					_stare = PIGS - 1)},
+		_on_her(3.6, 0.5, 2.5, func() -> void:
+			her.visible = true
+			_stare = -1
+			her.face(t)
+			her.clip(&"idle")
+			her.express(&"worried", 0.0)
+			_after(0.9, func() -> void: _speak("ate", "...They been eatin' this whole time."))),
+		_hand_over(TROUGH + Vector2(0.0, 3.2), "fair", "Fair's fair, partner."),
+	], t, [_home])
+	_paid()
+	if her == null:
+		return
+	her.visible = true
+	_busy = false
+	her.clip(&"idle")
 	her.express(&"happy", 0.1)
 	her.face(_g(STUMP))
 	_done()
 	BarkScript.pop(her, "They never go by that stump.", 4.0, HER)
+
+
+func _chicken() -> void:
+	her.global_position = _g(TROUGH + Vector2(0.6, 1.9))
+	her.face(_g(TROUGH))
+	her.express(&"determined", 0.0)
+	var yaw := her.rotation.y
+	for i in 7:
+		_after(0.15 + 0.5 * i, func() -> void:
+			SceneSound.play(ranch, &"cluck", 0.0, [1.0, 1.2, 0.9, 1.3, 1.0, 1.25, 1.5][i])
+			her.clip(&"hop" if i % 2 == 0 else &"rear", 0.05)
+			her.squash(Vector3(0, 0, 1), 0.22, 0.2)
+			var from := her.global_position
+			var to := _g(TROUGH + Vector2([1.2, 0.2, -0.5, 0.3, 1.0, 0.3, 0.6][i], 1.9))
+			var tw := her.create_tween()
+			tw.tween_method(func(u: float) -> void:
+				her.global_position = from.lerp(to, u) + Vector3(0, sin(u * PI) * 0.35, 0)
+				her.rotation.y = yaw + (0.75 if i % 2 == 0 else -0.75) * sin(u * PI) + (TAU * u if i == 6 else 0.0), 0.0, 1.0, 0.4))
+
+
+# --- what she pays -----------------------------------------------------------------------------------------------------------
+
+## The two of you, and it lands at your hooves: a bag of bits, then a basket of her apples.
+func _hand_over(at: Vector2, take: String, words: String) -> Dictionary:
+	var c := _g(at)
+	return {"from": c + Vector3(0.1, 1.5, 4.3), "to": c + Vector3(-0.2, 1.3, 3.5), "look": c + Vector3(-0.25, 0.75, 0.0), "time": 5.2, "fov": 40.0, "with_you": true,
+		"call": func() -> void:
+			player.visible = true
+			# No pig walks in front of it.
+			for k in pigs.size():
+				if n > 0:
+					(pigs[k]["m"] as Node3D).global_position = _g(ASIDE + Vector2.from_angle(TAU * k / PIGS) * ASIDE_R)
+					pigs[k]["to"] = (pigs[k]["m"] as Node3D).global_position
+					pigs[k]["wait"] = 8.0
+			ranch.call("_place_player", _g(at + Vector2(-1.75, 0.0), 0.03), -PI * 0.5)
+			her.visible = true
+			her.global_position = _g(at + Vector2(1.6, 0.0))
+			her.face(player.global_position)
+			her.clip(&"idle")
+			her.express(&"happy", 0.2)
+			_after(0.3, func() -> void: _speak(take, words))
+			_after(1.0, func() -> void: _lands(&"bit_bag", _g(at + Vector2(-0.55, 0.35)), 1.5, "+%d" % BITS[n], Color("ffd34e")))
+			_after(2.3, func() -> void: _lands(&"basket", _g(at + Vector2(0.4, 0.75)), 0.8, "+%d" % APPLES[n], Color("ff7a66")))}
+
+
+func _lands(id: StringName, to: Vector3, size: float, words: String, color: Color) -> void:
+	var from := her.face_point()
+	var m := _prop(_cues, id, from, 0.3, size)
+	if id == &"basket":
+		_prop(m, &"aj_heap", from + Vector3(0, 0.42 * size, 0), 0.0, 0.85)
+	her.clip(&"nod")
+	SceneSound.play(ranch, &"whoosh_by", -14.0, 1.4)
+	var tw := m.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		m.global_position = from.lerp(to, u) + Vector3(0, sin(u * PI) * 0.7, 0), 0.0, 1.0, 0.45)
+	tw.tween_callback(func() -> void:
+		SceneSound.play(ranch, &"rump_thud", -8.0, 1.3)
+		var snd: Node = get_node_or_null(^"/root/Sound")
+		if id == &"bit_bag" and snd != null:
+			snd.call("play", &"coins_grant")
+		for i in 8:
+			_spills(id, to, size, TAU * i / 8.0 + 0.3)
+		_says_much(words, to + Vector3(0, 0.62 + 0.3 * size, 0), color))
+	tw.tween_property(m, "scale", Vector3(1.18, 0.8, 1.18) * size, 0.07)
+	tw.tween_property(m, "scale", Vector3.ONE * size, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _spills(id: StringName, at: Vector3, size: float, a: float) -> void:
+	var c: Node3D
+	if id == &"bit_bag":
+		c = MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.07
+		disc.bottom_radius = 0.07
+		disc.height = 0.025
+		(c as MeshInstance3D).mesh = disc
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color("ffcf3a")
+		gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		(c as MeshInstance3D).material_override = gold
+		_cues.add_child(c)
+	else:
+		c = _prop(_cues, &"heap_apple", at, a)
+	var top := at + Vector3(0, 0.45 * size, 0)
+	var far := 0.55 + 0.25 * absf(sin(a * 3.0))
+	var to := at + Vector3(cos(a) * far, 0.05, sin(a) * far)
+	c.global_position = top
+	c.create_tween().tween_method(func(u: float) -> void:
+		c.global_position = top.lerp(to, u) + Vector3(0, sin(u * PI) * 0.6, 0)
+		c.rotation = Vector3(u * TAU, a, 0), 0.0, 1.0, 0.5)
+
+
+func _says_much(words: String, at: Vector3, color: Color) -> void:
+	var l := Label3D.new()
+	l.text = words
+	l.font = BarkScript.MenuStyleScript.title_font()
+	l.font_size = 120
+	l.outline_size = 40
+	l.pixel_size = 0.0034
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.render_priority = 20
+	l.outline_render_priority = 19
+	l.modulate = color
+	l.outline_modulate = Color(0.25, 0.12, 0.3)
+	_cues.add_child(l)
+	l.global_position = at
+	l.scale = Vector3.ONE * 0.2
+	var tw := l.create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "global_position", at + Vector3(0, 0.2, 0), 0.4)
+
+
+## Into the purse and the pantry, once the picture is yours again (and if you skipped it).
+func _paid() -> void:
+	_pay(BITS[n])
+	((ranch.get("_game_state") as Object).get("inventory") as Object).call("add", &"apple", APPLES[n])
+	ranch.call("_toast", "+%d apples" % APPLES[n])
 
 
 # --- day two: the stump ------------------------------------------------------------------------------------------------------
@@ -612,13 +908,14 @@ func _out() -> void:
 			her.express(&"worried", 0.2)
 			_after(0.7, func() -> void: _speak("well", "That ain't our well."))
 			_after(3.0, func() -> void: SceneSound.play(ranch, &"tw_under", -8.0, 0.9))),
+		_hand_over(STUMP + Vector2(0.6, 4.6), "earned", "You pulled your weight."),
 	]
 	await film(shots, s, [_home])
 	player.set_physics_process(true)
+	_paid()
 	if her == null:
 		return
 	_busy = false
-	_pay(PAY * 3)
 	_prop(_home, &"aj_boards", s, 0.2).name = "Boards"
 	her.clip(&"idle")
 	_done()
@@ -772,6 +1069,8 @@ func _told(yes: bool) -> void:
 				her.visible = true
 				her.express(&"sad", 0.6)
 				_after(1.6, func() -> void: _speak("knew", "Figured it wasn't the fishin'.")))], her.global_position, [_home])
+	await film([_hand_over(STUMP + Vector2(0.6, 4.6), "pa_paid", "Pa paid his help. So do I.")], _g(STUMP), [_home])
+	_paid()
 	if her == null:
 		return
 	her.visible = true
@@ -784,7 +1083,6 @@ func _told(yes: bool) -> void:
 	var boards := _home.find_child("Boards", true, false) as Node3D
 	if boards != null:
 		boards.global_position = _g(STUMP)
-	_pay(PAY * 4)
 	her.express(&"happy" if yes else &"worried", 0.4)
 	her.clip(&"idle")
 	if yes:

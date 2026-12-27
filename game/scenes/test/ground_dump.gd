@@ -68,6 +68,11 @@ func _run() -> void:
 			break
 	for i in 10:
 		await process_frame
+	# The old station and its train are there from Day 3, for good: without them the map had the rails down as the best field
+	# in the valley (2026-12-26).
+	r.call("appleloosa").call("_stand_halt")
+	for i in 10:
+		await process_frame
 	f = FileAccess.open(out + "/faces.bin", FileAccess.WRITE)
 	_walk(r, "")
 	f.close()

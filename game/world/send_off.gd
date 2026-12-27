@@ -1,24 +1,30 @@
 extends RefCounted
 ## THE SEND-OFF (Act One, Sunny Acres Homes; docs/CORE_LOOP.md "The Depot arc"). When she is
 ## placed with a family she does not pop into coins: in front of Sunny Acres Homes she turns
-## to the camera and waves (her rear), confetti and sparkles go up in her own colours, Sunny
-## Acres' tag pops onto her chest, and she trots off down the road.
+## to the camera, Sunny Acres' tag comes down to her and goes over her ears, she looks at it, and waves (her rear) in
+## confetti and sparkles of her own colours, and she trots off down the road.
 ## THE SUN OVER THE DOOR IS THE SUN ON HER TAG (owner 2026-12-24: "the whole tag thing I never even understood";
 ## "the smiley face ... he didn't remember that"): it begins on the one and comes down to the other, with its five
-## notes, and the tag is the card every later one of them still wears (home_tag). It used to be a card with a name.
+## notes, and the tag is the card every later one of them still wears (world/worn_tag.gd). It comes out from behind the
+## sun, its cord opens over her head and is drawn tight round her neck: until 2026-12-25 it grew on her chest out of nothing.
 ## She stops once on the way, looks back at you, and goes (2026-12-22). The shot stays a moment on
 ## the road she took.
-## Short and visual: about 6 s with the letterbox, always skippable (Cinematic), no words.
+## Short and visual: about 7 s with the letterbox, always skippable (Cinematic), no words.
 ## Several placed at once stand in a row, each with a tag.
 ## Static and fire-and-forget: everything it makes frees itself when the scene ends.
 
 const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
-const GameProps := preload("res://world/game_props.gd")
+const Worn := preload("res://world/worn_tag.gd")
 
 ## Beats of the ceremony, in seconds from the first shot.
 const TURN_IN := 0.4
 const WAVE_AT := 0.45
 const TROT_AT := 1.6
+## The tag sets out from the sun, is so long on the way, and she looks at it so long: then she waves.
+const TAG_AT := 0.45
+const TAG_TIME := 1.45
+const LOOKS := 0.75
+const DRESSED := TAG_AT + TAG_TIME + LOOKS
 const TROT_TIME := 0.85
 ## Where she stops to look back, for how long, and where she is gone.
 const STOP_DISTANCE := 2.3
@@ -27,15 +33,13 @@ const GONE_DISTANCE := 8.5
 const GONE_TIME := 1.5
 ## The camera: in to her while she waves; along with her; then it stays while she goes.
 const SHOT_SUN := 1.5
-const SHOT_IN := 0.6
-const SHOT_WAVE := 1.0
+const SHOT_IN := DRESSED + 0.15 - SHOT_SUN
+const SHOT_WAVE := 0.9
 const SHOT_ALONG := 0.95
 const SHOT_BACK := 2.3
 ## At most this many stand in the row; the rest simply go home off camera.
 const ROW_MAX := 3
 const ROW_GAP := 1.7
-
-const TAG_SCALE := 1.3
 
 
 ## `ponies`: [{body: Node3D, family: String}] (bodies already out of their pens, physics off).
@@ -102,10 +106,11 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 		clear.tween_interval(0.05)
 		tweens.append(clear)
 	var begin := func() -> void:
-		if sun == null:
-			alone.call()
-		for s: Dictionary in stage:
-			var t := _act(host, s, out_dir, side, fx)
+		alone.call()
+		for i in stage.size():
+			var s := stage[i]
+			var at_sun := sun.global_position if sun != null else (s.spot as Vector3) + Vector3.UP * 3.6
+			var t := _act(host, s, out_dir, side, fx, at_sun, 0.12 * i)
 			if t != null:
 				tweens.append(t)
 	var cine := Cinematic.shared(host.get_tree())
@@ -113,13 +118,15 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 	if sun != null:
 		var over := sun.global_position
 		var low := cam_a + out_dir * 1.6
-		shots.append({"from": low, "to": low.lerp(cam_a, 0.7), "look": over, "look_to": over.lerp(look, 0.55), "time": SHOT_SUN, "fov": 50.0,
+		shots.append({"from": low, "to": low.lerp(cam_a, 0.7), "look": over, "look_to": over.lerp(look, 0.75), "time": SHOT_SUN, "fov": 50.0,
 			"call": func() -> void:
-				alone.call()
-				SceneSound.play(host, &"acres_tune", -6.0)})
+				SceneSound.play(host, &"acres_tune", -6.0)
+				begin.call()})
 	shots.append_array([
-		{"from": cam_a, "to": cam_a.lerp(cam_b, 0.25), "look": look, "time": SHOT_IN, "call": begin},
-		{"from": cam_a.lerp(cam_b, 0.25), "to": cam_b, "look": look, "time": SHOT_WAVE},
+		{"from": cam_a, "to": cam_a.lerp(cam_b, 0.6), "look": look, "time": SHOT_IN if sun != null else DRESSED, "call": func() -> void:
+			if sun == null:
+				begin.call()},
+		{"from": cam_a.lerp(cam_b, 0.6), "to": cam_b, "look": look, "time": SHOT_WAVE},
 		{"from": cam_b, "to": back_cam, "look": look, "look_to": back_look, "time": SHOT_ALONG},
 		{"from": back_cam, "to": back_cam + out_dir * 0.25, "look": back_look, "time": SHOT_BACK},
 	])
@@ -155,7 +162,7 @@ static func _menu_open(host: Node) -> bool:
 
 ## One pony's part: turn to the camera, wave with confetti and her tag, trot off.
 static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
-		fx: Array[Node]) -> Tween:
+		fx: Array[Node], sun: Vector3, later: float) -> Tween:
 	var body := Alive.or_null(s["body"]) as Node3D
 	if body == null or not is_instance_valid(body):
 		return null
@@ -180,26 +187,39 @@ static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 	else:
 		face.express(&"happy", 0.0)
 	_play(anim, [&"idle"])
-	_face(body, -side)
+	_face(body, (-side).slerp(out_dir, 0.35))
 	var colors := _colors(body, s.get("colors", []))
-	var tag := _tag()
-	var visuals := body.get_node_or_null(^"Visuals") as Node3D
-	(visuals if visuals != null else body).add_child(tag)
-	tag.scale = Vector3.ONE * 0.01
+	var tag := Worn.put_on(body)
 	tag.visible = false
 	var t := body.create_tween()
 	# Turn to the camera.
 	t.tween_method(func(k: float) -> void:
-		_face(body, (-side).slerp(out_dir, k)), 0.0, 1.0, TURN_IN) \
+		_face(body, (-side).slerp(out_dir, 0.35 + 0.65 * k)), 0.0, 1.0, TURN_IN) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_interval(maxf(0.0, WAVE_AT - TURN_IN))
-	# The wave: she rears, the confetti and sparkles go up, and her tag pops on.
+	t.tween_interval(maxf(0.0, TAG_AT - TURN_IN) + later)
+	# Out from behind the sun comes the tag, down to her and over her ears. She looks at it. It is hers.
 	t.tween_callback(func() -> void:
+		tag.visible = true
+		if face != null:
+			face.gaze(Vector2(0.0, -0.09))
+			face.express(&"oh", 0.2)
+		tag.call("fly_on", sun - out_dir * 0.35, TAG_TIME, func() -> void:
+			if face != null:
+				face.gaze(Vector2(0.0, 0.1))  # (Down is +y.)
+				face.express(&"happy", 0.15)
+			tag.call("look_down", LOOKS)
+			var snd := host.get_node_or_null(^"/root/Sound")
+			if snd != null and snd.has_method("play_at"):
+				snd.call("play_at", &"card_flip", body.global_position)))
+	t.tween_interval(TAG_TIME + LOOKS)
+	# The wave: she rears, and the confetti and sparkles go up.
+	t.tween_callback(func() -> void:
+		if face != null:
+			face.gaze(Vector2.ZERO)
 		_play(anim, [&"rear", &"hop"])
 		if face != null:
 			face.express(&"grin")
 		_bounce(body)
-		tag.visible = true
 		var at: Vector3 = body.global_position + Vector3.UP * 1.3
 		var c := confetti(colors)
 		host.add_child(c)
@@ -215,9 +235,7 @@ static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 		var sound := host.get_node_or_null(^"/root/Sound")
 		if sound != null and sound.has_method("play_at"):
 			sound.call("play_at", &"capture_success", body.global_position))
-	t.tween_property(tag, ^"scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK) \
-		.set_ease(Tween.EASE_OUT)
-	t.tween_interval(maxf(0.0, TROT_AT - WAVE_AT - 0.3))
+	t.tween_interval(TROT_AT - WAVE_AT - 0.1)
 	# Off she trots, down the road.
 	var spot: Vector3 = s["spot"]
 	t.tween_callback(func() -> void:
@@ -295,18 +313,6 @@ static func _colors(body: Node, given: Array = []) -> Array[Color]:
 		if look != null:
 			return [look.coat, look.mane, look.mane2]
 	return [Color(1, 0.85, 0.5), Color(1, 0.6, 0.75), Color(0.6, 0.85, 1)]
-
-
-## HER TAG: the sunny card on a red cord, the same one the gray ones still wear (gray_pony.gd, twist_cart.gd).
-static func _tag() -> Node3D:
-	var root := Node3D.new()
-	root.name = "HomeTag"
-	root.position = Vector3(0.0, 0.78, -0.62)
-	var card := GameProps.make(&"home_tag")
-	root.add_child(card)
-	card.scale = Vector3.ONE * TAG_SCALE
-	card.rotation.y = PI
-	return root
 
 
 static func _flat(c: Color) -> StandardMaterial3D:

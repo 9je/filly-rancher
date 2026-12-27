@@ -5,6 +5,7 @@ extends "res://world/kept_story.gd"
 ## Evening 1: six on the stools. Evening 2: three, and three door tags. Evening 3: she has put rocks there.
 ## What stays: the crate, and the rocks, all looking at it.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const FIELD := Vector2(-98.0, -17.5)
 const BACK := Vector2(0.0, 1.0)
 const SEATS: Array[Vector2] = [Vector2(-1.9, 3.4), Vector2(0.0, 3.7), Vector2(1.9, 3.4), Vector2(-2.7, 5.0), Vector2(-0.9, 5.4), Vector2(2.7, 5.0)]
@@ -94,7 +95,7 @@ func _lay() -> void:
 			_crowd.append(s)
 		else:
 			_crowd.append(null)
-			var tag := _prop(_set, &"home_tag", _seat(i, 0.5), i * 0.7, 1.0)
+			var tag := _prop(_set, &"sun_tag", _seat(i, 0.5), i * 0.7, 1.0)
 			tag.rotation.x = -PI * 0.5
 	her = StageActor.spawn(_set, HER, _g(FIELD + Vector2(3.4, 1.6)))
 	her.face(_g(FIELD + Vector2(6.0, 8.0)))
@@ -203,7 +204,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["I am very funny.", "It is a new set.", "It is a full house."][n], 3.2, HER)
 		return

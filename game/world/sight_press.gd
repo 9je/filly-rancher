@@ -99,7 +99,7 @@ func _ride(n: Node3D, at: Vector3, secs: float) -> void:
 
 ## Something over her drips.
 func drip() -> Dictionary:
-	return {"time": 2.0, "fov": 34.0, "ease": "hold",
+	return {"time": 2.6, "fov": 34.0, "ease": "hold",
 		"setup": func() -> Dictionary:
 			var her: StageActor = fs.her
 			fs.works.call("hold_belt", true)

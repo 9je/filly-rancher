@@ -2,8 +2,8 @@ extends "res://char_games/char_game.gd"
 ## OCTAVIA: the cellist, and you draw her bow. She has lost it (encounters/scenes/octavia_hi.gd): it lies in
 ## the grass, and you bring it to her in your mouth. Then a thread of light ties you to it, and as you gallop
 ## to and fro before her you pull it over her strings. A pool of light keeps the time: gallop with it and her
-## cello sings; fall out of it and the bow squeals, a note is lost off her score, and it waits for you where
-## that note began (soft fail). A gold note stands on the grass where the light will turn.
+## cello sings; fall out of it and the bow squeals, and it waits for you right there: what you have played you
+## keep (owner 2026-12-26, "still a bit too hard and jank": a note was lost, and the light jumped back to where that note began). A gold note stands on the grass where the light will turn.
 ## Three phrases, sixteen notes on her score: long strokes; quick ones, of no two lengths; and round and round
 ## her. She plays until somepony cries, and they do: at the end of each phrase one of her four listeners is
 ## moved to tears (a sniffle, a hanky, hearts, a nose blown), and at the end they all are.
@@ -13,6 +13,7 @@ extends "res://char_games/char_game.gd"
 ## at 7.8, so you tapped and overshot; the camera swung with you; the listeners looked hurt.)
 
 const CelloPlay := preload("res://world/cello_play.gd")
+const ScoreSheet := preload("res://world/score_sheet.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const Kit := preload("res://world/pose_kit.gd")
 const TuningScript := preload("res://systems/tuning.gd")
@@ -32,16 +33,15 @@ const WHO: Array[int] = [1, 0, 2]
 const LOST := 6.8
 const HAND_OVER := 2.9
 ## How long you may be out of the light before the note is lost (a little longer after each you lose, twice).
-const GRACE := 0.75
+const GRACE := 1.2
 ## Her score at the last slip.
-var _slipped_at := -1
 ## The strokes: where each ends (metres along the line; in the last phrase, degrees round her). Each phrase
 ## begins where the one before it ended.
 const LEGATO: Array[float] = [-3.2, 3.2, -3.2, 3.2]
 const ALLEGRO: Array[float] = [0.4, 3.0, -3.2, -0.6, -3.2, 2.6, 0.0]
 const ROUNDS: Array[float] = [180.0, 70.0, 290.0, 200.0, 360.0]
 ## How fast the light goes in each (m/s), and the seconds it takes to get going, or to stop.
-const CRUISE: Array[float] = [3.6, 4.8, 4.7]
+const CRUISE: Array[float] = [3.6, 4.3, 4.2]
 const RAMP := 0.22
 ## From stepping into the light until it goes.
 const COUNT_IN := 0.35
@@ -122,8 +122,8 @@ func _init() -> void:
 func begin() -> void:
 	timeout = 60.0
 	show_seconds = 3.4
-	pool = by_tier(1.4, 1.2, 1.05)
-	tempo = by_tier(0.92, 1.0, 1.1)
+	pool = by_tier(1.6, 1.45, 1.3)
+	tempo = by_tier(0.92, 0.97, 1.05)
 
 
 func arena_size() -> float:
@@ -188,6 +188,20 @@ func _build() -> void:
 		_no_shadow(lp)
 		lamps.append(lp)
 	_color_lamps()
+	# What she plays, by name, on a stand at her side, turned to whoever listens ("Octavia's Overture": the owner asked for
+	# it by name; the notes and the piece are our own, tools/synth/overture.py).
+	for side: float in [-1.9, 1.9]:
+		var by := home + right * side - dir * 0.2
+		if is_open(by, 0.4) or side > 0.0:
+			var desk := model(&"music_stand", on_ground(by), 1.25, dir)
+			var leaf := ScoreSheet.make(0)
+			desk.add_child(leaf)
+			leaf.transform = ScoreSheet.on_desk(0)
+			leaf.position.x = 0.0
+			leaf.scale = Vector3.ONE * 1.35
+			leaf.position.y += 0.06
+			_no_shadow(desk)
+			break
 	light = ground_cue(_spot(0, 0.0), GOLD, pool / RIM, 2.2)
 	light.visible = false
 	for i in 3:
@@ -676,7 +690,7 @@ func _your_turn(told := true) -> void:
 	if not told:
 		say("Run, dear. You draw the bow.")
 	elif good == 0:
-		say("I play until somepony cries.")
+		say("My Overture. Somepony will cry.")
 
 
 ## The whole stage, from the front, from when she has her bow to the end: nothing swings.
@@ -827,7 +841,7 @@ func _light_lamp(i: int) -> void:
 	_head(&"bend", 0.2, 1.0, 0.5)
 
 
-## The bow slips. The last note goes with it, and the light waits where that one began.
+## The bow slips, and the light waits where it is.
 func _sour() -> void:
 	_sway(0.0)
 	scene_cue(&"pinkie_squeak", -8.0, 0.55)
@@ -842,17 +856,7 @@ func reset_round() -> void:
 		tempo = maxf(tempo * 0.88, 0.55)
 	playing = false
 	out_t = 0.0
-	var first := _notes_to(phrase_i)
-	var was := good
-	# Slipped again with no new note between: that note is not taken twice (2026-12-24: somepony new to it went back
-	# to the start of the phrase for ever, 34 slips in 110 s).
-	if good > _slipped_at:
-		good = maxi(first, good - 1)
-	_slipped_at = good
-	bar_t = _begins(phrase_i, good - first)
 	_color_lamps()
-	if was > good:
-		puff(lamps[good].global_position, 0.6, Color(0.6, 0.5, 0.75, 0.8))
 
 
 func _phrase_over() -> void:
@@ -874,7 +878,7 @@ func _phrase_over() -> void:
 		_throw_flower(i)
 	# (There are four in the audience. It sounds like more.)
 	scene_cue(&"applause", -8.0)
-	say("Oh, well played!")
+	say("My Overture! Well played!")
 
 
 func _throw_flower(i: int) -> void:

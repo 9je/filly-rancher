@@ -60,6 +60,30 @@ func _tap(action: StringName) -> void:
 	RealInputScript.release(action)
 
 
+## WHO IS IN YOUR WAY (playtest 2026-12-26, "first pony standing in way still"): between your camera and you, or on the
+## line to where you are sent, near enough to walk into. One line a second.
+func _in_way(to: Vector3) -> void:
+	var cam := root.get_camera_3d()
+	if cam == null:
+		return
+	var me := player.global_position
+	for who in get_nodes_in_group(&"pony_body") + get_nodes_in_group(Npc.GROUP):
+		var n := who as Node3D
+		if n == null or n == player or not n.is_visible_in_tree():
+			continue
+		var at := n.global_position + Vector3(0, 0.9, 0)
+		var name := str(n.name) if n is Npc else (str(n.call("get_data").id) if n.has_method("get_data") and n.call("get_data") != null else str(n.name))
+		if Geometry3D.get_closest_point_to_segment(at, cam.global_position, me + Vector3(0, 1.0, 0)).distance_to(at) < 0.9:
+			_say("LENS %s at %s, %.1f m from the lens" % [name, n.global_position.snapped(Vector3.ONE * 0.1), at.distance_to(cam.global_position)])
+		if to == Vector3.INF:
+			continue
+		var way := (to - me) * Vector3(1, 0, 1)
+		var off := (n.global_position - me) * Vector3(1, 0, 1)
+		var along := off.dot(way.normalized())
+		if along > 0.3 and along < minf(7.0, way.length() - 0.5) and (off - way.normalized() * along).length() < 0.9:
+			_say("WAY %s %.1f m ahead of you, %s" % [name, along, n.global_position.snapped(Vector3.ONE * 0.1)])
+
+
 func _say(what: String) -> void:
 	print("FIRST %.1f %s" % [_now(), what])
 
@@ -81,7 +105,7 @@ func _run() -> void:
 	while current_scene == null or current_scene.get("boot_done") == null or not bool(current_scene.get("boot_done")):
 		await process_frame
 	ranch = current_scene
-	for i in 600:
+	for i in 60000:
 		await process_frame
 		var cs: Node = ranch.get("creation_screen")
 		if cs != null and bool(cs.call("is_open")):
@@ -118,7 +142,7 @@ func _run() -> void:
 			var en: Node = ranch.find_child("Encounters", true, false)
 			for g: Node3D in (en.get("_games") as Dictionary).values():
 				if is_instance_valid(g) and is_instance_valid(g.pony):
-					gs += " %s %s%s t=%.1f d=%.1f" % [String(g.get_script().resource_path).get_file(), g.phase, " WAITING" if g.waiting() else "", g.t, g.pony.global_position.distance_to(player.global_position)]
+					gs += " %s %s%s t=%.1f d=%.1f" % [String(g.get_script().resource_path).get_file(), g.phase, " WAITING" if g.waiting() else "", g.t, g.pony.global_position.distance_to(player.global_position)] + " her %s v %.1f state %s" % [g.pony.global_position.snappedf(0.1), g.pony.velocity.length(), g.pony.state]
 			_say("at %s%s" % [player.global_position.round(), gs])
 			if idle >= 27.0:
 				_say("STANDING STILL, giving up")
@@ -171,7 +195,7 @@ func _run() -> void:
 			else:
 				Input.action_release(&"move_forward")
 			continue
-		if game != null and game.phase == &"show" and game.pony.global_position.distance_to(player.global_position) < 11.0:
+		if game != null and game.phase == &"show" and not game.waiting() and game.pony.global_position.distance_to(player.global_position) < 11.0:
 			Input.action_release(&"move_forward")
 			continue
 		# --derpy: by way of Derpy's mishap, once somepony has gone home.
@@ -189,6 +213,8 @@ func _run() -> void:
 						p.global_position.round(), p.get_meta(&"canon_id", ""), reg.id if reg != null else &"-", ranch.call("is_region_open", reg.id) if reg != null else true])
 			continue
 		var d := n.global_position - player.global_position
+		if _n % 30 == 0:
+			_in_way(n.global_position)
 		if (d * Vector3(1, 0, 1)).length() < 2.2 or (stuck > 0.4 and d.length() < 5.0):
 			if tap <= 0.0:
 				tap = 1.2

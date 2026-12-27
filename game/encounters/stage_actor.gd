@@ -172,6 +172,19 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 		# as a caption with her mouth moving to a made-up envelope, silent.
 		env = _quiet_envelope(text)
 	var seconds := env.size() / PonyActing.ENV_RATE
+	# Whoever is talking finishes first (ui/bark.gd talks()).
+	var bark := load("res://ui/bark.gd") as GDScript
+	var wait := float(bark.call("talk_left")) if cin != null and cin.playing else 0.0
+	bark.call("talks", get_tree(), id, wait + seconds)
+	if wait > 0.02:
+		Cinematic.cue(self).tween_callback(_speak_now.bind(path, env, text, cin)).set_delay(wait)
+	else:
+		_speak_now(path, env, text, cin)
+	return maxf(wait, 0.0) + seconds
+
+
+func _speak_now(path: String, env: PackedFloat32Array, text: String, cin: Cinematic) -> void:
+	var seconds := env.size() / PonyActing.ENV_RATE
 	var stream := load(path) as AudioStream if ResourceLoader.exists(path) else null
 	if stream != null:
 		var player := AudioStreamPlayer.new()
@@ -191,7 +204,6 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 				cin.speaking = ""
 				if cin.playing:
 					cin.line(""))
-	return seconds
 
 
 ## A mouth envelope for a line with no take: one open-close per syllable-ish chunk, soft.
@@ -294,12 +306,26 @@ static var _idle := 0.0
 const FORGOTTEN := 6.0
 
 
+## SHE IS AT HER OWN GAME, AND IT IS HERS YOU SEE (owner, 2026-12-26: "Apple bloom is invisible in her game"). The
+## Crusaders were set out in town, or the cider press in the orchard, while you were at it; each stood up an Apple Bloom
+## of its own, only_one(), and the one whose game you were playing was put away in the middle of it: bow, crates and
+## voice, and nopony there. char_game.gd writes this on her when her show begins and takes it off when it is put away.
+const AT_HER_GAME := &"at_her_game"
+
+
+static func at_her_game(p: Node) -> bool:
+	return p != null and is_instance_valid(p) and p.has_meta(AT_HER_GAME)
+
+
 ## OUT OF THE PICTURE, ALL OF HER, by as many as want her there. The first writes down how she was, the last
 ## to bring_back() her puts that back. (Each story used to write down for itself how it found her. One that
 ## looked while a film had her folded away wrote "hidden", and put THAT back: a friend gone from her pen
 ## for good. Owner, 2026-12-24.)
 static func put_away(p: Node3D) -> void:
 	if p == null or not is_instance_valid(p):
+		return
+	# (Only a film may, and it gives her back: AT_HER_GAME.)
+	if at_her_game(p) and not Cinematic.is_playing():
 		return
 	# Seen, she is nopony's: whatever is written on her is old.
 	if p.has_meta(AWAY) and not p.visible:
@@ -336,6 +362,8 @@ func only_one(busy := true) -> StageActor:
 	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
 		var p := n as Pony
 		if p != null and p.get_data() != null and StringName(p.get_data().id) == id and not p.is_stock():
+			if at_her_game(p):
+				continue  # (one_each() has this one wait instead.)
 			put_away(p)
 			others.append(p)
 	tree_exiting.connect(func() -> void:
@@ -345,9 +373,12 @@ func only_one(busy := true) -> StageActor:
 	return self
 
 
-## Is she busy somewhere (only_one)? Then her own story waits till she is done there.
+## Is she busy somewhere (only_one, or at her own game)? Then her own story waits till she is done there.
 static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
-	return tree != null and tree.get_nodes_in_group(THE_ONE).any(func(n: Node) -> bool: return (n as StageActor).id == pony_id and not n.is_queued_for_deletion())
+	if tree == null:
+		return false
+	return tree.get_nodes_in_group(THE_ONE).any(func(n: Node) -> bool: return (n as StageActor).id == pony_id and not n.is_queued_for_deletion()) \
+		or tree.get_nodes_in_group(&"pony_body").any(func(n: Node) -> bool: return at_her_game(n) and n is Pony and (n as Pony).get_data() != null and StringName((n as Pony).get_data().id) == pony_id)
 
 
 ## TWO OF HER IN ONE PLACE (owner 2026-12-24: "some other things"; Trixie stood twice on her own stage). A story
@@ -378,7 +409,7 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 		var gone: Variant = _doubles[i][0]
 		var by: Variant = _doubles[i][1]
 		if is_instance_valid(gone):
-			if is_instance_valid(by) and not (by as Node).is_queued_for_deletion() and (by as Node3D).is_visible_in_tree() \
+			if is_instance_valid(by) and not (by as Node).is_queued_for_deletion() and ((by as Node3D).is_visible_in_tree() or at_her_game(by)) \
 					and (by as Node3D).global_position.distance_to((gone as Node3D).global_position) < BOTH_IN * 1.2 \
 					and not (playing and by is Pony) and not _goes_first(gone, by, eye, CLOSER):
 				continue
@@ -398,7 +429,8 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 				_out_of_the_way(all[i], all[0])
 	for n: Node in tree.get_nodes_in_group(&"pony_body"):
 		var p := n as Pony
-		if p == null or not p.is_visible_in_tree() or p.is_stock() or p.get_data() == null:
+		# (In her own game she may have hidden herself: Pinkie, Trixie, Fluttershy up in the tree. She is still the one.)
+		if p == null or not (p.is_visible_in_tree() or at_her_game(p)) or p.is_stock() or p.get_data() == null:
 			continue
 		var all: Array = here.get(StringName(p.get_data().id), [])
 		for a: StageActor in all:
@@ -412,7 +444,7 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 				break
 
 
-## Of two bodies of one pony, is it `a` you should see? One at your heels or in your hold, always; one who is busy
+## Of two bodies of one pony, is it `a` you should see? One at your heels, in your hold or at her own game, always; one who is busy
 ## in a story (only_one); a story's before one in a pen; else the nearer, `by` so much.
 const CLOSER := 0.8
 static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
@@ -425,7 +457,7 @@ static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
 
 static func _rank(n: Node3D) -> int:
 	if n is Pony:
-		return 3 if (n as Pony).at_your_heels() else 1 if (n as Pony).scene_hold else 0
+		return 3 if (n as Pony).at_your_heels() or at_her_game(n) else 1 if (n as Pony).scene_hold else 0
 	return 2 if n.is_in_group(THE_ONE) else 1
 
 

@@ -205,3 +205,24 @@ func test_buildings_and_factory_floors_tag_themselves() -> void:
 	var src := FileAccess.get_file_as_string("res://world/factory_interior.gd")
 	assert_true(src.contains("\"hoof_metal\" if spec.metal else &\"hoof_stone\""),
 		"the Factory's floors say metal (grating) or stone (tile)")
+
+
+## Owner 2026-12-26, "walking in water sound bad": wherever she stands in water it is a splash and nothing under it.
+func test_an_area_with_its_own_water_makes_her_steps_splashes_till_it_stops_saying_so() -> void:
+	var player := _real_player()
+	assert_eq(player._depth_here(PlayerScript.SURFACE_GRASS), 0.0, "dry ground")
+	player.stand_in(0.4)
+	assert_eq(player._depth_here(PlayerScript.SURFACE_GRASS), 0.4)
+	await wait_physics_frames(12)
+	assert_eq(player._depth_here(PlayerScript.SURFACE_GRASS), 0.0, "she is out, and nobody had to say so")
+	assert_true(SoundScript.LIBRARY.has(PlayerScript.SURFACE_WATER_DEEP))
+
+
+func test_what_has_been_pumped_out_does_not_splash() -> void:
+	var player := _real_player()
+	var was := Wade.dry
+	player.global_position = Vector3(66, 0, -26)
+	assert_gt(player._depth_here(PlayerScript.SURFACE_WATER), PlayerScript.WADE_DEEP, "the Lake is knee deep")
+	Wade.dry = Rect2(60, -30, 12, 8)
+	assert_eq(player._depth_here(PlayerScript.SURFACE_WATER), -1.0)
+	Wade.dry = was

@@ -796,14 +796,13 @@ func _at_the_door() -> void:
 		]
 	else:
 		shots = [
-			face_shot(g, 0.5, 2.3, 2.4, func() -> void: say(g, "names", "Names.")),
+			face_shot(g, 0.5, 2.3, 2.6, func() -> void: say(g, "names", "Names.")),
 			face_shot(guide, -0.5, 2.1, 3.6, func() -> void:
 				guide.express(&"happy", 0.0)
 				say(guide, "names", _or("Rarity. And Lady Lampshade.", "It's me. And Lady Lampshade."))),
 			{"from": place.call("at", -2.9, 32.2, 1.5), "to": place.call("at", -3.0, 31.9, 1.35), "look": place.call("at", -3.2, 30.0, 1.0), "look_to": place.call("at", -3.25, 30.0, 0.55), "time": 3.4, "fov": 38.0, "call": func() -> void:
 				say(g, "nolady", "There is no Lady Lampshade.")},
-			_your_face(0.4, 2.3, 1.8, func() -> void: _wear_face(&"oh")),
-			face_shot(guide, -0.5, 1.9, 2.4, func() -> void:
+			face_shot(guide, -0.5, 1.9, 2.6, func() -> void:
 				guide.express(&"deadpan", 0.0)
 				say(guide, "thereis", "There is now.")),
 			face_shot(g, 0.5, 2.3, 2.6, func() -> void:
@@ -1115,7 +1114,7 @@ func _ask() -> void:
 			her.express(&"shy", 0.2)
 			say(her, "gray", "I like gray.")),
 		# (From beside her: straight before you the lens stood in her glasses, for she is that near.)
-		_your_face(1.25, 1.35, 2.0, func() -> void:
+		_your_face(1.25, 1.35, 2.6, func() -> void:
 			_wear_face(&"happy")
 			Crowd.manner(manners.call("you"), "down", 1.4)),
 		face_shot(her, 0.95, 1.6, 3.2, func() -> void:

@@ -93,10 +93,15 @@ func test_a_pinned_pony_waits_but_never_moves() -> void:
 
 class WavingGame:
 	extends Node3D
+	var phase: StringName = &"show"
+	var _arena_c := Vector3.INF
 	var pony: Node3D
 	var begun := false
 
 	var done := false
+
+	func arena_size() -> float:
+		return 2.0
 
 	func waiting() -> bool:
 		return not begun
@@ -285,9 +290,12 @@ func test_after_a_game_the_next_is_yours_to_start_and_at_once() -> void:
 	you.position = Vector3(0, 0, 3)
 	assert_false(enc._may_begin(next, 6.7, 0.1), "nor for walking past")
 	you.position = Vector3(-2.5, 0, 0)
-	assert_true(enc._may_begin(next, 3.5, 0.1), "walk up to her and she plays, with no wait")
+	assert_false(enc._may_begin(next, 3.5, 0.1), "nor for walking up to her (owner 2026-12-26): you ask")
+	enc.hail(next)
+	assert_true(enc._may_begin(next, 3.5, 0.1), "E beside her, and she plays, with no wait")
+	next.remove_meta(EncountersScript.FIRST_TURN)
 	enc.rest_now()
-	you.position = Vector3(20, 0, 0)
+	you.position = Vector3(30, 0, 0)
 	assert_true(enc._may_begin(next, 6.5, 0.1), "and somewhere else it is as ever")
 
 
@@ -307,3 +315,74 @@ func test_of_two_in_range_only_the_nearer_begins() -> void:
 		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
 	assert_true(enc._nearest_waiting(near, 3.0))
 	assert_false(enc._nearest_waiting(far, 5.0))
+
+
+## Owner 2026-12-26: "Seeing a catchable pony but not triggering something or knowing what to do is annoying happened twice
+## now". Another's game that began as you walked by kept her still, and nothing said so.
+func test_stand_by_a_pony_and_e_begins_hers_whatever_else_is_on() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var other := _at(Vector3(12.0, 0.0, 0.0))
+	var g := WavingGame.new()
+	g.pony = other
+	g.begun = true
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[other.get_instance_id()] = g
+	var her := NamedPony.new()
+	her.data = load("res://data/ponies/berrypunch.tres")
+	add_child_autofree(her)
+	her.position = Vector3(2.5, 0.0, 0.0)
+	assert_false(enc._may_begin(her, 2.5, 0.1), "by herself she would wait, without a word")
+	for i in 60:
+		enc.stands_by(her, 2.5, true, false)
+		enc.stands_by(other, 12.0, true, false)
+		await get_tree().physics_frame
+	assert_eq(enc.offer("E"), "E Berry Punch")
+	assert_eq(enc.offer("E", true), "", "a door right here goes first")
+	enc.offer("E")
+	enc.hail(enc.hailed())
+	assert_false(enc.active(other), "the other's is over")
+	assert_true(her.has_meta(&"first_turn"), "and hers begins")
+
+
+func test_nobody_is_offered_from_afar_or_in_passing() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := NamedPony.new()
+	her.data = load("res://data/ponies/berrypunch.tres")
+	add_child_autofree(her)
+	enc.stands_by(her, 2.0, true, false)
+	assert_eq(enc.offer("E"), "", "you have only just come")
+	for i in 60:
+		enc.stands_by(her, 6.0, true, false)
+		await get_tree().physics_frame
+	assert_eq(enc.offer("E"), "", "too far")
+
+
+## Owner 2026-12-26: "Cutscenes triggered before twilights game finished". Won is not over: her bears were still in the sky.
+class WonGame:
+	extends WavingGame
+	var won := false
+
+
+func test_a_won_game_is_still_on_till_its_ending_is_over() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := _at(Vector3(5.0, 0.0, 0.0))
+	var g := WonGame.new()
+	g.pony = her
+	g.won = true
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[her.get_instance_id()] = g
+	assert_true(enc.any_live(), "her ending is still going: every scene waits")
+	(enc.get("_games") as Dictionary).erase(her.get_instance_id())
+	assert_false(enc.any_live(), "and then they may")

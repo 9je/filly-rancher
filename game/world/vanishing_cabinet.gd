@@ -44,6 +44,9 @@ const CAB := Vector2(4.3, 0.7)
 const CAB_YAW := -0.5
 const STOOL := Vector2(2.35, 2.0)
 const CROWD: Array[Vector2] = [Vector2(-2.7, 4.5), Vector2(-1.2, 5.1), Vector2(0.3, 4.6), Vector2(-2.0, 6.3), Vector2(-0.4, 6.6)]
+## At the evening show they leave the middle free. From the front all you saw was a hat going up and down over a row of
+## manes (playtest 2026-12-24 P102: "doesn't have a torso or legs").
+const SHOW_CROWD: Array[Vector2] = [Vector2(-2.9, 4.3), Vector2(-1.9, 5.5), Vector2(2.4, 5.6), Vector2(-3.3, 6.4), Vector2(3.0, 7.0)]
 const SPLASH := Vector2(3.5, 2.7)
 const SPLASH_R := 2.3
 
@@ -619,7 +622,7 @@ func _build_one() -> void:
 	n.add_child(body)
 	add_child(n)
 	PonyPaint.apply(body, look)
-	n.global_position = _p(CROWD[i])
+	n.global_position = _p((SHOW_CROWD if broken() else CROWD)[i])
 	var d := stage_at() + Vector3(1.6, 0, 0) - n.global_position
 	n.rotation.y = atan2(-d.x, -d.z)
 	var b := StaticBody3D.new()
@@ -859,11 +862,33 @@ func _film(shots: Array, look: Vector3) -> bool:
 		player.visible = false
 		if first.is_valid():
 			first.call()
+	# Nor is anypony of the crowd round the lens: it was inside Berry Punch as Trixie went in (stage_watch, 2026-12-26).
+	for s: Dictionary in shots:
+		var then: Callable = s.get("call", Callable())
+		s["call"] = func() -> void:
+			_crowd_off_lens(s)
+			if then.is_valid():
+				then.call()
 	var skipped: bool = await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	player.visible = true
+	_crowd_off_lens({})
 	StageActor.restore_set(hidden)
 	_dip(false)
 	return skipped
+
+
+func _crowd_off_lens(shot: Dictionary) -> void:
+	for n in crowd:
+		if not is_instance_valid(n):
+			continue
+		var clear := true
+		if shot.get("from") is Vector3:
+			var a := shot.from as Vector3
+			var b: Vector3 = shot.to if shot.get("to") is Vector3 else a
+			var at := n.global_position
+			at.y = 0.0
+			clear = Geometry3D.get_closest_point_to_segment(at, Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z)).distance_to(at) > 1.1
+		n.visible = clear
 
 
 func _stand_player(at: Vector3, toward: Vector3) -> void:
@@ -1074,14 +1099,14 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 				sing["p"] = SceneSound.play(self, &"chirps", 4.0)
 				_after(1.7, func() -> void: _into(n))},
 		# In, and the doors.
-		{"from": cab + f * 4.2 - r * 0.8 + Vector3(0, 1.35, 0), "to": cab + f * 3.6 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + Vector3(0, 1.1, 0), "time": 2.0, "fov": 40.0,
+		{"from": cab + f * 4.2 - r * 0.8 + Vector3(0, 1.35, 0), "to": cab + f * 3.6 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + Vector3(0, 1.1, 0), "time": 2.4, "fov": 40.0,
 			"call": func() -> void:
 				_after(0.6, func() -> void:
 					_shut_on(n)
 					if is_instance_valid(sing["p"]):
 						(sing["p"] as AudioStreamPlayer).stop())},
-		# The side nopony is meant to look at.
-		{"from": cab + r * 3.0 + f * 1.7 + Vector3(0, 1.0, 0), "to": cab + r * 2.6 + f * 1.4 + Vector3(0, 0.95, 0), "look": cab + r * 1.0 + Vector3(0, 0.85, 0), "time": 2.4, "fov": 38.0, "dof": "look",
+		# The side nopony is meant to look at: the camera goes round to it.
+		{"holds": true, "from": cab + r * 3.0 + f * 1.7 + Vector3(0, 1.0, 0), "to": cab + r * 2.6 + f * 1.4 + Vector3(0, 0.95, 0), "look": cab + r * 1.0 + Vector3(0, 0.85, 0), "time": 2.4, "fov": 38.0, "dof": "look",
 			"call": func() -> void: _work(2, 2.0)},
 		# Open. It sits where it was put.
 		{"from": cab + f * 3.0 - r * 0.3 + Vector3(0, 0.75, 0), "to": cab + f * 2.1 - r * 0.2 + Vector3(0, 0.55, 0), "look": inside + Vector3(0, 0.32, 0), "look_to": inside + Vector3(0, 0.2, 0), "time": 3.6, "fov": 34.0, "ease": "linear",
@@ -1090,7 +1115,7 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 				_hum_off(0.5)
 				_given.append(_thing(2, inside, true))},
 		# They clap just the same.
-		{"from": _p(Vector2(2.2, 2.6), 1.5), "to": _p(Vector2(1.9, 2.4), 1.5), "look": _p(CROWD[1], 0.9), "time": 2.0, "fov": 46.0, "call": _applaud},
+		{"from": _p(Vector2(2.2, 2.6), 1.5), "to": _p(Vector2(1.9, 2.4), 1.5), "look": _p(CROWD[1], 0.9), "time": 2.6, "fov": 46.0, "call": _applaud},
 		# Her smile takes a moment.
 		{"from": her.face_point() + Vector3(0.9, -0.1, 3.3), "ease": "hold", "look": her.face_point() + Vector3(-0.15, 0.2, 0), "time": 5.0, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
@@ -1162,7 +1187,7 @@ func _finale() -> void:
 					_doors_to(0.0, 0.3)
 					_kit(&"rump_thud", -5.0))},
 		# Nopony touched it.
-		{"from": cab + f * 1.9 - r * 0.7 + Vector3(0, 1.35, 0), "to": cab + f * 1.65 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + f * 0.7 + Vector3(0, 1.1, 0), "time": 2.2, "fov": 36.0, "dof": "look",
+		{"from": cab + f * 1.9 - r * 0.7 + Vector3(0, 1.35, 0), "to": cab + f * 1.65 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + f * 0.7 + Vector3(0, 1.1, 0), "time": 2.6, "fov": 36.0, "dof": "look",
 			"call": func() -> void:
 				her.visible = false
 				_doors_to(0.0)

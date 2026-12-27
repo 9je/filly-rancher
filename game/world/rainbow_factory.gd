@@ -444,6 +444,27 @@ func _block(size: Vector3, where: Vector3, tilt := 0.0) -> void:
 	_body.add_child(cs)
 
 
+## Nothing you can see: it holds a pony on the stairs and lets the lens by. (On the walls' layer it stopped the lens as
+## well, which had 2.3 m between the two flights and went up under the ceiling to look straight down on her. 2026-12-25.)
+func _guard(size: Vector3, where: Vector3) -> void:
+	if _rail == null or not is_instance_valid(_rail):
+		_rail = StaticBody3D.new()
+		_rail.name = "Rails"
+		_rail.collision_layer = preload("res://world/collision_layers.gd").PONY
+		_rail.collision_mask = 0
+		_body.get_parent().add_child(_rail)
+		_rail.global_transform = _body.global_transform
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	cs.shape = b
+	cs.position = where + Vector3.UP * _lift
+	_rail.add_child(cs)
+
+
+var _rail: StaticBody3D
+
+
 func _lamp(on: Node3D, p: Vector3, c: Color, reach: float, energy: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.light_color = c
@@ -603,7 +624,7 @@ func _build_coats(on: Node3D) -> void:
 				if not hung.has(kind):
 					hung[kind] = []
 				(hung[kind] as Array).append(here * Transform3D(Basis(Vector3.FORWARD, rng.randf_range(-0.1, 0.1)).scaled(Vector3.ONE * s), down))
-	_many(on, "home_tag", tags)
+	_many(on, "sun_tag", tags)
 	for kind: String in hung:
 		_many(on, kind.get_slice("/", 0), hung[kind], kind.get_slice("/", 1))
 	_cards(on, Vector2(0.34, 0.1275), cards, which)
@@ -1065,9 +1086,9 @@ func _build_office(on: Node3D) -> void:
 	pour.box("mahog", Vector3(1.8, 0.2, 4.45), Vector3(5.2, OFFICE_Y - 0.1, 86.725))
 	_block(Vector3(1.8, 0.4, 4.9), Vector3(5.2, OFFICE_Y - 0.2, 86.6))
 	# The wall between the flights, so nopony falls: and a rail on the top landing.
-	_block(Vector3(6.0, 5.4, 0.12), Vector3(9.1, 2.7, 86.5))
-	_block(Vector3(0.12, 1.4, 2.3), Vector3(6.1, OFFICE_Y + 0.7, 85.35))
-	_block(Vector3(6.0, 6.0, 0.12), Vector3(9.1, 7.4, 86.6))
+	_guard(Vector3(6.0, 5.4, 0.12), Vector3(9.1, 2.7, 86.5))
+	_guard(Vector3(0.12, 1.4, 2.3), Vector3(6.1, OFFICE_Y + 0.7, 85.35))
+	_guard(Vector3(6.0, 6.0, 0.12), Vector3(9.1, 7.4, 86.6))
 	for z: float in [84.5, 85.4, 86.4]:
 		pour.box("white", Vector3(0.09, 1.0, 0.09), Vector3(6.05, OFFICE_Y + 0.5, z))
 	pour.box("mahog", Vector3(0.14, 0.12, 2.3), Vector3(6.05, OFFICE_Y + 1.02, 85.4))
@@ -1078,6 +1099,14 @@ func _build_office(on: Node3D) -> void:
 	pour.box("mahog_d", Vector3(2.7, 0.2, 8.6), Vector3(5.3, OFFICE_Y - 0.1, 80.2))
 	pour.box("maroon", Vector3(1.3, 0.04, 8.4), Vector3(5.3, OFFICE_Y + 0.01, 80.2))
 	pour.box("cream", Vector3(2.7, 0.2, 8.6), Vector3(5.3, OFFICE_Y + 4.25, 80.2))
+	# Where the passage's wall ends the stair hall's begins 0.35 m farther in, and the sky stood between them (2026-12-25).
+	pour.box("pine", Vector3(0.5, 4.4, 0.1), Vector3(4.15, OFFICE_Y + 2.0, 84.24))
+	# A wall right by the lens thins out to see her by. Behind it is plaster, not the sky over the sea.
+	pour.box("pine", Vector3(14.0, 16.0, 0.1), Vector3(9.2, 7.8, 90.5))
+	pour.box("pine", Vector3(0.1, 16.0, 6.2), Vector3(2.6, 7.8, 87.5))
+	pour.box("pine", Vector3(0.1, 16.0, 6.2), Vector3(15.7, 7.8, 87.5))
+	for x: float in [2.6, 8.0]:
+		pour.box("pine", Vector3(0.1, 7.6, 8.0), Vector3(x, OFFICE_Y + 3.4, 80.3))
 	_block(Vector3(2.8, 0.5, 8.8), Vector3(5.3, OFFICE_Y - 0.25, 80.0))
 	_block(Vector3(2.8, 0.5, 8.8), Vector3(5.3, OFFICE_Y + 4.4, 80.0))
 	for s: float in [3.85, 6.75]:

@@ -32,16 +32,21 @@ const LayersScript := preload("res://world/collision_layers.gd")
 const DecorScript := preload("res://world/decor_layer.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 const Ground := preload("res://world/open_ground.gd")
+const Bat := preload("res://world/flutterbat.gd")
 const PumpScript := preload("res://world/pump.gd")
 
 const SEEN := "finds_seen"
+## (Pinkie's three places are one find.)
+const COUNTED: Array[String] = ["tank", "phoenix", "night", "apples", "stare", "dizzy", "bats", "glass"]
 const AT := {"tank": Vector2(101.5, -99.0), "phoenix": Vector2(107.0, 29.5), "night": Vector2(106.5, 45.0), "apples": Vector2(14.0, -63.0),
 	"sponges": Vector2(55.0, -68.5), "barrel": Vector2(78.5, -103.5), "stare": Vector2(116.0, -59.5), "dizzy": Vector2(-24.0, -98.5),
 	"bats": Vector2(-58.0, 60.0), "glass": Vector2(-114.0, 46.0)}
 ## Which way each looks (props look to +z).
 const YAW := {"tank": 0.0, "phoenix": -1.2, "night": -1.57, "apples": 0.4, "sponges": -0.6, "barrel": 2.0, "stare": -1.9, "dizzy": 0.0, "bats": 0.0,
 	"glass": 1.3}
-const REACH := {"tank": 1.8, "phoenix": 2.6, "night": 2.9, "apples": 2.6, "sponges": 2.6, "barrel": 2.4, "stare": 4.2, "dizzy": 3.2, "bats": 3.4, "glass": 2.6}
+## In the morning they are gone, but not from before your nose (the foot of the tree out of the picture, and she still in it).
+const LEAVES := 20.0
+const REACH := {"tank": 1.8, "phoenix": 2.6, "night": 2.9, "apples": 2.6, "sponges": 2.6, "barrel": 2.4, "stare": 4.2, "dizzy": 3.2, "bats": 2.9, "glass": 2.6}
 const PAY := 25
 const NEAR := 45.0
 const FAR := 58.0
@@ -111,6 +116,12 @@ func hold(id: String, secs: float) -> void:
 			_busy.erase(id))
 
 
+## Those met, by the places they stand.
+func found_ids() -> Array:
+	var got: Array = story().call("get_var", SEEN, []) if story() != null else []
+	return got + ["sponges", "barrel"] if got.has("apples") else got
+
+
 ## The first time each is met.
 func found(id: String) -> void:
 	var s := story()
@@ -120,7 +131,11 @@ func found(id: String) -> void:
 	if got.has(id):
 		return
 	s.call("set_var", SEEN, got + [id])
-	pay(PAY)
+	var odd := get_parent()
+	if odd != null and odd.has_method("counted"):
+		odd.call("counted")
+	else:
+		pay(PAY)
 
 
 func pay(bits: int) -> void:
@@ -157,11 +172,11 @@ func tick(phase: int, day: int) -> void:
 	for id: String in AT:
 		var d := far(Vector3(AT[id].x, 0, AT[id].y))
 		if up.has(id):
-			if not _busy.has(id) and _rider != id and (d > FAR or not _wanted(id) and not watched(g(AT[id]))):
+			if not _busy.has(id) and _rider != id and (d > FAR or not _wanted(id) and d > LEAVES and not watched(g(AT[id]))):
 				if is_instance_valid(up[id]):
 					(up[id] as Node).queue_free()
 				up.erase(id)
-				set_process(not up.is_empty())
+				set_process(not up.is_empty() or _view_t >= 0.0)
 				return
 		elif d < NEAR and _wanted(id) and not Cinematic.is_playing():
 			if id == "bats" and not _she_is_ready(&"fluttershy") or id in ["apples", "sponges", "barrel"] and not _she_is_ready(&"pinkiepie"):
@@ -245,6 +260,8 @@ func place(id: String) -> Vector3:
 			return n.to_global(Vector3(2.0, 0, 1.7))
 		"glass":
 			return n.to_global(Vector3(0, 0, 1.0))
+		"bats":
+			return n.to_global(Vector3(0, 0, UNDER.z + 0.5))
 	return n.global_position
 
 
@@ -364,6 +381,7 @@ func _lens_off() -> void:
 		if was:
 			_own_lens().make_current()
 	_lens = null
+	set_process(not up.is_empty())
 
 
 ## `p`: what it is of; `far_off` and `high`: how it is looked at; `toward`: how much of you is in it (0.5: halfway between).
@@ -397,8 +415,36 @@ func view(p: Vector3, secs: float, far_off: float, high: float, toward := 0.3, f
 			best = at.lerp(to, clear if clear == 1.0 else maxf(0.45, clear - 0.12))
 		if most == 1.0:
 			break
-	if best == Vector3.INF:
-		return
+	if best != Vector3.INF:
+		_to_lens(best, at, secs)
+
+
+## The same, from the first of `spots` that sees all of `sees`; false (and nothing moves) when none does. `cut`: at once.
+func view_from(spots: Array[Vector3], at: Vector3, sees: Array[Vector3], secs: float, cut := false) -> bool:
+	if _rider != "" or Cinematic.is_playing() or not (_own_lens().current or is_instance_valid(_lens)):
+		return false
+	var space := player.get_world_3d().direct_space_state
+	for s in spots:
+		if s.y < g(Vector2(s.x, s.z)).y + 0.4 or not sees.all(func(p: Vector3) -> bool:
+				return space.intersect_ray(PhysicsRayQueryParameters3D.create(s, p, LayersScript.WORLD | LayersScript.CANOPY, [player.get_rid()])).is_empty()):
+			continue
+		_to_lens(s, at, secs)
+		if cut:
+			_view_from = _view_to
+			_lens.global_transform = _view_to
+		return true
+	return false
+
+
+## Enough of it: back to her own.
+func view_done() -> void:
+	if _view_t >= 0.0:
+		_view_secs = minf(_view_secs, _view_t)
+
+
+func _to_lens(best: Vector3, at: Vector3, secs: float) -> void:
+	var mine := _own_lens()
+	set_process(true)
 	_view_from = mine.global_transform if _lens == null else _lens.global_transform
 	_view_to = Transform3D(Basis.looking_at(at - best, Vector3.UP), best)
 	if not is_instance_valid(_lens):
@@ -564,8 +610,9 @@ func _aloft(delta: float) -> void:
 	player.call("carry_to", _ride_from.lerp(at + Vector3(0.9 * smoothstep(0.8, 1.0, k), 0, 0), smoothstep(0.0, 0.07, k)), true)
 	player.call("carried_facing", t.global_rotation.y + PI, 0.1 * sin(_ride_t * 4.0), &"struggle" if high > 0.8 else &"")
 	if k >= 1.0:
-		t.global_position = home
 		t.global_rotation = Vector3(0, n.global_rotation.y, 0)
+		# (He was over your head: down beside you, not there between two frames.)
+		t.create_tween().tween_property(t, "global_position", home, 0.7).set_trans(Tween.TRANS_SINE)
 		_put_down(g(Vector2(at.x, at.z)) + Vector3(0.9, 0.05, 0))
 		say(t, "...", 1.6)
 
@@ -619,6 +666,7 @@ func _phoenix_up(n: Node3D) -> void:
 		b.name = "Bird"
 		n.add_child(b)
 		_sit_up(b)
+	GameProps.uncut(n)
 	_tags(n)
 
 
@@ -627,7 +675,7 @@ func _tags(n: Node3D) -> void:
 	for i in mini(TAGS_MOST, int(story().call("get_var", "phx_tags", 0))):
 		if n.has_node("Tag%d" % i):
 			continue
-		var t := GameProps.make(&"home_tag")
+		var t := GameProps.make(&"sun_tag")
 		t.name = "Tag%d" % i
 		n.add_child(t)
 		var a := 0.5 + i * 1.1
@@ -773,6 +821,8 @@ func _rise(n: Node3D, foot: Vector3) -> void:
 		var p := middle + n.global_basis * Vector3(sin(a) * r, 1.2 + 3.6 * sin(minf(1.0, q * 1.15) * PI * 0.62), 0.62 * (1.0 - q) + (cos(a) - 1.0) * r * 0.5)
 		if q > 0.85:
 			p = p.lerp(perch, smoothstep(0.85, 1.0, q))
+		# (From where it is, in the light: it began a yard off, between two frames.)
+		p = (foot + Vector3(0, 0.5, 0)).lerp(p, smoothstep(0.0, 0.07, q))
 		var way := p - b.global_position
 		if way.length() > 0.01 and q < 0.93:
 			b.global_basis = Basis.looking_at(-way.normalized(), Vector3.UP).scaled(Vector3.ONE * 1.25)
@@ -834,6 +884,9 @@ static func warm(into: Node3D) -> void:
 	into.add_child(ball)
 	ball.position = Vector3(1.5, 0.4, -9.0)
 	_edges(her, 0.5)
+	var wing := Bat.wing(1.0)
+	into.add_child(wing)
+	wing.position = Vector3(-1.5, 0.4, -9.0)
 
 
 static func _edges(body: Node3D, k: float) -> void:
@@ -1062,6 +1115,8 @@ func _nopony(id: String, n: Node3D, fruit: Node3D) -> void:
 
 const HIDE := -1.05
 const HOLD_OUT := 2.7
+## How far the two who were stone run (with 75 cm to either side: the map is in half metres, and a corner can fall between).
+const RUN := 11.0
 ## 0 in the bush, 1 up, 2 looking you in the eye, 3 beaten.
 var _bird := 0
 var _bird_y := HIDE
@@ -1211,8 +1266,8 @@ func _beaten(n: Node3D) -> void:
 	after(1.6, n, func() -> void: snd("everfree/leaves_2", n.global_position, -6.0))
 	var i := 0
 	for s: Node3D in [n.get_node(^"Stone0"), n.get_node(^"Stone1")]:
-		var away := ((s.global_position - n.global_position) * Vector3(1, 0, 1)).normalized()
 		var from := s.global_position
+		var away := Ground.way_out(from, ((from - n.global_position) * Vector3(1, 0, 1)).normalized(), RUN, 0.75, get_world_3d().direct_space_state, Callable(odd, "_g"))
 		var tw := s.create_tween()
 		tw.tween_interval(1.0 + 0.6 * i)
 		tw.tween_callback(func() -> void:
@@ -1222,7 +1277,7 @@ func _beaten(n: Node3D) -> void:
 			s.rotation.y = atan2(away.x, away.z))
 		tw.tween_interval(0.8)
 		tw.tween_method(func(k: float) -> void:
-			var p := from + away * 11.0 * k
+			var p := from + away * RUN * k
 			s.global_position = g(Vector2(p.x, p.z), 0.24 * absf(sin(k * 26.0))), 0.0, 1.0, 3.4)
 		tw.tween_callback(s.hide)
 		i += 1
@@ -1398,7 +1453,14 @@ func _land(n: Node3D, at: Vector3, meters: float) -> void:
 
 # --- the tree at night --------------------------------------------------------------------------------------------------------------------
 
-const BRANCH := 2.75
+## The bough is hers (find_bough; tools/blender_props/props_finds.py BOUGH): bare, out of the trunk and past the crown, then across.
+## It and the tree's own wood are never cut away for the lens (RnlWorld.bark_stays): she was seen to hang on nothing.
+## Where on it she is, and where the bats are, and which way each of them looks.
+const UNDER := Vector3(0, 3.72, 3.2)
+const THICK := 0.078
+const BATS: Array[Vector3] = [Vector3(-1.62, 3.68, 2.82), Vector3(1.05, 3.66, 3.22), Vector3(1.85, 3.59, 3.28)]
+const BAT_YAW: Array[float] = [-0.35, 0.3, 0.75]
+const BAT_SIZE: Array[float] = [1.45, 1.3, 1.1]
 var _woken := 0
 
 
@@ -1408,122 +1470,73 @@ func _bats_up(n: Node3D) -> void:
 	var tree: Vector3 = rnl.call("tree_near", g(AT["bats"]), 16.0) if rnl != null else Vector3.INF
 	if tree != Vector3.INF:
 		n.global_position = g(Vector2(tree.x, tree.z))
-	# Out on the side where there is most room.
+	# Out on the side where there is most room, for all of the bough.
 	var best := -1.0
-	for k in 12:
-		var a := TAU * k / 12.0
-		var p := n.global_position + Vector3(sin(a), 0, cos(a)) * 3.2
-		var r := Ground.room(p.x, p.z)
-		if r != INF and r > best:
-			best = r
+	for k in 24:
+		var a := TAU * k / 24.0
+		var least := INF
+		for on: Vector2 in [Vector2(0, 3.2), Vector2(-1.6, 3.0), Vector2(1.9, 3.3), Vector2(0, 5.2)]:
+			var p := n.global_position + Vector3(on.x, 0, on.y).rotated(Vector3.UP, a)
+			var free := Ground.room(p.x, p.z)
+			least = minf(least, free if free != INF else 0.0)
+		if least > best:
+			best = least
 			n.rotation.y = a
+	n.add_child(GameProps.make(&"find_bough"))
 	for i in 3:
 		var b := GameProps.make(&"find_bat")
 		b.name = "Bat%d" % i
 		n.add_child(b)
-		b.position = Vector3([-1.15, 1.2, -0.55][i], BRANCH + [0.1, -0.05, 0.35][i], [1.7, 1.75, 1.2][i])
-		b.scale = Vector3.ONE * [1.5, 1.35, 1.2][i]
+		b.position = BATS[i]
+		b.rotation.y = BAT_YAW[i]
+		b.scale = Vector3.ONE * BAT_SIZE[i]
 		part(b, "Red").visible = false
-		_fold(b)
-	if gone(&"fluttershy"):
-		return
+		_wrapped(b, true)
+	GameProps.uncut(n)
+	# (One thing a frame: you are 45 m off.)
+	if not gone(&"fluttershy"):
+		after(0.05, n, _hang_her.bind(n))
+	if rnl != null:
+		after(0.2, n, func() -> void: rnl.call("bark_stays", tree, n))
+
+
+func _hang_her(n: Node3D) -> void:
 	var her := StageActorScript.spawn(n, &"fluttershy", n.global_position)
 	her.name = "Her"
 	her.only_one(false)
-	batty(her)
-	# By her hind hooves, head down, wrapped up, a curl hanging.
-	her.position = Vector3(0.05, HER_BRANCH, 1.25)
-	her.rotation = Vector3(0, PI, PI)
+	Bat.dress(her)
+	her.set_meta(&"home", hung_at(her, UNDER, Vector3(1.0, -0.06, 0.12), THICK))
+	her.transform = her.get_meta(&"home")
+	GameProps.uncut(her)
+	# (Her head is as high as yours: you stop before her, not in her.)
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	# (The lens goes through: it climbed up over her head to get by.)
+	body.add_to_group(&"lens_passes")
+	var shape := CollisionShape3D.new()
+	var can := CapsuleShape3D.new()
+	can.radius = 0.5
+	can.height = 2.6
+	shape.shape = can
+	body.add_child(shape)
+	n.add_child(body)
+	body.position = Vector3(UNDER.x, 1.9, UNDER.z)
 
 
-const HER_BRANCH := 3.6
+## Where she is when she hangs from `at`, on a branch that runs `along`, her face to +z: upside down.
+static func hung_at(her: StageActor, at: Vector3, along: Vector3, thick: float) -> Transform3D:
+	var turn := Basis(Vector3.UP, PI) * Basis(Vector3.BACK, PI)
+	Bat.round_what(her, turn.inverse() * along, thick)
+	return Transform3D(turn, at - turn * Bat.branch(her))
 
 
-## Fluttershy, asleep on her hind legs, in a bat's wings.
-static func batty(her: StageActor) -> void:
-	her.clip(&"rear", 0.0)
-	if her.anim != null:
-		her.anim.seek(0.45 * her.anim.get_animation(&"rear").length, true)
-		her.anim.speed_scale = 0.0
-	her.express(&"asleep", 0.0)
-	var pair := GameProps.make(&"find_batwing")
-	for s: String in ["L", "R"]:
-		var w := pair.find_child(s + "*", true, false) as Node3D
-		w.get_parent().remove_child(w)
-		w.owner = null
-		her.add_child(w)
-		w.name = "Bat" + s
-		w.scale = Vector3.ONE * 1.15
-	pair.free()
-	wings(her, 0.0, 0.0)
-
-
-## Round her (0) to wide open (1); `beat` up and down.
-static func wings(her: StageActor, open: float, beat: float) -> void:
-	for s: String in ["L", "R"]:
-		var w := her.get_node_or_null("Bat" + s) as Node3D
-		if w == null:
-			continue
-		var k := -1.0 if s == "L" else 1.0
-		w.position = Vector3(k * lerpf(0.34, 0.2, open), lerpf(1.05, 1.1, open), lerpf(-0.05, 0.1, open))
-		w.rotation = Vector3(0, k * lerpf(2.15, 0.0, open), k * (lerpf(0.0, 0.25, open) + beat))
-
-
-static var _red_eyes := {}
-
-
-## Where an eye keeps its picture: the toon shader's, the eye shader's, or a plain material's
-## (which is all there is with no screen).
-static func iris_slot(m: Material) -> StringName:
-	for slot: StringName in [&"shader_parameter/albedo_texture", &"shader_parameter/eye_texture", &"albedo_texture"]:
-		if m != null and m.get(slot) is Texture2D:
-			return slot
-	return &""
-
-
-## Red eyes, two teeth, wings out.
-static func hiss(her: StageActor) -> void:
-	her.express(&"angry", 0.2)
-	wings(her, 1.0, 0.0)
-	for mi: MeshInstance3D in her.body.find_children("Base_Iris*", "MeshInstance3D", true, false):
-		var src := mi.get_active_material(0)
-		var slot := iris_slot(src)
-		var tex: Texture2D = src.get(slot) as Texture2D if slot != &"" else null
-		if tex == null:
-			continue
-		if not _red_eyes.has(tex):
-			var img := tex.get_image()
-			if img.is_compressed():
-				img.decompress()
-			img.convert(Image.FORMAT_RGBA8)
-			for y in img.get_height():
-				for x in img.get_width():
-					var c := img.get_pixel(x, y)
-					if c.s > 0.15:
-						img.set_pixel(x, y, Color(Color.from_hsv(0.99, maxf(c.s, 0.85), c.v), c.a))
-			# (The small copies too, or they are blue again from three steps off.)
-			img.generate_mipmaps()
-			_red_eyes[tex] = ImageTexture.create_from_image(img)
-		var m := src.duplicate() as Material
-		m.set(slot, _red_eyes[tex])
-		mi.set_surface_override_material(0, m)
-	for x: float in [-0.055, 0.055]:
-		var fang := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.02
-		cone.bottom_radius = 0.0
-		cone.height = 0.085
-		cone.radial_segments = 8
-		cone.material = _glow_mat(Color("f7f4ea"))
-		fang.mesh = cone
-		fang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		her.add_child(fang)
-		fang.position = Vector3(x, 1.475, -0.3)
-
-
-func _fold(b: Node3D) -> void:
-	part(b, "WingL").rotation = Vector3(0, 1.25, 0.9)
-	part(b, "WingR").rotation = Vector3(0, -1.25, -0.9)
+## Shut in its wings, or not.
+func _wrapped(b: Node3D, on: bool) -> void:
+	part(b, "Wrap").visible = on
+	part(b, "WingL").visible = not on
+	part(b, "WingR").visible = not on
 
 
 ## One look and they are awake. Another, and so is she.
@@ -1532,10 +1545,11 @@ func _look_up(n: Node3D) -> void:
 	var her := n.get_node_or_null(^"Her") as StageActor
 	if _woken == 1:
 		hold("bats", 2.2)
-		view(n.to_global(Vector3(0, BRANCH - 0.5, 1.7)), 2.6, 4.4, -0.6, 0.3)
+		view(n.to_global(UNDER + Vector3(0, -1.2, 0)), 2.6, 4.6, -0.7, 0.25, 0.9)
 		for i in 3:
 			var b := n.get_node("Bat%d" % i) as Node3D
 			part(b, "Red").visible = true
+			part(b, "Lids").visible = false
 			b.create_tween().tween_property(b, "rotation:z", 0.0, 0.7).from(0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		snd("camp/chitter", n.global_position + Vector3(0, 2, 0), 0.0, 1.5)
 		var a := GameProps.make(&"apple_bitten")
@@ -1555,7 +1569,7 @@ func _look_up(n: Node3D) -> void:
 	_n["bats_day"] = _day
 	hold("bats", 9.0)
 	if her == null:
-		view(n.to_global(Vector3(0, BRANCH - 0.7, 1.7)), 4.0, 4.6, 0.1, 0.25, 1.0)
+		view(n.to_global(UNDER + Vector3(0, -0.9, 0)), 4.0, 4.8, -0.4, 0.25, 0.9)
 	for i in 3:
 		_off(n.get_node("Bat%d" % i) as Node3D, i * 0.12, 0.6 * i - 0.6)
 	snd("camp/eek", n.global_position + Vector3(0, 2, 0), -6.0, 1.7)
@@ -1568,7 +1582,9 @@ func _off(b: Node3D, late: float, aside: float) -> void:
 	var n := b.get_parent() as Node3D
 	var tw := b.create_tween()
 	tw.tween_interval(late)
-	tw.tween_callback(func() -> void: b.rotation.x = PI)
+	tw.tween_callback(func() -> void:
+		_wrapped(b, false)
+		b.rotation.x = PI)
 	tw.tween_method(func(q: float) -> void:
 		b.global_position = from + n.global_basis * Vector3(aside * 9.0 * q + sin(q * 11.0) * 0.8, 7.0 * q * q - 1.1 * sin(q * PI), 11.0 * q)
 		var w := sin(q * 90.0) * 0.9
@@ -1579,6 +1595,8 @@ func _off(b: Node3D, late: float, aside: float) -> void:
 
 ## Her eyes; her wings; down in front of you, nose to nose; and up over the trees with an apple.
 func _flutterbat(n: Node3D, her: StageActor) -> void:
+	if n.has_node(^"Body"):
+		n.get_node(^"Body").queue_free()
 	var from := her.global_position
 	var to_you := (player.global_position - n.global_position) * Vector3(1, 0, 1)
 	# (Out beside you, where there are no leaves; on the side with more room.)
@@ -1589,30 +1607,38 @@ func _flutterbat(n: Node3D, her: StageActor) -> void:
 	if Ground.room(b.x, b.z) > Ground.room(a.x, a.z):
 		aside = other
 	var face := player.global_position + aside + Vector3(0, 0.35, 0)
-	var yaw := atan2(aside.x, aside.z)
-	view(face + Vector3(0, 1.45, 0), 6.4, 3.9, 0.15, 0.25, 1.0)
+	view(face + Vector3(0, 1.3, 0), 6.4, 4.3, 0.25, 0.25, 0.8, from + Vector3(0, -1.5, 0))
+	# (At you, and half at the lens: from the side there is only mane.)
+	var look := aside.normalized()
+	if is_instance_valid(_lens):
+		var there := (face - _view_to.origin) * Vector3(1, 0, 1)
+		look = (look + there.normalized() * 1.3).normalized()
+	var yaw := atan2(look.x, look.z)
 	var hung := her.global_basis.orthonormalized()
 	var tw := her.create_tween()
 	tw.tween_interval(0.9)
 	tw.tween_callback(func() -> void:
-		hiss(her)
+		her.express(&"angry", 0.2)
 		snd("derpy/whoosh_by", from, 0.0, 0.8))
-	tw.tween_interval(0.35)
+	tw.tween_method(func(q: float) -> void: Bat.wings(her, q, 0.0), 0.0, 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.25)
 	tw.tween_method(func(q: float) -> void:
+		Bat.hang(her, 1.0 - smoothstep(0.05, 0.8, q))
 		her.global_position = from.lerp(face, q) + Vector3(0, 0.5 * sin(q * PI), 0)
 		her.global_basis = hung.slerp(Basis(Vector3.UP, yaw), smoothstep(0.0, 0.8, q))
-		wings(her, 1.0, 0.3 * sin(q * 9.0)), 0.0, 1.0, 0.6)
+		Bat.wings(her, 1.0, 0.3 * sin(q * 9.0)), 0.0, 1.0, 0.6)
 	tw.tween_callback(func() -> void:
 		snd("camp/blow", face, 2.0, 1.6)
 		get_tree().call_group(CameraRig.LENS_GROUP, &"add_trauma", 0.35)
+		Bat.hiss(her)
 		BarkScript.pop(her, "HSSSSS!", 1.5))
 	tw.tween_method(func(q: float) -> void:
 		her.global_position = face + Vector3(0, 0.12 * sin(q * 9.0), 0)
-		wings(her, 1.0, 0.45 * sin(q * 14.0)), 0.0, 1.0, 1.9)
+		Bat.wings(her, 1.0, 0.45 * sin(q * 14.0)), 0.0, 1.0, 1.9)
 	tw.tween_callback(func() -> void:
 		her.express(&"shy", 0.2)
 		BarkScript.pop(her, "...sorry.", 1.3))
-	tw.tween_method(func(q: float) -> void: wings(her, 1.0 - 0.45 * q, 0.2 * sin(q * 8.0)), 0.0, 1.0, 1.2)
+	tw.tween_method(func(q: float) -> void: Bat.wings(her, 1.0 - 0.45 * q, 0.2 * sin(q * 8.0)), 0.0, 1.0, 1.2)
 	tw.tween_callback(func() -> void:
 		her.express(&"angry", 0.2)
 		snd("derpy/whoosh_by", face, -2.0, 0.7))
@@ -1620,7 +1646,7 @@ func _flutterbat(n: Node3D, her: StageActor) -> void:
 		var out := n.global_basis * Vector3(0, 0, 1)
 		her.global_position = face + out * 26.0 * q * q + Vector3(0, 16.0 * q, 0)
 		her.global_basis = Basis(Vector3.UP, atan2(-out.x, -out.z)) * Basis(Vector3.RIGHT, -0.5)
-		wings(her, 1.0, 0.7 * sin(q * 60.0)), 0.0, 1.0, 2.6)
+		Bat.wings(her, 1.0, 0.7 * sin(q * 60.0)), 0.0, 1.0, 2.6)
 	tw.tween_callback(her.queue_free)
 
 
@@ -1629,6 +1655,11 @@ func _bats_stir() -> void:
 	if _woken == 0:
 		for i in 3:
 			(n.get_node("Bat%d" % i) as Node3D).rotation.z = 0.06 * sin(_t * 1.3 + i * 2.0)
+	var her := n.get_node_or_null(^"Her") as Node3D
+	if _woken < 2 and her != null:
+		# About the branch.
+		var sway := Basis(Vector3.BACK, 0.035 * sin(_t * 0.9)) * Basis(Vector3.RIGHT, 0.02 * sin(_t * 1.27))
+		her.transform = Transform3D(sway, UNDER - sway * UNDER) * (her.get_meta(&"home") as Transform3D)
 
 
 # --- his seat ------------------------------------------------------------------------------------------------------------------------------

@@ -74,7 +74,6 @@ TEXTURES = {
     "casino/boom_big.wav": "a sonic boom and its wash of air (synthesized)",
     "casino/cloud_soft.wav": "a puff of cloud (synthesized)",
     "casino/dig_tile.wav": "a spade in soft earth (synthesized)",
-    **{f"world/hoof_water_{i}.wav": "a hoof in shallow water: the splash is the sound" for i in range(1, 5)},
     "casino/dig_bug.wav": "a parasprite's buzz and a puff (synthesized)",
 }
 WINDOW_S = 0.010

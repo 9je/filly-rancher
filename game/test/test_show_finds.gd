@@ -2,6 +2,8 @@ extends GutTest
 ## EIGHT SCENES TO COME ACROSS (world/show_finds.gd).
 
 const Finds := preload("res://world/show_finds.gd")
+const Bat := preload("res://world/flutterbat.gd")
+const GameProps := preload("res://world/game_props.gd")
 const Odd := preload("res://world/odd_things.gd")
 const Ground := preload("res://world/open_ground.gd")
 
@@ -62,22 +64,20 @@ func test_the_flight_stays_out_of_the_caves() -> void:
 	assert_gt(Finds.AT["tank"].y + Finds.COURSE - 2.0 * Finds.ROUND, -101.0)
 
 
-func test_she_hisses_with_red_eyes() -> void:
+func test_her_eyes_are_red() -> void:
 	# (As it is on a screen, and as it is without one: they are not the same material.)
 	var was := ToonStyler.shading_enabled
 	for shaded: bool in [true, false]:
 		ToonStyler.shading_enabled = shaded
 		var her := StageActor.spawn(self, &"fluttershy", Vector3.ZERO)
-		Finds.batty(her)
-		await wait_process_frames(3)
-		Finds.hiss(her)
+		Bat.dress(her)
 		await wait_process_frames(3)
 		var irises := her.body.find_children("Base_Iris*", "MeshInstance3D", true, false)
 		assert_eq(irises.size(), 2)
 		for mi: MeshInstance3D in irises:
 			var m := mi.get_active_material(0)
 			assert_eq(m is ShaderMaterial, shaded)
-			var img := (m.get(Finds.iris_slot(m)) as Texture2D).get_image()
+			var img := (m.get(Bat.iris_slot(m)) as Texture2D).get_image()
 			if img.is_compressed():
 				img.decompress()
 			# (A small copy of the picture, which is what is seen from where the lens stands.)
@@ -97,3 +97,54 @@ func test_she_hisses_with_red_eyes() -> void:
 			assert_eq(blue, 0)
 		her.free()
 	ToonStyler.shading_enabled = was
+
+
+## She hung on nothing (owner 2026-12-26, Q17): her tail goes round the bough, her head and mane are under her, and each bat has wood at its feet.
+func test_they_hang_from_the_bough() -> void:
+	var bough := GameProps.make(&"find_bough")
+	add_child_autofree(bough)
+	var wood := PackedVector3Array()
+	for mi: MeshInstance3D in bough.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				wood.append(mi.global_transform * v)
+	for at: Vector3 in Finds.BATS + ([Finds.UNDER] as Array[Vector3]):
+		var near := INF
+		for v in wood:
+			near = minf(near, v.distance_to(at))
+		assert_lt(near, 0.16, "wood at %s" % at)
+	var her := StageActor.spawn(self, &"fluttershy", Vector3.ZERO)
+	Bat.dress(her)
+	her.transform = Finds.hung_at(her, Finds.UNDER, Vector3(1.0, -0.06, 0.12), Finds.THICK)
+	await wait_process_frames(4)
+	var sk := her.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var how := sk.get_node(^"BatHang")
+	if how._turns.is_empty():
+		how.ready_for(sk)
+	how._process_modification_with_delta(0.0)
+	var at := func(bone: String) -> Vector3: return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone))).origin
+	var sides := {}
+	for i in range(3, 11):
+		var d: Vector3 = at.call("DEF_Tail1-%d" % i) - Finds.UNDER
+		d.x = 0.0
+		assert_lt(d.length(), 0.45, "tail %d" % i)
+		sides[[d.y > 0.0, d.z > 0.0]] = true
+	assert_eq(sides.size(), 4, "all the way round")
+	assert_lt((at.call("DEF_Head") as Vector3).y, Finds.UNDER.y - 1.2)
+	assert_lt((at.call("DEF_Mane1-8") as Vector3).y, (at.call("DEF_Head") as Vector3).y - 0.6)
+	assert_lt((at.call("DEF_Hair8") as Vector3).y, (at.call("DEF_Head") as Vector3).y - 0.6)
+	assert_gt((at.call("DEF_Hair8") as Vector3).y, 0.3, "not on the grass")
+	her.free()
+
+
+func test_what_is_hung_on_is_never_cut_away() -> void:
+	var p := GameProps.make(&"find_bough")
+	add_child_autofree(p)
+	GameProps.uncut(p)
+	for g: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+		assert_eq(g.get_instance_shader_parameter(&"see_exempt"), 1.0)
+
+
+func test_morning_does_not_take_them_from_before_you() -> void:
+	assert_gt(Finds.LEAVES, Finds.UNDER.length() + (Finds.REACH["bats"] as float) + 5.0)
+	assert_lt(Finds.LEAVES, Finds.FAR)

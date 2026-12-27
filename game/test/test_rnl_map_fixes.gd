@@ -39,3 +39,11 @@ func test_two_sided_rules() -> void:
 	var sh := RnlWorld.two_sided_shader()
 	assert_true(sh.code.contains("render_mode cull_disabled,"))
 	assert_false(sh.code.contains("cull_back"))
+
+
+## Pinkie's hollow hung in the air over a stump: the nearest "tree" to it was one (2026-12-26).
+func test_a_stump_is_no_tree_to_hang_a_thing_on() -> void:
+	var w: Node = autofree(load("res://world/rnl_world.gd").new())
+	w.tree_spots = PackedVector3Array([Vector3(1, 0, 0), Vector3(5, 0, 0)])
+	w._felled[Vector3(1, 0, 0)] = true
+	assert_eq(w.tree_near(Vector3.ZERO, 14.0), Vector3(5, 0, 0))

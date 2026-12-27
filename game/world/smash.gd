@@ -58,6 +58,9 @@ func kind(called: StringName, prop: StringName, c: Color, many := MANY) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# (All the valley: with 60 m round its middle, what flew at the far side of Sunny Acres was never drawn.)
 	node.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
+	# (Its own say in how far: systems/render_budget.gd gives a small mesh 32 m from the middle of its box, and that is
+	# the middle of the valley: none of it was drawn anywhere else. 2026-12-25)
+	node.visibility_range_end = 1500.0
 	add_child(node)
 	n.free()
 	for i in many:

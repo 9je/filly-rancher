@@ -17,7 +17,19 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 		return null
 	if is_instance_valid(solo) and solo.is_inside_tree() and not solo.is_ancestor_of(over):
 		return null
-	hush(over)
+	var id := _id_of(over, who)
+	var path := take_for(id, text) if id != &"" else ""
+	var said := (load(path) as AudioStream).get_length() if path != "" and ResourceLoader.exists(path) else 0.0
+	# Not into the middle of somepony's line: the end of it is waited for, if it is near.
+	var wait := talk_left()
+	if wait > (HOLD_ON if _talker != id else HOLD_ON * 0.5):
+		wait = 0.0
+	if wait <= 0.0:
+		hush(over)
+	else:
+		_hush_words(over)
+	# As long as she says it, or as it takes to read; and not much longer.
+	secs = maxf(secs, reads(text)) if said <= 0.0 else clampf(secs, said + 0.3, maxf(said + 0.9, reads(text)))
 	var l := Label3D.new()
 	l.set_meta(&"bark", true)
 	l.add_to_group(&"barks")
@@ -37,15 +49,70 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	l.outline_modulate = Color(0.25, 0.12, 0.3)
 	l.position = Vector3(0, 2.3, 0)
 	over.add_child(l)
-	l.visible = not _as_caption(over, text, secs, who)
 	l.horizontal_alignment = _side(over)
 	var tw := l.create_tween()
+	if wait > 0.0:
+		l.visible = false
+		talks(over.get_tree(), id, wait + maxf(said, 0.6))
+		tw.tween_interval(wait)
+		tw.tween_callback(_begin.bind(l, over, text, secs, who))
+	else:
+		_begin(l, over, text, secs, who)
 	tw.tween_property(l, "position:y", 2.55, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(secs)
+	# (It rises and fades in the time she is given, not on top of it.)
+	tw.tween_interval(secs if said <= 0.0 else maxf(0.1, secs - 0.5))
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
-	_say_it(over, text, who)
 	return l
+
+
+static func _begin(l: Label3D, over: Node3D, text: String, secs: float, who: StringName) -> void:
+	if not is_instance_valid(over) or l.is_queued_for_deletion():
+		return
+	l.visible = not _as_caption(over, text, secs, who)
+	_say_it(over, text, who)
+
+
+## How long a line takes to read, at an easy pace.
+static func reads(text: String) -> float:
+	return maxf(1.0, 0.45 + 0.055 * text.length())
+
+
+## ONE PONY AT A TIME (owner, 2026-12-26: "weird dialogue pacing"). Whoever talks, however she was asked to, holds the floor for
+## as long as her take is and a breath after it; the next to speak waits for that (StageActor.speak, pop above). Kept by the
+## game's clock, not by whether a sound happens to be playing.
+const BREATH := 0.18
+## In play a line waits this long for its turn; past that it is said over the other, or cuts her own short.
+const HOLD_ON := 1.6
+static var _floor: SceneTreeTimer = null
+static var _talker: StringName = &""
+
+
+static func talks(tree: SceneTree, id: StringName, secs: float) -> void:
+	if tree != null and secs + BREATH > talk_left():
+		_floor = tree.create_timer(secs + BREATH)
+		_talker = id
+
+
+static func talk_left() -> float:
+	return _floor.time_left if _floor != null else 0.0
+
+
+static func nopony_talks() -> void:
+	_floor = null
+
+
+## A film begins: whoever was talking down the road is not heard into it.
+static func hush_all() -> void:
+	for id: Variant in _voices:
+		var v: Variant = _voices[id]
+		if is_instance_valid(v) and (v as Node).is_inside_tree() and bool(v.playing):
+			var tw := (v as Node).create_tween()
+			tw.tween_property(v, "volume_db", -40.0, 0.25)
+			tw.tween_callback((v as Node).queue_free)
+	_voices.clear()
+	_narrating = null
+	nopony_talks()
 
 
 ## By the edge of the picture it grows inward: the Mayor stands at the end of the press, and half of all she said was cut off.
@@ -107,13 +174,17 @@ static func speaking(over: Node3D) -> bool:
 
 ## Mid-sentence, gone: a scene is starting.
 static func hush(over: Node3D) -> void:
-	for c in over.get_children():
-		if c is Label3D and c.has_meta(&"bark"):
-			c.queue_free()
+	_hush_words(over)
 	var v := over.get_node_or_null(^"BarkVoice")
 	if v != null:
 		v.name = "BarkVoiceOld"
 		v.queue_free()
+
+
+static func _hush_words(over: Node3D) -> void:
+	for c in over.get_children():
+		if c is Label3D and c.has_meta(&"bark"):
+			c.queue_free()
 
 
 ## HER OWN VOICE (2026-12-22): a bark with a recorded take is heard from where she stands, and
@@ -151,7 +222,7 @@ static func take_over(id: StringName, v: Node) -> void:
 
 ## Is `id` in the middle of a scene's line?
 static func is_narrating(id: StringName) -> bool:
-	return is_instance_valid(_narrating) and _narrating.playing and _narrator == id
+	return is_instance_valid(_narrating) and not _narrating.is_queued_for_deletion() and _narrator == id and _talker == id and talk_left() > BREATH
 
 
 static func stop_narrating() -> void:
@@ -175,6 +246,8 @@ static func narrate(host: Node, id: StringName, text: String) -> String:
 	_narrating = v
 	_narrator = id
 	take_over(id, v)
+	talks(host.get_tree(), id, v.stream.get_length())
+	Cinematic.words_end(text, v.stream.get_length())
 	return path
 
 
@@ -197,6 +270,7 @@ static func _say_it(over: Node3D, text: String, who: StringName) -> void:
 	over.add_child(v)
 	v.play()
 	take_over(id, v)
+	talks(over.get_tree(), id, v.stream.get_length())
 	var env := PonyActing.envelope_of(path)
 	if over.has_method("talk"):
 		over.call("talk", env)

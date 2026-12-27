@@ -706,3 +706,16 @@ mayor	say_straight_dear	Straight, dear.	Happy,Neutral
 mayor	say_toot_first_dear	Toot first, dear.	Happy,Neutral
 mayor	say_let_them_out_dear	Let them out, dear.	Happy,Neutral
 mayor	say_a_run_up_dear	A run-up, dear.	Happy,Neutral
+twilight	say_my_checklist_has_a_checklist	My checklist has a checklist!	Happy
+twilight	say_the_fence_passed_inspection	The fence passed inspection.	Neutral,Happy
+twilight	say_i_m_grading_the_sunset_b_plus	I'm grading the sunset. Bee plus.	Neutral,Happy
+twilight	say_i_counted_us_then_i_recounted	I counted us. Then I recounted.	Neutral,Anxious
+twilight	say_i_named_a_star_after_this_pen	I named a star after this pen!	Happy
+twilight	say_that_cloud_is_four_minutes_late	That cloud is four minutes late.	Neutral,Anxious
+twilight	say_today_i_learned_about_gates	Today, I learned about gates.	Neutral,Happy
+twilight	say_is_there_a_library_in_here_no	Is there a library in here? No?	Happy,Neutral
+twilight	say_nopony_s_returned_my_book_yet	No pony's returned my book yet.	Neutral,Sad
+twilight	say_i_studied_for_this_ask_me	I studied for this. Ask me!	Happy
+twilight	say_shh_i_m_on_the_last_chapter	Shh. I'm on the last chapter.	Neutral
+twilight	say_there_s_a_form_for_goodbyes	There's a form for goodbyes.	Neutral,Happy
+twilight	say_i_saved_you_the_good_quill	I saved you the good quill.	Happy,Neutral

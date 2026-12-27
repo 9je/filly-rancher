@@ -265,7 +265,7 @@ func _before_you() -> void:
 	tally.position = Vector3(-0.975, 1.35, z + 0.42)
 	tally.rotation.y = PI
 	tally.scale = Vector3.ONE * 0.62
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	_place.add_child(tag)
 	tag.position = Vector3(-0.95, 0.12, z + 0.85)
 	tag.rotation = Vector3(-PI / 2 + 0.1, 0.5, 0)

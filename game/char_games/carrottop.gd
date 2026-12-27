@@ -107,7 +107,10 @@ func _setup() -> void:
 	ring.visible = false
 	closing = ground_cue(spots[0], GOLD, 1.0, 0.9)
 	closing.visible = false
-	pony_to(spots[0] - toward * 0.7, 3.5)
+	# AT THE END OF HER ROW, NOT BEHIND IT (playtest 2026-12-26, "first pony standing in way still"; filmed): the bed is laid
+	# out while you are still far off, you came to it from the other side, and she stood square in front of the very
+	# carrot she was pulling to show you how. From its end she hides it from nopony, whichever way you come.
+	pony_to(on_ground(spots[0] - across * 1.25), 3.5)
 
 
 func demo(delta: float, st: float) -> void:
@@ -116,6 +119,8 @@ func demo(delta: float, st: float) -> void:
 		pony_face(spots[0])
 		_grab(0)
 	elif _shown == 1:
+		if not pony.call("is_dashing"):
+			pony_face(spots[0])
 		_tug(delta)
 		if pull_t >= sweet_from + 0.2:
 			_shown = 2
@@ -124,7 +129,28 @@ func demo(delta: float, st: float) -> void:
 			say("Ooh, a big one!")
 	elif _shown == 2 and st >= 5.5:
 		_shown = 3
-		pony_to(basket - toward * 0.6, 3.0)
+		pony_to(on_ground(basket + toward.cross(Vector3.UP) * 1.1), 3.0)
+
+
+## Square to the row, on your side of it: the carrot in the middle, she at the end of it.
+func demo_focus() -> Vector3:
+	return super() if spots.is_empty() else spots[0] + Vector3(0, 0.8, 0)
+
+
+func show_from() -> Vector3:
+	if spots.is_empty() or _lens_spot != Vector3.INF:
+		return _lens_spot
+	var out := toward if toward.dot(player.global_position - spots[0]) >= 0.0 else -toward
+	for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, PI, PI + 0.4, PI - 0.4]:
+		for up: float in [1.7, 3.2]:
+			var at := on_ground(spots[0] + out.rotated(Vector3.UP, turn) * 5.6) + Vector3(0, up, 0)
+			if not _in_wall(at) and flat(at, player.global_position) > 1.6 and _sees(at, demo_focus()):
+				_lens_spot = at
+				return at
+	return Vector3.INF
+
+
+var _lens_spot := Vector3.INF
 
 
 func start_play() -> void:

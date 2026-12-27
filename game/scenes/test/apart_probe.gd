@@ -49,6 +49,7 @@ func _run() -> void:
 		(sp.get("_spawned") as Array).clear()
 		(sp.get("_spawned") as Array).append_array(old.filter(func(o: Variant) -> bool: return is_instance_valid(o)))
 	all.sort()
+	print("APART under8 %d" % all.filter(func(v: float) -> bool: return v < 8.0).size())
 	print("APART n %d least %.1f tenth %.1f middle %.1f under14 %d fallback %d" % [all.size(), all[0], all[all.size() / 10], all[all.size() / 2], all.filter(func(v: float) -> bool: return v < 14.0).size(), int(sp.get("_fallback_placements"))])
-	print("APART_DONE")
+	print("APART_DONE" if all[0] >= 8.0 else "APART_FAIL %.1f" % all[0])
 	quit()

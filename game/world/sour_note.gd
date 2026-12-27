@@ -14,6 +14,7 @@ extends Node3D
 ##
 ## In the story: var tune_n (done), tune_day (the last of them); flags tune_met, tune_done.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
@@ -325,7 +326,7 @@ func _hit(id: String, half: float, db := -4.0) -> void:
 
 func _wet() -> void:
 	var p := AudioStreamPlayer.new()
-	p.stream = load("res://assets/audio/world/hoof_water_2.wav")
+	p.stream = load("res://assets/audio/world/hoof_water_deep_2.wav")
 	p.pitch_scale = 0.75
 	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
 	_cues.add_child(p)
@@ -412,7 +413,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if state == WAITS and _cellist != null and not Cinematic.is_playing():
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(_cellist.global_position) < 16.0:
+		if _call_t <= 0.0 and _far(_cellist.global_position) < 16.0 and CallsYou.may(ranch, _cellist):
 			_call_t = 12.0
 			BarkScript.pop(_her(), ["That hen is flat.", "I need a glass of water. Four.", "There is one left. It is low."][n], 3.6, HER)
 	match state:

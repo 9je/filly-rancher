@@ -65,7 +65,10 @@ var _full_at := -FULL_REST_MS
 const FULL_REST_MS := 30000
 
 
-func _say_full(pony: Node3D) -> void:
+func _say_full(pony: Node3D, asked := false) -> void:
+	if asked and say.is_valid():
+		say.call("Your line is full. Pen them first.")
+		return
 	if not say.is_valid() or _full_for.has(pony.get_instance_id()):
 		return
 	var now := Time.get_ticks_msec()
@@ -174,6 +177,12 @@ func tick(base: Dictionary, delta: float) -> void:
 		var dist := to.length()
 		var st := state_of(pony)
 		seen[pony.get_instance_id()] = true
+		# PUT AWAY, SHE IS NOT HERE (2026-12-26): asleep behind a shut fence, or out in a story while this body waits. Her
+		# game began all the same, for whoever stood where she would have been, and there was nopony in it.
+		if pony.process_mode == Node.PROCESS_MODE_DISABLED:
+			if encounters != null and not encounters.under_way(pony):
+				encounters.put_away_waving(pony)
+			continue
 		# ALREADY YOURS (owner, 2026-12-24: "having to do cmc games again when they hop the fence is
 		# annoying"): one who hopped her pen's fence comes along as soon as you reach her.
 		if pony.has_meta(&"escaped"):
@@ -183,6 +192,9 @@ func tick(base: Dictionary, delta: float) -> void:
 				else:
 					_say_full(pony)
 			continue
+		if encounters != null:
+			encounters.player = player
+			encounters.stands_by(pony, dist, beam == null or bool(beam.call("has_follow_room")), canon != null and canon.handles(pony))
 		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
 		if canon != null and canon.handles(pony):
 			canon.player = player

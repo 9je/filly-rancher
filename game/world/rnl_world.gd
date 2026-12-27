@@ -88,6 +88,8 @@ var h_ny := 0
 var placements := {}
 ## Where every tree stands (its foot), for encounters that need one (the glutton's apples).
 var tree_spots: PackedVector3Array = PackedVector3Array()
+## Those of them that are a stump or a log: nothing hangs on one (Pinkie's hollow hung in the air over a stump).
+var _felled := {}
 ## The props library's styled meshes by key, kept for valley_frame.gd's foot-of-the-rim woods
 ## (docs/MAP_AUDIT.md round 4).
 var lib_meshes := {}
@@ -313,7 +315,41 @@ func dressing_xf(r: Array, mesh: Mesh, key: String) -> Transform3D:
 	var z := float(r[2])
 	var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5])),
 		Vector3(x, surface_at(x, z) + float(r[3]), z))
-	return _grown(xf, xf * _trunk_offset(mesh, key), float(tree_grow[key])) if tree_grow.has(key) else xf
+	xf = _grown(xf, xf * _trunk_offset(mesh, key), float(tree_grow[key])) if tree_grow.has(key) else xf
+	var up: Variant = seat(xf.origin)
+	if up is float:
+		xf.origin.y += up
+	return xf
+
+
+## NO CROWN WITHOUT A TRUNK (playtest 2026-12-24: tree tops hung in front of the hills). The ring of hills was laid over
+## the map after its trees were planted, and 180 of them stood in it to the neck. Each stands on the hill it was in now
+## (metres up), or, where that is too steep to stand on, is left out (null). Found by tools/world_scan/seats.py.
+##   props [[x, z, up]] by where the copy stands, ridge {node: {copy: up}} (valley_frame.gd)
+const SEATS := "res://world/data/valley_seats.json"
+var _seats := {}
+## How many of `props` were found where they were said to be.
+var _found := {}
+
+
+func _load_seats() -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SEATS))
+	if not d is Dictionary or not RnlLayout.active:
+		return
+	for s: Array in d.props:
+		_seats[Vector2i(roundi(float(s[0]) * 10.0), roundi(float(s[1]) * 10.0))] = s
+
+
+## How far up what stands at `o` belongs: 0, or a height, or null where it cannot stand.
+func seat(o: Vector3) -> Variant:
+	if _seats.is_empty():
+		return 0.0
+	var c := Vector2i(roundi(o.x * 10.0), roundi(o.z * 10.0))
+	for q: Vector2i in [c, c + Vector2i(1, 0), c - Vector2i(1, 0), c + Vector2i(0, 1), c - Vector2i(0, 1)]:
+		if _seats.has(q) and Vector2(o.x - float(_seats[q][0]), o.z - float(_seats[q][1])).length() < 0.03:
+			_found[q] = true
+			return _seats[q][2]
+	return 0.0
 
 
 ## The number a copy had in placements.json, before `drop` closed the ranks.
@@ -398,6 +434,7 @@ func _build_props() -> void:
 	print("PROP_DETAIL trimmed %d meshes, %dk triangles off" % [PropDetailScript.trimmed, PropDetailScript.saved_tris / 1000])
 	lib_meshes = meshes
 	_grow_trees()
+	_load_seats()
 	var holder := Node3D.new()
 	holder.name = "Props"
 	add_child(holder)
@@ -426,6 +463,13 @@ func _build_props() -> void:
 			if RnlLayout.cleared(o.x, o.z):
 				continue
 			var gx := to_godot(raw)
+			if is_tree:
+				var up: Variant = seat(o)
+				if up == null:
+					continue
+				if up != 0.0:
+					raw[2][3] = float(raw[2][3]) + float(up)
+					gx = to_godot(raw)
 			# A long fence whose middle lies outside a clearing can still run across it: half
 			# buried by the pad it showed as white pickets poking out of the grass.
 			if key.to_lower().contains("fence") and _crosses_clearing(gx * _local_aabb(lo, hi)):
@@ -452,6 +496,8 @@ func _build_props() -> void:
 			if is_tree:
 				var oc := BootClock.now()
 				tree_spots.append(gx * _trunk_offset(mesh, key))
+				if key.contains("stump") or key.contains("treelog"):
+					_felled[tree_spots[-1]] = true
 				BootClock.lap("props (in place) trunk offset", oc)
 		xfs = kept
 		# ONE MULTIMESH PER PROP PER PROP_CHUNK SQUARE (owner playtest 2026-12-19: "pretty freaking
@@ -514,7 +560,7 @@ func _build_props() -> void:
 		if body != null and body.get_parent() == null:
 			add_child(body)
 	c = BootClock.lap("props bodies join", c)
-	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
+	print("RNL_WORLD props=%d missing=%d seated=%d of %d" % [placements.size(), missing, _found.size(), _seats.size()])
 
 
 ## PROP COLORS THAT READ WRONG UNDER THE TOON SUN (docs/MAP_AUDIT.md round 3): the trunks'
@@ -703,6 +749,7 @@ const DRESSING := "res://world/data/valley_dressing.json"
 const EDGE_ROWS := "res://world/data/valley_edge.json"
 ## The rims of the big clearings (RnlLayout.GLADES): tools/world_scan/glades.py.
 const GLADE_ROWS := "res://world/data/valley_glades.json"
+const ROCK_ROWS := "res://world/data/valley_rocks.json"
 const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
@@ -736,6 +783,12 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		if not by_key.has(ck):
 			by_key[ck] = []
 		by_key[ck].append(r)
+	# THE ROCKS (2026-12-25): the grass wall over the river by the east bridge has rock for its face, and behind the towers
+	# of the beach's arch the way in to the hill is shut. [prop, x, y, z, turn, size], y their foot. They are solid.
+	var rocks: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROCK_ROWS))
+	if rocks is Array:
+		for r: Array in rocks:
+			by_key.get_or_add("%s@rocks" % r[0], []).append([r[0], r[1], r[3], float(r[2]) - surface_at(float(r[1]), float(r[3])), r[4], r[5]])
 	var n := 0
 	for ck: String in by_key:
 		var key := ck.get_slice("@", 0)
@@ -751,7 +804,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
 			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)) \
 				and not in_house(Vector2(float(r[1]), float(r[2]))) \
-				and not RnlLayout.in_glade(float(r[1]), float(r[2]), key))
+				and not RnlLayout.in_glade(float(r[1]), float(r[2]), key) \
+				and seat(dressing_xf(r, mesh, key).origin) != null)
 		if list.is_empty():
 			continue
 		c = BootClock.now()
@@ -1578,16 +1632,111 @@ static func _part(a: Array, share: float) -> float:
 	return b[clampi(int(b.size() * share), 0, b.size() - 1)]
 
 
-## The tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
+## The standing tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
 func tree_near(p: Vector3, radius: float) -> Vector3:
 	var best := Vector3.INF
 	var bd := radius * radius
 	for t in tree_spots:
 		var d := Vector2(t.x - p.x, t.z - p.z).length_squared()
-		if d < bd:
+		if d < bd and not _felled.has(t):
 			bd = d
 			best = t
 	return best
+
+
+## A TREE THAT SOMETHING HANGS ON IS NEVER GONE (owner 2026-12-26: "getting close just hide tree then she's floating").
+## Every tree screen-doors away near the lens, bark and all (toon.gdshader `foliage`, and the tube to the player). This is
+## the same trunk and boughs once more, in the same place, in a bark that does not: the leaves go, the wood stays. `at` is the
+## tree's foot (tree_near); it goes where `under` goes. Null where there is no such tree, or no picture.
+func bark_stays(at: Vector3, under: Node3D) -> Node3D:
+	var tree := _tree_at(at) if not PlacedScript.none else []
+	if tree.is_empty():
+		return null
+	var own := MeshInstance3D.new()
+	own.name = "Bark"
+	own.mesh = tree[0]
+	own.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.add_child(own)
+	own.global_transform = tree[1]
+	for s in own.mesh.get_surface_count():
+		var was := own.mesh.surface_get_material(s) as ShaderMaterial
+		var wood := was != null and String(was.resource_name).contains("trunk")
+		own.set_surface_override_material(s, _kept_bark(was) if wood else _nothing())
+	own.set_instance_shader_parameter(&"see_exempt", 1.0)
+	return own
+
+
+## Where the bark you see is, on the side toward `way`, `high` over the tree's foot; INF where there is none. (What stops
+## you is a post in the middle of it, thinner than the tree.)
+func bark_face(at: Vector3, way: Vector3, high: float) -> Vector3:
+	var tree := _tree_at(at)
+	if tree.is_empty():
+		return Vector3.INF
+	# (The wood of it, not the leaves.)
+	var mesh := tree[0] as Mesh
+	var wood := PackedVector3Array()
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s)
+		if mat == null or not String(mat.resource_name).contains("trunk"):
+			continue
+		var a := mesh.surface_get_arrays(s)
+		var v := a[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		if a[Mesh.ARRAY_INDEX] == null:
+			wood.append_array(v)
+		else:
+			for i: int in a[Mesh.ARRAY_INDEX]:
+				wood.append(v[i])
+	var solid := TriangleMesh.new()
+	if wood.is_empty() or not solid.create_from_faces(wood):
+		return Vector3.INF
+	var back := (tree[1] as Transform3D).affine_inverse()
+	var out := (way * Vector3(1, 0, 1)).normalized()
+	var mid := at + Vector3(0, high, 0)
+	# (The foot the map gives can be at its edge: the middle is that of the lines that way that meet wood.)
+	var side := out.cross(Vector3.UP)
+	var met := []
+	for k in range(-9, 10):
+		var from := mid + side * k * 0.1
+		var hit := solid.intersect_segment(back * (from + out * 2.5), back * (from - out * 0.9))
+		if not hit.is_empty():
+			var p := (tree[1] as Transform3D) * (hit.position as Vector3)
+			if (p - mid).dot(out) < 0.95:
+				met.append(p)
+	return met[met.size() / 2] if not met.is_empty() else Vector3.INF
+
+
+## [mesh, where it stands] of the tree whose foot is `at` (tree_near); [] for none.
+func _tree_at(at: Vector3) -> Array:
+	if at == Vector3.INF or _loose:
+		return []
+	for m: MultiMeshInstance3D in get_node(^"Props").find_children("*tree*", "MultiMeshInstance3D", true, false):
+		var key := String(_mesh_names.get(m.multimesh.mesh, ""))
+		for i in m.multimesh.instance_count:
+			var xf := m.global_transform * PlacedScript.at(m.multimesh, i)
+			if absf(xf.origin.x - at.x) > 6.0 or absf(xf.origin.z - at.z) > 6.0:
+				continue
+			var foot := xf * _trunk_offset(m.multimesh.mesh, key)
+			if Vector2(foot.x - at.x, foot.z - at.z).length() <= 0.4:
+				return [m.multimesh.mesh, xf]
+	return []
+
+
+var _kept_barks := {}
+
+
+func _kept_bark(was: ShaderMaterial) -> ShaderMaterial:
+	if not _kept_barks.has(was):
+		var own := was.duplicate() as ShaderMaterial
+		own.set_shader_parameter(&"foliage", false)
+		_kept_barks[was] = own
+	return _kept_barks[was]
+
+
+func _nothing() -> ShaderMaterial:
+	if _hidden_mat == null:
+		_hidden_mat = ShaderMaterial.new()
+		_hidden_mat.shader = HIDDEN
+	return _hidden_mat
 
 
 ## 0 inside a clearing, easing to 1 at PAD_FALLOFF and beyond.

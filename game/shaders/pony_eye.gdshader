@@ -99,7 +99,9 @@ void fragment() {
 	lash = max(lash, arc);
 	vec3 lc = mix(lid_color, vec3(0.03, 0.025, 0.04), lash);
 	c = mix(c, lc, lidded);
-	if (color_to < 50000.0) {
+	if (color_to < -3000.0) {
+		c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114)) * 0.35 + 0.33), 1.0 - smoothstep(-5000.05 - color_to, -4999.95 - color_to, world_y));
+	} else if (color_to < 50000.0) {
 		c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), smoothstep(color_to - 0.12, color_to + 0.12, world_y));
 	}
 	ALBEDO = c;

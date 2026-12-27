@@ -73,16 +73,17 @@ func claim(pony: Node3D, instance: PonyInstance) -> void:
 
 ## Undo a claim whose store was refused: she is a wild pony again where she stands.
 func unclaim(uid: StringName) -> void:
-	var pony: Node3D = _bodies.get(uid)
+	var pony := body_for(uid)
 	_bodies.erase(uid)
-	if pony != null and is_instance_valid(pony):
+	if pony != null:
 		pony.call("stop_following")
 
 
 ## The body following the player for this uid, or null.
 func body_for(uid: StringName) -> Node3D:
-	var b: Node3D = _bodies.get(uid)
-	return b if b != null and is_instance_valid(b) else null
+	# (Untyped: a freed one cannot even be put in a typed name.)
+	var b: Variant = _bodies.get(uid)
+	return b as Node3D if is_instance_valid(b) else null
 
 
 ## Hand back her body, out of the line, for whoever takes her next (a pen's flight starts at
@@ -119,10 +120,10 @@ func sync() -> void:
 	for uid in _bodies.keys():
 		if wanted.has(uid) and is_instance_valid(_bodies[uid]):
 			continue
-		var gone: Node3D = _bodies[uid]
+		# (Asked before it is held: one already freed may not be put in a typed variable.)
+		if is_instance_valid(_bodies[uid]):
+			(_bodies[uid] as Node3D).queue_free()
 		_bodies.erase(uid)
-		if gone != null and is_instance_valid(gone):
-			gone.queue_free()
 	var index := 0
 	for inst: PonyInstance in storage.contents():
 		if not _bodies.has(inst.uid):

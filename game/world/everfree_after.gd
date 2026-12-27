@@ -17,6 +17,7 @@ extends Node3D
 ## In the story: flags wood_sold / wood_kept, wood_splinter, wood_counted, wood_pack (docs/HEIST.md);
 ## var wood_day (when the last of these was).
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const Bunnies := preload("res://encounters/visits/fluttershy_bunnies.gd")
@@ -340,7 +341,7 @@ func _point() -> void:
 		bag.global_position = top - s * 0.7
 	await Cinematic.shared(get_tree()).play([
 		# You, looking at the trees.
-		{"from": you + away * 2.3 + up * 1.3 + away.cross(up) * 0.7, "look": you + up * 1.2, "time": 2.0, "fov": 40.0, "with_you": true},
+		{"from": you + away * 2.3 + up * 1.3 + away.cross(up) * 0.7, "look": you + up * 1.2, "time": 2.6, "fov": 40.0, "with_you": true},
 		# Up over the roofs, and there they are.
 		{"from": you - away * 3.4 + up * 2.6, "to": you - away * 6.0 + up * 14.0, "look": you + away * 14.0 + up * 1.6, "look_to": you + away * 70.0 + up * 3.0, "time": 3.2, "fov": 44.0, "with_you": true,
 			"call": func() -> void:
@@ -702,12 +703,7 @@ func _make_foal() -> Node3D:
 	if body != null:
 		n.add_child(body)
 		PonyPaint.apply(body, look)
-	var tag := GameProps.make(&"home_tag")
-	n.add_child(tag)
-	tag.name = "Tag"
-	tag.scale = Vector3.ONE * 0.62
-	tag.position = Vector3(0, 0.5, -0.42)
-	tag.rotation.y = PI
+	Worn.put_on(n)
 	return n
 
 

@@ -34,7 +34,7 @@ static func pictures() -> Dictionary:
 	var all := {"cue": _draw_cue, "splash": _draw_splash, "drop_gold": _draw_drop.bind(true), "drop_red": _draw_drop.bind(false)}
 	for half: float in [deg_to_rad(30.0), 0.5, 0.42]:
 		all["beam%d" % roundi(half * 1000.0)] = _draw_beam.bind(half)
-	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof", &"hoop"]:
+	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof", &"hoop", &"arrow"]:
 		all[kind] = _draw_picture.bind(kind)
 	return all
 
@@ -83,7 +83,7 @@ static func make(color: Color, radius: float, glow := 1.2) -> Decal:
 
 ## SOMETHING IS COMING DOWN HERE, AND WHEN (2026-12-25: a cue that grew with the fall was smallest just when it had most
 ## to say, and the dark one for a barrel looked like the shadow of a tree). The rim is there at its full size from the
-## first; what is inside fills it, and when it is full it is down (drop_at()). Gold: be here. Red: do not.
+## first; what is inside fills it, and when it is full it is down (drop_at()). Gold: be here. Red, crossed out: do not.
 static func drop(good: bool, radius: float) -> Node3D:
 	var n := Node3D.new()
 	var key := "drop_gold" if good else "drop_red"
@@ -109,7 +109,7 @@ static var _drops: Dictionary = {}
 
 ## [rim, its light, filling, its light]
 static func _draw_drop(good: bool) -> Array:
-	var rim_c := Color(1.0, 0.8, 0.2) if good else Color(1.0, 0.16, 0.12)
+	var rim_c := Color(1.0, 0.8, 0.2) if good else Color(0.95, 0.05, 0.1)
 	var in_c := Color(1.0, 0.9, 0.4) if good else Color(0.28, 0.02, 0.08)
 	var out := []
 	for rim: bool in [true, false]:
@@ -121,6 +121,14 @@ static func _draw_drop(good: bool) -> Array:
 			for x in SIZE:
 				var r := Vector2(x - c, y - c).length() / c
 				var a := exp(-pow((r - 0.88) / 0.055, 2.0)) if rim else (0.7 if good else 0.82) * (1.0 - smoothstep(0.78, 0.9, r))
+				# (A cross over the red one, from the first: three or four lie on the grass at once, and by color alone, in
+				# the yellow light of the gold ones, it was a guess. 2026-12-25)
+				var cross := 0.0
+				if rim and not good:
+					var u := (x - c) / c
+					var v := (y - c) / c
+					cross = (1.0 - smoothstep(0.075, 0.105, minf(absf(u - v), absf(u + v)) * 0.7071)) * (1.0 - smoothstep(0.62, 0.68, r))
+					a = maxf(a, cross)
 				a *= 1.0 - smoothstep(0.95, 1.0, r)
 				paint.set_pixel(x, y, Color(col.r, col.g, col.b, a))
 				# (The dark of the red one gives no light.)
@@ -177,6 +185,20 @@ static func _draw_picture(kind: StringName) -> Array:
 			elif kind == &"hoop":
 				# One crisp band, its middle at 0.88 of the picture: two of them can be laid on each other.
 				a = exp(-pow((sqrt(u * u + v * v) - 0.88) / 0.05, 2.0))
+			elif kind == &"arrow":
+				# A fat one, pointing down, with round corners: the distance to its outline.
+				var d := 9.0
+				var tip: Array[Vector2] = [Vector2(0, -0.78), Vector2(0.66, -0.02), Vector2(0.28, -0.02), Vector2(0.28, 0.74), Vector2(-0.28, 0.74), Vector2(-0.28, -0.02), Vector2(-0.66, -0.02)]
+				var p := Vector2(u, v)
+				for i in tip.size():
+					d = minf(d, Geometry2D.get_closest_point_to_segment(p, tip[i], tip[(i + 1) % tip.size()]).distance_to(p))
+				if Geometry2D.is_point_in_polygon(p, PackedVector2Array(tip)):
+					d = -d
+				a = 1.0 - smoothstep(0.13, 0.16, d)
+				# Its rim is dark, whatever color it is given.
+				var ink := smoothstep(0.02, 0.05, d)
+				img.set_pixel(x, y, Color(1, 1, 1, a).lerp(Color(0.3, 0.13, 0.1, a), ink))
+				continue
 			elif kind == &"hoof":
 				# A horseshoe, open at the heel (toward +z on the ground, behind her).
 				var q := Vector2(u * 1.1, v - 0.05)

@@ -142,7 +142,7 @@ func _make(i: int) -> Node3D:
 		GameProps.tint(j, coat_of(CREW[i].pony), 0.9)
 		j.scale = Vector3.ONE * 1.6
 		n.add_child(j)
-		var tag := GameProps.make(&"home_tag")
+		var tag := GameProps.make(&"sun_tag")
 		n.add_child(tag)
 		tag.position = Vector3(0.24, 0.3, 0.34)
 	else:

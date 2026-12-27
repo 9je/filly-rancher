@@ -1094,6 +1094,7 @@ class Zip extends Job:
 	func lay() -> bool:
 		if perch == null:
 			perch = solid(put(&"cmc_perch", A.x, A.y))
+			GameProps.uncut(perch)
 			return false
 		if post == null:
 			post = put(&"aj_post", B.x, B.y)
@@ -1110,6 +1111,9 @@ class Zip extends Job:
 			var tree := put(&"cmc_trunk", 1.0 if k == 0 else -1.0, 0.0)
 			tree.global_position = host.call("g", foot.x, foot.z)
 			tree.scale.y = maxf(0.6, (foot.y - tree.global_position.y) / 2.4)
+			# (She sits up on it: neither goes for the lens.)
+			GameProps.uncut(tw)
+			GameProps.uncut(tree)
 		helmets()
 		return true
 

@@ -4,6 +4,7 @@ extends Node3D
 ## cart, and in it the first pony you placed, her colour gone, still wearing the tag you tied on
 ## her; beside her the bundle of thank-you letters, never sent, all in one hand. No words.
 
+const Worn := preload("res://world/worn_tag.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const GameProps := preload("res://world/game_props.gd")
 const CART := preload("res://assets/models/company_cart.glb")
@@ -75,7 +76,9 @@ func build(inst: PonyInstance) -> void:
 	if det != null:
 		det.collision_layer = 0
 		det.collision_mask = 0
-	p.position = Vector3(0.1, 0.82, -0.2)
+	# On straw: the rail went across the sun on her tag, in the one picture that is of it.
+	_box(Vector3(0.62, 0.2, 0.96), Vector3(0.1, 0.92, -0.16), _mat(Color(0.86, 0.72, 0.36)))
+	p.position = Vector3(0.1, 1.02, -0.2)
 	add_child(p)
 	p.adopt(inst)
 	p.set(&"scene_hold", true)
@@ -84,15 +87,8 @@ func build(inst: PonyInstance) -> void:
 	_drain(p)
 	# Her body is (re)built a moment after adopt(): keep draining for the first seconds.
 	_drain_left = 3.0
-	# The tag you tied on her, still on: the one bright thing in the cart. A sunny card with a
-	# red heart, on a string round her neck, hanging over her chest toward us.
-	var tag := Node3D.new()
-	tag.name = "Tag"
-	p.add_child(tag)
-	tag.position = Vector3(0, 0.82, -0.66)
-	var card := GameProps.make(&"home_tag")
-	tag.add_child(card)
-	card.rotation.y = PI
+	# The tag she was given, still on: the one bright thing in the cart.
+	Worn.put_on(p)
 
 
 ## The colour taken out: every toon surface goes flat grey (texture and mark gone), and the
@@ -103,8 +99,7 @@ func _drain(p: Node3D) -> void:
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for n: Node in p.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
-		var tag := p.find_child("Tag", true, false)
-		if tag != null and tag.is_ancestor_of(m):
+		if m.has_meta(Worn.OWN_PAINT):
 			continue
 		if m.mesh == null:
 			continue
@@ -153,8 +148,8 @@ func face_point() -> Vector3:
 
 ## The tag round her neck.
 func tag_point() -> Vector3:
-	var tag := find_child("Tag", true, false) as Node3D
-	return tag.global_position if tag != null else face_point()
+	var tag := Worn.of(pony)
+	return tag.call("point") if tag != null else face_point()
 
 
 func _box(size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:

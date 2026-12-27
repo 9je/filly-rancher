@@ -107,7 +107,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		st.establish(2.6, 6.4, 1.4, 40.0),
 		# 1b. Take 8 ("the flying-away bolts can't be read and clip"): an insert on the cart, side
 		# on, and the bolts lift off one by one and sail away through the air (no ground to clip).
-		{"from": Vector3.ZERO, "look": Vector3.ZERO, "ease": "hold", "time": 2.3, "fov": 40.0},
+		{"from": Vector3.ZERO, "look": Vector3.ZERO, "ease": "hold", "time": 2.6, "fov": 40.0},
 		# 2. Close: the gasp, the line.
 		close,
 		# 3. Wider, side-on: head thrown back, a sway... and a smooth swoon onto the chaise.

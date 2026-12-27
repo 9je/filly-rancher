@@ -14,6 +14,7 @@ extends "res://world/sight_mode.gd"
 ## In the story: flag fs_hole (the hole; world/mail_round.gd draws it, and boards it up by day), var
 ## fs_tag (Marigold's number is on you).
 
+const Worn := preload("res://world/worn_tag.gd")
 const ChuteScript := preload("res://world/sight_chute.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Paper := preload("res://world/mail_paper.gd")
@@ -615,12 +616,9 @@ func _number_you() -> void:
 	later(1.2, func() -> void:
 		if not is_inside_tree() or part == NONE:
 			return
-		snd("sight/tagged.wav", player.global_position, 0.0)
-		_tag = GameProps.make(&"home_tag")
-		player.get_node(^"Visuals").add_child(_tag)
-		_tag.position = Vector3(0, 0.82, -0.6)
-		_tag.rotation.y = PI
-		_tag.scale = Vector3.ONE * 1.15)
+		_tag = Worn.put_on(player)
+		_tag.call("fly_on", _pal.global_position + Vector3(0, 1.2, 0) if is_instance_valid(_pal) else player.global_position + Vector3(0, 3.0, 0), 0.7,
+			func() -> void: snd("sight/tagged.wav", player.global_position, 0.0)))
 
 
 ## A hat off the nearest hook.

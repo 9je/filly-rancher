@@ -68,12 +68,13 @@ static func apply(body: Node3D, look: PonyLook) -> int:
 	var actor := body.get_parent()
 	if actor != null and actor.is_in_group(&"scene_cast"):
 		actor.set(&"twin", true)
+	load("res://actors/pony/filly_build.gd").fit(body, look.foal)
 	var table := DonorTableScript.load_table()
 	var body_donor: Dictionary = table.find(look.donor)
 	var painted := 0
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node
-		if mi.mesh == null:
+		if mi.mesh == null or mi.has_meta(&"own_paint"):
 			continue
 		# A grafted part (systems/part_graft.gd) is read by its own donor's material roles.
 		var donor: Dictionary = body_donor

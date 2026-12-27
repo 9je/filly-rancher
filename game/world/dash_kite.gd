@@ -6,6 +6,7 @@ extends "res://world/kept_story.gd"
 ## right over it, always warm. She takes a look at what it is made of.
 ## What stays: her cloud, on the end of the line, over your lawn.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
 const FlyPoseScript := preload("res://encounters/fly_pose.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -31,7 +32,7 @@ const COAT := Color(0.47, 0.76, 0.95)
 ## Left-right, and height.
 const RINGS: Array[Vector2] = [Vector2(0, 5.5), Vector2(-3.5, 8.0), Vector2(-6.0, 4.5), Vector2(-1.0, 3.2), Vector2(4.0, 6.0), Vector2(6.5, 10.0), Vector2(1.5, 12.0), Vector2(-3.0, 9.0),
 	Vector2(-6.5, 11.5), Vector2(-7.0, 6.0), Vector2(-3.0, 2.6), Vector2(2.0, 4.0), Vector2(3.0, 8.5), Vector2(7.0, 5.0), Vector2(3.5, 2.4), Vector2(0, 7.0)]
-const LOOSE: Array = [["letter", Vector2(-3, 6)], ["dove_hat", Vector2(2.5, 8)], ["letter", Vector2(5.5, 4.5)], ["ribbon_bow", Vector2(0, 3.5)], ["home_tag", Vector2(-5, 7.5)], ["aj_pail", Vector2(-1.5, 11)], ["letter", Vector2(4, 10)], ["ribbon_bow", Vector2(0.5, 5.5)]]
+const LOOSE: Array = [["letter", Vector2(-3, 6)], ["dove_hat", Vector2(2.5, 8)], ["letter", Vector2(5.5, 4.5)], ["ribbon_bow", Vector2(0, 3.5)], ["sun_tag", Vector2(-5, 7.5)], ["aj_pail", Vector2(-1.5, 11)], ["letter", Vector2(4, 10)], ["ribbon_bow", Vector2(0.5, 5.5)]]
 const EVERY := 2.5
 const COMES := 3.6
 const UP: Array[Vector2] = [Vector2(3.0, 5.0), Vector2(-4.0, 7.0), Vector2(4.5, 9.5), Vector2(-3.0, 12.0), Vector2(3.0, 14.5)]
@@ -258,7 +259,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["Too windy? No such thing.", "Bet I can catch it all.", "Come on! It's always warm."][n], 3.2, HER)
 	elif state == PLAY:

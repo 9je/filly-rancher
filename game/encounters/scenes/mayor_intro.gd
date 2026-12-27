@@ -29,12 +29,13 @@ const LINES := {
 	&"hi": [&"tumble", "Hi! I know EVERY pony in the valley!"],
 }
 
-## How far in front of the player the Mayor stops, and where Tumble ends up (in the player's
-## frame: forward, and toward the far side of the line from the cameras).
+## How far in front of the player the Mayor stops.
 const MAYOR_GAP := 2.9
 ## The sun over the door (ranch.gd _hang_sun).
 const SUN_UP := 5.2
-const TUMBLE_AT := Vector2(1.5, 1.4)
+## Tumble ends up between you, this far to the far side of the line from the cameras; the Mayor is ROOM further off by then.
+const TUMBLE_AT := 1.1
+const ROOM := 1.3
 
 
 ## The Mayor for the scene: an Npc wearing her look, not in the townsfolk group (nopony
@@ -126,7 +127,10 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 	# Spike sits where the side shots are taken from: he steps out of the scene after the first.
 	var spike := ranch.get("spike") as Node3D
 	var mid := p.lerp(stop, 0.5)
-	var tumble_to: Vector3 = ground.call(p + fwd * TUMBLE_AT.x - side * TUMBLE_AT.y)
+	# From the crash on the Mayor stands a step further off (it is a cut), or Tumble is squeezed in between two noses.
+	var back: Vector3 = ground.call(p + fwd * (MAYOR_GAP + ROOM))
+	var wide := p.lerp(back, 0.5)
+	var tumble_to: Vector3 = ground.call(wide + fwd * 0.1 - side * TUMBLE_AT)
 	if tumble != null:
 		tumble.set_meta(&"in_scene", true)
 		# Off to the far side and out of sight until her entrance (render 1: she stood in the
@@ -152,24 +156,24 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 		# 2. The two of you, side on: the job.
 		{"from": mid + side * 5.4 - fwd * 0.6 + Vector3(0, 1.35, 0),
 			"to": mid + side * 5.0 - fwd * 0.4 + Vector3(0, 1.3, 0),
-			"look": mid + Vector3(0, 0.85, 0), "time": 4.6, "fov": 40.0,
+			"look": mid + Vector3(0, 0.85, 0), "time": 3.5, "fov": 40.0,
 			"call": func() -> void:
 				if spike != null:
 					spike.visible = false
 				mayor.global_position = stop + Vector3(0, 0.1, 0)
 				mayor.set_mode_stand(stop)
 				wear(mayor, &"worried")
-				say_after(cin, mayor, &"lost", 0.4, 3.0).call()},
+				say_after(cin, mayor, &"lost", 0.15, 3.0).call()},
 		# 3. Sunny Acres Homes in its bunting, a slow push in.
 		{"from": dg + out * 13.0 + across * 4.0 + Vector3(0, 3.4, 0),
 			"to": dg + out * 7.2 + across * 1.4 + Vector3(0, 3.6, 0),
 			# It ends on their sun over the door, and its five notes: both are on everything they own.
-			"look": dg + Vector3(0, 2.2, 0), "look_to": dg + Vector3(0, SUN_UP, 0), "time": 7.4, "fov": 46.0,
+			"look": dg + Vector3(0, 2.2, 0), "look_to": dg + Vector3(0, SUN_UP, 0), "time": 7.0, "fov": 46.0,
 			"call": func() -> void:
 				cin.get_tree().create_timer(5.6).timeout.connect(func() -> void:
 					if cin.playing:
 						SceneSound.play(world, &"acres_tune"))
-				say_after(cin, mayor, &"homes", 0.2, 2.6).call()
+				say_after(cin, mayor, &"homes", 0.1, 2.6).call()
 				say_after(cin, mayor, &"adore", 4.1, 2.4).call()},
 		# 4. Her, close and proud. The smile holds a beat too long.
 		{"setup": func() -> Dictionary:
@@ -177,16 +181,18 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 				# Past your muzzle, not through it: half your dithered face stood in the frame.
 				var cam := head - fwd * 2.0 + side * 1.5 + Vector3(0, -0.1, 0)
 				return {"from": cam, "to": cam + (head - cam) * 0.12, "look": head},
-			"time": 4.4, "fov": 41.0,
+			"time": 3.6, "fov": 41.0,
 			"call": func() -> void:
 				mayor.act(&"happy")
 				wear(mayor, &"grin")
 				say_after(cin, mayor, &"never", 0.3, 2.0).call()},
 		# 5. A crash off past the Market. She does not turn round.
-		{"from": mid + side * 4.6 + fwd * 0.4 + Vector3(0, 1.4, 0),
-			"look": mid + Vector3(0, 0.9, 0), "ease": "hold", "time": 3.2, "fov": 40.0,
+		{"from": wide + side * 5.2 + fwd * 0.4 + Vector3(0, 1.4, 0),
+			"look": wide + Vector3(0, 0.9, 0), "ease": "hold", "time": 3.0, "fov": 40.0,
 			"call": func() -> void:
 				cin.line("")
+				mayor.global_position = back + Vector3(0, 0.1, 0)
+				mayor.set_mode_stand(back)
 				wear(mayor, &"happy")
 				cin.get_tree().create_timer(0.35).timeout.connect(func() -> void:
 					if cin.playing:
@@ -194,13 +200,14 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 						SceneSound.play(world, &"letters_flutter", -8.0)
 						cin.kick(0.06))
 				say_after(cin, mayor, &"mail", 1.5, 1.4).call()},
-		# 6. Tumble bounds in between you.
-		{"from": mid + side * 5.8 - fwd * 0.2 + Vector3(0, 1.5, 0),
-			"to": mid + side * 5.4 + Vector3(0, 1.45, 0),
-			"look": mid - side * 0.6 + Vector3(0, 0.8, 0), "time": 5.6, "fov": 42.0,
+		# 6. Tumble bounds in between you, in from the side: the camera only makes room for her.
+		{"holds": true, "from": wide + side * 6.2 - fwd * 0.2 + Vector3(0, 1.5, 0),
+			"to": wide + side * 5.9 + Vector3(0, 1.45, 0),
+			"look": wide - side * 0.6 + Vector3(0, 0.8, 0), "time": 5.4, "fov": 42.0,
 			"call": func() -> void:
 				say_after(cin, mayor, &"tumble", 0.2, 2.0).call()
 				if tumble != null and is_instance_valid(tumble):
+					tumble.global_position = ground.call(p + fwd * 8.6 - side * 1.9) + Vector3(0, 0.1, 0)
 					tumble.visible = true
 					tumble.run_speed = 4.0
 					tumble.walk_speed = 4.2
@@ -217,7 +224,7 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 	# After: the Mayor heads back to town and is gone once out of sight; Tumble is yours.
 	if is_instance_valid(mayor):
 		mayor.set_talking(false)
-		mayor.global_position = stop + Vector3(0, 0.1, 0)
+		mayor.global_position = back + Vector3(0, 0.1, 0)
 		mayor.set_mode_walk_to(ground.call(p + fwd * 30.0 + side * 12.0))
 		mayor.get_tree().create_timer(14.0).timeout.connect(func() -> void:
 			if is_instance_valid(mayor):

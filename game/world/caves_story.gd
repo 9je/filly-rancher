@@ -165,6 +165,7 @@ func tick(phase: int, day: int) -> void:
 		return
 	if Cinematic.is_playing() or _busy or inside:
 		return
+	_word_at_the_wall(far)
 	# Those at the mouth, while you are about.
 	if (due() or met()) and far < 60.0 and _phase != WorldStateScript.Phase.NIGHT:
 		_stand_out()
@@ -203,6 +204,33 @@ func _shut() -> void:
 	cs.position = Vector3(0, 2.0, 0)
 	_plug_body.add_child(cs)
 	_plug.add_child(_plug_body)
+
+
+var _wall_said := false
+
+
+## Why the crystal in the mouth does not let you by, once each time you walk up to it. (It stood there without a word;
+## one of our own walked against it for four minutes. 2026-12-25.)
+func wall_word() -> String:
+	if is_open() or _plug == null:
+		return ""
+	if _phase == WorldStateScript.Phase.NIGHT:
+		return "Crystal, right across. Come back by day."
+	if _day < FIRST_DAY:
+		return "Crystal, right across. Somepony would have to eat it. Not today."
+	if not due():
+		return "Crystal, right across. See to whoever is waiting for you first."
+	return ""
+
+
+func _word_at_the_wall(far: float) -> void:
+	if far > 14.0:
+		_wall_said = false
+	elif far < 6.5 and not _wall_said and ranch.has_method("_toast"):
+		var word := wall_word()
+		if word != "":
+			_wall_said = true
+			ranch.call("_toast", word)
 
 
 ## The wall is gone (he ate it).

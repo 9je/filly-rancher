@@ -37,7 +37,7 @@ const RAIL_Z := -42.0
 const PARKED := -73.0
 const PORTAL_X := -121.0
 const DECK := Vector3(-68.0, 3.0, -40.0)
-const FIRST_DAY := 3
+const FIRST_DAY := 2  # from 0: Day 3
 const FARE := 600
 
 var ranch: Node3D
@@ -91,6 +91,8 @@ func tick(phase: int, day: int) -> void:
 	_day = day
 	if _halt == null and is_open():
 		_stand_halt()
+	if _halt != null and _on_compass == null:
+		_mark_station()
 	story.call("tick", phase, day)
 
 
@@ -710,6 +712,20 @@ func _lights() -> void:
 
 # --- the valley's end of it ------------------------------------------------------------------------
 
+## THE STATION IS ON THE COMPASS from the day the train runs, like the pens and the Market. It was only there while
+## Appleloosa was the day's story (Day 10): till then there was a train, and nothing said where.
+var _on_compass: Node3D
+func _mark_station() -> void:
+	var compass := ranch.get_node_or_null(^"HUD/Compass") if ranch != null else null
+	if compass == null:
+		return
+	_on_compass = Node3D.new()
+	_on_compass.name = "Station"
+	_halt.add_child(_on_compass)
+	_on_compass.global_position = DECK
+	compass.call("add_place", "Train station", PlaceSign.Icon.TRAIN, _on_compass)
+
+
 var _halt: Node3D
 func _stand_halt() -> void:
 	_halt = Node3D.new()
@@ -817,6 +833,18 @@ func _park() -> void:
 	train.global_position = Vector3(PARKED, RAIL_Y, RAIL_Z)
 	train.rotation.y = PI
 	_turned = false
+
+
+## RAINBOW DASH'S COURSE GOES ROUND THE RAILS, and through the last carriage (2026-12-26: a race stopped dead against it; the
+## train comes on Day 11 and she the day after). While she is up for a race it is out on a run, in its tunnel, and back
+## after. E on the platform still takes you: it comes in for that (_ride_out).
+const IN_TUNNEL := -165.0
+func out_on_a_run(out: bool) -> void:
+	if train == null or _riding or inside or _on_line or out == (train.global_position.x < PORTAL_X):
+		return
+	_park()
+	if out:
+		train.global_position.x = IN_TUNNEL
 
 
 ## Smoke from the funnel, a puff at a time.
@@ -940,6 +968,9 @@ func offer(from: Vector3) -> String:
 		var show := ranch.get("_show") as Node3D
 		if show != null and bool(show.call("playing")):
 			return ""
+		var dash := ranch.get("_rainbow_run") as Node3D
+		if dash != null and bool(dash.call("racing")):
+			return ""
 		if Vector2(from.x - DECK.x, from.z - DECK.z).length() < 9.0 and absf(from.z - DECK.z) < 4.0:
 			return "ride to Appleloosa" if bool(story.call("flag", "apple_ticket")) else "buy a ticket (%d bits)" % FARE
 		return ""
@@ -994,7 +1025,8 @@ func _sit() -> void:
 	if an != null and an.current_animation != "sit" and an.has_animation("sit"):
 		an.play("sit", 0.0)
 	if guest != null:
-		var g := train.to_global(Vector3(0.74, 1.62, 0.42 * _seat_side))
+		# The middle of the bench across from hers, her hooves' floor under it (its cushion is 0.55 up: apple_story.gd).
+		var g := train.to_global(Vector3(0.56, 1.18, 0.8 * _seat_side))
 		guest.global_position = g
 		var back := train.global_basis * Vector3(-1, 0, 0.5 * _seat_side)
 		guest.rotation.y = atan2(-back.x, -back.z)
@@ -1007,13 +1039,14 @@ func _marker(p: Vector3) -> Node3D:
 	return m
 
 
-## A shot riding with the train, both ends given in its own measure.
+## A shot riding with the train, both ends given in its own measure. You are in every one: it looks past you at what you look at
+## (2026-12-26: taken for in the way, and the carriage went empty).
 func _aboard(from: Vector3, to: Vector3, look: Vector3, secs: float, fov: float, call := Callable()) -> Dictionary:
 	var eye := _marker(from)
 	if from != to:
 		eye.create_tween().tween_property(eye, "position", to, secs + 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": _marker(look), "look_height": 0.0,
-		"time": secs, "fov": fov, "dof_amount": 0.0, "call": call}
+		"time": secs, "fov": fov, "dof_amount": 0.0, "call": call, "with_you": true}
 
 
 func _roll(secs: float, from_v: float, to_v: float) -> void:
@@ -1131,8 +1164,8 @@ func _ride_out() -> void:
 				_roll(4.2, 0.0, 5.5)},
 		{"time": 6.4, "setup": func() -> Dictionary:
 			return _aboard(Vector3(-1.95, 2.95, 0.75), Vector3(-1.75, 2.9, 0.6), Vector3(5.0, 2.35, -7.0), 6.4, 68.0), "call": func() -> void: _roll(4.0, 5.5, 8.0)},
-		# The hill takes it.
-		{"from": Vector3(PORTAL_X + 15.0, RAIL_Y + 3.4, RAIL_Z - 8.5), "to": Vector3(PORTAL_X + 14.0, RAIL_Y + 3.0, RAIL_Z - 8.0), "look": Vector3(PORTAL_X + 2.0, RAIL_Y + 2.8, RAIL_Z), "time": 2.6, "fov": 56.0, "dof_amount": 0.0,
+		# The hill takes it. (From 8 m aside the lens was in a tree.)
+		{"from": Vector3(PORTAL_X + 16.6, RAIL_Y + 3.2, RAIL_Z - 4.7), "to": Vector3(PORTAL_X + 16.0, RAIL_Y + 3.0, RAIL_Z - 4.5), "look": Vector3(PORTAL_X + 2.0, RAIL_Y + 2.8, RAIL_Z), "time": 2.6, "fov": 56.0, "dof_amount": 0.0,
 			"call": func() -> void:
 				train.global_position.x = PORTAL_X + 14.0
 				_v = 8.5},

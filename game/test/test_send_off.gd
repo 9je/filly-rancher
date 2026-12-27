@@ -29,7 +29,7 @@ func test_marks_over_her_head_go() -> void:
 	star.position.y = 2.3
 	var fx: Array[Node] = []
 	var t := SendOffScript._act(host, {"body": body, "spot": Vector3.ZERO, "family": "The Willowbys"},
-		Vector3.BACK, Vector3.RIGHT, fx)
+		Vector3.BACK, Vector3.RIGHT, fx, Vector3(0, 4, -2), 0.0)
 	t.kill()
 	assert_false(mark.visible)
 	assert_true(visuals.visible)

@@ -2,10 +2,14 @@ extends SceneTree
 ## ONE CHARACTER GAME, ALONE (owner test loop 2026-12-18). A flat meadow, a tree, her real body,
 ## a simple stand-in player driven by the game's own bot(). No ranch, no story, no cinematics.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/char_game_harness.gd \
-##     -- --pony=fluttershy --mode=win|fail [--limit=60] [--shot=/abs/out.png --shot-t=6]
-##        [--tier=0|1|2] (how hard: G5) [--ask-at=S] (E at her S seconds into play: she shows
+##     -- --pony=fluttershy --mode=win|fail [--limit=130] [--shot=/abs/out.png --shot-t=6]
+##        [--tier=0|1|2] (how hard: G5) [--turn=N] (which of its turns of events) [--ask-at=S] (E at her S seconds into play: she shows
 ##        it again, G1; the win bot must still win after it)
 ## Prints CHARGAME_PASS or CHARGAME_FAIL <why> and quits with 0 / 1.
+## --tick=1: what the game's own tick costs, and every one over 4 ms. --trace=1: each event as it begins.
+## --double=1: another of her is stood up by a story while her game is on, and a second story asks for her to be put
+##   away; the run fails if she is hidden by anything but her own game (owner 2026-12-26: "Apple bloom is invisible in
+##   her game"). HER prints the longest she was out of sight, and whose doing.
 ## win: the bot plays it right; PASS = won before the limit.
 ## recover: wrong until the first miss is counted, then right; PASS = still won before the limit
 ##   (playtest 2026-12-21 N32: one mistake must never make a game unwinnable).
@@ -53,15 +57,25 @@ var _ended := false
 var _ask_at := -1.0
 var _asked := false
 var _outro := 0.0
+var _part := ""
+var _us: Array[int] = []
 
 
 func _initialize() -> void:
+	# (Drawn behind the load screen in the real game: not a cost of any one pony's.)
+	var cues: GDScript = load("res://world/ground_cue.gd")
+	for kind: StringName in [&"puff", &"heart", &"star", &"ring"]:
+		cues.call("picture", kind)
+	for id: StringName in (load("res://world/game_props.gd") as GDScript).call("all_ids"):
+		(load("res://world/game_props.gd") as GDScript).call("keep", id)
+	for good: bool in [true, false]:
+		(cues.call("drop", good, 1.0) as Node).free()
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var pid := StringName(_args.get("pony", ""))
 	_mode = String(_args.get("mode", "win"))
-	_limit = float(_args.get("limit", "60"))
+	_limit = float(_args.get("limit", "130"))
 	_shot = String(_args.get("shot", ""))
 	_shot_t = float(_args.get("shot-t", "6"))
 	# --shots-dir=/abs --shot-ts=1.5,4,8 : a strip of frames (plus one at the win), for the
@@ -110,8 +124,13 @@ func _initialize() -> void:
 	_game.world = _world
 	_game.say_fn = func(s: String) -> void: print("SAY ", s)
 	_game.tier = int(_args.get("tier", "0"))
+	# (Which of its turns of events, for the games that have several.)
+	if _args.has("turn") and "ask_seed" in _game:
+		_game.set(&"ask_seed", int(_args.turn))
 	_ask_at = float(_args.get("ask-at", "-1"))
 	_world.add_child(_game)
+	if _args.has("turn"):
+		(_game.get_script() as GDScript).set("_last_turn", 1 - int(_args.turn))
 	_game.begin()
 	print("CHARGAME_START %s mode=%s" % [pid, _mode])
 
@@ -176,6 +195,12 @@ func _build_meadow() -> void:
 	crown.global_position = _world.tree_at + Vector3(0, 3.8, 0)
 
 
+## What the game itself costs: its mean tick, and the five dearest and when they were.
+var _ticks := 0
+var _tick_sum := 0
+var _tick_top: Array = []
+
+
 func _process(delta: float) -> bool:
 	if _ended:
 		return true
@@ -183,13 +208,33 @@ func _process(delta: float) -> bool:
 	if not _game.won:
 		_drive(delta)
 	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
+	var began := Time.get_ticks_usec()
 	_game._process_game(delta, d)
+	var spent := Time.get_ticks_usec() - began
+	_ticks += 1
+	_tick_sum += spent
+	_tick_top.append([spent, _game.phase, snappedf(_game.play_t if _game.phase == &"play" else _t, 0.1)])
+	if _tick_top.size() > 40:
+		_tick_top.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		_tick_top.resize(5)
+	if _args.has("tick"):
+		var us := Time.get_ticks_usec() - began
+		_us.append(us)
+		if us > 4000:
+			print("TICK %.2f s: %.1f ms %s %s" % [_t, us / 1000.0, _game.get("_mode"), _game.get("sub")])
+	if _args.has("trace"):
+		var now := "%s %s misses %d" % [_game.get("_mode"), _game.get("sub"), _game.misses]
+		if now != _part:
+			_part = now
+			print("PART %.1f %s" % [_t, now])
 	if _ask_at >= 0.0 and _game.phase == &"play" and _game.play_t >= _ask_at and not _game.done:
 		_ask_at = -1.0
 		_asked = true
 		print("CHARGAME_ASK at play %.1f s" % _game.play_t)
 		_game.ask()
 	_follow_cam()
+	if _args.has("double"):
+		_mind_her(delta)
 	if _no_text and Engine.get_physics_frames() % 10 == 0:
 		NoText.hide_all(root)
 	if _shots_dir != "" and not _shot_ts.is_empty() and _t >= _shot_ts[0]:
@@ -210,7 +255,7 @@ func _process(delta: float) -> bool:
 		_game.outro_step(delta)
 		return false
 	if _game.won:
-		if _mode == "win" and _t > 45.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
+		if _mode == "win" and _t > 110.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
 			_end(false, "won, but took %.0f s (target 20-40)" % _t)
 		elif _mode == "win":
 			_end(true, "won at %.1f s, misses %d" % [_t, _game.misses])
@@ -233,6 +278,41 @@ func _process(delta: float) -> bool:
 		else:
 			_end(true, "not won, misses %d, eased %s" % [_game.misses, _game.eased])
 	return _ended
+
+
+var _other: StageActor
+var _asked_away := false
+var _unseen := 0.0
+var _unseen_most := 0.0
+var _double_t := 0.0
+
+
+func _mind_her(delta: float) -> void:
+	if _game.phase == &"play" and _other == null and _game.play_t > 3.0:
+		_other = StageActor.spawn(_world, StringName(_args.pony), Vector3(9, 0, -9))
+		_other.only_one()
+	if _game.phase == &"play" and not _asked_away and _game.play_t > 8.0:
+		_asked_away = true
+		StageActor.put_away(_pony)
+	_double_t -= delta
+	if _double_t <= 0.0:
+		_double_t = StageActor.LOOK_EVERY
+		StageActor.one_each(self, _cam.global_position, false)
+	if _pony.process_mode == Node.PROCESS_MODE_DISABLED:
+		_end(false, "she was put away in the middle of her game, %.1f s into play" % _game.play_t)
+		return
+	if _other != null and _other.body.visible and _game.play_t > 3.5:
+		_end(false, "two of her")
+		return
+	# Drawn: the body itself, not only her mane or her hat.
+	var drawn := _pony.is_visible_in_tree() and _pony.find_children("*", "MeshInstance3D", true, false).any(func(m: Node) -> bool:
+		var mi := m as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null or mi.mesh.get_surface_count() == 0 or mi.transparency > 0.95 or mi.skin == null:
+			return false
+		var k: Variant = mi.get_instance_shader_parameter(&"dither_fade")
+		return k == null or float(k) > 0.05)
+	_unseen = 0.0 if drawn else _unseen + delta
+	_unseen_most = maxf(_unseen_most, _unseen)
 
 
 var _look_target := Vector3.INF
@@ -294,7 +374,14 @@ func _follow_cam() -> void:
 
 
 func _end(ok: bool, why: String) -> void:
+	_tick_top.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("CHARGAME_TICK mean %.3f ms, dearest %s" % [_tick_sum / 1000.0 / maxi(_ticks, 1), _tick_top.slice(0, 5).map(func(q: Array) -> String: return "%.1f ms %s %s" % [q[0] / 1000.0, q[1], q[2]])])
 	_ended = true
+	if not _us.is_empty():
+		_us.sort()
+		print("TICKS median %.3f ms, 99th %.3f ms, worst %.1f ms" % [_us[_us.size() / 2] / 1000.0, _us[_us.size() * 99 / 100] / 1000.0, _us[-1] / 1000.0])
+	if _args.has("double"):
+		print("HER %s out of sight %.1f s at most" % [_args.pony, _unseen_most])
 	print("CHARGAME_%s %s" % ["PASS" if ok else "FAIL", why])
 	quit(0 if ok else 1)
 

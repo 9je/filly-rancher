@@ -5,6 +5,7 @@ extends Node3D
 ## idling and grazing on a short leash. Where it stands is SunnyAcres.YARD_AT (old-map frame,
 ## through RnlLayout.home()). ranch.gd builds and removes it (_refresh_sunny()).
 
+const Worn := preload("res://world/worn_tag.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const SunnyAcresScript := preload("res://systems/sunny_acres.gd")
@@ -218,6 +219,8 @@ func _flowers(size: float) -> void:
 func _place_pony(inst: PonyInstance) -> void:
 	# At the middle, so the middle is her leash's anchor (pen.gd's own trick).
 	pony = show_pony(self, inst, to_global(Vector3(0, _ground(Vector3.ZERO) + 0.2, 0)))
+	# Whoever was sent wears it, here too.
+	Worn.put_on(pony)
 
 
 ## A pony to look at: never caught, never beamed, never in the hunt.

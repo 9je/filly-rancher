@@ -450,3 +450,46 @@ Pushed: core-loop and master at 1d97b3a8 (suite tw15: 387 pass, the three known;
 In since 13:45: the camera that climbs over walls, shut tunnels, the fall rescue, the last night, the story of Days 3 to 14, the late shift (cards, flowers, sign), scenes that hand on without breaking each other. All 60 skip runs of the long scenes get through.
 Running: wt-feel (first-use stutters). Next: Berry Punch's and Starlight's waiting, Derpy and Maud on hard; Easter eggs and iconic scenes; skip tests for str_lead, cab_after, road_after, road_turn, sick_barn, runaway, which show no scene yet; bits run low without sending.
 Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measurement; nobody has listened to the new voices or played the new content. No build until the owner asks.
+
+## RESUME HERE (2026-12-25, 22:20)
+- **The list of the last playtest is docs/playtest-2026-12-24.md** (144 points, the owner's words). It did not exist till tonight; the owner found the worn tags untouched. An independent checker fills it in (wt-wind). No build while it has points nobody told the owner about.
+- In wt-ground2, not on core-loop yet: every look drawn at load (wt-feel), a dragged mane or tail color 70 -> 7 ms, "Bloomed" out of the goal card and the Depot, Applejack's pigs step aside for Fluttershy's little ones (aj_rope.gd ASIDE; not filmed), tools/long_gate.sh.
+- P90 "skipping rocks through a building" was the old Maud game; it is gone.
+- Working: catching games wt-gait (Applejack, Rarity in; Derpy, Soarin) and wt-stage2 (Dash, Fluttershy, Pinkie, Starlight); worn tags wt-evil; the checker; **a new area, Las Pegasus, wt-vegas in .worktrees/gala** (docs/AREA_LASPEGASUS.md).
+- Then: Scootaloo's seat on the train (P65), what the checker lists, whole suite, long gate on all 20 days (v0.1.11 as the before), Windows. A build only when the owner asks.
+
+
+
+## RESUME HERE (2026-12-25, 23:36)
+- **v0.1.12** built from 745fe9a6 (main checkout, build/patches/0.1.12). Checks: release gate, first start, long gate (all 20 days in four parts), the whole suite (tw19), Windows six times. Upload and GitHub release when all pass.
+- After it, waiting to merge: wt-stage2 (Starlight, d3331b37 + 51a0f61b), wt-feel (Braeburn 5e891466, the stairs' green boxes, the beach arch hole, crowns without trunks, the panes, Trixie's third show).
+- Las Pegasus: .worktrees/gala, wt-vegas, stopped at 23:00 in the middle of slice 2, uncommitted work there.
+- The checked playtest list: docs/playtest-2026-12-24.md. About 70 points are right in the code and nobody has looked.
+- Not looked at: the tags in the night scenes, Starlight's gray streak, half of each new game's turns of events.
+
+**00:20, v0.1.12 is LIVE** (updater + GitHub release, cedcd01d). Passed on the shipped files: release gate, first start, all 20 days, Windows 6 of 6. Suite on the tree after it (tw20): 395 pass, 3 with only pending tests, test_game_sizes (Braeburn's room, fixed since).
+- Merged for v0.1.13, NOT released: Starlight, Braeburn's chase, Trixie's crowd, stairs, beach arch and trees (72624d2f), Tumble in the factory, the caves load from further out. Left out: a0a46b89 (the rim of the hill solid all round; nobody has walked it).
+- Before v0.1.13: import, sweep, suite, long gate, Windows. winvm needs the PC nearly to itself (it starves beside a suite) and 10 GB of disk.
+- Not while the owner plays. scratchpad/OWNER_PLAYING is set: remove it when they are done.
+- **Small updates (01:05)**: see DECISIONS. Before each release: `tools/test_small_update.sh <last> <new>`. The bake in game/assets/converted is new (unpacked, from ground2's code).
+
+## RESUME HERE (2026-12-26, 03:35)
+
+v0.1.12 is live and the owner plays it at a friend's. Their notes, word for word, with what became of each: docs/playtest-2026-12-26.md
+(Q1 to Q43). **Nothing goes out till they say so.**
+- Merged into wt-ground2: gait, casino, stage2, aj, rarity, bat, evil. Still to do of the notes: Q1 (they pick Tumble's voice, a, b or c),
+  Q20 (the clearing for the strawberry game, below), Q38 (which pony it was).
+- The checker of cutscenes (tools/stage_watch.py) now counts the lens inside the very pony a shot is of, her whole head: it flags the old
+  Octavia shot and not the new one. Every scene is to be run through it before the next version.
+- Q20: a glade at (-37.1, -19.5), 1.2 m, in RnlLayout.GLADES; then bake_valley.gd, ground_dump.gd, tools/open_ground.py, and the tests of
+  games, finds and walks. Not while anything else reads the bake.
+- For v0.1.13: the whole suite, the long gate, Windows with a small update; warm-up looks for the new sparkle (shader_warmup).
+
+### 2026-12-26, later: after the 03:35 note
+- Q20: Milky Way's own boulders are out of her game; more berries run (playtest/2026-12-26/games/milkyway.jpg).
+- The parked train stood on Dash's racecourse and in her cloud stairs: it waits in the tunnel for both. The ground map now has the station in it.
+- You were hidden in the carriage on your own train ride (taken for "in the way"): `with_you` on those shots (games/train_ride.jpg). The tunnel shot was filmed from inside a tree.
+- Full suite on f91932cf (all of the above in it): 404 of 407 files pass, the other three only pending. suite13.sh stops if its tree is stale (a run before was on code 67 commits old).
+- Every scene replayed with `CIN_WITHOUT_YOU` lines: you were also missing over Cloudsdale, at the tour stops and at Spike's door; fixed and filmed (playtest/2026-12-26/you/).
+- The tour lens could start inside a house (7 of 17 ways up to the Market): `_tour_eye` picks an open spot; scenes/test/tour_eyes.gd checks every side.
+- Not done for v0.1.13: long gate, Windows with a small update, the owner's go-ahead. Waiting on the owner: Tumble's voice, where Q38's pony was, compressed downloads.

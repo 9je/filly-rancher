@@ -8,6 +8,7 @@ extends Node3D
 ##
 ## In the story: flag tumble_wish.
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const TagScript := preload("res://world/tumble_tag.gd")
@@ -20,6 +21,7 @@ const FROM := 2
 const ANYWHERE := 4
 const AT_THE_DOOR := 20.0
 const WITH_YOU := 9.0
+const SEEN := 25.0
 
 var ranch: Node3D
 var player: CharacterBody3D
@@ -35,6 +37,10 @@ func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
 
 func _story() -> Object:
 	return ranch.call("get_story")
+
+
+func _flat(t: Node3D) -> float:
+	return Vector2(t.global_position.x - player.global_position.x, t.global_position.z - player.global_position.z).length()
 
 
 ## Is it round her neck?
@@ -55,10 +61,11 @@ func tick(phase: int, day: int) -> void:
 	var gone := t == null or bool(s.call("has_flag", TagScript.GONE))
 	var on := wears(day, gone, bool(s.call("has_flag", "heist_seen")), not gone and t.has_meta(TagScript.OWN_WAY))
 	if on and not is_instance_valid(paper):
-		paper = GameProps.make(&"paper_tag")
-		t.get_node(^"Visuals").add_child(paper)
-		paper.position = Vector3(0, 0.72, -0.56)
-		paper.rotation.y = PI
+		paper = Worn.put_on(t, true)
+		if _flat(t) < SEEN and not Cinematic.is_playing():
+			# In front of you she puts it on herself: up off the ground by her, and over her ears.
+			t.act(&"happy", &"hop")
+			paper.call("fly_on", t.global_position + t.get_node(^"Visuals").global_basis.x.normalized() * 0.5 + Vector3(0, 0.45, 0), 1.0)
 	elif not on and is_instance_valid(paper):
 		paper.queue_free()
 		paper = null

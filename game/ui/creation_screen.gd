@@ -125,7 +125,7 @@ const TURN_DEGREES_PER_SECOND := 24.0
 ## column count for a grid, or its own button count for a plain row (which makes ui_up/
 ## ui_down a no-op there: posmod(index + count, count) is index again), so one pair of
 ## helpers below drives a two column stepper and a six column swatch grid the same way.
-const LOOK_REGIONS: Array[StringName] = [&"name", &"step", &"race", &"coat", &"eyes", &"preset",
+const LOOK_REGIONS: Array[StringName] = [&"name", &"step", &"race", &"form", &"coat", &"eyes", &"preset",
 	&"confirm"]
 ## MANE STYLE LIVES WITH THE MANE (PT11; playtest 2026-11-05: "mane style isnt under mane and
 ## tail").
@@ -491,6 +491,7 @@ func _build_grids() -> void:
 			race_icons.append(IconSet.texture(icon_name, 96))
 		_race_grid.set_card_icons(race_icons)
 		_race_grid.picked.connect(set_race)
+		_stand_form_grid()
 	for grid: SwatchGrid in [_mane2_grid, _tail_grid]:
 		if grid == null:
 			continue
@@ -750,6 +751,32 @@ func set_race(index: int) -> void:
 	react()
 
 
+## FILLY, MARE OR STALLION, right under what kind of pony she is (PlayerLook.BODIES).
+var _form_grid: SwatchGrid = null
+
+
+func _stand_form_grid() -> void:
+	_form_grid = SwatchGridScript.new() as SwatchGrid
+	_form_grid.name = "FormGrid"
+	_form_grid.columns = 3
+	_form_grid.add_theme_constant_override(&"h_separation", _race_grid.get_theme_constant(&"h_separation"))
+	_race_grid.add_sibling(_form_grid)
+	_form_grid.set_swatches([Color(1.0, 0.82, 0.88), Color(0.98, 0.9, 0.68), Color(0.76, 0.88, 0.84)] as Array[Color],
+		PlayerLookScript.BODY_LABELS)
+	# (Low enough that the page still fits its sheet.)
+	for i in _form_grid.cell_count():
+		_form_grid.cell(i).custom_minimum_size = Vector2(_race_grid.cell(0).custom_minimum_size.x, 40.0)
+	_form_grid.picked.connect(set_body)
+
+
+func set_body(index: int) -> void:
+	_look.body = clampi(index, PlayerLookScript.AS_WAS, PlayerLookScript.STALLION)
+	_build_model()
+	_restyle()
+	_refresh_swatches()
+	react()
+
+
 ## -1 is "same as the mane".
 func set_mane2(index: int) -> void:
 	_look.clear_custom(&"mane2")
@@ -906,7 +933,7 @@ func set_step(value: int) -> void:
 	_show_streak()
 	var col := get_node_or_null(^"Layout/Panel/Margin/Column") as VBoxContainer
 	if col != null:
-		col.add_theme_constant_override(&"separation", HAIR_GAP if _step == Step.HAIR else STEP_GAP)
+		col.add_theme_constant_override(&"separation", HAIR_GAP if _step in [Step.HAIR, Step.LOOK] else STEP_GAP)
 	_style_steps()
 	if _step == Step.STYLE:
 		_tint_style_cards()
@@ -921,7 +948,7 @@ func set_step(value: int) -> void:
 ## Which of the column's rows each step shows.
 static func _step_nodes() -> Dictionary:
 	return {
-		Step.LOOK: ["NameBox", "RaceLabel", "RaceGrid", "CoatLabel", "CoatGrid",
+		Step.LOOK: ["NameBox", "RaceLabel", "RaceGrid", "FormGrid", "CoatLabel", "CoatGrid",
 			"EyesLabel", "EyesGrid", "PresetLabel", "PresetGrid"],
 		Step.HAIR: ["ManeStyleLabel", "ManePartScroll", "ManeLabel", "ManeGrid", "Mane2Label",
 			"Mane2Grid", "TailStyleLabel", "TailPartScroll", "TailLabel", "TailGrid"],
@@ -1045,6 +1072,8 @@ func _region_grid(region: StringName) -> SwatchGrid:
 			return _eyes_grid
 		&"race":
 			return _race_grid
+		&"form":
+			return _form_grid
 		&"mane2":
 			return _mane2_grid
 		&"tail":
@@ -1728,6 +1757,11 @@ func _refresh_swatches() -> void:
 			PlayerLookScript.style_count(_look.race)]
 	if _race_grid != null:
 		_race_grid.set_selected(_look.race)
+	if _form_grid != null:
+		if _look.body >= 0:
+			_form_grid.set_selected(_look.body)
+		else:
+			_form_grid.clear_selection()
 	if _mane2_grid != null:
 		_mane2_grid.set_selected(_look.mane2 + 1)
 	if _tail_grid != null:
@@ -2122,13 +2156,15 @@ func react() -> void:
 	if _model != null:
 		var hop := create_tween()
 		_model.position.y = 0.0
-		_model.scale = Vector3.ONE
+		# (Back to her own size, not everypony's: a filly grew up at every pick.)
+		var own: Vector3 = PonyPaintScript.body_shape(_look.to_pony_look(_palette))
+		_model.scale = own
 		hop.tween_property(_model, ^"position:y", 0.12, 0.14).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_OUT)
 		hop.tween_property(_model, ^"position:y", 0.0, 0.14).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_IN)
-		hop.tween_property(_model, ^"scale", Vector3(1.04, 0.94, 1.04), 0.07)
-		hop.tween_property(_model, ^"scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK) \
+		hop.tween_property(_model, ^"scale", own * Vector3(1.04, 0.94, 1.04), 0.07)
+		hop.tween_property(_model, ^"scale", own, 0.16).set_trans(Tween.TRANS_BACK) \
 			.set_ease(Tween.EASE_OUT)
 		for f in _model.find_children("*", "", true, false):
 			if f is PonyFace:

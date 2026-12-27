@@ -38,7 +38,8 @@ const FINISHED := "Look at her go! The valley's all yours."
 ## How close counts as arrived at a place (flat metres to its guide marker).
 const ARRIVE_M := 9.0
 ## How close to the first pony Tumble points her out.
-const PONY_NEAR_M := 14.0
+## (14 till 2026-12-26: told to watch from there, you stood and watched nothing. Her show begins at 7.)
+const PONY_NEAR_M := 8.0
 
 
 ## True while the tour runs: started by the intro, not yet finished.

@@ -1515,6 +1515,7 @@ func _bind_game_state() -> void:
 	# return would replay "new game" on a later scene load that never asked for one.
 	_new_game = BootIntentScript.consume_new_game()
 	_game_state = get_node_or_null(^"/root/GameState")
+	(load("res://actors/pony/home_talk.gd") as GDScript).set("ranch", self)
 	if _game_state == null:
 		# Not fatal here -- it is a FAILED check in _report(), which is a better place for
 		# it than a crash during boot. The clock is still built, off the spawner's own seed:
@@ -5291,10 +5292,47 @@ func jackpot_pot() -> int:
 
 
 func _set_jackpot(pot: int) -> void:
+	_keep_pot(pot)
+	_show_pot(pot)
+
+
+func _keep_pot(pot: int) -> void:
 	if _game_state != null:
 		_game_state.story.set_var("jackpot", pot)
+
+
+## On the sign over the slots, and at the tables it can drop at.
+func _show_pot(pot: int) -> void:
 	if palace_interior != null and palace_interior.has_method("set_jackpot"):
 		palace_interior.set_jackpot(pot)
+	for menu: CanvasLayer in [slots_menu, cloud_drop_menu, blackjack_menu]:
+		if menu != null:
+			menu.set("pot", pot)
+
+
+## THE HALL SEES IT WHEN SHE DOES: `then`, once the table's own reels or cards have come to rest (casino_table.gd's
+## `landed`), or now if nothing on it is moving.
+func _when_landed(menu: Node, then: Callable) -> void:
+	if menu != null and menu.has_signal(&"landed") and menu.has_method("animating") and bool(menu.call("animating")):
+		menu.connect(&"landed", then, CONNECT_ONE_SHOT)
+	else:
+		then.call()
+
+
+func _celebrate() -> void:
+	if _in_palace and palace_interior != null and player != null:
+		palace_interior.celebrate(player.global_position)
+
+
+## The pot has dropped at a table that is not the slots: what comes on top of the table's own pay (systems/jackpot.gd),
+## already out of the pot. 0 when nopony has fed it.
+func _drop_pot(stake: int, menu: Node) -> int:
+	var extra := JackpotScript.drop(jackpot_pot(), stake)
+	if extra > 0:
+		_keep_pot(jackpot_pot() - extra)
+		if menu != null:
+			menu.set("pot_won", extra)
+	return extra
 
 
 func play_slots(stake: int) -> Dictionary:
@@ -5325,14 +5363,9 @@ func play_slots(stake: int) -> Dictionary:
 		jackpot = JackpotScript.share(pot, stake)
 		pot = JackpotScript.after_win(pot, jackpot)
 		won += jackpot
-	_set_jackpot(pot)
+	_keep_pot(pot)
 	if won > 0:
 		_pay_winnings(won)
-		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, stake))
-	if jackpot > 0:
-		_toast("JACKPOT! You win %d bits!" % jackpot)
-		if palace_interior != null and palace_interior.has_method("flash_jackpot"):
-			palace_interior.flash_jackpot()
 	var bonus: int = rules.bonus_spins(reels)
 	if bonus > 0:
 		_slot_free_spins += bonus
@@ -5340,6 +5373,7 @@ func play_slots(stake: int) -> Dictionary:
 	if slots_menu != null:
 		slots_menu.set("free_spins", _slot_free_spins)
 		slots_menu.set("bonus_won", bonus)
+		slots_menu.set("pot_won", jackpot)
 	if slots_menu != null and slots_menu.has_method("show_result"):
 		# TYPED BEFORE THE CALL, NOT AT IT. show_result()'s parameter is Array[String];
 		# a bare `[...]` literal is a loosely typed Array, and a dynamic call() does not
@@ -5358,6 +5392,13 @@ func play_slots(stake: int) -> Dictionary:
 	# _report() rather than a crash mid bet.
 	if slots_menu != null and slots_menu.has_method("show_spin"):
 		slots_menu.call("show_spin", reels, won, stake)
+	_when_landed(slots_menu, func() -> void:
+		# (The sign runs down from what it says to what it is told, so the fit comes first.)
+		if jackpot > 0:
+			_celebrate()
+		elif won > 0:
+			_hall_react(&"cheer", PalaceInteriorScript.win_size(won, stake))
+		_show_pot(pot))
 	_refresh_casino_menus()
 	return {"ok": true, "reels": reels, "won": won, "stake": stake}
 
@@ -5376,9 +5417,10 @@ func play_wheel(bets: Array) -> Dictionary:
 	var won: int = WheelScript.payout(bets, segment)
 	if won > 0:
 		_pay_winnings(won)
-		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, staked))
 	if wheel_menu != null and wheel_menu.has_method("show_spin"):
 		wheel_menu.call("show_spin", segment, won, staked)
+	if won > 0:
+		_when_landed(wheel_menu, _hall_react.bind(&"cheer", PalaceInteriorScript.win_size(won, staked)))
 	_refresh_casino_menus()
 	return {"ok": true, "segment": segment, "won": won, "stake": staked}
 
@@ -5426,17 +5468,28 @@ func _blackjack_step() -> Dictionary:
 	var hand: RefCounted = _blackjack_round
 	var settled: bool = hand.is_settled()
 	var won := 0
+	var extra := 0
 	if settled:
 		won = hand.payout()
-		if won > 0:
-			_pay_winnings(won)
-			_hall_react(&"cheer", PalaceInteriorScript.win_size(won, hand.total_staked()))
-		else:
-			_hall_react(&"groan", PalaceInteriorScript.loss_size(hand.total_staked()))
+		# DEALT THE ACE AND QUEEN OF HEARTS: the pot, on top of 3 to 2.
+		if int(hand.ending) in [BlackjackRoundScript.Ending.PLAYER_BLACKJACK, BlackjackRoundScript.Ending.BOTH_BLACKJACK] \
+				and JackpotScript.royal(hand.player):
+			extra = _drop_pot(hand.total_staked(), blackjack_menu)
+			won += extra
+		_pay_winnings(won)
 		_blackjack_round = null
 	var view: Dictionary = hand.view()
 	if blackjack_menu != null and blackjack_menu.has_method("show_hand"):
 		blackjack_menu.call("show_hand", view, won, hand.total_staked())
+	if settled:
+		_when_landed(blackjack_menu, func() -> void:
+			if extra > 0:
+				_celebrate()
+				_show_pot(jackpot_pot())
+			elif won > 0:
+				_hall_react(&"cheer", PalaceInteriorScript.win_size(won, hand.total_staked()))
+			else:
+				_hall_react(&"groan", PalaceInteriorScript.loss_size(hand.total_staked())))
 	_refresh_casino_menus()
 	return {"ok": true, "hand": view, "won": won, "stake": hand.total_staked(),
 		"settled": settled}
@@ -5572,10 +5625,17 @@ func settle_cloud_drop(id: int) -> Dictionary:
 	var stake: int = int(drop["stake"])
 	var bucket: int = int(drop["bucket"])
 	var won: int = CloudDropScript.payout(stake, bucket)
+	# EITHER EDGE: the pot, on top of its 25.
+	var extra := _drop_pot(stake, cloud_drop_menu) if bucket in [0, CloudDropScript.ROWS] else 0
+	won += extra
 	_pay_winnings(won)
 	var m: float = CloudDropScript.multiplier(bucket)
-	_hall_react(&"cheer", m)
-	if m >= 8.0:
+	if extra > 0:
+		_celebrate()
+		_show_pot(jackpot_pot())
+	else:
+		_hall_react(&"cheer", m)
+	if m >= 8.0 and not (cloud_drop_menu != null and cloud_drop_menu.has_method("is_open") and bool(cloud_drop_menu.call("is_open"))):
 		_toast("Cloud Drop pays %dx! You win %d bits!" % [int(m), won])
 	if cloud_drop_menu != null and cloud_drop_menu.has_method("show_paid"):
 		cloud_drop_menu.call("show_paid", id, won)
@@ -5815,6 +5875,7 @@ func _on_winner_home(winner: int) -> void:
 		faces[int(row["lane"])] = row["portrait"]
 	_race_result_card.call("show_finish", _race_field, _race_result, _race_lane, _race_stake,
 		RaceCardScript.payout(_race_field, _race_lane, _race_stake, winner), faces)
+	_race_result_card.call("show_long_shot")
 
 
 ## The wire. Pay the bet, give the racer back her pen body, and write what running did to her.
@@ -5892,10 +5953,14 @@ var _left_tag: Node3D
 func _leave_her_tag(at: Vector3) -> void:
 	if _left_tag != null and is_instance_valid(_left_tag) or not _interactive:
 		return
-	_left_tag = AcresProps.make(&"home_tag")
+	_left_tag = AcresProps.make(&"sun_tag")
 	add_child(_left_tag)
-	_left_tag.global_position = at
-	_left_tag.scale = Vector3.ONE * 2.4
+	# Up out of the crate she went into.
+	_left_tag.global_position = at - Vector3(0, 2.7, 0)
+	_left_tag.scale = Vector3.ONE * 1.0
+	var out := _left_tag.create_tween().set_parallel()
+	out.tween_property(_left_tag, ^"global_position", at, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	out.tween_property(_left_tag, ^"scale", Vector3.ONE * 2.4, 0.6)
 	var turn := _left_tag.create_tween().set_loops()
 	turn.tween_property(_left_tag, ^"rotation:y", TAU, 1.6).from(0.0)
 	while not _no_other_menu_open() or Cinematic.is_playing():
@@ -8033,7 +8098,7 @@ func _update_interaction() -> void:
 		return
 	# An encounter's own verb (the glutton's tree: docs/ENCOUNTERS.md) wins while it is on offer.
 	if hunt != null and hunt.encounters != null and _no_other_menu_open():
-		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"))
+		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"), not action.is_empty())
 		if scene_offer != "":
 			_card(hud, scene_offer)
 			hunt.encounters.work(fresh)
@@ -12775,7 +12840,10 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 func _story_turn(id: StringName) -> void:
 	var phase := _world.phase()
 	var day := _world.cycle_index()
-	if get_story() != null and not CalendarScript.is_open(get_story(), id):
+	# (The train is there to be taken from its first day: you buy the ticket yourself, so it is nothing that comes at you. It was
+	# held back to Day 11 with the stories, and nothing stood by the rails till then: owner 2026-12-26, "Where's appleoosa
+	# train". Its card still waits for its turn.)
+	if id != &"appleloosa" and get_story() != null and not CalendarScript.is_open(get_story(), id):
 		day = CalendarScript.NOT_YET
 	match id:
 		&"late_cart":
@@ -12978,6 +13046,7 @@ func _play_derpy_opening() -> void:
 
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const TourScript := preload("res://systems/tour.gd")
+const TourGround := preload("res://world/open_ground.gd")
 ## Set once the Mayor's welcome has started (a skip or a quit mid-scene never replays it).
 const INTRO_FLAG := "intro_mayor"
 var _intro_on := false
@@ -13118,6 +13187,31 @@ func _tour_lead(where: Node3D) -> void:
 		t.lead_to = where.global_position if where != null else Vector3.INF
 
 
+## Behind you and off your shoulder, but out of doors: she can come at a place from anywhere, and at the Market the lens stood
+## inside the house behind her for the first two seconds of the line (filmed 2026-12-26). [where it starts, where it ends]
+func _tour_eye(p: Vector3, dir: Vector3, side: Vector3, look: Vector3) -> Array[Vector3]:
+	var space := get_world_3d().direct_space_state
+	var sees := func(a: Vector3, b: Vector3) -> bool:
+		for way: Array in [[a, b], [b, a]]:
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1, [player.get_rid()])).is_empty():
+				return false
+		return true
+	for k: float in [1.0, 0.8, 0.62]:
+		for deg: float in [0.0, 20.0, -20.0, 40.0, -40.0, 65.0, -65.0, 90.0, -90.0]:
+			for hand: float in [1.0, -1.0]:
+				var off := (-dir * 5.5 + side * 3.2 * hand).rotated(Vector3.UP, deg_to_rad(deg)) * k
+				var a := p + off + Vector3(0, 4.4 * k, 0)
+				var b := p + off * 0.84 + Vector3(0, 3.8 * k, 0)
+				if TourGround.room(a.x, a.z) < 0.9 or TourGround.room(b.x, b.z) < 0.9 or not TourGround.clear(a, p, 0.3):
+					continue
+				if sees.call(a, p + Vector3.UP) and sees.call(b, p + Vector3.UP) and sees.call(a, a.lerp(look, 0.8)) and sees.call(b, b.lerp(look, 0.8)):
+					return [a, b]
+	# Shut in all round: the way she was seeing it already.
+	var cam := get_viewport().get_camera_3d()
+	var here := cam.global_position if cam != null else p - dir * 3.0 + Vector3(0, 2.0, 0)
+	return [here, here.lerp(p + Vector3(0, 2.0, 0), 0.15)]
+
+
 ## Three seconds on a place: up off the player's shoulder and round toward it, Tumble's line in
 ## the bottom bar. Hold Esc skips it like any scene.
 func _tour_beat(place: Vector3, line: String) -> void:
@@ -13141,6 +13235,10 @@ func _tour_beat(place: Vector3, line: String) -> void:
 		eye = door + out * 11.5 + along * 3.0 + Vector3(0, 2.6, 0)
 		eye2 = door + out * 9.5 + along * 2.4 + Vector3(0, 2.4, 0)
 		look = door + Vector3(0, 2.4, 0)
+	else:
+		var open := _tour_eye(p, dir, side, look)
+		eye = open[0]
+		eye2 = open[1]
 	# Nopony's back in front of the place she is being shown (Old Fennel's was, 2026-12-22).
 	var aside: Array[Node3D] = []
 	for n: Node3D in get_tree().get_nodes_in_group(Npc.GROUP):
@@ -13163,7 +13261,7 @@ func _tour_beat(place: Vector3, line: String) -> void:
 			sweep = false
 	var shots: Array = [{"from": "here", "to": eye, "look": look, "time": 0.9}] if sweep else []
 	await Cinematic.shared(get_tree()).play(shots + [
-		{"from": eye, "to": eye2, "look": look, "time": hold,
+		{"from": eye, "to": eye2, "look": look, "time": hold, "with_you": eye.distance_to(p) < 8.0,
 			"caption": line, "speaker": &"tumble",
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})
@@ -13198,7 +13296,8 @@ func _tick_shut_ponies(delta: float) -> void:
 			p.remove_meta(ASLEEP)
 			p.visible = true
 			p.process_mode = Node.PROCESS_MODE_INHERIT
-		elif not out and p.visible and not p.has_meta(ASLEEP):
+		# (Never one whose game you are at: her ground may lie across a corner of the fence.)
+		elif not out and p.visible and not p.has_meta(ASLEEP) and not StageActor.at_her_game(p):
 			p.set_meta(ASLEEP, true)
 			p.visible = false
 			p.process_mode = Node.PROCESS_MODE_DISABLED
@@ -13282,7 +13381,7 @@ func _derpy_find() -> void:
 		return
 	if Vector2(player.global_position.x, player.global_position.z).distance_to(DERPY_FIND_AT) > DERPY_FIND_RADIUS:
 		return
-	if Cinematic.shared(get_tree()).playing or people.is_talking() or not _no_other_menu_open():
+	if Cinematic.shared(get_tree()).playing or not scene_free():
 		return
 	_game_state.story.set_flag(flag)
 	# South-west of the Market's south wall, facing it: in the scene's wide shots, and Derpy

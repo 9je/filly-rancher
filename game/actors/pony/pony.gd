@@ -930,6 +930,10 @@ func _physics_process(delta: float) -> void:
 			_draw_full(true)
 		_state_held(delta)
 		return
+	if posed:
+		# (Still hers to be played with: hunt.gd passes over a pony whose tick is off, and her game stopped with it.)
+		show_full()
+		return
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
 	if _rescue_check <= 0.0:
@@ -1351,20 +1355,24 @@ func show_face(face: StringName, seconds: float, asked := true) -> void:
 const HomeTalkScript := preload("res://actors/pony/home_talk.gd")
 var _home_gone := true
 var _home_said := 0
+var _home_spoke := 0
 
 
-## A word when you come by her pen (home_talk.gd), from the few who have a voice.
+## A word when you come by her pen, while you stay, or on the way there behind you (home_talk.gd), from the few who have a voice.
 func _talk_at_home() -> void:
 	# (Not when a scene has her at its mark: she is busy with that, visit_set.gd.)
-	if scene_hold or _data == null or not HomeTalkScript.has_lines(_data.id) or not is_in_group(&"penned") \
-			or _player == null or not is_instance_valid(_player):
+	if scene_hold or _data == null or not HomeTalkScript.has_lines(_data.id) or not (is_in_group(&"penned") or state == State.FOLLOW):
 		return
-	if state != State.IDLE and state != State.GRAZE and state != State.APPROACH:
+	if _player == null or not is_instance_valid(_player):
+		_home_gone = true
 		return
-	var was := _home_gone
+	if state != State.IDLE and state != State.GRAZE and state != State.APPROACH and state != State.WANDER and state != State.FOLLOW:
+		return
+	var spoke := _home_spoke
 	_home_gone = HomeTalkScript.tick(self, _data.id, _player.global_position.distance_to(global_position), _home_gone, _home_said)
-	if was and not _home_gone:
-		_home_said = Time.get_ticks_msec()
+	_home_spoke = int(HomeTalkScript._spoke.get(get_instance_id(), 0))
+	if _home_spoke != spoke:
+		_home_said = HomeTalkScript.now_ms()
 
 
 ## Her mouth follows a spoken line (ui/bark.gd), if she is near enough to be wearing a real face.
@@ -1662,7 +1670,7 @@ var _approach_there := false
 
 
 func _state_approach() -> Vector3:
-	if not _sees_player():
+	if scene_hold or not _sees_player():
 		_transition_to(State.IDLE)
 		return Vector3.ZERO
 	var toward := _player.global_position - global_position
@@ -1812,6 +1820,13 @@ func _react_to_player() -> void:
 	# pen headed for the edge nearest the farmer and they stood in one heap there, pressed
 	# past the leash into the fence. At home she turns where she stands to watch him.
 	if reaction == State.APPROACH and is_in_group(&"penned"):
+		if state != State.WANDER:
+			_watch(_player.global_position)
+		return
+	# NOR OFF HER OWN GAME (playtest 2026-12-26: "first pony standing in way still"). A game or a scene has put her where
+	# she is, and a curious one still walked up to you from it: Carrot Top left her row for the lens you were to see her
+	# row through, Lyra her stage in the middle of her song. She watches you from her place.
+	if reaction == State.APPROACH and scene_hold:
 		if state != State.WANDER:
 			_watch(_player.global_position)
 		return
@@ -2635,6 +2650,8 @@ var trust_engaged := false
 ## (no wandering off between hide-and-seek spots), standing in `scene_pose` (sit, sleep, look,
 ## lie...) when that is set.
 var scene_hold := false
+## Her own game has her in the air, or in the mud (systems/game_kit.gd Flight): it puts her where she is, every frame.
+var posed := false
 var scene_pose: StringName = &""
 var _bolt_left := 0.0
 var _bolt_origin := Vector3.ZERO

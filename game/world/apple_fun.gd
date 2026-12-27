@@ -149,7 +149,7 @@ func _hats_on() -> void:
 
 ## In the brim of the smallest: a sunny card on a cord.
 func _tag_on(h: Node3D) -> void:
-	var t := GameProps.make(&"home_tag")
+	var t := GameProps.make(&"sun_tag")
 	h.add_child(t)
 	t.scale = Vector3.ONE * 0.95
 	t.position = Vector3(-0.10, -0.26, -0.52)

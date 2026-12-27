@@ -24,6 +24,7 @@ extends RefCounted
 ## characters, no runs of whitespace, and never empty.
 
 const MarkPaintScript := preload("res://systems/mark_paint.gd")
+const PartGraftScript := preload("res://systems/part_graft.gd")
 
 const DEFAULT_NAME := "Twilight"
 
@@ -79,6 +80,22 @@ var head_part: StringName = &""
 var size := 1.0
 var build := 1.0
 
+## FILLY, MARE OR STALLION (owner 2026-12-26: "You should be able to make your custom character more filly like"; a new
+## unicorn stood in Pokey Pierce's body, a stallion's, and a filly's was never on offer). A body for each kind of pony; her
+## mane and tail go with her from one to the other. AS_WAS: a save from before, the body its mane style came with.
+const AS_WAS := -1
+const FILLY := 0
+const MARE := 1
+const STALLION := 2
+const BODY_LABELS: Array[String] = ["Filly", "Mare", "Stallion"]
+## By race: earth, pegasus, unicorn.
+const BODIES := {
+	FILLY: [&"applebloom", &"scootaloo", &"sweetiebelle"],
+	MARE: [&"berrypunch", &"cloudchaser", &"lyra"],
+	STALLION: [&"caramel", &"soarin", &"pokeypierce"],
+}
+var body := AS_WAS
+
 var _mark: Image = null
 
 ## ANY COLOUR (character customization, 2026-12-11: "full color spectrum picker"). A slot in
@@ -127,7 +144,9 @@ const MARKING_DEFAULT := Color(0.98, 0.97, 0.94)
 
 
 static func default_look() -> PlayerLook:
-	return PlayerLook.new()
+	var out := PlayerLook.new()
+	out.body = MARE
+	return out
 
 
 ## Trim, collapse, strip and cap. An empty result is DEFAULT_NAME, so there is no such thing
@@ -161,6 +180,10 @@ func to_pony_look(palette: StockPalette) -> PonyLook:
 	if not styles.is_empty():
 		l.donor = styles[posmod(mane_style, styles.size())]
 	l.race = RACE_NAMES[clampi(race, 0, 2)]
+	var hair := l.donor
+	if BODIES.has(body):
+		l.donor = BODIES[body][clampi(race, 0, 2)]
+		l.foal = body == FILLY
 	if (palette != null and palette.is_valid()) or not custom.is_empty():
 		l.coat = colour_of(&"coat", palette)
 		l.mane = colour_of(&"mane", palette)
@@ -178,8 +201,12 @@ func to_pony_look(palette: StockPalette) -> PonyLook:
 	l.size = size
 	l.build = build
 	for pair in [[&"mane", mane_part], [&"tail", tail_part], [&"head", head_part]]:
-		if pair[1] != &"" and pair[1] != l.donor:
-			l.parts[pair[0]] = pair[1]
+		# (On a body of her choice she keeps the mane and tail her style came with.)
+		var part: StringName = pair[1]
+		if part == &"" and BODIES.has(body) and pair[0] != &"head" and hair in PartGraftScript.catalog(pair[0]):
+			part = hair
+		if part != &"" and part != l.donor:
+			l.parts[pair[0]] = part
 	return l
 
 
@@ -239,6 +266,7 @@ func to_dict() -> Dictionary:
 		"head_part": String(head_part),
 		"size": size,
 		"build": build,
+		"body": body,
 	}
 
 
@@ -278,6 +306,7 @@ static func from_dict(d: Dictionary) -> PlayerLook:
 	out.accessory = maxi(-1, int(d.get("accessory", -1)))
 	out.size = clampf(float(d.get("size", 1.0)), PonyLook.SIZE_RANGE.x, PonyLook.SIZE_RANGE.y)
 	out.build = clampf(float(d.get("build", 1.0)), PonyLook.BUILD_RANGE.x, PonyLook.BUILD_RANGE.y)
+	out.body = clampi(int(d.get("body", AS_WAS)), AS_WAS, STALLION)
 	var table := DonorTable.load_table()
 	for f in ["mane_part", "tail_part", "head_part"]:
 		var id := StringName(str(d.get(f, "")))

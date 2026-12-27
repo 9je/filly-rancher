@@ -78,7 +78,7 @@ static func lines() -> Array[String]:
 		edge_line("Rainboom", RainboomScript.house_edge()),
 		edge_line("Cloud Drop", CloudDropScript.house_edge()),
 		edge_line("Gem Dig", GemDigScript.house_edge()),
-		"Jackpot: three Rainbows. %d of every 100 spun feeds it." % JackpotScript.FEED_PER_100,
+		"Jackpot: 3 Rainbows, Cloud Drop's edges, or A and Q of Hearts.",
 		"Blackjack is measured against the house card on the placard.",
 		"Please gamble responsibly. Your ponies are counting on you!",
 	]

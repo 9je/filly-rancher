@@ -80,18 +80,17 @@ static func run(ranch: Node, player: Node3D) -> void:
 				tw.tween_callback(func() -> void: derpy.face(hit))},
 		# 2. Alongside her: grinning, waving at you, looking anywhere but ahead.
 		{"follow": derpy, "from": fside * 4.1 + fdir * 0.9 + Vector3(0, 0.55, 0), "to": fside * 3.8 - fdir * 0.2 + Vector3(0, 0.6, 0),
-			"look_node": derpy, "look_height": 1.0, "time": 2.4, "fov": 40.0, "dof": "look",
+			"look_node": derpy, "look_height": 1.0, "time": 3.4, "fov": 40.0, "dof": "look",
 			"call": func() -> void:
 				derpy.express(&"grin")
 				face.look_target = player.global_position + Vector3(0, 1.0, 0)
 				face.look_weight = 0.45
 				var tw := derpy.create_tween()
 				tw.tween_interval(0.5)
-				tw.tween_callback(func() -> void: derpy.speak("derpyhooves/special_delivery", "Special delivery!", cin))},
-		# 3. From the wall: she's coming straight at it, still looking the other way.
-		{"from": W.call(0.35, 0.3, 2.6), "ease": "hold",
-			"look_node": derpy, "look_height": 0.9, "time": 1.0, "fov": 52.0,
-			"call": func() -> void: SceneSound.play(world, &"whoosh_by")},
+				tw.tween_callback(func() -> void: derpy.speak("derpyhooves/special_delivery", "Special delivery!", cin))
+				# (The wall's own view of her coming was one second between two other cameras: she is heard going by.)
+				tw.tween_interval(1.9)
+				tw.tween_callback(func() -> void: SceneSound.play(world, &"whoosh_by"))},
 		# 4. SMACK. A held side frame: she sticks, peels off backwards, spins as she falls
 		# and lands on her rump facing the yard.
 		{"from": W.call(3.9, -0.2, 6.0), "ease": "hold", "look": W.call(0.7, -0.05, 0.4),
@@ -171,7 +170,8 @@ static func run(ranch: Node, player: Node3D) -> void:
 				tw.tween_interval(1.0)
 				tw.tween_callback(func() -> void: derpy.speak("derpyhooves/say_oopsie", "Oopsie!", cin))},
 		# 6. She scrambles up, shakes it off, beaming: "I'm okay!"
-		{"from": Vector3.ZERO, "look": Vector3.ZERO, "time": 2.9, "fov": 42.0, "dof": "look",
+		# The camera backs off as she comes up: one picture from "Oopsie!" to "I'm okay!".
+		{"holds": true, "from": Vector3.ZERO, "look": Vector3.ZERO, "time": 2.9, "fov": 42.0, "dof": "look",
 			"ease": "hold", "_rise": true,
 			"call": func() -> void:
 				if fx.has("stars"):

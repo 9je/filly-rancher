@@ -9,6 +9,8 @@ extends "res://char_games/char_game.gd"
 ## HARDER LATER (tier): more crates to start with, a shorter lip to hit, a faster run-up needed.
 
 const NEED := 3
+const CrittersScript := preload("res://encounters/critters.gd")
+const AMBER := Color(1.0, 0.7, 0.3)
 const RAMP_LEN := 2.6
 const RAMP_H := 0.7
 const CRATE := 0.65
@@ -36,6 +38,12 @@ var min_speed := 2.5
 var scooter: Node3D
 var _was := -1.0
 var _cue: Node3D
+## THE WAY, SHOWN (owner 2026-12-26: "Scootslooo and sweetie belle game idk what's happening"): pools of light one after
+## another from the start to the foot of the ramp, and a bright line across its lip, which is where E is.
+var _way: Array[Decal] = []
+var _edge: MeshInstance3D
+var _ramp: StaticBody3D
+var _hen: Node3D
 var _set := false
 var _demo := 0
 var _bot_stage := 0
@@ -93,7 +101,22 @@ func _setup() -> void:
 	for i in 1 + mini(tier, 1):
 		_add_crate()
 	scooter = _make_scooter()
-	_cue = ground_cue(start, Color(1.0, 0.7, 0.3), 0.9)
+	_cue = ground_cue(start, AMBER, 0.9)
+	for i in 4:
+		var w := ground_cue(start.lerp(ramp_at - dir * RAMP_LEN * 0.6, (i + 1) / 4.0), AMBER, 0.5, 1.2)
+		w.visible = false
+		_way.append(w)
+	_edge = MeshInstance3D.new()
+	var bar := BoxMesh.new()
+	bar.size = Vector3(1.44, 0.07, 0.2)
+	_edge.mesh = bar
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = AMBER
+	_edge.material_override = m
+	_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_edge)
+	_edge.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP), lip + Vector3(0, RAMP_H + 0.03, 0))
 
 
 func _her_heading() -> Vector3:
@@ -119,6 +142,7 @@ func _build_ramp() -> void:
 	cs.shape = box
 	body.add_child(cs)
 	deck.add_child(body)
+	_ramp = body
 	model(&"ramp_leg", on_ground(lip - dir * 0.12), 1.0, dir)
 
 
@@ -169,10 +193,17 @@ func demo(_d: float, st: float) -> void:
 		pony_face(lip)
 		say("Watch this! Wings, go!")
 		pony_act(&"rear")
-	elif _demo == 1 and st >= 0.9:
+	elif _demo == 1 and st >= 0.7:
 		_demo = 2
-		pony_to(_beyond() + dir * 2.5, HER_SPEED)
+		# (UP it. The way-finding took the ramp for a wall and sent her round it on the grass, with the lens on an empty
+		# ramp: 2026-12-26, "idk what's happening". Straight on, then, and her body rides the planks as it does the air.)
+		if _ramp != null and pony is PhysicsBody3D:
+			(pony as PhysicsBody3D).add_collision_exception_with(_ramp)
+		pony.call("dash_to", _beyond() + dir * 2.5, HER_SPEED)
 	elif _demo == 2:
+		var body: Node3D = pony.get(&"visuals")
+		if body != null:
+			body.position.y = RAMP_H * clampf(_along(pony.global_position) / RAMP_LEN + 1.0, 0.0, 1.0)
 		if int(st * 10.0) % 2 == 0:
 			_dust(pony.global_position - _her_heading() * 0.5)
 		if (pony.global_position - lip).dot(dir) > -0.3:
@@ -189,10 +220,33 @@ func demo(_d: float, st: float) -> void:
 
 func demo_reset() -> void:
 	_demo = 0
+	_side_shot = Vector3.INF
 
 
 func demo_focus() -> Vector3:
-	return lip + dir * 0.8 + Vector3(0, 0.8, 0)
+	# With her all the way: the run, the ramp, the crates.
+	if pony == null or not _set:
+		return lip + dir * 0.8 + Vector3(0, 0.8, 0)
+	var a := clampf(_along(pony.global_position) + 1.2, -4.5, 3.0)
+	return lip + dir * a + Vector3(0, 0.9, 0)
+
+
+## From the side, where a jump looks like one: the ramp, the crates and her between them.
+func show_from() -> Vector3:
+	if not _set:
+		return Vector3.INF
+	if _side_shot == Vector3.INF:
+		_side_shot = Vector3.ZERO
+		for way: float in [1.0, -1.0]:
+			for off: float in [6.2, 5.0]:
+				var at := on_ground(lip - dir * 0.8 + side * way * off) + Vector3(0, 1.7, 0)
+				if _side_shot == Vector3.ZERO and _sees(at, lip + Vector3(0, 1.2, 0)) and _sees(at, start + Vector3(0, 0.9, 0)) \
+						and _sees(at, _beyond() + Vector3(0, 0.9, 0)):
+					_side_shot = at
+	return _side_shot if _side_shot != Vector3.ZERO else Vector3.INF
+
+
+var _side_shot := Vector3.INF
 
 
 func start_play() -> void:
@@ -201,7 +255,7 @@ func start_play() -> void:
 	_cue.visible = true
 	# She waits off to the side of the landing, to watch.
 	pony_to(_beyond() + side * 2.4, 4.0)
-	say("Your turn! Hit the lip!")
+	say("Your turn! Jump at the top!")
 
 
 # --- play -----------------------------------------------------------------------------
@@ -215,7 +269,28 @@ func _on_lane(p: Vector3) -> bool:
 	return absf((p - lip).dot(side)) <= 1.1
 
 
+func _show_way() -> void:
+	for i in _way.size():
+		# (They run toward the ramp.)
+		_way[i].visible = not launched
+		_way[i].emission_energy = 0.5 + 2.2 * pow(maxf(0.0, sin(t * 5.0 - i * 1.1)), 3.0)
+	var hot := can_act()
+	(_edge.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.95, 0.6) if hot else AMBER.darkened(0.15 + 0.15 * sin(t * 6.0))
+	_edge.scale = _edge.scale.lerp(Vector3.ONE * (1.25 if hot else 1.0), 0.3)
+
+
+## The last one has somepony on it, who was not asked. She does not get down.
+func _seat_hen() -> void:
+	_hen = CrittersScript.chicken(Color(0.97, 0.95, 0.9))
+	add_child(_hen)
+	_hen.scale = Vector3.ONE * 1.3
+	_hen.global_position = (crates[crates.size() - 1] as Node3D).global_position + Vector3(0, CRATE * 0.55, 0)
+	_hen.look_at(_hen.global_position - dir, Vector3.UP)
+	puff(_hen.global_position + Vector3(0, 0.3, 0), 0.8, Color(1, 1, 1, 0.8))
+
+
 func step(delta: float, _dist: float) -> void:
+	_show_way()
 	if pony != null and not pony.call("is_dashing"):
 		pony_face(player.global_position)
 	var a := _along(player.global_position)
@@ -314,11 +389,13 @@ func _landed() -> void:
 	pony_act(&"hop")
 	sound(&"sparkle", player.global_position)
 	if cleared >= NEED:
-		say("That was SO COOL!")
+		say("SO COOL! Even the hen!")
 		win()
 		return
-	say(["Whoa! Bigger!", "AWESOME! One more!"][mini(cleared - 1, 1)])
 	_add_crate()
+	if cleared == NEED - 1:
+		_seat_hen()
+	say(["Whoa! Bigger!", "That hen? She lives there."][mini(cleared - 1, 1)])
 	pony_to(_beyond() + side * 2.4, 4.0)
 
 

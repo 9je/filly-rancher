@@ -250,7 +250,7 @@ func _the_judge_comes() -> void:
 	(story.get("_cues") as Node3D).add_child(pay)
 	pay.global_position = _sill()
 	pay.scale = Vector3.ONE * 1.15
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	pay.add_child(tag)
 	tag.position = Vector3(0.05, 0.16, -0.29)
 	tag.rotation = Vector3(0.12, PI, 0.1)
@@ -663,7 +663,7 @@ func _first_prize(near: bool) -> void:
 	(story.get("_cues") as Node3D).add_child(bag)
 	bag.scale = Vector3.ONE * 1.6
 	bag.visible = false
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	bag.add_child(tag)
 	tag.position = Vector3(0.05, 0.16, -0.29)
 	tag.rotation = Vector3(0.12, PI, 0.1)
@@ -1032,7 +1032,7 @@ func _read_out() -> void:
 		(folk[k].n as StageActor).clip(&"idle")
 		(folk[k].n as StageActor).express(&"neutral", 0.3)
 	ranch.call("_place_player", at(YOURS, 0.05), story.call("yaw_to", at(YOURS), up))
-	var card := GameProps.make(&"home_tag")
+	var card := GameProps.make(&"sun_tag")
 	(story.get("_cues") as Node3D).add_child(card)
 	card.scale = Vector3.ONE * 0.66
 	var show_card := func() -> void:

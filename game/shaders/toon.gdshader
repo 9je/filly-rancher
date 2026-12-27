@@ -37,6 +37,7 @@ global uniform vec4 see_through;
 instance uniform float see_exempt = 0.0;
 // COLOR STOPS HERE (world/gray_pony.gd): above this world height she is gray, so color can climb
 // her from the hooves up and drain away again. Far overhead: everypony else keeps her colors.
+// (Below -3000 it is stone instead, from the ground up: see where it is used.)
 instance uniform float color_to : instance_index(9) = 100000.0;
 // The height of the water she stands in (world/character_shade.gd): a line of foam goes round her
 // where she meets it. Without it a wading pony read as standing on glass.
@@ -457,7 +458,13 @@ void fragment() {
 		// Lamplight behind the glass: the pane itself turns warm, and it glows.
 		rgb = mix(rgb, window_tint, lit_window * 0.9);
 	}
-	if (color_to < 50000.0) {
+	if (color_to < -3000.0) {
+		// TURNED TO STONE (char_games/fluttershy.gd): from the ground up to the height -5000 - color_to.
+		float up = -5000.0 - color_to;
+		float still = 1.0 - smoothstep(up - 0.05, up + 0.05, ground_pos.y);
+		float grain = 0.93 + 0.07 * sin(ground_pos.x * 23.0 + sin(ground_pos.y * 17.0) * 2.0) * sin(ground_pos.z * 19.0 + ground_pos.y * 11.0);
+		rgb = mix(rgb, vec3(dot(rgb, vec3(0.299, 0.587, 0.114)) * 0.3 + 0.36) * vec3(0.96, 0.99, 1.04) * grain, still);
+	} else if (color_to < 50000.0) {
 		float gone = smoothstep(color_to - 0.12, color_to + 0.12, ground_pos.y);
 		rgb = mix(rgb, vec3(dot(rgb, vec3(0.299, 0.587, 0.114)) * 0.42 + 0.2) * vec3(0.98, 0.99, 1.02), gone);
 	}

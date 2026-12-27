@@ -118,3 +118,18 @@ func test_every_model_is_read_ahead() -> void:
 			assert_true(f.trim_prefix("cv_").trim_suffix(".glb") in named, f)
 	for id in named:
 		assert_true(ResourceLoader.exists("res://assets/models/games/cv_%s.glb" % id), id)
+
+
+func test_the_wall_says_why_it_is_shut() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	t.set("_plug", autofree(Node3D.new()))
+	t.set("_phase", 1)
+	t.set("_day", 1)
+	assert_string_contains(t.call("wall_word"), "Not today")
+	t.set("_day", 6)
+	assert_eq(t.call("wall_word"), "", "he is on his way to you")
+	t.set("_phase", Tale.WorldStateScript.Phase.NIGHT)
+	assert_string_contains(t.call("wall_word"), "by day")
+	r.get("_game_state").story.set_flag(Tale.MET)
+	assert_eq(t.call("wall_word"), "", "it is gone")

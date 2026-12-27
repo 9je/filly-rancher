@@ -5,7 +5,7 @@ so asking the physics laid pony games out inside them; owner, 2026-12-24).
   scratchpad/gpu_run.sh ... -s res://scenes/test/ground_dump.gd -- --out=/abs/dir   (not headless: a MultiMesh has no copies there)
   python3 tools/open_ground.py /abs/dir game/data/open_ground.bytes
 
-One byte per half metre: how far to the nearest thing standing 0.35 to 2.0 m off the ground (or water,
+One byte per half metre: how far to the nearest thing standing 0.35 to 2.0 m off the ground, a rock from 0.13 (or water,
 or a steep slope), in tenths of a metre, 255 at most. Row by row from RnlLayout.BOUNDS' corner.
 """
 import sys, numpy as np
@@ -16,18 +16,22 @@ nx, nz = int(W / C), int(H / C)
 g = np.fromfile(D + "/ground.bin", "<f4").reshape(nz, nx, 2)
 gy, wet = g[..., 0], g[..., 1] > 0.5
 names = [l.rstrip("\n").split("\t") for l in open(D + "/names.tsv")]
-SKIP = ("sky", "cloud", "flower", "grass", "petal", "leaf", "leaves", "Veil", "water", "Terrain", "terrain", "Clouds")
+SKIP = ("sky", "cloud", "flower", "grass", "Grass", "petal", "leaf", "leaves", "Veil", "water", "Terrain", "terrain", "Clouds")
+LOW = ("rock", "boulder", "stone_", "stump", "log")
 block = np.zeros((nz, nx), bool); who = {}
 buf = np.memmap(D + "/faces.bin", "u1"); o = 0
-def mark(P, name):
+def mark(P, name, low=0.35):
     i = ((P[:, 0] - X0) / C).astype(int); j = ((P[:, 2] - Z0) / C).astype(int)
     k = (i >= 0) & (i < nx) & (j >= 0) & (j < nz); i, j, y = i[k], j[k], P[k, 1]
-    h = y - gy[j, i]; k = (h > 0.35) & (h < 2.0)
+    # (A low rock is in the way of a tub: owner 2026-12-26, "Rocks in the way of crushing strawberry game".)
+    h = y - gy[j, i]; k = (h > low) & (h < 2.0)
     n = np.unique(j[k] * nx + i[k]); block.flat[n] = True; who[name] = who.get(name, 0) + len(n)
 jobs = []
 while o < len(buf):
     idn, nf, na = (int(v) for v in np.frombuffer(buf[o:o + 12], "<u4"))
-    if not any(s in names[idn][0].rsplit("/", 1)[-1] or s in names[idn][1] for s in SKIP): jobs.append((nf * na, idn, nf, na, o + 12))
+    # (Nor what walks off again, or is drawn for you to follow: the hen stood in her own way.)
+    moves = "critter_" in names[idn][1] or names[idn][0].startswith("/GuideTrail")
+    if not moves and not any(s in names[idn][0].rsplit("/", 1)[-1] or s in names[idn][1] for s in SKIP): jobs.append((nf * na, idn, nf, na, o + 12))
     o += 12 + nf * 12 + na * 48
 
 
@@ -36,6 +40,7 @@ def work(part):
         F = np.frombuffer(buf[o:o + nf * 12], "<f4").reshape(-1, 3, 3).astype("f8"); o += nf * 12
         T = np.frombuffer(buf[o:o + na * 48], "<f4").reshape(-1, 4, 3).astype("f8")
         key = "/".join(names[idn][0].split("/")[1:3])
+        low = 0.13 if any(r in names[idn][0].rsplit("/", 1)[-1].lower() for r in LOW) else 0.35
         for t in T:
             V = F @ t[:3] + t[3]
             lo, hi = V.min(1), V.max(1); size = np.linalg.norm(hi - lo, axis=1); m = (lo + hi) / 2
@@ -51,7 +56,7 @@ def work(part):
                 step = max(1, 400000 // len(a))
                 for s in range(0, len(v), step):
                     w = v[s:s + step]
-                    mark((w[:, None, 0] * (1 - a - b)[None, :, None] + w[:, None, 1] * a[None, :, None] + w[:, None, 2] * b[None, :, None]).reshape(-1, 3), key)
+                    mark((w[:, None, 0] * (1 - a - b)[None, :, None] + w[:, None, 1] * a[None, :, None] + w[:, None, 2] * b[None, :, None]).reshape(-1, 3), key, low)
     return block, who
 
 

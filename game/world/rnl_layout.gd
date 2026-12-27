@@ -60,6 +60,7 @@ const GLADES: Array[Vector3] = [
 	Vector3(75.2, -86.2, 8.0),
 	Vector3(-51.2, 87.8, 8.0),
 	Vector3(-112.8, 46.2, 7.0),
+	Vector3(-37.1, -19.5, 1.2),  # one small boulder in the street of the strawberry game (owner 2026-12-26: "Rocks in the way")
 ]
 const GLADE_KEEPS := ["flower", "pebble", "plant_0"]
 ## Where players and ponies may roam (x0, z0, w, h): the valley floor, its edge just past the foot

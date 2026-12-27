@@ -243,6 +243,12 @@ const LEFT_FOR := 45.0
 
 ## Is anypony's game on (shown or being played) with you in it?
 func any_live() -> bool:
+	# (Won, and her ending still going: Twilight's bears stood in the sky and somepony else's scene cut them off. Owner
+	# 2026-12-26: "Cutscenes triggered before twilights game finished". Once she is yours or gone it is no more in _games.)
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g) and (g as Node).get(&"won") == true and is_instance_valid((g as Node).get(&"pony")) \
+				and (player as Node3D).global_position.distance_to(((g as Node).get(&"pony") as Node3D).global_position) < DROP_RADIUS:
+			return true
 	for other in live_others(null):
 		if float((_games[other.get_instance_id()] as Node).get_meta(&"left_t", 0.0)) > LEFT_FOR:
 			continue
@@ -255,33 +261,27 @@ func any_live() -> bool:
 ## Lyra's, "immediately forced into the next"; then of the 8 second wait that answered it: "this isnt fixing root
 ## cause ... if someone wants to hop from pony to pony fast they shouldnt be prevented"). The cause was ponies
 ## 1.4 m apart whose games began from 14 m off: the spawner spaces them now (spawner.gd APART) and a game
-## begins close by (CharGame.SHOW_RADIUS). No clock. Where a game ended, the next begins as soon as you walk
-## up to her, and not because you happen to be standing there; REST_AWAY from it, all is as ever.
-const REST_AWAY := 7.0
-const REST_CLOSE := 5.0
-const REST_STEP := 1.5
+## begins close by (CharGame.SHOW_RADIUS). No clock.
+## AND AGAIN, 2026-12-26: "Constant winning ... then being immediately forced into the next". Walking up to her still began
+## it, and on a town green you walk up to somepony whichever way you go. So where a game ended the next is ASKED FOR: she
+## has her name and E by her (hailed()), at once, and nothing begins by itself till you are REST_AWAY from there.
+const REST_AWAY := 24.0
 var _rest_at := Vector3.INF
-## Pony -> the farthest you have been from her since.
-var _rest_far := {}
 
 
 func rest_now() -> void:
-	_rest_far.clear()
 	_rest_at = (player as Node3D).global_position if player != null and is_instance_valid(player) else Vector3.INF
 
 
 ## Must a pony `dist` from the player leave them alone for now?
-func resting(pony: Node3D, dist: float) -> bool:
+func resting(pony: Node3D, _dist: float) -> bool:
 	if _rest_at == Vector3.INF or player == null or not is_instance_valid(player) or pony.has_meta(FIRST_TURN):
 		return false
 	var gone := (player as Node3D).global_position.distance_to(_rest_at)
 	if gone > REST_AWAY:
 		_rest_at = Vector3.INF
 		return false
-	var key := pony.get_instance_id()
-	var far := maxf(float(_rest_far.get(key, 0.0)), dist)
-	_rest_far[key] = far
-	return gone < 1.0 or dist > minf(REST_CLOSE, maxf(far - REST_STEP, 2.2))
+	return true
 
 
 ## Of all who could begin now, only the one nearest you does.
@@ -334,7 +334,7 @@ func game_tier(pony: Node3D) -> int:
 
 ## The game whose pony the player has walked up to mid-game (E: she shows it again).
 func _char_ask() -> Node3D:
-	for g: Node3D in _games.values():
+	for g: Variant in _games.values():
 		if g != null and is_instance_valid(g) and g.has_method("can_ask") and bool(g.call("can_ask")):
 			return g
 	return null
@@ -342,7 +342,7 @@ func _char_ask() -> Node3D:
 
 ## The game the player is standing in, if its action button is live.
 func _char_offer() -> Node3D:
-	for g: Node3D in _games.values():
+	for g: Variant in _games.values():
 		if g != null and is_instance_valid(g) and not bool(g.get(&"done")) \
 				and StringName(g.get(&"phase")) == &"play" and bool(g.call("can_act")):
 			return g
@@ -394,6 +394,7 @@ func sweep_gone() -> void:
 
 func _physics_process(delta: float) -> void:
 	sweep_gone()
+	_keep_clear(delta)
 	_read_ahead(delta)
 
 
@@ -501,6 +502,84 @@ func wait_turn(pony: Node3D) -> bool:
 			away = Vector3(1, 0, 0).rotated(Vector3.UP, float(pony.get_instance_id() % 628) / 100.0)
 		pony.call("dash_to", other.global_position + away.normalized() * GAME_SPACING, 3.0)
 	return true
+
+
+## NOPONY IN A GAME BUT WHOEVER'S IT IS (owner, 2026-12-26, of Applejack's: "Apple bloom in way"). wait_turn() sends a
+## neighbor off, but it is only asked of one who may begin, and beside a game that is on nopony may: she stood where
+## she was, or strolled in, with her own tree and crate set out and her waving over it all. So while you are at a game:
+## what others have set out near it goes, and whoever is free and on its ground, or a step from it, trots off it. One
+## who keeps a spot (canon_scenes.gd) goes back to it when the game is over.
+const CLEAR_EVERY := 0.25
+const CLEAR_EDGE := 3.0
+const CLEAR_OFF := 5.0
+var _clear_t := 0.0
+## Pony -> where she keeps her spot, and the way she faced on it.
+var _spots_left := {}
+
+
+## [middle, how far round it is hers] of a game that is on, or [].
+static func ground_of(g: Node) -> Array:
+	var her: Variant = g.get(&"pony")
+	if her == null or not is_instance_valid(her):
+		return []
+	var mid: Vector3 = g.get(&"_arena_c")
+	return [mid if mid != Vector3.INF else (her as Node3D).global_position, maxf(float(g.call("arena_size")), 4.0) + CLEAR_EDGE]
+
+
+func _keep_clear(delta: float) -> void:
+	_clear_t -= delta
+	if _clear_t > 0.0 or player == null or not is_instance_valid(player) or Cinematic.is_playing():
+		return
+	_clear_t = CLEAR_EVERY
+	var on: Node = null
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g) and is_instance_valid((g as Node).get(&"pony")) and not _not_begun((g as Node).get(&"pony")) \
+				and _flat(player.global_position, ((g as Node).get(&"pony") as Node3D).global_position) < LIVE_NEAR * 1.5:
+			on = g
+			break
+	if on == null:
+		_back_to_their_spots()
+		return
+	var ground := ground_of(on)
+	if ground.is_empty():
+		return
+	var her: Node3D = on.get(&"pony")
+	for g: Variant in _games.values():
+		if g == null or not is_instance_valid(g) or g == on or not is_instance_valid((g as Node).get(&"pony")):
+			continue
+		var other: Node3D = (g as Node).get(&"pony")
+		var theirs := ground_of(g)
+		if _not_begun(other) and _flat(theirs[0], ground[0]) < float(theirs[1]) + float(ground[1]):
+			_char_end(other)
+	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		var p := n as Pony
+		if p == null or p == her or not p.is_inside_tree() or not p.visible or p.process_mode == Node.PROCESS_MODE_DISABLED \
+				or p.at_your_heels() or p.is_in_group(&"penned") or p.is_leaving() or p.is_dashing() or p.has_meta(&"in_scene"):
+			continue
+		var off := (p.global_position - (ground[0] as Vector3)) * Vector3(1, 0, 1)
+		if off.length() >= float(ground[1]):
+			continue
+		if p.has_meta(&"pinned") and not _spots_left.has(p):
+			_spots_left[p] = p.global_position
+		p.dash_to(_off_it(p, ground, off), 4.5)
+
+
+## The nearest way off that ground from where she stands that is not through a wall, nor across the middle of it.
+func _off_it(p: Node3D, ground: Array, off: Vector3) -> Vector3:
+	var way := off.normalized() if off.length() > 0.1 else Vector3.RIGHT
+	for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]:
+		var to: Vector3 = (ground[0] as Vector3) + way.rotated(Vector3.UP, turn) * (float(ground[1]) + CLEAR_OFF)
+		if OpenGround.room(to.x, to.z) >= 0.8 and OpenGround.clear(p.global_position, to, 0.4):
+			var g := _ground(to)
+			return g if g != Vector3.INF else to
+	return (ground[0] as Vector3) + way * (float(ground[1]) + CLEAR_OFF)
+
+
+func _back_to_their_spots() -> void:
+	for p: Variant in _spots_left.keys():
+		if is_instance_valid(p) and (p as Node).has_meta(&"pinned") and not (p as Pony).at_your_heels() and not active(p):
+			(p as Pony).dash_to(_spots_left[p], 3.0)
+	_spots_left.clear()
 
 
 ## Is a game that HAS begun within GAME_SPACING of her? Then she has to wait anyway, and putting the
@@ -938,11 +1017,106 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 					st["t"] = 0.0
 
 
-## The interact offer while the player stands at a glutton's tree.
-func offer(key: String) -> String:
-	# A character game shows the button alone: no words (owner: read nothing).
-	if _char_offer() != null or _char_ask() != null:
+## NOBODY STANDS THERE AND SAYS NOTHING (owner 2026-12-26: "Seeing a catchable pony but not triggering something or knowing
+## what to do is annoying happened twice now"). One show at a time is right, but the rules that keep it so were silent:
+## a game that had begun as you walked past somepony kept everypony within LIVE_NEAR of her from beginning, and so did
+## the last game's ground, and whoever was a step nearer. They still begin by themselves as ever. But stand by one who has
+## not begun and there is a button with her name, and with it she begins, whatever else was on.
+const HAIL_REACH := 3.4
+const HAIL_AFTER := 0.6
+const HAIL_STILL := 1.4
+var _by: Node3D
+var _by_dist := INF
+var _by_tick := -1
+var _by_room := true
+var _by_staged := false
+var _by_t := 0.0
+var _by_last: Node3D
+var _hail_reach := HAIL_REACH
+
+
+## The hunt's word, for everypony who could be yours: the nearest is who you stand by.
+func stands_by(pony: Node3D, dist: float, room: bool, staged: bool) -> void:
+	var now := Engine.get_physics_frames()
+	if now != _by_tick:
+		_by_t = _by_t + float(now - _by_tick) / Engine.physics_ticks_per_second if _by_last == _by and _by != null and now - _by_tick < 10 else 0.0
+		_by_last = _by
+		_by_tick = now
+		_by = null
+		_by_dist = HAIL_REACH
+	if dist < _by_dist:
+		_by = pony
+		_by_dist = dist
+		_by_room = room
+		_by_staged = staged
+
+
+## Who can be asked now: you stand by her, and nothing of hers has begun.
+func hailed() -> Node3D:
+	var p := _by if is_instance_valid(_by) else null
+	if p == null or p != _by_last or _by_t < HAIL_AFTER or _by_dist > _hail_reach or Engine.get_physics_frames() - _by_tick > 10:
+		return null
+	# (On the ground of a game that is on, E is that game's, and a press off the mark must not end it for whoever happens
+	# to stand there: only if you have stopped right beside her.)
+	if in_a_game() and (_by_t < HAIL_STILL or _by_dist > 2.4 or (player is CharacterBody3D and (player as CharacterBody3D).velocity.length() > 0.4)):
+		return null
+	if not _by_staged and not handles(p) or not _by_staged and under_way(p):
+		return null
+	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show():
+		return null
+	return p
+
+
+## Somepony's show has the picture (her own lens): "E Caramel" stood across Berry Punch's.
+func _on_show() -> bool:
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g):
+			var lens: Variant = (g as Node).get(&"_lens")
+			if lens != null and is_instance_valid(lens) and (lens as Camera3D).current:
+				return true
+	return false
+
+
+func hail(pony: Node3D) -> void:
+	if not _by_room:
+		var hunt := get_parent()
+		if hunt != null and hunt.has_method("_say_full"):
+			hunt.call("_say_full", pony, true)
+		return
+	# (Whose hour it is not says so herself: Twilight by day.)
+	var g: Variant = _games.get(pony.get_instance_id())
+	if g != null and is_instance_valid(g) and (g as Node).has_method("too_early") and bool((g as Node).call("too_early")):
+		return
+	for other in live_others(pony):
+		_char_end(other)
+		_release(other)
+	for other in busy_ponies():
+		if other != pony and _flat(other.global_position, pony.global_position) < GAME_SPACING:
+			_char_end(other)
+			_release(other)
+	_rest_at = Vector3.INF
+	pony.set_meta(FIRST_TURN, true)
+	if pony.has_method("face_toward"):
+		pony.call("face_toward", (player as Node3D).global_position)
+
+
+static func _called(pony: Node3D) -> String:
+	var d: PonyData = pony.get_data() if pony.has_method("get_data") else null
+	return String(d.display_name) if d != null else ""
+
+
+## The interact offer: her game's own button, her name if she has not begun, a glutton's tree.
+## `else_here`: there is something else to press it for (a door, a pen): then only right beside her.
+func offer(key: String, else_here := false) -> String:
+	# IN a character game the button alone: no words (owner: read nothing).
+	if _char_offer() != null:
 		return key
+	if _char_ask() != null:
+		return "%s Show me again" % key
+	_hail_reach = 1.7 if else_here else HAIL_REACH
+	var by := hailed()
+	if by != null:
+		return "%s %s" % [key, _called(by)]
 	var st := _buck_here()
 	if not st.is_empty():
 		return "%s Buck the tree" % key
@@ -982,6 +1156,10 @@ func work(fresh: bool) -> void:
 	var asked := _char_ask()
 	if asked != null:
 		asked.call("ask")
+		return
+	var by := hailed()
+	if by != null:
+		hail(by)
 		return
 	var f := _flower_offer()
 	if not f.is_empty():

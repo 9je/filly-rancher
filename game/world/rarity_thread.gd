@@ -5,6 +5,7 @@ extends "res://world/kept_story.gd"
 ## Day 1: a heart. Day 2: a star, and the wind is taking the chalk. Day 3: an order from Sunny Acres. It came chalked.
 ## What stays: the last one, on a line, its back to you.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
 
@@ -252,7 +253,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["I need a very big needle.", "Quickly! Before the wind!", "They even chalked it for me."][n], 3.2, HER)
 	elif state == PLAY:

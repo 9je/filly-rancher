@@ -10,6 +10,7 @@ extends Node3D
 ##
 ## heist_board.gd owns it. In the story: var homes_up ([[id, id]], in the order they were built), home_day.
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const InputDeviceScript := preload("res://systems/input_device.gd")
@@ -216,6 +217,7 @@ func _lay() -> void:
 		a.face(_on(Vector3(0, 0, 30.0)))
 		a.clip(&"idle")
 		a.express(&"happy", 0.0)
+		Worn.put_on(a)
 		_crew.append(a)
 	_spot.global_position = _on(_stand(-1))
 	for i in _pair.size() + 1:
@@ -413,11 +415,21 @@ func _stands() -> void:
 				her.global_position = _on(door + Vector3(-0.2, 0, 1.5))
 				her.face(w.call(door))
 				her.clip(&"idle")
-				tag.visible = true
-				tag.position = over + Vector3(0, -1.5, 0.7)
+				# Off over her ears it comes, and up it goes.
+				tag.position = over + Vector3(0, -0.9, 0.6)
 				tag.rotation = Vector3.ZERO
+				for a: Node3D in _crew:
+					if is_instance_valid(a) and a != her and Worn.of(a) != null:
+						Worn.of(a).call("off")
+				var worn := Worn.of(her)
+				if worn != null:
+					worn.call("fly_off", w.call(tag.position), 0.6, func() -> void:
+						tag.visible = true
+						worn.call("off"))
+				else:
+					tag.visible = true
 				var tw := tag.create_tween().set_parallel()
-				tw.tween_property(tag, "position", over, 0.9).set_delay(0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(tag, "position", over, 0.9).set_delay(0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				tw.tween_property(tag, "rotation:z", PI, 0.8).set_delay(2.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				board.call("_after", 1.5, func() -> void: _snd("heist/hammer_1", -4.0))
 				board.call("_after", 2.4, func() -> void: _snd("heist/hammer_2", -4.0))},
@@ -443,7 +455,7 @@ func _stands() -> void:
 ## Her tag, to be turned about its own middle.
 func _tag() -> Node3D:
 	var hold := Node3D.new()
-	var t := GameProps.make(&"home_tag")
+	var t := GameProps.make(&"sun_tag")
 	hold.add_child(t)
 	var lo := INF
 	var hi := -INF

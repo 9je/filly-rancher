@@ -68,6 +68,7 @@ func _odd_ones() -> Array[StandardMaterial3D]:
 		{"shading_mode": FLAT, "texture_filter": BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE, "cull_mode": BaseMaterial3D.CULL_DISABLED},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "no_depth_test": true},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE, "blend_mode": ADD, "disable_fog": true},
@@ -315,6 +316,8 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 		if i % 12 == 11:
 			await RenderingServer.frame_post_draw
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
+	# (And the Palace's big type.)
+	await (load("res://ui/win_show.gd") as GDScript).call("warm", stall)
 	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
 	(load("res://world/las_pegasus.gd") as GDScript).call("warm", stall)

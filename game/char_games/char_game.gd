@@ -935,9 +935,13 @@ func _show_shot(delta: float) -> void:
 	_lens_move(delta, into, SHOW_FOV, 0.7)
 	# Backed up against something, your own shoulder was the whole of the show: see through it.
 	var cam := get_viewport().get_camera_3d()
-	var close := phase == &"show" and _show_live and cam != null and flat(cam.global_position, player.global_position) < 3.0
+	# (Only what is really before her, and never the whole of you: owner 2026-12-26, "Invisible during lotus minigame". With
+	# the lens within three metres you were gone for all of her show, in the way or not.)
+	var look := demo_focus() if phase == &"show" and _show_live else Vector3.INF
+	var close := look != Vector3.INF and cam != null and flat(cam.global_position, player.global_position) < 3.0 \
+			and _in_way(cam.global_position, look)
 	if close or _show_hide > 0.0:
-		_show_hide = move_toward(_show_hide, 1.0 if close else 0.0, delta / 0.3)
+		_show_hide = move_toward(_show_hide, 0.7 if close else 0.0, delta / 0.3)
 		_fade_you(_show_hide, false)
 
 
@@ -1217,6 +1221,11 @@ func _run_lens(delta: float) -> void:
 			_lens_at = Transform3D(Basis.looking_at(_shot_mid - at, Vector3.UP), at)
 			_lens_to = _shot_mid
 			_shot_hide = _shot_hide or _in_shot(at, _shot_mid, _shot_h)
+			# (She walks on after the way was chosen: seven towels stood before Lotus' face, 2026-12-26.)
+			_props_t -= delta
+			if _props_t <= 0.0:
+				_props_t = 0.25
+				_clear_props()
 			# What she says is read across the foot of the picture: over her head it was cut off.
 			for c in pony.get_children():
 				if c is Label3D and c.has_meta(&"bark"):
@@ -1230,6 +1239,7 @@ func _run_lens(delta: float) -> void:
 		_fade_you(_hide_k)
 
 
+var _props_t := 0.0
 var _no_shot := false
 var _hopped := false
 var _hide_k := 0.0
@@ -1433,8 +1443,10 @@ func _process_game(delta: float, dist: float) -> void:
 		# Nor through a house (the town is all corners): she waits till you can see her, or a
 		# few seconds if something will not get out of the way.
 		var hidden := false
+		if dist > SHOW_RADIUS and dist < 30.0 and _by_her_things():
+			dist = SHOW_RADIUS
 		if dist <= SHOW_RADIUS and _unseen_t < UNSEEN_MAX and pony != null:
-			hidden = not clear_view(player.global_position, pony.global_position)
+			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
 		if dist > SHOW_RADIUS or hidden:
 			# Too far to see it: she waves you over now and then, and the show waits.
@@ -1446,6 +1458,8 @@ func _process_game(delta: float, dist: float) -> void:
 			return
 		_show_live = true
 		_show_from = t
+		if pony != null:
+			pony.set_meta(StageActor.AT_HER_GAME, true)
 		if _tumble == null:
 			_tumble = load("res://char_games/tumble_helper.gd").make(self)
 		if _tumble != null:
@@ -1475,6 +1489,18 @@ func _process_game(delta: float, dist: float) -> void:
 	step(delta, dist)
 	if _tumble != null:
 		_tumble.step(delta)
+
+
+## You stand by what she has set out, and she is on its far side: that is near her. (Owner 2026-12-26: "Seeing a catchable
+## pony but not triggering something or knowing what to do is annoying". From beside their things a third of the games
+## never began: scenes/test/start_probe.gd.)
+const BY_HER_THINGS := 3.0
+func _by_her_things() -> bool:
+	for n in get_children():
+		if n is Node3D and not n is Camera3D and (n as Node3D).visible \
+				and flat((n as Node3D).global_position, player.global_position) < BY_HER_THINGS:
+			return true
+	return false
 
 
 ## Where Tumble sniffs to hint at what you are looking for, or INF (nothing to find, or found).
@@ -1552,6 +1578,8 @@ func _sky(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(pony) and pony.has_meta(StageActor.AT_HER_GAME):
+		pony.remove_meta(StageActor.AT_HER_GAME)
 	worked_ahead()
 	_sky(false)
 	_stand_back(false)
@@ -2020,6 +2048,8 @@ var _look_best_n := -100
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
 ## The middles to look at: the roomiest on the map of the valley, else rings round her.
 var _look_at: Array[Vector3] = []
+## Who stands about in stories of their own, and will not make way.
+var _look_folk: Array[Vector3] = []
 
 
 func _look_start(radius: float) -> void:
@@ -2031,6 +2061,13 @@ func _look_start(radius: float) -> void:
 		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
 			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
 			_look_at.append(_look_from + Vector3(cos(a), 0, sin(a)) * LOOK_RINGS[ceili(i / 8.0)])
+	_look_folk.clear()
+	if is_inside_tree():
+		for n: Node in get_tree().get_nodes_in_group(StageActor.CAST) + get_tree().get_nodes_in_group(&"pony_body"):
+			var who := n as Node3D
+			if who != null and who != pony and who.is_visible_in_tree() and (who is StageActor or who.has_meta(&"pinned")) \
+					and flat(who.global_position, _look_from) < 32.0:
+				_look_folk.append(who.global_position)
 	_look_i = 0
 	_look_j = -1
 	_look_best = on_ground(_look_from)
@@ -2053,6 +2090,10 @@ func _look_on(usec: int) -> bool:
 				# 24 points are not the ground between them, and a bush stands between two of them: every metre the
 				# map says is missing counts too (2026-12-24: Scootaloo had 7.8 m where she stood and went to lay her
 				# ramp where there were 4.6; Rarity walked 16 m to a tighter place).
+				# (Nor where somepony of a story stands, or one who keeps a spot: 2026-12-26.)
+				for at in _look_folk:
+					if flat(at, _look_c) < _look_r + 1.0:
+						_look_n -= 12
 				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).

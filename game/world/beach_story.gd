@@ -1093,7 +1093,7 @@ func _meet() -> void:
 			her.face(player.global_position)
 			her.express(&"oh", 0.1)
 			_after(0.4, func() -> void: say("careful", "Careful. You're on Blossomforth."))),
-		{"from": _w(you + Vector2(-0.2, -3.4), 2.6), "look": _w(you + Vector2(0, 0.4), 0.2), "time": 1.9, "fov": 42.0},
+		{"from": _w(you + Vector2(-0.2, -3.4), 2.6), "look": _w(you + Vector2(0, 0.4), 0.2), "time": 2.6, "fov": 42.0},
 		# And here it comes, over all of them.
 		{"from": _w(Vector2(-22.5, n1.y - 2.6), 1.0), "to": _w(Vector2(-20.0, n1.y - 3.0), 1.1), "look": _w(Vector2(-13.0, n1.y + 1.2), 0.1), "time": 4.2, "fov": 50.0,
 			"call": func() -> void:
@@ -1810,7 +1810,7 @@ func _pull() -> void:
 	await _scene([
 		{"from": tagp + (_w(Vector2(-1.4, 0)) - _w(Vector2(0, 0))) * Vector3(1, 0, 1) + Vector3(-1.5, 0.15, 0), "look": tagp + Vector3(0, 0.45, 0), "look_to": tagp + Vector3(0, 0.2, 0), "time": 4.2, "fov": 40.0, "dof": "look",
 			"call": func() -> void: _snd("tag", tagp, 0.0)},
-		{"from": _w(Vector2(0.0, 247.0), 1.9), "to": _w(Vector2(0.6, 247.6), 1.8), "look": _w(Vector2(4.6, 252.0), 1.6), "time": 2.2, "fov": 46.0,
+		{"from": _w(Vector2(0.0, 247.0), 1.9), "to": _w(Vector2(0.6, 247.6), 1.8), "look": _w(Vector2(4.6, 252.0), 1.6), "time": 2.6, "fov": 46.0,
 			"call": func() -> void:
 				_after(0.7, func() -> void:
 					_snd("pull", tagp, 6.0)

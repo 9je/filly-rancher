@@ -48,6 +48,28 @@ export_or_die() { # kind preset out [extra...]
   [ -s "$out" ] || { echo "no output: $out" >&2; exit 1; }
 }
 
+# Packs first, the manifest last. Also each whole patch packed: where the site hands that out (nginx gzip_static),
+# the updater of every version unpacks it by itself, and the card then says the smaller size.
+send_up() {
+  local d="$1" p z f
+  for f in "$d"/patch-"$ver"-*.pck; do [ "$f.gz" -nt "$f" ] || nice gzip -9 -k -f "$f"; done
+  scp -q "$d"/patch-"$ver"-*.pck "$d"/patch-"$ver"-*.pck.gz "$DEST"
+  if compgen -G "$d/small-*.frd" > /dev/null; then scp -q "$d"/small-*.frd "$DEST"; fi
+  cp "$d/latest.json" "$d/latest.up.json"
+  for p in windows linux; do
+    if curl -fsSI -H "Accept-Encoding: gzip" "$SITE/patch-$ver-$p.pck" | grep -qi "^content-encoding: *gzip"; then
+      z=$(stat -c%s "$d/patch-$ver-$p.pck.gz")
+      python3 - "$d/latest.up.json" "patch_size_$p" "$z" <<'EOF'
+import json, sys
+f, k, n = sys.argv[1:]
+d = json.load(open(f)); d[k] = int(n); json.dump(d, open(f, "w"), indent=1)
+EOF
+    fi
+  done
+  scp -q "$d/latest.up.json" "${DEST}latest.json"
+  curl -fsS "$SITE/latest.json" | grep -q "\"$ver\"" && echo "LIVE: $SITE/latest.json says $ver"
+}
+
 case "$mode" in
 base)
   printf '{"version": "%s", "base": "%s"}\n' "$ver" "$ver" > game/build_info.json
@@ -65,9 +87,7 @@ patch)
   if [ "$UPLOAD" = 2 ]; then
     outdir="build/patches/$ver"
     (cd "$outdir" && sha256sum -c GATE_OK) || { echo "not uploaded: run tools/release_gate.sh $ver first" >&2; exit 1; }
-    scp -q "$outdir"/patch-"$ver"-*.pck "$DEST"
-    scp -q "$outdir/latest.json" "$DEST"
-    curl -fsS "$SITE/latest.json" | grep -q "\"$ver\"" && echo "LIVE: $SITE/latest.json says $ver"
+    send_up "$outdir"
     exit
   fi
   [ "$base" != "$ver" ] || { echo "version $ver equals the base; pick a newer one" >&2; exit 1; }
@@ -95,14 +115,14 @@ json.dump({"version": ver, "base": base, "notes": notes, "installer_url": inst,
     "patch_url_linux": f"{site}/patch-{ver}-linux.pck", "patch_sha256_linux": sl, "patch_size_linux": int(zl)},
     open(p, "w"), indent=1)
 EOF
+  # What each of the last versions needs to become this one, and nothing else (tools/small_update.py).
+  python3 tools/small_update.py --release build/patches "$ver" "$SITE"
   cat "$outdir/latest.json"
   if [ "$UPLOAD" = 1 ]; then
     # Exporting again makes new packs: only ones the shipped build was played with go out.
     (cd "$outdir" && sha256sum -c GATE_OK >/dev/null 2>&1) || {
       echo "not uploaded: run tools/release_gate.sh $ver, then upload with --upload-only" >&2; exit 1; }
-    scp -q "$outdir"/patch-"$ver"-*.pck "$DEST"
-    scp -q "$outdir/latest.json" "$DEST"
-    curl -fsS "$SITE/latest.json" | grep -q "\"$ver\"" && echo "LIVE: $SITE/latest.json says $ver"
+    send_up "$outdir"
   else
     echo "Not uploaded. Re-run with --upload to publish."
   fi

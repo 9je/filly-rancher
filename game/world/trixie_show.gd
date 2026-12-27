@@ -19,6 +19,7 @@ extends Node3D
 ##
 ## In the story: var show_n (played well), show_day (the last of them); flags show_met, show_done.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
@@ -362,7 +363,7 @@ func _process(delta: float) -> void:
 		_door.visible = state == WAITS_FOR_YOU and n < COUNT
 	if state == WAITS_FOR_YOU and her != null and not Cinematic.is_playing():
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 30.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 30.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			_say("Backstage! Trixie needs hooves!", &"smug")
 			_beckon()
@@ -675,7 +676,7 @@ func _ribbons() -> void:
 		b.global_position = mouth
 		b.visible = false
 		string.append(b)
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	_set.add_child(tag)
 	tag.scale = Vector3.ONE * 0.9
 	tag.visible = false

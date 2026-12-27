@@ -19,6 +19,22 @@ const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9,
 	# (world/show_finds.gd)
 	Vector3(106.5, 45.0, 1.6), Vector3(14.0, -63.0, 1.0), Vector3(55.0, -68.5, 1.0), Vector3(116.0, -59.5, 1.3), Vector3(-24.0, -98.5, 2.2), Vector3(-114.0, 46.0, 1.8)]
 
+## NOT FOR PONIES' GAMES: open ground that something else plays on. (x, z, metres.) The Dizzitron (show_finds.gd) was put
+## up in the middle of one of the FIELDS below, and Nurse Redheart's rounds were laid out round it: "didn't trigger or
+## is it that spinny thing and you have to go farther" (playtest 2026-12-26; its marks go 11 m out).
+const KEPT: Array[Vector3] = [Vector3(-24.0, -98.5, 12.0)]
+
+
+## Would something `r` metres about, here, lie on ground that is kept?
+static func kept(x: float, z: float, r := 0.0) -> bool:
+	if not RnlLayout.active:
+		return false
+	for k in KEPT:
+		if Vector2(x - k.x, z - k.y).length() < k.z + r:
+			return true
+	return false
+
+
 static var _room := PackedByteArray()
 static var _read := false
 
@@ -79,7 +95,7 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 ## Market, the Barn and the Farmhouse were not on it till 2026-12-24, and three of these were inside them), for a pony who lives where her game
 ## has no room (looked over again that night: bushes and a water tower had come to stand in ten of them): the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
 const FIELDS: Array[Vector2] = [Vector2(-107, -11), Vector2(-113, -37), Vector2(-79, 20), Vector2(20, -104),
-	Vector2(-109, -23), Vector2(-100, -16), Vector2(48, 57), Vector2(-81, -21), Vector2(102, -95), Vector2(-24, -99),
+	Vector2(-109, -23), Vector2(-100, -16), Vector2(48, 57), Vector2(-81, -21), Vector2(102, -95),
 	Vector2(76, -86), Vector2(-108, 1), Vector2(-113, 46), Vector2(-76, -2), Vector2(42, -102), Vector2(107, 30),
 	Vector2(33, 67), Vector2(77, -38), Vector2(-52, 42), Vector2(-52, 87), Vector2(-65, 59),
 	Vector2(26, 53), Vector2(-59, -27), Vector2(15, 84)]
@@ -93,7 +109,7 @@ static func roomy(from: Vector3, need: float, reach := 14.0) -> bool:
 	for dj in range(-n, n + 1):
 		for di in range(-n, n + 1):
 			if di * di + dj * dj <= n * n and room(from.x + di, from.z + dj) >= need \
-					and room(from.x + di, from.z + dj) != INF:
+					and room(from.x + di, from.z + dj) != INF and not kept(from.x + di, from.z + dj, need):
 				return true
 	return false
 
@@ -111,7 +127,7 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 			if far > reach:
 				continue
 			var r := room(from.x + di, from.z + dj)
-			if r > 2.0 and r != INF:
+			if r > 2.0 and r != INF and not kept(from.x + di, from.z + dj, radius):
 				# (As one number with its place in it, so that the engine sorts them: the best first.)
 				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
 	all.sort()
@@ -128,3 +144,42 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 			if out.size() >= most:
 				break
 	return out
+
+
+## Something SOLID between the two, for a small body going over the grass: low stones are not on the map (under 35 cm, it has
+## nothing), and what you built is not either. `ground`: Vector2 -> the grass there.
+static func solid_between(space: PhysicsDirectSpaceState3D, ground: Callable, a: Vector3, b: Vector3, wide := 0.3) -> bool:
+	var ball := SphereShape3D.new()
+	ball.radius = wide
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = CollisionLayers.WORLD | CollisionLayers.PROPS
+	var n := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.3))
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		q.transform.origin = (ground.call(Vector2(p.x, p.z)) as Vector3) + Vector3(0, wide + 0.14, 0)
+		for h: Dictionary in space.intersect_shape(q, 4):
+			if not (h.collider as Node).is_in_group(&"terrain") and not "errain" in String((h.collider as Node).name):
+				return true
+	return false
+
+
+## The clear way out of `from` that is nearest to `way`, `far` metres of it with `wide` to either side; where there is none,
+## the one that goes on longest. (Something small that runs off: straight away from you, it ran through a rock, 2026-12-26.)
+## With `space` and `ground`, clear of what is solid too.
+static func way_out(from: Vector3, way: Vector3, far: float, wide := 0.4, space: PhysicsDirectSpaceState3D = null, ground := Callable()) -> Vector3:
+	var best := way
+	var most := -1.0
+	for k in 24:
+		var turned := way.rotated(Vector3.UP, ceilf(k * 0.5) * (1.0 if k % 2 == 0 else -1.0) * TAU / 24.0)
+		var got := far
+		# (And a bit over: clear() does not look at the very end of it.)
+		while got > 0.5 and (not clear(from, from + turned * (got + 0.6), wide)
+				or space != null and solid_between(space, ground, from, from + turned * got, minf(wide, 0.3))):
+			got -= 1.0
+		if got > most + 0.1:
+			most = got
+			best = turned
+		if most >= far:
+			break
+	return best

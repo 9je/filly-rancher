@@ -837,7 +837,7 @@ func _ending() -> void:
 		story.call("face_shot", her, 0.2, 1.6, 3.2, func() -> void:
 			her.express(&"grin", 0.15)
 			story.call("say", her, "house", "So which house is mine?")),
-		{"time": 2.0, "fov": 38.0, "dof": "look", "from": you + Vector3(-0.9, 1.6, -2.3), "look": you + Vector3(0, 1.4, 0)},
+		{"time": 2.6, "fov": 38.0, "dof": "look", "from": you + Vector3(-0.9, 1.6, -2.3), "look": you + Vector3(0, 1.4, 0)},
 		story.call("face_shot", host, 0.4, 1.9, 4.2, func() -> void:
 			host.express(&"sad", 0.0)
 			story.call("after", 1.6, func() -> void:

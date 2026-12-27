@@ -23,12 +23,13 @@ extends Node3D
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const StageActorScript := preload("res://encounters/stage_actor.gd")
+const Ground := preload("res://world/open_ground.gd")
 
 const SEEN := "odd_seen"
 const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins",
 	"couch", "bench", "band", "cannon", "hen", "stone", "letter", "echo"]
 const AT := {"door": Vector2(-44.0, 30.0), "muffin": Vector2(-49.0, 87.5), "sprite": Vector2(-31.5, 45.5), "rock": Vector2(28.0, -76.0),
-	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0),
+	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.6, 1.8), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0),
 	"couch": Vector2(-36.0, -57.0), "bench": Vector2(-3.04, -13.48), "band": Vector2(-32.75, -31.25), "cannon": Vector2(-48.0, -28.0), "hen": Vector2(-84.0, -24.0),
 	"stone": Vector2(-30.5, 11.7), "letter": Vector2(-73.0, -17.0), "echo": Vector2(113.0, -42.0)}
 const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7, "ball": 2.0, "cloud": 2.6, "pins": 2.0,
@@ -101,9 +102,83 @@ func _found(id: String) -> void:
 	got = got.duplicate()
 	got.append(id)
 	_story().call("set_var", SEEN, got)
-	var all := got.size() == ALL.size()
+	counted()
+
+
+## Both tables, one count: a find used to say only "+25 bits", and what for was anypony's guess.
+func how_many() -> Vector2i:
+	var others: Array = _story().call("get_var", FindsScript.SEEN, []) if _story() != null else []
+	return Vector2i(seen().size() + others.size(), ALL.size() + FindsScript.COUNTED.size())
+
+
+func counted() -> void:
+	var n := how_many()
+	var all := n.x >= n.y
 	(ranch.get("_economy") as Object).call("grant", PAY_ALL if all else PAY)
-	ranch.call("_toast", "That is all of them. +%d bits" % PAY_ALL if all else "Odd things: %d of %d. +%d bits" % [got.size(), ALL.size(), PAY])
+	ranch.call("_toast", "That is every secret. +%d bits" % PAY_ALL if all else "Secret %d of %d. +%d bits" % [n.x, n.y, PAY])
+
+
+## A SECRET NOT YET FOUND TWINKLES, GOLD. (Owner 2026-12-26: "Easter egg stuff it's hard to tell if it's pony or meaningless".)
+## Nothing else in the valley does: a pony to win has her name by her, scenery has nothing. Found, it stops.
+const TWINKLES := 26.0
+const TWINKLE := Color(1.0, 0.74, 0.1)
+const GroundCueScript := preload("res://world/ground_cue.gd")
+var _twinkle_t := 0.0
+
+
+## Where the nearest one still to be found stands, or INF.
+func to_find() -> Vector3:
+	var best := Vector3.INF
+	var reach := TWINKLES
+	for pair: Array in [[_nodes, seen()], [finds.up, finds.found_ids()]]:
+		for id: String in (pair[0] as Dictionary):
+			var n: Variant = (pair[0] as Dictionary)[id]
+			if (pair[1] as Array).has(id) or not is_instance_valid(n) or not (n as Node3D).is_visible_in_tree():
+				continue
+			var d := _far((n as Node3D).global_position)
+			if d < reach:
+				reach = d
+				best = (n as Node3D).global_position
+	return best
+
+
+func _twinkle(delta: float) -> void:
+	_twinkle_t -= delta
+	if _twinkle_t > 0.0 or player == null:
+		return
+	_twinkle_t = 1.1
+	if Cinematic.is_playing() or ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
+		return
+	var at := to_find()
+	if at == Vector3.INF:
+		return
+	for i in 4:
+		var s := Sprite3D.new()
+		s.texture = GroundCueScript.picture(&"star")
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.shaded = false
+		s.modulate = TWINKLE
+		# (Its rays are hairlines: at one meter it was lost beside the rainbow trail, on film. So a big one, on a soft gold glow.)
+		s.pixel_size = randf_range(1.7, 2.3) / float(GroundCueScript.SIZE)
+		s.render_priority = 1
+		var glow := Sprite3D.new()
+		glow.texture = GroundCueScript.picture(&"puff")
+		glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		glow.shaded = false
+		glow.modulate = Color(TWINKLE, 0.75)
+		glow.pixel_size = 0.55 / float(GroundCueScript.SIZE)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.add_child(glow)
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(s)
+		s.global_position = at + Vector3(randf_range(-0.9, 0.9), randf_range(0.8, 2.3), randf_range(-0.9, 0.9))
+		s.scale = Vector3.ONE * 0.01
+		var tw := s.create_tween()
+		tw.tween_interval(i * 0.22)
+		tw.tween_property(s, "scale", Vector3.ONE, 0.25).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.3)
+		tw.tween_property(s, "scale", Vector3.ONE * 0.01, 0.5).set_ease(Tween.EASE_IN)
+		tw.tween_callback(s.queue_free)
 
 
 func tick(phase: int, day: int) -> void:
@@ -149,18 +224,24 @@ func _stand(id: String, at: Vector3) -> void:
 			if tree != Vector3.INF:
 				var way := (home - tree) * Vector3(1, 0, 1)
 				hold.global_position = _g(Vector2(tree.x, tree.z) + Vector2(way.x, way.z).normalized() * 0.62)
+				# (Against the bark, its back a little in it.)
+				var face: Vector3 = rnl.call("bark_face", tree, way, 0.45 + hold.global_position.y - tree.y)
+				if face != Vector3.INF:
+					hold.global_position = _g(Vector2(face.x, face.z))
 			hold.rotation.y = atan2(home.x - hold.global_position.x, home.z - hold.global_position.z)
 			hold.add_child(GameProps.make(&"odd_door"))
+			_on_its_tree(rnl, tree, hold)
 		"ball":
 			var rnl2: Object = ranch.get("rnl_world")
 			var trunk: Vector3 = rnl2.call("tree_near", at, 14.0) if rnl2 != null else Vector3.INF
 			if trunk != Vector3.INF:
-				var to_town := (Vector3(-3, 0, -13) - trunk) * Vector3(1, 0, 1)
+				var to_town := _open_side(trunk, (Vector3(-3, 0, -13) - trunk) * Vector3(1, 0, 1))
 				hold.rotation.y = atan2(to_town.x, to_town.z)
 				hold.global_position = _bark(trunk, to_town.normalized())
 			var hole := GameProps.make(&"odd_ball_note")
 			hold.add_child(hole)
 			hole.position.y = 1.0
+			_on_its_tree(rnl2, trunk, hold)
 		"cloud":
 			_cloud_up(hold)
 		"pins":
@@ -188,6 +269,13 @@ func _stand(id: String, at: Vector3) -> void:
 			s.name = "Scope"
 			hold.add_child(s)
 			(s.find_child("Scope*", true, false) as Node3D).position.y = -1.1
+
+
+## A door, a hole: with the lens near, the tree they are on is not cut away behind them (RnlWorld.bark_stays).
+func _on_its_tree(rnl: Object, tree: Vector3, hold: Node3D) -> void:
+	if rnl != null and rnl.has_method("bark_stays"):
+		rnl.call("bark_stays", tree, hold)
+		GameProps.uncut(hold)
 
 
 static func _top(n: Node3D) -> float:
@@ -436,9 +524,29 @@ var _cloud_at := Vector3.ZERO
 var _rounds := 0
 
 
+## The side of a trunk with the most room before it, `way`'s if they are much alike. (Toward town was into a rock, and the
+## balls came out of it on the other side: 2026-12-26.)
+static func _open_side(trunk: Vector3, way: Vector3) -> Vector3:
+	var best := way.normalized()
+	var most := -INF
+	for k in 16:
+		var d := Vector3(sin(TAU * k / 16.0), 0, cos(TAU * k / 16.0))
+		var got := 0.2 * d.dot(way.normalized())
+		for far: float in [1.8, 2.6, 3.6, 4.6]:
+			got += minf(Ground.room(trunk.x + d.x * far, trunk.z + d.z * far), 1.5)
+		if got > most:
+			most = got
+			best = d
+	return best
+
+
 ## Where the bark is, on the side toward `way`.
 func _bark(trunk: Vector3, way: Vector3) -> Vector3:
 	var foot := _g(Vector2(trunk.x, trunk.z))
+	var rnl: Object = ranch.get("rnl_world")
+	var face: Vector3 = rnl.call("bark_face", trunk, way, 1.34 + foot.y - trunk.y)
+	if face != Vector3.INF:
+		return Vector3(face.x, foot.y, face.z)
 	var ask := PhysicsRayQueryParameters3D.create(foot + way * 3.0 + Vector3(0, 1.3, 0), foot + Vector3(0, 1.3, 0), 0xFFFFFFFF)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	var out := way * 0.5
@@ -468,6 +576,9 @@ func _ball_emergency() -> void:
 		tw.tween_callback(_snd.bind("rainbow/boing", from, -10.0, 1.1 + 0.05 * i))
 		# Four hops, each lower than the last.
 		for k in 4:
+			if k == 1:
+				# (Out from the tree, and then wherever there is nothing in the way.)
+				way = Ground.way_out(here, way, 3.0, 0.3, get_world_3d().direct_space_state, _g)
 			var to := here + way * (1.5 - 0.3 * k)
 			to.y = _g(Vector2(to.x, to.z)).y + 0.22
 			var a := here
@@ -760,6 +871,7 @@ func _kick() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	more.tick(delta, _nodes)
+	_twinkle(delta)
 	if _nodes.has("sprite") and is_instance_valid(_nodes.sprite):
 		for i in _swarm.size():
 			if not is_instance_valid(_swarm[i]):

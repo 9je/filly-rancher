@@ -88,7 +88,17 @@ func _process_game(delta: float, dist: float) -> void:
 	# (Her show waits till you have come over to her: from back there a house stood in it.)
 	if not _show_live:
 		_go_to_desk(delta)
-	super(delta, dist if _show_live or _lost_t > LOST or flat(player.global_position, _desk) < 5.5 else INF)
+	super(delta, dist if _show_live or pony.has_meta(&"first_turn") or _lost_t > LOST or flat(player.global_position, _desk) < 5.5 else INF)
+
+
+## Asked by day (encounters.gd hail): she says when.
+func too_early() -> bool:
+	if dark() or _show_live:
+		return false
+	_day_wait = 20.0
+	pony_face(player.global_position)
+	say("Stars come out at dusk!")
+	return true
 
 
 ## Something in her way after all: she sets off again; and after so long she shows you from where she is.
@@ -305,8 +315,12 @@ func _aimed(p: Vector3, deg: float) -> bool:
 
 # --- the eyepiece -----------------------------------------------------------------------------
 
-## WHERE YOU ARE AIMING (owner, 2026-12-24: "tough without cross hair"). A ring as wide as the aim forgives,
-## standing where it really is, AIM_LIFT above the middle; it fills gold while a star is held in it.
+## WHERE YOU ARE AIMING (owner, 2026-12-24: "tough without cross hair"; 2026-12-26: "Twilight cross hair too big": it was
+## drawn as wide as the aim forgives, a quarter of the screen). A small one, AIM_LIFT above the middle. The aim forgives
+## as much as ever: a star near enough draws the ring onto itself, and it fills gold there while you hold it.
+const RING := 0.021
+var _ring_at := Vector2.INF
+var _ring_ms := 0
 var _eyepiece: Control
 
 
@@ -331,20 +345,26 @@ func _draw_eyepiece() -> void:
 	var px := half / tan(deg_to_rad(cam.fov * 0.5))
 	var c := Vector2(_eyepiece.size.x * 0.5, half - px * tan(deg_to_rad(AIM_LIFT)))
 	var following := comet != null and comet.visible
-	var r := px * tan(deg_to_rad(aim_deg + (5.0 if following else 2.0)))
 	var full := clampf(followed / FOLLOW if following else hold / hold_need, 0.0, 1.0)
+	var to := c
+	var star := comet if following else (stars[next] if next < stars.size() else null) as Node3D
+	if star != null and star.visible and _aimed(star.global_position, aim_deg + (3.0 if following else 0.0)):
+		to = cam.unproject_position(star.global_position)
+	var now := Time.get_ticks_msec()
+	_ring_at = to if _ring_at == Vector2.INF or now - _ring_ms > 250 else _ring_at.lerp(to, 1.0 - exp(-18.0 * (now - _ring_ms) / 1000.0))
+	_ring_ms = now
+	var u := _eyepiece.size.y / 1080.0
+	var r := _eyepiece.size.y * RING
 	var ink := Color(0.16, 0.1, 0.3, 0.55)
 	var cream := Color(1.0, 0.97, 0.88, 0.9)
-	_eyepiece.draw_arc(c, r, 0.0, TAU, 96, ink, 7.0, true)
-	_eyepiece.draw_arc(c, r, 0.0, TAU, 96, cream, 3.0, true)
+	_eyepiece.draw_arc(_ring_at, r, 0.0, TAU, 48, ink, 5.0 * u, true)
+	_eyepiece.draw_arc(_ring_at, r, 0.0, TAU, 48, cream, 2.0 * u, true)
 	for k in 4:
 		var d := Vector2.RIGHT.rotated(TAU * k / 4.0)
-		_eyepiece.draw_line(c + d * (r - 16.0), c + d * r, ink, 7.0, true)
-		_eyepiece.draw_line(c + d * (r - 16.0), c + d * r, cream, 3.0, true)
-	_eyepiece.draw_circle(c, 5.0, ink)
-	_eyepiece.draw_circle(c, 3.0, cream)
+		_eyepiece.draw_line(_ring_at + d * r * 0.62, _ring_at + d * r * 1.3, ink, 5.0 * u, true)
+		_eyepiece.draw_line(_ring_at + d * r * 0.62, _ring_at + d * r * 1.3, cream, 2.0 * u, true)
 	if full > 0.0:
-		_eyepiece.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * full, 96, LIT, 9.0, true)
+		_eyepiece.draw_arc(_ring_at, r, -PI * 0.5, -PI * 0.5 + TAU * full, 48, LIT, 6.0 * u, true)
 
 
 func _light(k: int, on: bool) -> void:
@@ -410,8 +430,9 @@ func step(delta: float, _dist: float) -> void:
 	s.scale = Vector3.ONE * (1.0 + 0.3 * sin(play_t * 7.0)) * (1.6 if eased else 1.0)
 	(s as Sprite3D).modulate = DIM.lerp(LIT, 0.5 + 0.5 * sin(play_t * 7.0))
 	if _aimed(s.global_position, aim_deg):
-		# Held: it swells till it catches.
+		# Held: it swells till it catches. (And you are at her game, however far off you look up from: encounters.gd any_live.)
 		hold += delta
+		set_meta(&"left_t", 0.0)
 		s.scale = Vector3.ONE * (1.3 + 0.9 * hold / hold_need)
 		wrong = 0.0
 	else:
@@ -593,11 +614,12 @@ func _there(k: float, b: Node3D) -> void:
 
 func _bears(delta: float) -> void:
 	if minor == null and _pour > 0.7:
-		# Its tail begins where the handle meets the bowl.
-		minor = _sky_bear(false, 0.28, 0.04, 86.0, 3.1, -0.75)
+		# (Beside each other: owner 2026-12-26, "Ursa major and minor were like stacked on each other". You see the stars
+		# through them both, so where one stood before the other there was one heap with two heads.)
+		minor = _sky_bear(false, 0.44, 0.02, 86.0, 3.1, -0.75)
 		_heard("stars", -8.0)
 	if major == null and minor != null and misses == 0 and _pour > 3.2 and _files.has(Bear.MAJOR):
-		major = _sky_bear(true, 0.02, 0.17, 150.0, 7.4, -0.6)
+		major = _sky_bear(true, -0.36, -0.07, 92.0, 4.05, -0.6)
 	if minor != null:
 		if _since(1.0, delta):
 			_heard("huff", -8.0)

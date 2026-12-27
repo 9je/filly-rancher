@@ -2,13 +2,16 @@ extends "res://char_games/char_game.gd"
 ## BON BON: the secret agent, on her way to her dead drop, and you are a bush. Follow her. She stops, up go her
 ## ears, and round she turns: STAND STILL. A bush that stands still is a bush. Move, and she has seen you (soft
 ## fail: she stares a moment, shakes her head and walks on). She waits if you fall far behind.
+## Every time she turns and finds only bushes, there is ONE MORE BUSH beside you: that is how far you are. At three she
+## counts them. (Owner 2026-12-26: "Bonbon game still werid". It was over only at a mailbox, and only if she had looked
+## round three times by then; short of that she said "Not yet..." and went all the way back, and nothing told you why. The
+## wiki, "Slice of Life": she is Special Agent Sweetie Drops, and the one she kept it from is Lyra, whom she lives with.)
 ## SHOW: another bush is after her already. It does not stand still. There was a bird in it.
 ## (Rewritten 2026-12-24, owner: "still not working not clear". You had to keep out of a wedge of light that
 ## folded up in front of her and opened behind her.)
 
 const R := 6.0
 const Critters := preload("res://encounters/critters.gd")
-const POSTBOX := preload("res://assets/models/postbox.glb")
 const HALF := deg_to_rad(30.0)
 const WALK := 2.2
 ## Moving faster than this while she looks, for longer than a slip of the hoof.
@@ -45,6 +48,8 @@ var looks := 0
 
 
 func begin() -> void:
+	# (Her count looks straight at you: you are what there is to see.)
+	shot_fades = false
 	timeout = 35.0
 	show_seconds = 5.0
 
@@ -71,16 +76,6 @@ func _build() -> void:
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	right = Vector3(-dir.z, 0, dir.x)
 	route = _route(o)
-	# The dead drop: a mailbox on a post, a little purple flag.
-	var last: Vector3 = route[route.size() - 1]
-	var end: Vector3 = last + (last - route[route.size() - 2]).normalized() * 1.2
-	# (The modelled ranch postbox, game/assets/models/postbox.glb: playtest 2026-12-20 G11.)
-	var box := POSTBOX.instantiate() as Node3D
-	add_child(box)
-	box.global_position = end
-	# Its door (+Z) back toward the route.
-	box.look_at(end + (last - route[route.size() - 2]).normalized(), Vector3.UP)
-	ToonStyler.style(box, &"prop", {})
 	# Her view wedge.
 	cone = ground_cue(o, SEES, R, 1.6)
 	cone.texture_albedo = GroundCueScript.beam(HALF)
@@ -297,15 +292,68 @@ var fooled := 0
 const ENOUGH := 3
 
 
-## At the drop. Not with something behind her: back the way she came, and you after her.
-func _there() -> bool:
-	if fooled >= (ENOUGH - 1 if eased else ENOUGH):
-		win()
-		return true
+## At the end of her round: back along it.
+func _there() -> void:
 	route.reverse()
 	wp = 1
-	say("Not yet...")
-	return false
+
+
+func _enough() -> int:
+	return ENOUGH - 1 if eased else ENOUGH
+
+
+## The ones that have come along: {"m" the bush, "side" where beside you, "hop"}.
+var others: Array[Dictionary] = []
+const BESIDE: Array[Vector2] = [Vector2(1.7, 0.1), Vector2(-1.7, 0.2), Vector2(3.3, 0.5)]
+
+
+func _one_more() -> void:
+	var k := others.size()
+	if k >= BESIDE.size():
+		return
+	var m := model(&"wild_bush", _beside(k), 0.1)
+	m.rotation.y = 1.9 * (k + 1)
+	others.append({"m": m, "hop": 0.0})
+	m.create_tween().tween_property(m, "scale", Vector3.ONE * (0.8 - 0.07 * k), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	sound(&"scoop_pop", m.global_position)
+	burst(m.global_position + Vector3(0, 0.6, 0), Color(0.45, 0.75, 0.3), 8, 0.08)
+
+
+## In a row across her way with you, so that she sees them all and none is before your eyes.
+func _beside(k: int) -> Vector3:
+	var to := (pony.global_position - player.global_position) * Vector3(1, 0, 1)
+	to = to.normalized() if to.length() > 0.3 else heading
+	var side := Vector3(-to.z, 0, to.x)
+	return on_ground(player.global_position + side * BESIDE[k].x - to * BESIDE[k].y)
+
+
+## Her count is seen as she sees it: over her shoulder, all of them in a row.
+func play_shot() -> Array:
+	if st != &"count":
+		return []
+	var to := ((player.global_position - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	var side := Vector3(-to.z, 0, to.x)
+	for s: float in [1.0, -1.0]:
+		var at := pony.global_position - to * 2.6 + side * 1.3 * s + Vector3(0, 2.1, 0)
+		if open_line(at, player.global_position):
+			return [at, player.global_position + Vector3(0, 0.7, 0)]
+	return []
+
+
+## They go when you go, each on its own hooves, and stand when you stand.
+func _come_along(delta: float) -> void:
+	for k in others.size():
+		var o := others[k]
+		var m: Node3D = o["m"]
+		if not is_instance_valid(m):
+			continue
+		var here := on_ground(m.global_position)
+		var to := _beside(k)
+		var going := flat(here, to) > (0.25 if float(o["hop"]) > 0.0 else 0.8) and not st in [&"turn", &"hold", &"count"]
+		o["hop"] = float(o["hop"]) + delta if going else 0.0
+		if going:
+			here = on_ground(here.move_toward(to, delta * 6.5))
+		m.global_position = here + Vector3(0, 0.25 * absf(sin(float(o["hop"]) * 10.0 + k)), 0)
 
 
 var _stuck_t := 0.0
@@ -329,6 +377,7 @@ func step(delta: float, _dist: float) -> void:
 	red_t = maxf(red_t - delta, 0.0)
 	st_t += delta
 	_wear(delta)
+	_come_along(delta)
 	var pp := pony.global_position
 	# Lost: too far behind, or a wall between you for most of a second. She waits; a tail is followed.
 	_hidden_t = 0.0 if open_line(player.global_position, pp) else _hidden_t + delta
@@ -346,8 +395,7 @@ func step(delta: float, _dist: float) -> void:
 			if flat(pp, route[wp]) < 0.9:
 				wp += 1
 				if wp >= route.size():
-					if _there():
-						return
+					_there()
 				_go()
 			elif not pony.call("is_dashing") or _stuck(delta):
 				# Her walk gave out short of the corner (a trunk, a rise, twelve seconds): on she
@@ -359,8 +407,7 @@ func step(delta: float, _dist: float) -> void:
 				# Held up on the very last leg: near enough. (She stood there for ever, 2026-12-21.)
 				elif _held_up >= 3:
 					_held_up = 0
-					if _there():
-						return
+					_there()
 				_held_up += 1
 				_go()
 			elif far:
@@ -372,6 +419,8 @@ func step(delta: float, _dist: float) -> void:
 				pony_act(&"look")
 				sound(&"card_flip")
 				glint(pp + Vector3(0, 2.1, 0), SEES)
+				if looks == 0:
+					say("...Hello?")
 		&"wait":
 			if not far:
 				_to_state(&"walk")
@@ -398,10 +447,21 @@ func step(delta: float, _dist: float) -> void:
 		&"hold":
 			if st_t >= hold_len:
 				fooled += 1
-				if not _said_bush:
-					_said_bush = true
-					say("Hm. Just a bush.")
-				_to_state(&"fold")
+				_one_more()
+				if fooled >= _enough():
+					_to_state(&"count")
+				else:
+					say(["Hm. Just a bush.", "Hm. Two bushes."][mini(fooled - 1, 1)])
+					_to_state(&"fold")
+		&"count":
+			# Round the whole row, slowly, and back to the middle.
+			cone_yaw = _yaw_of(((player.global_position - pp) * Vector3(1, 0, 1)).normalized()) + 0.45 * sin(st_t * 2.6)
+			if not _said_bush and st_t > 1.5:
+				_said_bush = true
+				say("One of you is Lyra.")
+			if st_t >= 3.6:
+				win()
+				return
 		&"fold":
 			cone_k = 1.0 - clampf(st_t / 0.3, 0.0, 1.0)
 			if st_t >= 0.3:
@@ -455,6 +515,8 @@ func bot(want_win: bool) -> Dictionary:
 		# (Half a second to see it.)
 		if want_win and (st != &"wind" or st_t > 0.5):
 			return {"to": Vector3.INF, "still": true}
+	if st == &"count":
+		return {"to": Vector3.INF, "still": true}
 	return {"to": pp - heading * 3.5} if flat(player.global_position, pp - heading * 3.5) > 0.4 or want_win \
 		else {"to": pp - heading * 6.0}
 
@@ -462,5 +524,8 @@ func bot(want_win: bool) -> Dictionary:
 ## Put away unwon: nothing is left on you.
 func _exit_tree() -> void:
 	super()
+	for o in others:
+		if is_instance_valid(o["m"]):
+			(o["m"] as Node).queue_free()
 	if bush != null and is_instance_valid(bush):
 		bush.queue_free()

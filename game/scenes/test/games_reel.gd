@@ -6,6 +6,11 @@ extends SceneTree
 ##      over play and the ending)   [--wrong=6] (plays it wrong for the first 6 s of play)
 ##      [--from=20] (with --late: the first still that long into play)
 ##      [--last] (only her last look, one still each)   [--homes=2] (that many of her spots each)
+##      [--beside=applebloom] (that one too, a few steps off, with her own game set out)   [--twin=1] (a story stands
+##      another of her up 3 s into play: she must stay the one you see; REEL SEEN says for how long she was not)
+##      [--set=turn_kind:bush] (a member of hers, once she has begun)
+##      [--close=spike:1.0:0.9] (that one of the game's nodes, from .9 m at 1 m up, all round: <out>/close_<n>.jpg)
+##      [--strip=bush:0.2:4] (a still every .2 s of the first 4 s with g.st at that: <out>/strip_<nn>.jpg)
 ##   files <out>/<nn>_<k>.jpg     REEL <pony> won <s> misses <n> | lost ...      REEL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
@@ -52,7 +57,7 @@ func _run() -> void:
 	player = ranch.get("player")
 	rnl = enc.get("world")
 	rig = enc.get("rig")
-	var list := String(arg.ponies).replace("@", "=").split(";" if String(arg.ponies).contains(";") else ",")
+	var list := String(arg.ponies).replace("@", "=").split(";" if String(arg.ponies).contains(";") else ",", false)
 	for p in list:
 		for h in int(arg.get("homes", "1")):
 			if arg.has("homes"):
@@ -87,6 +92,34 @@ func _snap(k: int) -> void:
 		faces.append("%d:%.0fm:%s" % [k, player.global_position.distance_to(shown.global_position), a.get("face_name") if is_instance_valid(a) else "none(sees %s detail %s)" % [shown.get("_player") != null, shown.get("detail")]])
 
 
+func _still(file: String, w: int) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	img.resize(w, w * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
+	img.save_jpg(String(arg.out).path_join(file + ".jpg"), 0.9)
+
+
+## One of the game's own nodes, close, from in front of it and on round.
+func _close(g: Node3D) -> void:
+	var a := String(arg.close).split(":")
+	var n: Node3D = g.get(a[0])
+	var was := root.get_camera_3d()
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	rnl.add_child(cam)
+	cam.make_current()
+	for k in 6:
+		var way := n.global_basis.z.rotated(Vector3.UP, TAU * k / 6.0).normalized()
+		var mid := n.global_position + Vector3(0, float(a[1]), 0)
+		cam.look_at_from_position(mid + way * float(a[2]) + Vector3(0, 0.15, 0), mid)
+		for i in 3:
+			await process_frame
+		await _still("close_%d" % k, 640)
+	cam.queue_free()
+	if was != null:
+		was.make_current()
+
+
 ## HER LAST LOOK ALONE (--last): laid out, won at once, and photographed at its height.
 func _last_look(g: Node3D, pony: Node3D, id: StringName, at: Vector3) -> void:
 	# (Nothing is drawn till it matters: a pony took eight seconds.)
@@ -119,6 +152,7 @@ func _last_look(g: Node3D, pony: Node3D, id: StringName, at: Vector3) -> void:
 			RenderingServer.render_loop_enabled = false
 	RenderingServer.render_loop_enabled = true
 	print("LAST %02d %s at %.0f,%.0f way %s hide %s h %.2f faces %s" % [row, id, at.x, at.z, "none" if bool(g.get(&"_no_shot")) else "ok", g.get(&"_shot_hide"), g.get(&"_shot_h"), " ".join(faces)] + "  turned %.2f state %s out %.2f shot %.2f" % [(g.call("way_of", g.get(&"pony")) as Vector3).dot(g.call("_to_you")), (g.get(&"pony") as Node).get(&"state"), float(g.get(&"_out_t")), (g.get(&"_shot_way") as Vector3).dot(g.call("way_of", g.get(&"pony")))])
+	((ranch.get("hunt") as Node).get("encounters").get("_games") as Dictionary).clear()
 	g.free()
 	pony.queue_free()
 	for i in 5:
@@ -165,6 +199,31 @@ func _play(id: StringName, where: String) -> void:
 	g.set(&"tier", int(arg.get("tier", "0")))
 	g.set(&"face_time", 8.0)
 	rnl.add_child(g)
+	var enc: Node = (ranch.get("hunt") as Node).get("encounters")
+	enc.set(&"player", player)
+	(enc.get("_games") as Dictionary)[pony.get_instance_id()] = g
+	var other: CharacterBody3D = null
+	var og: Node3D = null
+	if arg.has("beside"):
+		other = PonyScene.instantiate()
+		other.collision_layer = LayersScript.PONY
+		other.collision_mask = LayersScript.PONY_WALKABLE
+		other.position = at + Vector3(2, 0.1, 4)
+		ranch.add_child(other)
+		other.call("setup", load("res://data/ponies/%s.tres" % arg.beside))
+		og = CharGames.make(StringName(arg.beside))
+		og.set(&"pony", other)
+		og.set(&"player", player)
+		og.set(&"world", rnl)
+		og.set(&"rig", rig)
+		rnl.add_child(og)
+		(enc.get("_games") as Dictionary)[other.get_instance_id()] = og
+		og.call("begin")
+		for i in 40:
+			og.call("_process_game", DT, 30.0)
+	var twin: StageActor = null
+	var unseen := 0.0
+	var by_me := 99.0
 	player.global_position = (g.call("open_spot", at + Vector3(8, 0, 3), 1.0, 6.0) as Vector3) + Vector3(0, 0.3, 0)
 	player.velocity = Vector3.ZERO
 	var face := at - player.global_position
@@ -173,6 +232,12 @@ func _play(id: StringName, where: String) -> void:
 		await physics_frame
 	_clear_herd(pony)
 	g.call("begin")
+	if arg.has("set"):
+		var was: Variant = g.get(String(arg.set).get_slice(":", 0))
+		g.set(String(arg.set).get_slice(":", 0), type_convert(String(arg.set).get_slice(":", 1), typeof(was)))
+	var strip := String(arg.get("strip", "::")).split(":")
+	var strip_t := 0.0
+	var strip_n := 0
 	if arg.has("last"):
 		await _last_look(g, pony, id, at)
 		return
@@ -212,6 +277,14 @@ func _play(id: StringName, where: String) -> void:
 			Input.action_release(&"move_forward")
 			continue
 		g.call("_process_game", DT, player.global_position.distance_to(pony.global_position))
+		if arg.has("close") and g.get(&"phase") == &"play":
+			await _close(g)
+			arg.erase("close")
+		if arg.has("strip") and String(g.get(&"st")) in strip[0].split(",") and strip_t < float(strip[2]):
+			strip_t += DT
+			if strip_t >= strip_n * float(strip[1]):
+				await _still("strip_%02d" % strip_n, 640)
+				strip_n += 1
 		if bool(g.get(&"won")):
 			continue
 		if not beside:
@@ -222,6 +295,13 @@ func _play(id: StringName, where: String) -> void:
 				var way := ((player.global_position - mid) * Vector3(1, 0, 1)).normalized()
 				player.global_position = (g.call("open_spot", mid + way * 6.0, 1.0, 5.0, [] as Array[Vector3]) as Vector3) + Vector3(0, 0.2, 0)
 				rig.call("reset_look", atan2(way.x, way.z))
+		if arg.has("twin") and twin == null and play > 3.0:
+			twin = StageActor.spawn(rnl, StringName(id), pony.global_position + Vector3(0, 0, 14))
+			twin.only_one()
+		if play > 0.0 and not (pony.visible and pony.process_mode != Node.PROCESS_MODE_DISABLED):
+			unseen += DT
+		if is_instance_valid(other) and play > 4.0:
+			by_me = minf(by_me, Vector2(other.global_position.x - (g.get(&"_arena_c") as Vector3).x, other.global_position.z - (g.get(&"_arena_c") as Vector3).z).length())
 		var b: Dictionary = g.call("bot", play >= wrong)
 		var to: Vector3 = b.get("to", Vector3.INF)
 		var waiting := bool(g.call("waiting"))
@@ -289,8 +369,16 @@ func _play(id: StringName, where: String) -> void:
 		Input.action_release(key)
 	print("REEL %d %s at %.0f,%.0f %s %.1f s misses %d stuck %.1f" % [row, id, at.x, at.z, "won" if won_t >= 0.0 else "LOST", won_t if won_t >= 0.0 else t, int(g.get(&"misses")), stood])
 	print("REEL   faces ", " ".join(faces))
+	print("REEL SEEN %s unseen %.1f s, nearest neighbor to the middle %.1f m, her game %s" % [id, unseen, by_me, "none" if og == null else "put away" if not is_instance_valid(og) else "still out"])
+	if is_instance_valid(twin):
+		twin.free()
+	if is_instance_valid(og):
+		og.free()
+	if is_instance_valid(other):
+		other.queue_free()
 	if won_t < 0.0:
 		print("REEL   lost at %s phase %s pony %s bot %s" % [player.global_position.snapped(Vector3.ONE * 0.1), g.get(&"phase"), pony.global_position.snapped(Vector3.ONE * 0.1), g.call("bot", true)])
+	((ranch.get("hunt") as Node).get("encounters").get("_games") as Dictionary).clear()
 	g.free()
 	pony.queue_free()
 	for i in 5:

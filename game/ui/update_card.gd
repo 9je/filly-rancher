@@ -11,6 +11,7 @@ extends CanvasLayer
 ## (nothing is unsaved on the title). If the new copy does not stay up, the old game comes back.
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
+const SmallScript := preload("res://ui/small_update.gd")
 
 var _info: Dictionary = {}
 var _updater: Node = null
@@ -103,7 +104,8 @@ func _ready() -> void:
 	_title.text = "Version %s is here!" % latest
 	var notes := String(_info.get("notes", ""))
 	if _info.get("kind", "") == "patch":
-		var mb := float(_info.get("patch_size", 0)) / 1000000.0
+		var small: Dictionary = SmallScript.offer(_info, _running())
+		var mb := float(small.get("size", _info.get("patch_size", 0))) / 1000000.0
 		_sub.text = (notes + "\n" if not notes.is_empty() else "") + "A quick %.0f MB update." % maxf(mb, 1.0)
 		_go.text = "Update"
 	else:
@@ -130,7 +132,27 @@ func _on_go() -> void:
 	_bar.visible = true
 	_bar.value = 0.0
 	_sub.text = "Fetching the update..."
+	if not _tried_small and not SmallScript.offer(_info, _running()).is_empty():
+		# (Only what changed; if that comes to nothing, the whole patch after all.)
+		_tried_small = true
+		var small := SmallScript.new()
+		small.updater = _updater
+		small.progress.connect(_on_progress)
+		small.gave_up.connect(func() -> void:
+			small.queue_free()
+			_bar.value = 0.0
+			_updater.call(&"download"), CONNECT_ONE_SHOT)
+		add_child(small)
+		small.start(_info, _running())
+		return
 	_updater.call(&"download")
+
+
+var _tried_small := false
+
+
+func _running() -> String:
+	return String(_updater.get(&"version")) if _updater != null else ""
 
 
 func _on_progress(fraction: float) -> void:
