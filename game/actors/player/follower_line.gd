@@ -188,8 +188,39 @@ func _physics_process(delta: float) -> void:
 				and (cam == null or not cam.is_position_in_frustum(spot)):
 			b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
 			b.set("velocity", Vector3.ZERO)
+		if _is_stuck(b, spot, delta, cam):
+			print("LINE_STUCK %s at (%.1f, %.1f, %.1f), %.0f m from her place in the line" % [b.name, b.global_position.x, b.global_position.y, b.global_position.z, b.global_position.distance_to(spot)])
+			b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
+			b.set("velocity", Vector3.ZERO)
 		b.call("follow_point", spot, lead)
 		index += 1
+
+
+## SHE GETS NOWHERE, AND NOT FAR ENOUGH OFF TO BE FETCHED (CATCH_UP_DISTANCE): two stood 26 m from the gate their player waited in,
+## for good, and with a full line nopony's game may begin (human_days.gd day 5, 2026-12-27). Whatever it is that holds her.
+const STUCK_GAP := 6.0
+const STUCK_MOVED := 1.0
+const STUCK_UNSEEN := 3.0
+const STUCK_SEEN := 8.0
+## {body's instance id: [where she was, for how long]}
+var _still := {}
+
+
+func _is_stuck(b: Node3D, spot: Vector3, delta: float, cam: Camera3D) -> bool:
+	var key := b.get_instance_id()
+	var at := b.global_position
+	var was: Array = _still.get(key, [at, 0.0])
+	if waiting or b.process_mode == Node.PROCESS_MODE_DISABLED or Cinematic.is_playing() \
+			or Vector2(at.x - spot.x, at.z - spot.z).length() < STUCK_GAP or at.distance_to(was[0]) > STUCK_MOVED:
+		_still[key] = [at, 0.0]
+		return false
+	was[1] += delta
+	_still[key] = was
+	var seen := cam != null and (cam.is_position_in_frustum(at) or cam.is_position_in_frustum(spot))
+	if was[1] < (STUCK_SEEN if seen else STUCK_UNSEEN):
+		return false
+	_still.erase(key)
+	return true
 
 
 func _drop_crumb() -> void:

@@ -1,0 +1,45 @@
+extends GutTest
+## A PONY IN YOUR LINE WHO GETS NOWHERE is set down behind you (actors/player/follower_line.gd _is_stuck): human_days.gd day 5,
+## 2026-12-27, two stood 26 m off for good.
+
+const Line := preload("res://actors/player/follower_line.gd")
+var line: Node
+var her: Node3D
+
+
+func before_each() -> void:
+	line = add_child_autofree(Line.new())
+	her = add_child_autofree(Node3D.new())
+
+
+func _for(secs: float, spot: Vector3, step := Vector3.ZERO) -> bool:
+	for i in int(secs * 10.0):
+		her.global_position += step
+		if bool(line.call("_is_stuck", her, spot, 0.1, null)):
+			return true
+	return false
+
+
+func test_who_stands_still_far_from_her_place_is_fetched() -> void:
+	assert_false(_for(2.5, Vector3(20, 0, 0)), "not at once")
+	assert_true(_for(1.0, Vector3(20, 0, 0)))
+
+
+func test_who_is_on_her_way_is_not() -> void:
+	assert_false(_for(10.0, Vector3(90, 0, 0), Vector3(0.2, 0, 0)))
+
+
+func test_who_is_at_her_place_or_told_to_wait_is_not() -> void:
+	assert_false(_for(10.0, Vector3(3, 0, 0)))
+	line.set("waiting", true)
+	assert_false(_for(10.0, Vector3(20, 0, 0)))
+
+
+func test_in_sight_it_takes_longer() -> void:
+	var cam: Camera3D = add_child_autofree(Camera3D.new())
+	cam.global_position = Vector3(0, 0, 10)
+	assert_true(cam.is_position_in_frustum(her.global_position))
+	var t := 0.0
+	while t < 12.0 and not bool(line.call("_is_stuck", her, Vector3(20, 0, 0), 0.1, cam)):
+		t += 0.1
+	assert_between(t, 7.0, 9.0)

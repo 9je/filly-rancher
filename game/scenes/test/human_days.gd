@@ -624,6 +624,11 @@ func _mind(dt: float) -> void:
 							return "%d/%d gate %.1f,%.1f %.1f m from you, sees you %s, them %s" % [q.call("count"), q.get("capacity"), g.x, g.z, CharGame.flat(g, here), q.call("player_at_gate"),
 								(ranch.get("follower_line") as Object).call("bodies").map(func(b: Node3D) -> String: return "%.1f" % CharGame.flat(b.global_position, g))])
 						print("PACE_LINE %d %.0f twelve seconds at the gate and still %d with her: %s" % [day + 1, t, (ranch.get("follower_line") as Object).call("count"), pens])
+						# (Who does not come when she is called: what holds her.)
+						for b: Node3D in (ranch.get("follower_line") as Object).call("bodies"):
+							print("PACE_STUCK %s at %.1f,%.1f,%.1f state %s follows %s mode %d physics %s hold %s pose %s speed %.1f seen %s groups %s metas %s | line waiting %s home %s" % [b.call("get_data").id, b.global_position.x, b.global_position.y, b.global_position.z,
+								b.get("_state"), b.call("is_following"), b.process_mode, b.is_physics_processing(), b.get("scene_hold"), b.get("scene_pose"), (b.get("velocity") as Vector3).length(), b.is_visible_in_tree(),
+								b.get_groups(), b.get_meta_list(), (ranch.get("follower_line") as Object).get("waiting"), (ranch.get("follower_line") as Object).get("home_at")])
 						_next()
 				return
 			_walk(plan.to, 1.2, dt)
