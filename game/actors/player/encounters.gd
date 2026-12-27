@@ -667,6 +667,12 @@ func _fenced_off(pony: Node3D) -> bool:
 	if shut_between.is_valid() and bool(shut_between.call(a, pony.global_position)):
 		return true
 	var hers: Variant = _games.get(pony.get_instance_id())
+	# (Nor when only she has come out to you and her things are in there: Mane Allgood's took you 8 m into the closed
+	# Night Meadow, 2026-12-27.)
+	if shut_between.is_valid() and hers != null and is_instance_valid(hers):
+		var ground := ground_of(hers as Node)
+		if not ground.is_empty() and bool(shut_between.call(a, ground[0])):
+			return true
 	return hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off") \
 		and bool((hers as Node).call("walled_off", a, pony.global_position))
 

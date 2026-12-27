@@ -47,7 +47,7 @@ static func pick(s: Dictionary, nth: int) -> String:
 		return line("bag", "Saddlebag full", "Pen some, or find them homes")
 	var rare: Dictionary = s.get("rare_hint", {})
 	if not rare.is_empty():
-		return line("sighting", "Somepony rare: %s" % String(rare.get("region", "the valley")),
-			"Out %s" % String(rare.get("when", "sometimes")))
+		return line("sighting", "Somepony rare, near %s" % String(rare.get("region", "the valley")),
+			"Comes %s" % String(rare.get("when", "sometimes")))
 	var tip: Array = GENERAL[posmod(nth, GENERAL.size())]
 	return line(String(tip[0]), String(tip[1]), String(tip[2]))

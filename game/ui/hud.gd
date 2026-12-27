@@ -673,6 +673,10 @@ func _toast_chip(chip: Dictionary) -> Control:
 	return l
 
 
+## The tag is under the words, not beside them (_fit_pill()).
+var _toast_stacked := false
+
+
 func _chips_width() -> float:
 	if _toast_chip_row == null or not _toast_chip_row.visible:
 		return 0.0
@@ -686,6 +690,9 @@ func _place_toast_chips() -> void:
 	var h := _toast.offset_bottom - _toast.offset_top
 	var s := _toast_chip_row.get_combined_minimum_size()
 	_toast_chip_row.size = s
+	if _toast_stacked:
+		_toast_chip_row.position = Vector2(_toast.get_theme_stylebox(&"normal").content_margin_left, h - s.y - 10.0)
+		return
 	_toast_chip_row.position = Vector2(w - 18.0 - s.x, (h - s.y) * 0.5)
 
 
@@ -1953,6 +1960,28 @@ func _fit_pill(l: Label) -> void:
 		pad += _chips_width() + 10.0
 	var one_line := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + pad
 	var most := pill_max(_canvas_size().x)
+	if l == _toast:
+		_toast_stacked = false
+		var box := l.get_theme_stylebox(&"normal") as StyleBox
+		if box != null:
+			box.content_margin_bottom = float(l.get_meta(&"margin_bottom", box.content_margin_bottom))
+			l.set_meta(&"margin_bottom", box.content_margin_bottom)
+		# WORDS AND TAG TOO LONG FOR ONE LINE: the words on the first, the tag under them, both from the same edge. (Side by
+		# side the words broke in two next to it: owner 2026-12-24, "misaligned words on several lines".)
+		if _chips_width() > 0.0 and one_line > most and box != null:
+			_toast_stacked = true
+			var chips := _chips_width()
+			pad -= chips + 10.0
+			one_line -= chips + 10.0
+			box.content_margin_right = 24.0
+			box.content_margin_bottom += TOAST_CHIP_H + 4.0
+			var wide := minf(maxf(one_line, chips + pad), most)
+			var words := font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, wide - pad, fs).y
+			l.set_meta(&"pill_width", wide)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if one_line > most else TextServer.AUTOWRAP_OFF
+			l.offset_right = l.offset_left + wide
+			l.offset_bottom = l.offset_top + words + TOAST_CHIP_H + 26.0
+			return
 	var w := minf(one_line, most)
 	l.set_meta(&"pill_width", w)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if one_line > most \
