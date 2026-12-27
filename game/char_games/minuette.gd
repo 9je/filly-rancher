@@ -100,7 +100,7 @@ func stands_back() -> float:
 
 
 func _process_game(delta: float, dist: float) -> void:
-	if _step < 4:
+	if _step < 7:
 		if not read_ahead(PROPS):
 			super(delta, INF)
 			return
@@ -112,9 +112,12 @@ func _process_game(delta: float, dist: float) -> void:
 			_build_gate()
 		elif _step == 3:
 			_build_camera()
-		else:
+		elif _step == 4:
 			_build_marks()
 			_built = true
+		elif moon != null or _step == 5:
+			# (Moon Dancer, her book, the light on it, before anything is shown: one thing a frame. Her body alone is 41 to 65 ms: DECISIONS.md, 2026-12-27.)
+			_moon_here()
 		super(delta, INF)
 		return
 	_always(delta)
@@ -136,6 +139,7 @@ func _build() -> void:
 
 
 var _step := 0
+var _glows := false
 
 
 func _build_gate() -> void:
@@ -294,16 +298,27 @@ var _smiled := false
 # --- Moon Dancer, who reads --------------------------------------------------------------
 
 func _moon_here() -> void:
-	if moon != null or not StageActor.may_stand(MOON):
+	if moon != null:
+		_moon_reads()
+		return
+	if not StageActor.may_stand(MOON):
 		return
 	if StageActor.out_there(get_tree(), MOON):
 		moon = StageActor.spawn(self, MOON, _moon_at(_moon_k))
 		moon.twin = true
 	else:
 		moon = StageActor.spawn(self, MOON, _moon_at(_moon_k)).only_one()
+
+
+## One thing a frame.
+func _moon_reads() -> void:
+	if book != null:
+		if not _glows:
+			_glows = true
+			HornGlow.cast(moon, 90.0, [book])
+		return
 	book = part(&"mg_book", moon, Vector3(0, 1.12, -1.12), 0.9)
 	book.rotation.x = deg_to_rad(38.0)
-	HornGlow.cast(moon, 90.0, [book])
 	moon.express(&"deadpan", 0.0)
 	moon.clip(&"idle")
 
@@ -322,7 +337,7 @@ func moon_speed() -> float:
 
 
 func _moon_walks(delta: float) -> void:
-	if moon == null:
+	if moon == null or book == null:
 		return
 	if not _smiled:
 		book.position.y = 1.12 + 0.025 * sin(t * 2.1)
