@@ -11,6 +11,8 @@ const CharGames := preload("res://char_games/registry.gd")
 const OpenGround := preload("res://world/open_ground.gd")
 ## On her: hunt.gd and encounters.gd know her by it.
 const AGAIN := &"plays_again"
+## And she has had it: she is asked no more.
+const HAD := &"plays_again_had"
 const MISSES := &"plays_again_misses"
 const FROM_DAY := 2
 const PAYS: Array[int] = [0, 20, 40, 80]
@@ -217,6 +219,7 @@ func won(her: Node3D) -> void:
 	ranch.call("_toast", "%s: %d of 3 stars%s  +%d bits" % [_data.display_name, n, ", her best" if n > best and best > 0 else "", PAYS[n]])
 	_light(n)
 	_going = true
+	pony.set_meta(HAD, true)
 	get_tree().create_timer(3.0).timeout.connect(_go_home)
 
 
@@ -252,7 +255,7 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 # --- the three stars over her ------------------------------------------------------------------------------------
 
 const LIT := Color(1.0, 0.80, 0.22)
-const UNLIT := Color(0.42, 0.40, 0.52)
+const UNLIT := Color(0.86, 0.84, 0.93)
 
 
 func _hang_stars() -> void:
@@ -261,8 +264,8 @@ func _hang_stars() -> void:
 	for i in 3:
 		var s := GameProps.make(&"star")
 		_stars.add_child(s)
-		s.scale = Vector3.ONE * (0.34 if i == 1 else 0.27)
-		s.position = Vector3((i - 1) * 0.36, 0.06 if i == 1 else 0.0, 0.0)
+		s.scale = Vector3.ONE * (0.62 if i == 1 else 0.5)
+		s.position = Vector3((i - 1) * 0.6, 0.1 if i == 1 else 0.0, 0.0)
 	_light(stars_of(id))
 
 
@@ -278,7 +281,7 @@ func _stars_go(_delta: float) -> void:
 		return
 	# (Not while she plays: her game has her head.)
 	_stars.visible = pony.visible and (not _playing() or _going) and not Cinematic.is_playing()
-	_stars.global_position = pony.global_position + Vector3.UP * (2.35 + 0.06 * sin(_t * 2.4))
+	_stars.global_position = pony.global_position + Vector3.UP * (2.55 + 0.06 * sin(_t * 2.4))
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		var to := cam.global_position - _stars.global_position

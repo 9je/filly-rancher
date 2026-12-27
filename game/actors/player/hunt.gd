@@ -197,6 +197,8 @@ func tick(base: Dictionary, delta: float) -> void:
 			continue
 		# ONE OF YOURS, OUT FOR ANOTHER GO (world/rematch.gd): asked, never by herself, and she takes no room in your line.
 		if encounters != null and pony.has_meta(RematchScript.AGAIN):
+			if pony.has_meta(RematchScript.HAD):
+				continue
 			encounters.player = player
 			encounters.stands_by(pony, dist, true, false)
 			if encounters.under_way(pony) or pony.has_meta(EncountersScript.FIRST_TURN):
