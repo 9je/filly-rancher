@@ -3,7 +3,7 @@ extends GutTest
 ## the same parts, the same clips, the same longer gallop. And an order nobody takes is thrown away.
 
 const Visuals := preload("res://actors/pony/pony_visuals.gd")
-const IDS: Array[String] = ["twilight", "rainbowdash", "trixie", "octavia", "flitter", "derpyhooves"]
+const IDS: Array[String] = ["twilight", "rainbowdash", "trixie", "octavia", "flitter", "derpyhooves", "moondancer"]
 
 
 func _parts(n: Node) -> Array[String]:
@@ -111,3 +111,19 @@ func test_a_stuck_worker_is_left_behind() -> void:
 	await wait_seconds(0.1)
 	Visuals._clear_left()
 	assert_eq(Visuals._left.size(), 0, "and what it made late is thrown away")
+
+
+## Moon Dancer is grafted, painted and dressed: taken half dressed, she has everything on once.
+func test_taken_half_dressed_she_wears_it_all_once() -> void:
+	var data := load("res://data/ponies/moondancer.tres") as PonyData
+	Visuals.order(data)
+	var job: Dictionary = Visuals._orders.values()[0]
+	for i in 900:
+		if job["step"] == &"look" and (job["look"] as Array).size() == 1:
+			break
+		await get_tree().process_frame
+	assert_eq((job["look"] as Array).size(), 1, "painted, and one thing on")
+	var her := Visuals.build(data)
+	for id in data.wears:
+		assert_eq(her.find_children("Wear_" + id + "*", "BoneAttachment3D", true, false).size(), 1, id)
+	her.free()

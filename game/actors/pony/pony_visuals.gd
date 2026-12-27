@@ -89,8 +89,6 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 	var pony: Node3D = job.get("body")
 	if pony == null:
 		pony = _put_together(data, model_path_override, parts)
-		if data != null and _read.get(_model_of(data, model_path_override)) != null:
-			_read.erase(_model_of(data, model_path_override))
 	if pony != null:
 		var c := BootClock.now()
 		Retarget.dress(pony, _model_of(data, model_path_override))
@@ -100,7 +98,11 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		LowClipsScript.apply(pony, _model_of(data, model_path_override))
 		c = BootClock.lap("pony low clips", c)
 		_own_clothes(pony, data.id)
-		if not data.look.is_empty() and model_path_override.is_empty():
+		if job.has("look") and job.get("body") != null:
+			# (Taken early: what is left of it, now.)
+			while not (job["look"] as Array).is_empty():
+				_look_on(job)
+		elif not data.look.is_empty() and model_path_override.is_empty():
 			_own_look(pony, data)
 		BootClock.lap("pony clothes", c)
 	return pony
@@ -118,6 +120,7 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 ## - It only LOOKS at what is shared. A model's clips are worn by every copy of it, townsfolk in
 ##   the scene too, so it works out the clip changes and build() makes them.
 ## Taken before it is ready, an order is finished on the spot, or dropped if she is not begun.
+const WEARS := "res://assets/models/games/%s.glb"
 static var _orders := {}
 static var _polling := false
 
@@ -131,8 +134,7 @@ static func _order_key(data: PonyData, model_path_override: String) -> String:
 
 
 static func order(data: PonyData, model_path_override: String = "") -> void:
-	# (Hair from another pony is read from a file, and painted: she is put together on the spot.)
-	if data != null and data.look.is_empty():
+	if data != null:
 		_order(_order_key(data, model_path_override), _model_of(data, model_path_override), data)
 
 
@@ -146,27 +148,8 @@ static func ordered_ready(data: PonyData, model_path_override: String = "") -> b
 static func at_hand(data: PonyData, model_path_override: String = "") -> bool:
 	if DisplayServer.get_name() == "headless" or data == null:
 		return true
-	if not data.look.is_empty():
-		return _read_first(_model_of(data, model_path_override))
 	order(data, model_path_override)
 	return ordered_ready(data, model_path_override)
-
-
-## One who is painted, or grafted, is made on the spot (order()), but her model can be read first. Held till she is built.
-static var _read := {}
-
-
-static func _read_first(path: String) -> bool:
-	if not _read.has(path):
-		_read[path] = null
-		if ReaderScript.ask(path) != OK:
-			_read.erase(path)
-			return true
-	if _read[path] == null:
-		if ReaderScript.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return false
-		_read[path] = ReaderScript.take(path)
-	return true
 
 
 ## A TOWNSPONY'S BODY (npc.gd): her model and its hair springs, nothing else. order_plain() has it
@@ -209,6 +192,19 @@ static func _order(key: String, model_path: String, data: PonyData) -> void:
 	var files: Array[String] = [model_path]
 	if data != null and ResourceLoader.exists(Retarget.baked_path(model_path)):
 		files.append(Retarget.baked_path(model_path))
+	# SOMEPONY IN ANOTHER'S BODY (Moon Dancer; made on the spot she was 41 to 65 ms of one frame, 2026-12-27): whose mane and
+	# tail she has is read first too, and what she wears; the worker puts them on her, and she is painted and dressed
+	# afterwards, a thing a frame (&"look").
+	if data != null and not data.look.is_empty() and model_path == data.model_path:
+		job["look"] = [&""] + data.wears
+		var parts: Dictionary = PonyLook.from_stock(data.look).parts
+		for kind in parts:
+			var from := DonorTable.part_path(parts[kind]) if parts[kind] != &"" else ""
+			if from != "" and not from in files and ResourceLoader.exists(from):
+				files.append(from)
+		for id in data.wears:
+			if ResourceLoader.exists(WEARS % id) and not WEARS % id in files:
+				files.append(WEARS % id)
 	for f in files:
 		if ReaderScript.ask(f) == OK:
 			job["asked"].append(f)
@@ -260,7 +256,12 @@ static func _advance(job: Dictionary) -> void:
 				job["dressed"] = true
 				Retarget.dress(body, job["path"])
 			elif GaitClips.step(body, job["path"]) and LowClipsScript.step(body, job["path"]):
+				job["step"] = &"look" if job.has("look") else &"chains"
+		&"look":
+			if (job["look"] as Array).is_empty():
 				job["step"] = &"chains"
+			else:
+				_look_on(job)
 		&"chains":
 			var asked: Array = job["asked"]
 			if not asked.is_empty():
@@ -276,6 +277,15 @@ static func _advance(job: Dictionary) -> void:
 			var next: String = left.pop_back()
 			if ReaderScript.ask(next) == OK:
 				asked.append(next)
+
+
+## The next thing of how she looks: her paint (&""), then what she wears.
+static func _look_on(job: Dictionary) -> void:
+	var next: StringName = (job["look"] as Array).pop_front()
+	if next == &"":
+		PonyPaint.apply(job["body"], PonyLook.from_stock((job["data"] as PonyData).look))
+	else:
+		(load("res://world/gala_folk.gd") as Script).call("put_on", job["body"], next)
 
 
 static func _receive(job: Dictionary) -> void:
@@ -366,7 +376,6 @@ static func drain() -> void:
 	for key: String in _orders.keys():
 		_throw_away(key)
 	_stop_polling()
-	_read.clear()
 
 
 ## build() without her clips and her own clothes, off the scene tree: may run on a worker.
@@ -410,7 +419,8 @@ static func _put_together(data: PonyData, model_path_override: String, parts: Di
 	# satisfies since it never adds the instance anywhere itself.
 	# Mix and match (systems/part_graft.gd): before the hair simulation, so it finds the
 	# grafted hair's bones.
-	if parts.is_empty() and not data.look.is_empty() and model_path_override.is_empty():
+	# (Ordered ahead, her own model comes in by name.)
+	if parts.is_empty() and not data.look.is_empty() and model_path == data.model_path:
 		parts = PonyLook.from_stock(data.look).parts
 	for kind in parts:
 		if parts[kind] != &"":
