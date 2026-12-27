@@ -1,0 +1,149 @@
+extends GutTest
+## SOMEPONY COMES OVER (world/coming_over.gd): only when there has been no game for a while and you are on your way, the nearest
+## first, each once a day, ahead of you and never on top of you; and no game is begun by it.
+
+const Over := preload("res://world/coming_over.gd")
+
+
+class Her extends CharacterBody3D:
+	var data := PonyData.new()
+	var to := Vector3.INF
+	var hops := 0
+	func get_data() -> PonyData: return data
+	func dash_to(p: Vector3, _s: float) -> void: to = p
+	func is_dashing() -> bool: return to != Vector3.INF
+	func play_action(_a: StringName) -> void: hops += 1
+
+
+class Enc extends Node:
+	var on: Array = []
+	var away: Array = []
+	func has_char_game(_p: Node3D) -> bool: return true
+	func under_way(p: Node3D) -> bool: return on.has(p)
+	func _fenced_off(_p: Node3D) -> bool: return false
+	func put_away_waving(p: Node3D) -> void: away.append(p)
+
+
+class FakeHunt extends Node:
+	var encounters := Enc.new()
+	var all: Array = []
+	func winnable() -> Array: return all
+
+
+class FakeSpawner extends Node:
+	var room := true
+	func ground_for(_p: Node3D, at: Vector3, _w: float) -> Vector3: return at if room else Vector3.INF
+
+
+class FakeRanch extends Node3D:
+	var hunt := FakeHunt.new()
+	var spawner := FakeSpawner.new()
+	var game := false
+	var free := true
+	func at_a_game() -> bool: return game
+	func mid_story() -> bool: return false
+	func scene_free() -> bool: return free
+	func room_for_a_game() -> bool: return free
+	func blocking_menu() -> String: return ""
+
+
+class You extends CharacterBody3D:
+	pass
+
+
+var ranch: FakeRanch
+var over: Node
+
+
+func before_each() -> void:
+	ranch = add_child_autofree(FakeRanch.new())
+	ranch.add_child(ranch.hunt)
+	ranch.hunt.add_child(ranch.hunt.encounters)
+	ranch.add_child(ranch.spawner)
+	var you := You.new()
+	ranch.add_child(you)
+	over = Over.new()
+	ranch.add_child(over)
+	over.call("setup", ranch, you)
+	over.call("tick", 0, 1)
+	over.set_physics_process(false)
+
+
+func _her(id: String, at: Vector3) -> Her:
+	var h := Her.new()
+	h.data.id = StringName(id)
+	ranch.add_child(h)
+	h.global_position = at
+	ranch.hunt.all.append(h)
+	return h
+
+
+func test_the_nearest_first_and_each_once_a_day() -> void:
+	var far := _her("lyra", Vector3(40, 0, 0))
+	var near := _her("carrottop", Vector3(20, 0, 0))
+	_her("caramel", Vector3(5, 0, 0))
+	_her("bonbon", Vector3(120, 0, 0))
+	assert_eq(over.call("wanted"), [near, far], "not her you are beside, nor from across the valley")
+	over.call("begin", near, Vector3(0, 0, -24))
+	assert_eq(near.to, Vector3(0, 0, -24))
+	assert_true(near.has_meta(&"coming_over"), "her things wait till she is there")
+	assert_eq(over.call("wanted"), [far])
+	over.call("tick", 0, 2)
+	assert_eq((over.call("wanted") as Array).size(), 2, "tomorrow she may again")
+
+
+func test_when_she_is_there_her_game_may_be_set_out() -> void:
+	var h := _her("lyra", Vector3(20, 0, 0))
+	over.call("begin", h, Vector3(0, 0, -24))
+	over.call("_physics_process", 1.0)
+	assert_true(h.has_meta(&"coming_over"))
+	h.to = Vector3.INF
+	over.call("_physics_process", 0.1)
+	assert_false(h.has_meta(&"coming_over"))
+	assert_eq(h.hops, 1)
+	assert_true(over.call("on_now"), "nothing else crosses the road just now")
+	over.set("since", 20.0)
+	assert_false(over.call("on_now"))
+	assert_null(over.get("her"))
+
+
+func test_one_who_is_gone_is_let_go() -> void:
+	var h := _her("lyra", Vector3(20, 0, 0))
+	over.call("begin", h, Vector3(0, 0, -24))
+	ranch.hunt.all.clear()
+	h.free()
+	over.call("_physics_process", 0.1)
+	assert_null(over.get("her"))
+
+
+func test_a_game_starts_the_wait_again() -> void:
+	over.set("quiet", 70.0)
+	ranch.game = true
+	over.call("_physics_process", 0.1)
+	assert_eq(over.get("quiet"), 0.0)
+
+
+func test_a_game_under_way_is_nopony_to_call() -> void:
+	var h := _her("lyra", Vector3(20, 0, 0))
+	ranch.hunt.encounters.on.append(h)
+	assert_eq(over.call("wanted"), [])
+
+
+func test_she_is_there_before_you_are_past() -> void:
+	(over.get("player") as CharacterBody3D).velocity = Vector3(0, 0, -7)
+	var h := _her("lyra", Vector3(6, 0, -44))
+	assert_eq(over.call("ground_for", h), Vector3(0, 0, -24))
+	h.global_position = Vector3(40, 0, -30)
+	assert_eq(over.call("ground_for", h), Vector3(0, 0, -36), "farther on, so that she makes it")
+	h.global_position = Vector3(40, 0, 40)
+	assert_eq(over.call("ground_for", h), Vector3.INF, "nopony runs after you")
+
+
+func test_one_who_missed_you_may_come_once_more() -> void:
+	var h := _her("lyra", Vector3(20, 0, 0))
+	for i in 2:
+		over.call("begin", h, Vector3(0, 0, -24))
+		h.global_position = Vector3(60, 0, 0)
+		h.to = Vector3.INF
+		over.call("_physics_process", 0.1)
+		assert_eq((over.get("had") as Array).has(&"lyra"), i == 1)

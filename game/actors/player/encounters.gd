@@ -126,7 +126,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	var key := pony.get_instance_id()
 	var g: Node3D = _games.get(key)
 	if g == null or not is_instance_valid(g):
-		if dist > START_RADIUS:
+		# (On her way over to you: her things come out where she stops, world/coming_over.gd.)
+		if dist > START_RADIUS or pony.has_meta(&"coming_over"):
 			return
 		# Nobody new sets out her things while another's game is on.
 		if not pony.has_meta(FIRST_TURN) and not _may_begin(pony, dist, delta):

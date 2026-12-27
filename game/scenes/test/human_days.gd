@@ -39,6 +39,9 @@ var t := 0.0
 var ev := {}
 var _shot := 0
 var _shot_at := 0.0
+var _overs := 0
+var _came: Node3D
+var _over_why := ""
 
 
 func _initialize() -> void:
@@ -258,6 +261,22 @@ func _pace() -> void:
 		else:
 			_last_end = t
 		_on = now
+	# Somepony on her way over to you (world/coming_over.gd).
+	var over: Node = ranch.get("_coming_over")
+	if over != null and (over.get("had") as Array).size() != _overs:
+		_overs = (over.get("had") as Array).size()
+		if _overs > 0:
+			print("PACE_OVER %d %.0f %s comes over, %.0f s without a game, you at (%.0f, %.0f)" % [day + 1, t, over.get("had")[-1], over.get("quiet"), player.global_position.x, player.global_position.z])
+	if over != null:
+		var came: Node3D = over.get("her")
+		if is_instance_valid(came):
+			_came = came
+		elif is_instance_valid(_came):
+			print("PACE_OVER %d %.0f %s stopped %.0f m from you" % [day + 1, t, _came.call("get_data").id, CharGame.flat(_came.global_position, player.global_position)])
+			_came = null
+		if float(over.get("quiet")) > 80.0 and float(over.get("since")) > 60.0 and String(over.get("why")) != _over_why:
+			_over_why = over.get("why")
+			print("PACE_OVER %d %.0f nopony: %s" % [day + 1, t, _over_why])
 	# A LONG WAIT, and what keeps the road empty (world/passing.gd): every five seconds of it.
 	if now == "" and t - _last_end > 35.0 and int(t) % 5 == 0 and int(t) != _quiet_said:
 		_quiet_said = int(t)

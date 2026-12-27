@@ -2936,6 +2936,18 @@ const PassingScript := preload("res://world/passing.gd")
 var _passing: Node3D = null
 
 
+## A pony with a game trots over when there has been none for a while (world/coming_over.gd).
+var _coming_over: Node = null
+
+
+func coming_over() -> Node:
+	if _coming_over == null and player != null and _game_state != null and hunt != null and rnl_world != null and is_instance_valid(rnl_world):
+		_coming_over = preload("res://world/coming_over.gd").new()
+		add_child(_coming_over)
+		_coming_over.call("setup", self, player)
+	return _coming_over
+
+
 func passing() -> Node3D:
 	if _passing == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
 		_passing = PassingScript.new()
@@ -12989,7 +13001,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"rematch", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

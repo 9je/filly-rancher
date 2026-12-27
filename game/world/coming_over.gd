@@ -1,0 +1,173 @@
+extends Node
+## SOMEPONY COMES OVER (owner 2026-12-26, Q44: "a bit boring with the spread out ponies"; human_days.gd day 2, 2026-12-27: seven
+## and a half minutes without a pony's game, Carrot Top 13 m off the whole way by, and nopony ever closed that gap but you).
+## When you have been on your way for a while with nopony's game, the nearest who has one trots to open ground a little ahead of
+## you, hops, and sets out her things. Walk up and it is hers as always; walk on and nothing happens: she is never put in your way,
+## and no game begins by this. One at a time, each of them once a day.
+
+const AGAIN := preload("res://world/rematch.gd").AGAIN
+## On her way over: her game is not set out till she is there (actors/player/encounters.gd).
+const COMING := &"coming_over"
+
+## So long without a game, and so long from one who came to the next.
+const QUIET := 75.0
+const BETWEEN := 60.0
+## Whom: not one whose game you would walk into anyway, and not from the other end of the valley.
+const FROM := 11.0
+const WITHIN := 62.0
+## Where to: this far ahead of you, and as near to that as there is room for her game. The first she can be at before you are
+## past it (day 2, 2026-12-27: Aloe Blossom was still on her way when you had gone by).
+const AHEAD: Array[float] = [24.0, 36.0, 48.0]
+const LATE := 1.5
+const REACH := 13.0
+## Never nearer to you than this when she stops.
+const OFF := 13.0
+const SPEED := 6.6
+const ASK_EVERY := 1.0
+## You are this far from where she stopped: she never met you, and may come once more.
+const MISSED := 32.0
+
+var ranch: Node3D
+var player: CharacterBody3D
+## Who is on her way now, and who was over today.
+var her: Node3D
+var had: Array[StringName] = []
+var quiet := 0.0
+var since := BETWEEN
+var _day := -1
+var _phase := 0
+var _ask := 0.0
+var _t := 0.0
+var _missed: Array[StringName] = []
+## What kept them, for a probe.
+var why := ""
+
+
+func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
+	name = "ComingOver"
+	ranch = ranch_
+	player = player_
+
+
+func tick(phase: int, day: int) -> void:
+	_phase = phase
+	if day != _day:
+		_day = day
+		had.clear()
+		_missed.clear()
+
+
+func _physics_process(delta: float) -> void:
+	if player == null or not is_instance_valid(player) or _day < 0:
+		return
+	since += delta
+	if her != null:
+		_on_her_way(delta)
+		return
+	if bool(ranch.call("at_a_game")) or bool(ranch.call("mid_story")) or Cinematic.is_playing():
+		quiet = 0.0
+		return
+	quiet += delta
+	_ask -= delta
+	if _ask > 0.0 or quiet < QUIET or since < BETWEEN:
+		return
+	_ask = ASK_EVERY
+	why = "night" if _phase >= 3 else "a scene or a talk" if not bool(ranch.call("scene_free")) else "a story's ground" if not bool(ranch.call("room_for_a_game")) \
+			else "a menu" if String(ranch.call("blocking_menu")) != "" else "standing" if not player.is_on_floor() or _way().length() < 2.5 else ""
+	if why != "":
+		return
+	var who := wanted()
+	for p in who:
+		var at := ground_for(p)
+		if at != Vector3.INF:
+			begin(p, at)
+			return
+	why = "nopony within reach" if who.is_empty() else "no ground for %d" % who.size()
+
+
+## The road is hers (world/passing.gd): she is on her way, or came a moment ago.
+const HER_TURN := 15.0
+var _came := false
+
+
+func on_now() -> bool:
+	return her != null or _came and since < HER_TURN
+
+
+func _way() -> Vector3:
+	return Vector3(player.velocity.x, 0, player.velocity.z)
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Who could, the nearest first (three at most: each is asked for ground).
+func wanted() -> Array[Node3D]:
+	var hunt: Variant = ranch.get("hunt")
+	if not (hunt is Object) or not is_instance_valid(hunt):
+		return []
+	var enc: Object = hunt.get("encounters")
+	var out: Array[Node3D] = []
+	for n: Variant in hunt.call("winnable"):
+		var p := n as Node3D
+		if p == null or not p.is_visible_in_tree() or not p.has_method("dash_to") or p.has_meta(AGAIN) or p.has_meta(&"pinned"):
+			continue
+		var far := _flat(p.global_position, player.global_position)
+		if far < FROM or far > WITHIN or had.has(StringName(p.call("get_data").id)):
+			continue
+		if not bool(enc.call("has_char_game", p)) or bool(enc.call("under_way", p)) or bool(enc.call("_fenced_off", p)):
+			continue
+		out.append(p)
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return _flat(a.global_position, player.global_position) < _flat(b.global_position, player.global_position))
+	return out.slice(0, 3)
+
+
+## Open ground ahead of you with room for her game, where she is before you are past; Vector3.INF if there is none.
+func ground_for(p: Node3D) -> Vector3:
+	var way := _way()
+	for ahead in AHEAD:
+		var at: Vector3 = (ranch.get("spawner") as Object).call("ground_for", p, player.global_position + way.normalized() * ahead, REACH)
+		if at == Vector3.INF:
+			continue
+		var yours := _flat(at, player.global_position)
+		var hers := _flat(at, p.global_position)
+		# (Not a walk back to where she is, nor behind you.)
+		if yours < OFF or hers < 5.0 or (at - player.global_position).dot(way) < 0.0 or hers / SPEED > yours / way.length() + LATE:
+			continue
+		return at
+	return Vector3.INF
+
+
+func begin(p: Node3D, at: Vector3) -> void:
+	var enc: Object = (ranch.get("hunt") as Object).get("encounters")
+	her = p
+	_t = 0.0
+	since = 0.0
+	had.append(StringName(p.call("get_data").id))
+	p.set_meta(COMING, true)
+	# (What she had set out where she stood is put away.)
+	enc.call("put_away_waving", p)
+	p.call("dash_to", at, SPEED)
+
+
+func _on_her_way(delta: float) -> void:
+	_t += delta
+	if not is_instance_valid(her) or not her.is_inside_tree():
+		her = null
+		return
+	if bool(her.call("is_dashing")) and _t < 14.0:
+		return
+	her.remove_meta(COMING)
+	if her.has_method("play_action"):
+		her.call("play_action", &"hop")
+	var id := StringName(her.call("get_data").id)
+	since = 0.0
+	_came = true
+	if _flat(her.global_position, player.global_position) > MISSED and not _missed.has(id):
+		_missed.append(id)
+		had.erase(id)
+		since = BETWEEN * 0.6
+		_came = false
+	her = null

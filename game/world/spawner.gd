@@ -1414,7 +1414,7 @@ const FIELD_WITHIN := 85.0
 
 
 ## In her own area, or in any that is open to you if hers is.
-func _field_near(centre: Vector3, zone: StringName, need: float) -> Vector3:
+func _field_near(centre: Vector3, zone: StringName, need: float, within := FIELD_WITHIN) -> Vector3:
 	if not is_inside_tree() or not RnlLayout.active:
 		return Vector3.INF
 	if _regions == null:
@@ -1422,7 +1422,7 @@ func _field_near(centre: Vector3, zone: StringName, need: float) -> Vector3:
 		_regions.load_all()
 	var space := get_world_3d().direct_space_state
 	var found := [Vector3.INF]
-	OpenGroundScript.nearest(centre, need, FIELD_WITHIN, func(p: Vector3) -> bool:
+	OpenGroundScript.nearest(centre, need, within, func(p: Vector3) -> bool:
 		if _dry_from(p) > 0.0 or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART:
 			return false
 		var of := _regions.region_at(Vector2(p.x, p.z))
@@ -1434,6 +1434,12 @@ func _field_near(centre: Vector3, zone: StringName, need: float) -> Vector3:
 		found[0] = hit["position"]
 		return true)
 	return found[0]
+
+
+## Room for this one's game within so far of `centre`, by the same rules (world/coming_over.gd); Vector3.INF if there is none.
+func ground_for(pony: Node3D, centre: Vector3, within: float) -> Vector3:
+	var m := marker_of(pony)
+	return _field_near(centre, m.zone_id, _need_of(pony.call("get_data")), within) if m != null else Vector3.INF
 
 
 func _cramped(pony: Node3D, data: PonyData) -> bool:
