@@ -690,16 +690,69 @@ for _k, _w, _d, _h, _s in (("a", 7.0, 3.0, 1.35, 3), ("b", 5.2, 2.6, .95, 8), ("
     BUILDERS["vp_drift_" + _k] = _f
 
 
-@model("vp_snowcap")
+@model("vp_snowtree")
 def _():
-    """Snow on a tree's crown, 1 unit across: scaled to the tree."""
-    p = Part("Cap", sharp=60)
-    rng = random.Random(2)
-    p.puffs("white", [((0, .05, 0), (.44, .11, .42)), ((-.22, .02, .10), (.26, .10, .26)), ((.24, .01, -.06), (.24, .10, .28)), ((.06, .02, .26), (.26, .09, .20)), ((-.10, .02, -.25), (.26, .09, .20))], 14, 7)
-    for k in range(7):
-        a = math.tau * k / 7 + rng.uniform(-.2, .2)
-        p.ball("white", (.07, .08, .07), (math.sin(a) * .42, -.03, math.cos(a) * .42), seg=8, rings=6)
-    return [p]
+    """A tree nopony has got to yet, 4.6 high: a dark red trunk, a round teal crown, and a load of snow on it, blue underneath."""
+    p = Part("Tree", sharp=60)
+    p.tube("maroon_d", [(0, -.8, 0), (.04, .6, 0), (-.05, 1.5, .03), (.02, 2.6, 0)], [.34, .22, .18, .16], 9, 3)
+    for a in (.4, 2.5, 4.6):
+        p.tube("maroon_d", [(0, .3, 0), (math.sin(a) * .34, .05, math.cos(a) * .34), (math.sin(a) * .7, -.3, math.cos(a) * .7)], [.13, .10, .03], 6, 2)
+        p.tube("maroon_d", [(0, 1.4, 0), (math.sin(a) * .5, 1.95, math.cos(a) * .5), (math.sin(a) * .9, 2.4, math.cos(a) * .9)], [.10, .08, .04], 6, 2)
+    p.puffs("teal_d", [((0, 2.75, 0), (1.35, .75, 1.30)), ((-.85, 2.55, .25), (.70, .50, .70)), ((.80, 2.50, -.30), (.75, .50, .70))], 16, 9)
+    p.puffs("water_l", [((0, 3.02, 0), (1.42, .72, 1.38)), ((-.90, 2.82, .30), (.76, .46, .76)), ((.88, 2.78, -.30), (.80, .46, .76)), ((.15, 2.80, .95), (.74, .42, .60))], 16, 9)
+    p.puffs("white", [((0, 3.36, -.02), (1.30, .82, 1.26)), ((-.92, 3.02, .28), (.72, .46, .72)), ((.92, 2.98, -.30), (.76, .46, .72)), ((.18, 2.98, .95), (.70, .42, .56)), ((-.25, 3.92, .05), (.72, .46, .70))], 18, 10)
+    h = Part("Hit")
+    for k in range(6):
+        a, b = math.tau * k / 6, math.tau * (k + 1) / 6
+        h.add([(math.sin(a) * .26, -.4, math.cos(a) * .26), (math.sin(b) * .26, -.4, math.cos(b) * .26), (math.sin(b) * .26, 2.4, math.cos(b) * .26), (math.sin(a) * .26, 2.4, math.cos(a) * .26)], [[0, 1, 2, 3], [3, 2, 1, 0]], "wood")
+    return [p, h]
+
+
+@model("vp_nests")
+def _():
+    """Rarity's bench ("Making nests, properly"): six nests in a heap, ribbon woven in, twigs for the next, and the one of
+    Twilight's that ought to be condemned. 2.1 wide, 1.75 high."""
+    p = Part("Bench", sharp=40)
+    rng = random.Random(4)
+    p.box("wood", (2.1, .10, .86), (0, .78, 0), bevel=.03)
+    for x in (-.9, .9):
+        for z in (-.3, .3):
+            p.beam("wood_d", (x, -.3, z), (x, .76, z), .11)
+    p.beam("wood_d", (-.9, .30, 0), (.9, .30, 0), .08)
+    p.puffs("white", [((.78, .84, -.24), (.30, .07, .20)), ((-.96, .84, .22), (.16, .06, .22))], 10, 6)
+
+    def nest(x, y, z, r, seed):
+        q = Part("t")
+        q.lathe("straw", [(0, .0), (.62, .02), (.86, .22), (1.0, .56), (.94, .62), (.80, .50), (.66, .26), (0, .16)], 16)
+        for k in range(3):
+            q.tube("wood_l", [(math.sin(a) * (.80 + .10 * k), .16 + .15 * k + .03 * math.sin(a * 3 + k), math.cos(a) * (.80 + .10 * k)) for a in [math.tau * i / 14 for i in range(15)]], .035, 5, 1)
+        for k in range(7):
+            a = math.tau * k / 7 + seed
+            u = .20 + .13 * (k % 3)
+            rr = .86 + .14 * u
+            q.tube(["teal", "pink", "gold_l", "red"][(k + seed) % 4], [(math.sin(a + t) * (rr + .06), u + .1, math.cos(a + t) * (rr + .06)) for t in (0, .13, .26)], .05, 5, 1)
+        v_merge(p, q, xf((x, y, z), (0, seed * 40, 0), r))
+    for i, x in enumerate((-.62, -.10, .42)):
+        nest(x, .83, -.05, .28, i)
+    for i, x in enumerate((-.36, .16)):
+        nest(x, 1.00, -.05, .28, i + 3)
+    nest(-.10, 1.17, -.05, .28, 6)
+    for k in range(9):
+        a = rng.uniform(-.7, .7)
+        c = Vector((.80 + rng.uniform(-.12, .12), .85 + .012 * k, .16 + rng.uniform(-.14, .14)))
+        d = Vector((math.cos(a), 0, math.sin(a))) * .20
+        p.tube("wood_dd", [c - d, c + Vector((0, .02, 0)), c + d], .016, 5, 1)
+    # (Hers: on the snow, on its side, with half of it still sticks.)
+    q = Part("t")
+    q.lathe("straw_d", [(0, 0), (.5, .02), (.8, .2), (.7, .4), (.5, .2), (0, .14)], 9)
+    for k in range(14):
+        a = rng.uniform(0, 6.28)
+        q.tube("wood_dd", [(math.sin(a) * .5, .1, math.cos(a) * .5), (math.sin(a) * rng.uniform(1.0, 1.5), rng.uniform(.1, .7), math.cos(a) * rng.uniform(1.0, 1.5))], .03, 4, 1)
+    v_merge(p, q, xf((-.55, .12, .78), (62, 20, 0), .30))
+    h = Part("Hit")
+    v = [(x, y, z) for x in (-1.05, 1.05) for y in (-.3, 1.4) for z in (-.43, .43)]
+    h.add(v, [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], "wood")
+    return [p, h]
 
 
 @model("vp_plow")

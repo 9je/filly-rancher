@@ -5,6 +5,8 @@ extends GutTest
 const Valley := preload("res://world/valley_places.gd")
 const Ground := preload("res://world/open_ground.gd")
 const Leaves := preload("res://world/place_leaves.gd")
+const Hearts := preload("res://world/place_hearts.gd")
+const Number := preload("res://world/flank_number.gd")
 const Ice := preload("res://world/place_ice.gd")
 
 
@@ -18,12 +20,14 @@ class FakeRanch extends Node3D:
 	var paid := 0
 	var hunt: Variant = null
 	var gone: Array = []
+	var owned: Array = []
 	var tale := FakeStory.new()
 	var playing := false
 	var toasts: Array[String] = []
 	func get_story() -> Object: return tale
 	func at_a_game() -> bool: return playing
 	func _not_in_the_wild() -> Array: return gone
+	func _owned_named_ids() -> Array: return owned
 	func _pay_winnings(n: int) -> void: paid += n
 	func _toast(t: String) -> void: toasts.append(t)
 
@@ -80,7 +84,7 @@ func _run(id: String, secs: float) -> void:
 
 func test_there_are_eight_and_each_offers_one_thing() -> void:
 	assert_eq((v.get("up") as Dictionary).size(), 8)
-	for at: Array in [[5.5, 46.5, "ask what's wrong"], [-102.2, 67.0, "take a number"], [59.5, -124.8, "skate"], [0.0, -119.0, "drink"],
+	for at: Array in [[5.5, 53.5, "ask what's wrong"], [-69.0, 87.0, "take a number"], [59.5, -124.8, "skate"], [0.0, -119.0, "drink"],
 			[100.0, 5.0, "bounce"], [-72.4, -87.6, "look"], [109.0, -72.5, "say hello"], [-115.3, 109.5, "take it", 0.3]]:
 		_at(at[0], at[1], at[3] if at.size() > 3 else 0.0)
 		assert_eq(String(v.call("offer", you.global_position)), at[2])
@@ -120,7 +124,7 @@ func test_the_games_keep_their_open_ground() -> void:
 
 
 func test_he_gets_his_mustache_and_the_river_a_crossing() -> void:
-	_at(5.5, 46.5)
+	_at(5.5, 53.5)
 	var p := _place("river")
 	var humps: Array = p.get("_humps")
 	assert_false((humps[2] as Node3D).visible)
@@ -139,7 +143,7 @@ func test_he_gets_his_mustache_and_the_river_a_crossing() -> void:
 
 
 func test_walk_off_while_he_puts_it_on_and_he_has_it_all_the_same() -> void:
-	_at(5.5, 46.5)
+	_at(5.5, 53.5)
 	v.call("use")
 	_run("river", 5.0)
 	v.call("use")
@@ -181,6 +185,81 @@ func test_those_who_were_sent_are_withdrawn() -> void:
 	var t: String = (_place("leaves").get("_list") as Label3D).text
 	assert_string_contains(t, "Derpy  withdrawn")
 	assert_string_contains(t, "Applejack  running late")
+
+
+## At the line, with these caught; then round at `pace`, till a while after you are in.
+func _race(owned: Array, pace: float, arrow_right: bool) -> Node3D:
+	ranch.owned = owned
+	_at(Leaves.LINE[0].x, Leaves.LINE[0].y)
+	var p := _place("leaves")
+	p.set("_right_way", arrow_right)
+	v.call("use")
+	_run("leaves", 1.0)
+	assert_true(you.held, "held to the line while it counts")
+	_run("leaves", 2.2)
+	assert_false(you.held)
+	assert_eq((p.get("pack") as Array).size(), owned.filter(func(id: StringName) -> bool: return not ranch.gone.has(id)).size())
+	var s := 0.0
+	while int(p.get("state")) == Leaves.RUN:
+		s += pace / 60.0
+		var at := Leaves.along(s)
+		you.global_position = Vector3(at.x, 0, at.y)
+		_run("leaves", 0.0167)
+	return p
+
+
+func _how(p: Node3D, id: StringName) -> Dictionary:
+	return p.call("_one", id)
+
+
+func test_the_two_of_them_tie_for_last() -> void:
+	var p := _race([&"applejack", &"rainbowdash", &"twilight"], 7.4, true)
+	assert_eq(int(p.call("place")), 1, "you ran it well")
+	_run("leaves", 7.0)
+	var aj := _how(p, &"applejack")
+	var rd := _how(p, &"rainbowdash")
+	assert_eq(float(aj.home), float(rd.home))
+	assert_gt(float(rd.home), float(_how(p, &"twilight").home))
+
+
+func test_leave_the_arrow_wrong_and_nopony_holds_her() -> void:
+	var p := _race([&"applejack", &"rainbowdash"], 7.4, false)
+	_run("leaves", 3.0)
+	assert_eq(String(_how(p, &"applejack").how), "lost")
+	assert_gt(float(_how(p, &"rainbowdash").home), 0.0)
+
+
+func test_a_pony_who_was_sent_does_not_run() -> void:
+	ranch.gone = [&"applejack"]
+	var p := _race([&"applejack", &"twilight"], 7.4, true)
+	assert_eq(_how(p, &"applejack"), {})
+
+
+func test_beating_the_time_pays_more() -> void:
+	_race([], 7.4, true)
+	assert_eq(ranch.paid, Valley.PAY + Leaves.PAY + Leaves.PAY_FAST)
+
+
+func test_her_number_lies_on_both_her_flanks() -> void:
+	for id: StringName in [&"applejack", &"lyra", &"caramel"]:
+		var a := StageActor.spawn(ranch, id, Vector3.ZERO)
+		var n := Number.put_on(a, 8)
+		assert_not_null(n, "%s" % id)
+		if n != null:
+			assert_gt(n.get_aabb().size.x, 0.35, "one on either side")
+		a.free()
+
+
+func test_smitten_you_go_to_it_and_are_let_go() -> void:
+	_at(0.0, -119.0)
+	v.call("use")
+	var near := INF
+	for i in int((Hearts.EVERY * 4 + 1.0) * 60.0):
+		_run("hearts", 0.0167)
+		near = minf(near, Vector2(you.global_position.x, you.global_position.z).distance_to(Hearts.DEAR))
+	assert_lt(near, 1.0)
+	assert_false(you.held)
+	assert_false(bool(_place("hearts").get("busy")))
 
 
 func test_out_of_the_temple_in_time_you_are_paid() -> void:

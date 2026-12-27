@@ -340,6 +340,25 @@ func _load_seats() -> void:
 		_seats[Vector2i(roundi(float(s[0]) * 10.0), roundi(float(s[1]) * 10.0))] = s
 
 
+## MOVED, not felled: [trunk stood at, stands at]. The three on the river's west bank stood between the road and Steven Magnet
+## (world/place_river.gd): of him and his face there was nothing to see (2026-12-27).
+const REPLANTED: Array[Array] = [[Vector2(-2.4, 52.1), Vector2(-6.4, 66.6)], [Vector2(-2.7, 55.1), Vector2(-6.2, 71.4)], [Vector2(-2.5, 58.3), Vector2(-2.2, 68.6)]]
+
+
+## `raw` (in the map's own axes: x, -z, up) is written over. Where it stands now.
+func _replanted(raw: Array, o: Vector3, mesh: Mesh, key: String) -> Vector3:
+	for r in REPLANTED:
+		if Vector2(o.x, o.z).distance_to(r[0]) > 6.0:
+			continue
+		var foot: Vector3 = to_godot(raw) * _trunk_offset(mesh, key)
+		var by: Vector2 = r[1] - r[0]
+		if Vector2(foot.x, foot.z).distance_to(r[0]) < 0.4:
+			raw[0][3] = float(raw[0][3]) + by.x
+			raw[1][3] = float(raw[1][3]) - by.y
+			return to_godot(raw).origin
+	return o
+
+
 ## How far up what stands at `o` belongs: 0, or a height, or null where it cannot stand.
 func seat(o: Vector3) -> Variant:
 	if _seats.is_empty():
@@ -462,6 +481,8 @@ func _build_props() -> void:
 			var o := to_godot(raw).origin
 			if RnlLayout.cleared(o.x, o.z):
 				continue
+			if is_tree and RnlLayout.active:
+				o = _replanted(raw, o, mesh, key)
 			var gx := to_godot(raw)
 			if is_tree:
 				var up: Variant = seat(o)

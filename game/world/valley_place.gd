@@ -5,6 +5,8 @@ const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const Apple := preload("res://world/appleloosa.gd")
+const MenuStyleScript := preload("res://ui/menu_style.gd")
+const CAPTION := 1.5
 
 var ranch: Node3D
 var player: CharacterBody3D
@@ -105,10 +107,79 @@ func say(over: Node3D, text: String, secs := 2.6, up := 0.0) -> void:
 	over.add_child(h)
 	over.set_meta(&"valley_line", h)
 	h.position.y = up
-	BarkScript.pop(h, text, secs)
+	var l := BarkScript.pop(h, text, secs)
+	if l != null:
+		# (Half as big again as a word in passing: here it is the thing you came for.)
+		l.pixel_size *= CAPTION
+		l.outline_size = 30
 	var tw := h.create_tween()
 	tw.tween_interval(secs + 2.0)
 	tw.tween_callback(h.queue_free)
+
+
+## In the valley's own light, like every prop.
+static func paint(c: Color, called: String, pic: Texture2D = null) -> Material:
+	var src := StandardMaterial3D.new()
+	src.resource_name = called
+	src.albedo_color = c
+	src.albedo_texture = pic
+	if not ToonStyler.shading_enabled:
+		return src
+	var m := ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+	m.next_pass = null
+	return m
+
+
+var _paper: CanvasLayer
+var _big: Label
+var _small: Label
+## In the middle of the picture, as big as a count wants to be: it jumps in and is gone (world/gorge_race.gd counts like this).
+func big(text: String, secs := 0.7) -> void:
+	_on_top()
+	_big.text = text
+	_big.modulate.a = 1.0
+	_big.pivot_offset = _big.size * 0.5
+	_big.scale = Vector2.ONE * 1.7
+	var tw := _big.create_tween()
+	tw.tween_property(_big, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(maxf(0.05, secs - 0.44))
+	tw.tween_property(_big, "modulate:a", 0.0, 0.22)
+
+
+## Small, at the top, till it is told "".
+func top_line(text: String) -> void:
+	if text == "" and _small == null:
+		return
+	_on_top()
+	_small.text = text
+
+
+func _on_top() -> void:
+	if _paper != null:
+		return
+	_paper = CanvasLayer.new()
+	_paper.layer = 6
+	add_child(_paper)
+	_big = _label(210, 0.5)
+	_small = _label(50, 0.115)
+
+
+func _label(size: int, down: float) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override(&"font", MenuStyleScript.title_font())
+	l.add_theme_font_size_override(&"font_size", size)
+	l.add_theme_color_override(&"font_outline_color", Color(0.20, 0.16, 0.26))
+	l.add_theme_constant_override(&"outline_size", size / 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.anchor_right = 1.0
+	l.anchor_top = down
+	l.anchor_bottom = down
+	l.offset_top = -size
+	l.offset_bottom = size
+	_paper.add_child(l)
+	return l
 
 
 func snd(file: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:

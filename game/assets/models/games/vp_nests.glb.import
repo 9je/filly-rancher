@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ibph47ivyheg"
-path="res://.godot/imported/vp_snowcap.glb-af56068349740795493870aec943859f.scn"
+uid="uid://ce8fmpii621wr"
+path="res://.godot/imported/vp_nests.glb-d7e6f9c39fee55e2f4849efa262e81d4.scn"
 
 [deps]
 
-source_file="res://assets/models/games/vp_snowcap.glb"
-dest_files=["res://.godot/imported/vp_snowcap.glb-af56068349740795493870aec943859f.scn"]
+source_file="res://assets/models/games/vp_nests.glb"
+dest_files=["res://.godot/imported/vp_nests.glb-d7e6f9c39fee55e2f4849efa262e81d4.scn"]
 
 [params]
 

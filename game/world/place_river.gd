@@ -5,9 +5,12 @@ extends "res://world/valley_place.gd"
 ## back. Here it is yours he wears, in your color, from then on; and the river has one more crossing.
 ## He sees everything that goes over the bridge at night.
 
-const AT := Vector2(1.5, 46.5)
-const CROSS := 54.4
+## (Past the end of the house that had its wall at his back, and three trees of the bank were moved for him: rnl_world.gd REPLANTED.)
+const AT := Vector2(1.5, 53.5)
+const CROSS := 56.4
 const SIZE := 0.82
+## How deep he stands: his face is in the picture of whoever stands at the bank.
+const DEEP := 1.1
 const BONES := 8
 const APART := 6.6 / 7.0
 const HEAD_Y := 6.6
@@ -38,6 +41,7 @@ var _water := 0.0
 var _bend := Vector2.ZERO
 var _nod := 0.0
 var _splashed := false
+var _south := 1.0
 static var _mesh: ArrayMesh
 static var _skin: Skin
 static var _molded: Array = []
@@ -94,7 +98,7 @@ func _body() -> void:
 	_water = float(world.call("surface_at", AT.x, AT.y)) if world != null else g(AT.x, AT.y).y
 	_all = Node3D.new()
 	add_child(_all)
-	_all.position = Vector3(AT.x, _water, AT.y)
+	_all.position = Vector3(AT.x, _water - DEEP, AT.y)
 	_all.scale = Vector3.ONE * SIZE
 	_sk = Skeleton3D.new()
 	_all.add_child(_sk)
@@ -160,7 +164,7 @@ func _on_bone(i: int) -> Node3D:
 
 ## Behind him, more of him; and where he lets you cross, when he lets you.
 func _coils() -> void:
-	for d: Array in [[Vector2(1.2, 43.4), 0.25, 0.62], [Vector2(1.3, 40.6), -0.2, 0.42]]:
+	for d: Array in [[Vector2(1.2, 50.4), 0.25, 0.62], [Vector2(1.3, 47.6), -0.2, 0.42]]:
 		var h := put(&"vp_hump", Vector3(d[0].x, _water - 0.45, d[0].y), PI * 0.5 + float(d[1]), false, d[2])
 		_humps.append(h)
 	for i in 2:
@@ -198,7 +202,7 @@ func _your_tail() -> Color:
 
 
 func offer(p: Vector3) -> String:
-	if _all == null or state == WAILING or state == GIVING or Vector2(p.x - AT.x, p.z - AT.y).length() > 8.0:
+	if _all == null or state == WAILING or state == GIVING or Vector2(p.x - AT.x, p.z - AT.y).length() > 9.5:
 		return ""
 	if state == PROUD_OF_IT:
 		return "say hello"
@@ -208,15 +212,17 @@ func offer(p: Vector3) -> String:
 func use() -> bool:
 	_st = 0.0
 	_splashed = false
+	_south = -1.0 if sin(_yaw) > 0.0 else 1.0
 	if state == PROUD_OF_IT:
 		_said += 1
 		var lines := NIGHT if phase == 3 else PROUD
 		_speak(lines[_said % lines.size()], 3.0)
 		_hello = 3.0
 		return true
-	# (From down the river, by the bridge: his face, and her at the bank. His head is all that must be clear: a crown hangs by his chest.)
+	# (His cry from her own bank, so that you see him go over from the side; the gift from down the river, his face and hers.)
+	var from := -0.3 if _asked else 1.15 * signf(player.global_position.x - AT.x)
 	var mid_of_it := (_all.position + Vector3(0, 3.0, 0)).lerp(player.global_position + Vector3(0, 0.9, 0), 0.25)
-	show_from(mid_of_it, [_all.position + Vector3(0, 5.0, 0)], 4.6, 9.0, 0.6, -0.3)
+	show_from(mid_of_it, [_all.position + Vector3(0, 5.0, 0), _all.position + Vector3(0, 2.0, 0)], 4.6, 9.0, 0.6, from)
 	if not _asked:
 		_asked = true
 		state = WAILING
@@ -229,7 +235,8 @@ func use() -> bool:
 
 
 func _speak(line: String, secs: float) -> void:
-	say(_head, line, secs, -0.4)
+	# (Under his chin: over his head it was over the top of the picture.)
+	say(_head, line, secs, -2.7)
 
 
 func stop() -> void:
@@ -268,7 +275,7 @@ func _process(delta: float) -> void:
 	match state:
 		SAD:
 			# He weeps: down, and a sob now and then.
-			bend.x = 0.085 + 0.012 * sin(_t * 5.0) * maxf(0.0, sin(_t * 0.9))
+			bend.x = 0.10 + 0.012 * sin(_t * 5.0) * maxf(0.0, sin(_t * 0.9))
 			nod = 0.35
 			shut = 0.55
 			jaw = 0.08
@@ -281,15 +288,15 @@ func _process(delta: float) -> void:
 				jaw = 0.5 + 0.12 * sin(_st * 17.0)
 				shut = 1.0
 			elif _st < 3.3:
-				# And over he goes, down the river (that is where the lens is).
-				bend = Vector2(0.0, -0.235)
+				# And over he goes, down the river (that is where the lens is), whichever bank you are on.
+				bend = Vector2(0.0, -0.235 * _south)
 				nod = -0.3
 				arm = Vector3(-1.0, 0, 0)
 				jaw = 0.3
 				shut = 1.0
 				if _st > 2.4 and not _splashed:
 					_splashed = true
-					_splash(_all.global_transform * Vector3(4.6, 0.3, 0), 1.6)
+					_splash(_all.global_transform * Vector3(4.6 * _south, 0.3 + DEEP / SIZE, 0), 1.6)
 			elif _st > WAIL:
 				state = SAD
 				_speak(CRIES[1], 2.8)
@@ -318,6 +325,10 @@ func _process(delta: float) -> void:
 			# Chin up, this side, that side.
 			nod = -0.14
 			turn = 0.42 * sin(_t * 0.8)
+			if Vector2(to.x, to.z).length() < 12.0:
+				# (Down to whoever stands at the bank, or they see his chin.)
+				bend.x = 0.13
+				nod = 0.05
 			if _hello > 0.0:
 				jaw = 0.25 * absf(sin(_t * 9.0))
 				arm = Vector3(-0.5, 0, 0.25 * sin(_t * 6.0))
