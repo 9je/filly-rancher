@@ -19,8 +19,8 @@ const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9,
 	# (world/show_finds.gd)
 	Vector3(106.5, 45.0, 1.6), Vector3(14.0, -63.0, 1.0), Vector3(55.0, -68.5, 1.0), Vector3(116.0, -59.5, 1.3), Vector3(-24.0, -98.5, 2.2), Vector3(-114.5, 31.0, 1.8), Vector3(114.5, 25.0, 1.2),
 	# (world/valley_places.gd: the serpent and his crossing, the leaves, the temple, the pond, the table, the clouds, the hill, Tom.)
-	Vector3(1.5, 46.5, 1.2), Vector3(0.7, 54.9, 2.4), Vector3(-102.0, 69.0, 5.0), Vector3(-98.0, 77.0, 5.0), Vector3(-91.0, 83.0, 5.0), Vector3(-82.0, 85.5, 5.0), Vector3(-73.0, 87.0, 5.0),
-	Vector3(-115.0, 109.5, 6.0), Vector3(59.0, -128.5, 11.0), Vector3(44.5, -126.5, 2.4), Vector3(0.0, -119.5, 3.4), Vector3(3.9, -118.3, 0.7), Vector3(-7.0, -121.5, 1.0), Vector3(6.4, -123.0, 1.0),
+	Vector3(1.5, 53.5, 1.2), Vector3(0.7, 56.9, 2.4), Vector3(-6.4, 66.6, 0.8), Vector3(-6.2, 71.4, 0.8), Vector3(-101.0, 72.0, 5.0), Vector3(-98.0, 77.0, 5.0), Vector3(-91.0, 83.0, 5.0), Vector3(-82.0, 85.5, 5.0), Vector3(-73.0, 87.0, 5.0), Vector3(-93.0, 69.5, 5.0), Vector3(-84.0, 70.5, 5.0),
+	Vector3(-115.0, 109.5, 6.0), Vector3(59.0, -128.5, 11.0), Vector3(44.5, -126.5, 2.4), Vector3(0.0, -119.5, 3.4), Vector3(-2.2, -115.3, 0.7), Vector3(-7.0, -121.5, 1.0), Vector3(6.4, -123.0, 1.0),
 	Vector3(100.0, 5.0, 1.6), Vector3(-71.0, -87.0, 3.4), Vector3(109.0, -75.0, 1.9),
 	# (world/improve_ball.gd: the old shed, tower and home by the tunnel, and later what is left of them. Fluttershy's
 	# bunny ran behind the shed, 2026-12-27.)
@@ -33,7 +33,7 @@ const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9,
 ## (And Tank's course, which has to stay where it is.)
 const KEPT: Array[Vector3] = [Vector3(-24.0, -98.5, 12.0), Vector3(-44.0, 0.0, 5.0), Vector3(101.8, -95.5, 5.0),
 	# (world/valley_places.gd.)
-	Vector3(1.5, 48.0, 8.0), Vector3(-99.0, 76.0, 13.0), Vector3(-81.0, 86.0, 11.0), Vector3(-112.0, 109.5, 10.0), Vector3(58.5, -128.0, 13.0), Vector3(0.0, -119.5, 8.0), Vector3(-72.0, -88.5, 8.0), Vector3(109.0, -75.0, 4.5)]
+	Vector3(1.5, 54.5, 6.0), Vector3(-97.0, 75.0, 13.0), Vector3(-81.0, 86.0, 11.0), Vector3(-112.0, 109.5, 10.0), Vector3(58.5, -128.0, 13.0), Vector3(0.0, -119.5, 8.0), Vector3(-72.0, -88.5, 8.0), Vector3(109.0, -75.0, 4.5)]
 
 
 ## Would something `r` metres about, here, lie on ground that is kept?
@@ -123,6 +123,30 @@ static func roomy(from: Vector3, need: float, reach := 14.0) -> bool:
 					and room(from.x + di, from.z + dj) != INF and not kept(from.x + di, from.z + dj, need):
 				return true
 	return false
+
+
+## The nearest middle with `need` metres round it, up to `within` metres off, that `ok` (Vector3 -> bool) will have; INF for none.
+## Off the map itself: of the FIELDS above, ten had things standing in them again (one had no room at all, 2026-12-27).
+static func nearest(from: Vector3, need: float, within: float, ok := Callable()) -> Vector3:
+	if not ready():
+		return Vector3.INF
+	var all: Array = []
+	var n := int(within / 3.0)
+	for dj in range(-n, n + 1):
+		for di in range(-n, n + 1):
+			var far := di * di + dj * dj
+			if far > n * n:
+				continue
+			var r := room(from.x + di * 3.0, from.z + dj * 3.0)
+			if r >= need and r != INF:
+				all.append(far * 65536 + (dj + n) * 256 + di + n)
+	all.sort()
+	for e: int in all:
+		var k := e & 65535
+		var p := from + Vector3(((k & 255) - n) * 3.0, 0, ((k >> 8) - n) * 3.0)
+		if not kept(p.x, p.z, need) and (not ok.is_valid() or bool(ok.call(p))):
+			return p
+	return Vector3.INF
 
 
 ## The best middles for a game `radius` across the ground from `from`, best first: room first, then near.

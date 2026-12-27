@@ -2,7 +2,7 @@ extends Node3D
 ## PASSING BY (owner 2026-12-26, Q44: "a bit boring with the spread out ponies"; measured with human_days.gd --pace: half of
 ## Days 1 to 5 went by in waits of over 45 s). When it has been quiet for a while and you are on your way somewhere, one
 ## small thing out of the show crosses your road a little ahead. You keep your hooves: no film, no card, nothing lost by
-## walking on. A thing of each a day, never two within a minute and a half, and none near a pony whose game would start.
+## walking on. A thing of each a day, never two within a minute, and none near a pony whose game would start.
 ##   gems     somepony's cart has a hole in it: a line of them in the grass, and it leads toward the nearest pony you could win
 ##            (the one that comes most, because the long walk to her is what was dull).
 ##   bunnies  "Applebuck Season" (its gallery on mlp.fandom.com, looked at 2026-12-27: gray, brown, tan and cream ones, eyes half as
@@ -10,7 +10,15 @@ extends Node3D
 ##   muffin   a shadow, a whistle, a muffin. She is up there somewhere. The second time it is the mail.
 ##   apples   Applejack's have got away downhill. Run into them and they are up in the air and in her baskets.
 ##   dash     "Race ya to that flag!" She does loops first; go at once and you have her.
+##   hen      "Stare Master" (its page and gallery, looked at 2026-12-27: Fluttershy's hens are white, brown and gold; they will not go in
+##            till she stares at them; Elizabeak is always the one who got out). Run at her and she is quicker. Stand and look at her.
+##   sprite   "Swarm of the Century" (the same day: a blue ball, eyes green and as big as its face, and one of them is three by the
+##            time she is at Twilight's). One takes to you. Then it has the hiccups.
 ##   pops     Twilight, on the way to the library, by magic. ("Lesson Zero": in and out of thin air all over town.)
+##   star     "Owl's Well That Ends Well" (its gallery, looked at 2026-12-27: a violet sky, and white stars with short fat tails of
+##            twinkling dots). At night one of them comes down a little ahead, and what is left of it is yours.
+## (After dark only the gems, the sprite and the stars: nothing at all came by at night, 200 s of it on Day 12, 2026-12-27.)
+## (Hen and sprite are nopony: by Day 9 the other four were in the pens and nothing crossed the road any more, 2026-12-27.)
 ## None of them for a pony you have sent, or who is in your pens, or stands about near you.
 
 const GameProps := preload("res://world/game_props.gd")
@@ -21,11 +29,14 @@ const Trail := preload("res://encounters/rainbow_trail.gd")
 const SceneSoundScript := preload("res://encounters/scene_sound.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
 
-const ALL: Array[StringName] = [&"bunnies", &"muffin", &"apples", &"dash", &"pops"]
+const ALL: Array[StringName] = [&"bunnies", &"muffin", &"hen", &"apples", &"sprite", &"dash", &"pops"]
+const AT_NIGHT: Array[StringName] = [&"sprite", &"star"]
+const STARS := 3
 const WHO := {&"muffin": &"derpyhooves", &"apples": &"applejack", &"dash": &"rainbowdash", &"pops": &"twilight"}
 ## Quiet this long, and on your way; and this long from one to the next.
-const QUIET := 18.0
-const BETWEEN := 80.0
+## (Counted from when the ranch gives you back to yourself, 20 s after a scene: half a minute in all.)
+const QUIET := 10.0
+const BETWEEN := 55.0
 const MOVED := 9.0
 ## A pony whose game could begin keeps this much of the ground to herself.
 const HERS := 15.0
@@ -45,6 +56,7 @@ var _day := -1
 var _phase := 0
 var _done: Array[StringName] = []
 var _gem_lines := 0
+var _stars := 0
 var _from := Vector3.INF
 var _t := 0.0
 var _root: Node3D
@@ -58,8 +70,9 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
 	player = player_
 	ground_fn = ground_
 	# (Read now, behind the loading screen: read when they were first wanted, a stop on the road.)
-	for id: StringName in [&"muffin", &"mail_sack", &"letter", &"apple", &"track_flag", &"tw_diary", &"gem_round", &"gem_long", &"gem_heart"]:
+	for id: StringName in [&"muffin", &"mail_sack", &"letter", &"apple", &"track_flag", &"tw_diary", &"gem_round", &"gem_long", &"gem_heart", &"sw_sprite", &"gg_egg"]:
 		GameProps.keep(id)
+	_spark_ready()
 
 
 func g(p: Vector3, up := 0.0) -> Vector3:
@@ -76,6 +89,7 @@ func tick(phase: int, day: int) -> void:
 		_day = day
 		_done.clear()
 		_gem_lines = 0
+		_stars = 0
 
 
 ## Nothing going on, by the ranch's own word, and nothing of ours.
@@ -100,9 +114,9 @@ func _process(delta: float) -> void:
 		_from = Vector3.INF
 		return
 	quiet += delta
-	if _from == Vector3.INF or quiet < QUIET - 5.0:
+	if _from == Vector3.INF or quiet < QUIET - 3.0:
 		_from = player.global_position
-	if quiet < QUIET or since < BETWEEN or _phase >= 3 or not player.is_on_floor():
+	if quiet < QUIET or since < BETWEEN or not player.is_on_floor():
 		return
 	if _flat(_from, player.global_position) < MOVED or player.velocity.length() < 3.0:
 		return
@@ -130,7 +144,8 @@ func _pick() -> StringName:
 	if _gem_lines < 3 and near != null and _flat(near.global_position, player.global_position) > GEMS_FROM and (_gem_lines == 0 or _done.size() > _gem_lines):
 		if _lay_line(near.global_position).size() >= 5:
 			return &"gems"
-	var left := ALL.filter(func(k: StringName) -> bool: return not _done.has(k) and may(k))
+	var night := _phase >= 3
+	var left := (AT_NIGHT if night else ALL).filter(func(k: StringName) -> bool: return not _done.has(k) and may(k))
 	if left.is_empty():
 		return &""
 	# A different one first each day.
@@ -146,7 +161,7 @@ func nearest_pony() -> Node3D:
 			continue
 		if b.has_method("is_leaving") and bool(b.call("is_leaving")) or bool(b.get(&"scene_hold")):
 			continue
-		if _shut_off(b):
+		if _shut_off(b) or _with_you(b):
 			continue
 		if best == null or _flat(b.global_position, player.global_position) < _flat(best.global_position, player.global_position):
 			best = b
@@ -175,13 +190,19 @@ func may(kind: StringName) -> bool:
 	return _room_for(kind)
 
 
+## In your line. She counted as somepony whose game might begin, and was never more than 5 m off: with anypony behind you
+## nothing crossed your road, and the gems led to her (human_days.gd day 9: a hundred seconds home, 2026-12-27).
+static func _with_you(n: Node) -> bool:
+	return n.has_method("is_following") and bool(n.call("is_following"))
+
+
 ## No pony whose game would begin, and nopony's ground, by any of these.
 func _free(points: Array) -> bool:
 	for p: Vector3 in points:
 		if Ground.kept(p.x, p.z, 1.0):
 			return false
 		for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
-			if not n.is_in_group(&"penned") and _flat((n as Node3D).global_position, p) < HERS:
+			if not n.is_in_group(&"penned") and not _with_you(n) and _flat((n as Node3D).global_position, p) < HERS:
 				return false
 	return true
 
@@ -224,6 +245,25 @@ func _room_for(kind: StringName) -> bool:
 				if Ground.clear(you, to, 0.9) and Ground.room(to.x, to.z) > 1.6 and _free([you + d * 18.0, to]):
 					s = {"to": to, "way": d}
 					return true
+		&"hen":
+			for hand: float in [1.8, -2.4, 4.0, -4.0]:
+				var p := you + w * 9.0 + side * hand
+				if Ground.room(p.x, p.z) > 1.5 and _free([p]) and Ground.clear(p, p + w * 7.0, 0.5):
+					s = {"at": p, "way": w}
+					return true
+		&"sprite":
+			for hand: float in [1.8, -2.2]:
+				var p := you + w * 9.0 + side * hand
+				if Ground.room(p.x, p.z) > 1.0 and _free([p]):
+					s = {"at": p}
+					return true
+		&"star":
+			for ahead: float in [17.0, 21.0, 13.0]:
+				for turn: float in [0.2, -0.25, 0.45, -0.5]:
+					var p := you + w.rotated(Vector3.UP, turn) * ahead
+					if Ground.room(p.x, p.z) > 1.6 and _free([p]) and Ground.clear(you, p, 0.5):
+						s = {"at": p, "way": w}
+						return true
 		&"pops":
 			for hand: float in [2.6, -3.2]:
 				var p := you + w * 8.0 + side * hand
@@ -245,7 +285,11 @@ func begin(kind: StringName) -> bool:
 	else:
 		if not _room_for(kind):
 			return false
-		_done.append(kind)
+		# (More than one star a night, never forever.)
+		if kind == &"star":
+			_stars += 1
+		if kind != &"star" or _stars >= STARS:
+			_done.append(kind)
 	_root = Node3D.new()
 	_root.name = "Passing_%s" % kind
 	add_child(_root)
@@ -736,6 +780,170 @@ func _off(her: StageActor) -> void:
 	_leave(1.6)
 
 
+# --- the one who got out ----------------------------------------------------------------------------------------------
+
+const HEN := Color(0.8, 0.52, 0.22)
+const HEN_RUN := 11.0
+const HEN_NEAR := 3.4
+const HEN_BIG := 1.9
+const STARE := 1.3
+
+
+func _on_hen() -> void:
+	var n := Critters.chicken(HEN)
+	_root.add_child(n)
+	n.scale = Vector3.ONE * HEN_BIG
+	n.global_position = g(s.at)
+	n.rotation.y = atan2(-s.way.x, -s.way.z)
+	s.hen = n
+	s.to = n.global_position
+	s.stare = 0.0
+	s.bolts = 0
+	_cue(&"cluck", -4.0)
+
+
+func _go_hen(delta: float) -> void:
+	var hen: Node3D = s.hen
+	var you := player.global_position
+	var gap := (hen.global_position - you) * Vector3(1, 0, 1)
+	if s.has("won"):
+		var on := _t - float(s.won)
+		if on > 0.8 and not s.has("egg"):
+			# Well, she had to do something.
+			s.egg = _add(&"gg_egg", g(hen.global_position + hen.global_basis.z.normalized() * 0.45, 0.02), 0.01)
+			(s.egg as Node3D).create_tween().tween_property(s.egg, "scale", Vector3.ONE * 0.45, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_cue(&"cluck", 0.0, 1.2)
+			_pay(15, "Elizabeak. Again.")
+		if on > 2.2:
+			# Home, on foot, and not looking round.
+			var home := gap.normalized() if gap.length() > 0.1 else Vector3.FORWARD
+			if not s.has("home"):
+				s.home = Ground.way_out(hen.global_position, home, 14.0, 0.5)
+			hen.rotation.y = lerp_angle(hen.rotation.y, atan2(-s.home.x, -s.home.z), 1.0 - exp(-delta * 8.0))
+			hen.global_position = g(hen.global_position + Vector3(s.home) * delta * 3.0)
+			if on > 6.0:
+				_leave(0.0)
+		return
+	var left := (Vector3(s.to) - hen.global_position) * Vector3(1, 0, 1)
+	if left.length() > 0.35:
+		var d := left.normalized()
+		hen.rotation.y = lerp_angle(hen.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-delta * 14.0))
+		hen.global_position = g(hen.global_position + d * minf(left.length(), delta * HEN_RUN))
+		s.stare = 0.0
+		return
+	# She stands, and has an eye on you.
+	hen.rotation.y = lerp_angle(hen.rotation.y, atan2(gap.x, gap.z), 1.0 - exp(-delta * 9.0))
+	if player.velocity.length() < 0.6 and gap.length() < 15.0 and _look().dot(gap.normalized()) > 0.8:
+		if float(s.stare) == 0.0:
+			BarkScript.pop(hen, "...", 1.2)
+		s.stare += delta
+		# (Lower, and lower.)
+		var k := clampf(float(s.stare) / STARE, 0.0, 1.0)
+		hen.scale = Vector3(HEN_BIG + 0.35 * k, HEN_BIG - 0.8 * k, HEN_BIG + 0.35 * k)
+		if k >= 1.0:
+			s.won = _t
+			hen.create_tween().tween_property(hen, "scale", Vector3.ONE * HEN_BIG, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			BarkScript.pop(hen, "bawk.", 1.2)
+		return
+	s.stare = 0.0
+	hen.scale = hen.scale.lerp(Vector3.ONE * HEN_BIG, 1.0 - exp(-delta * 10.0))
+	if gap.length() < HEN_NEAR:
+		s.bolts += 1
+		var out := Ground.way_out(hen.global_position, gap.normalized() if gap.length() > 0.1 else _way(), 9.0, 0.5)
+		s.to = g(hen.global_position + out * (4.5 if Ground.clear(hen.global_position, hen.global_position + out * 4.5, 0.4) else 3.0))
+		_puff(hen.global_position + Vector3(0, 0.15, 0), 5, 0.13)
+		_cue(&"cluck", -2.0, 1.25)
+		if int(s.bolts) == 2:
+			ranch.call("_toast", "Don't chase her. Stop, and stare.")
+	if _t > 34.0 or gap.length() > 30.0:
+		_leave(0.0)
+
+
+# --- just the one -----------------------------------------------------------------------------------------------------
+
+const SPRITE_COATS: Array[Color] = [Color("3f9fe0"), Color("e9bf3c"), Color("f094b0"), Color("ab8fe0")]
+## When it has the hiccups.
+const HICS: Array[float] = [4.5, 8.0, 8.5]
+const HONK := 13.0
+
+
+func _on_sprite() -> void:
+	s.all = []
+	s.hop = 0.0
+	_one_more(g(s.at, 1.0))
+
+
+func _one_more(at: Vector3) -> void:
+	var i: int = s.all.size()
+	var n := _add(&"sw_sprite", at, 0.01)
+	GameProps.tint(n, SPRITE_COATS[i % SPRITE_COATS.size()])
+	_green_eyes(n)
+	n.create_tween().tween_property(n, "scale", Vector3.ONE * 1.7, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	s.all.append(n)
+
+
+## Green in every one of them (white and night blue share a surface: over it, green).
+static var _eyes: ShaderMaterial
+
+
+func _green_eyes(n: Node3D) -> void:
+	for body: MeshInstance3D in n.find_children("Body*", "MeshInstance3D", true, false):
+		for i in body.mesh.get_surface_count():
+			var m := body.get_surface_override_material(i) as ShaderMaterial
+			if m == null or not m.resource_name.begins_with("m_pal"):
+				continue
+			if _eyes == null:
+				_eyes = m.duplicate() as ShaderMaterial
+				_eyes.set_shader_parameter(&"albedo", Color(0.45, 0.95, 0.6))
+				if m.has_meta(ToonStyler.BARE_META):
+					var bare := (m.get_meta(ToonStyler.BARE_META) as Material).duplicate() as ShaderMaterial
+					bare.set_shader_parameter(&"albedo", Color(0.45, 0.95, 0.6))
+					_eyes.set_meta(ToonStyler.BARE_META, bare)
+			body.set_surface_override_material(i, _eyes)
+
+
+func _go_sprite(delta: float) -> void:
+	var you := player.global_position
+	var n: int = s.all.size()
+	if n <= HICS.size() and _t > HICS[n - 1]:
+		var who: Node3D = s.all[0]
+		_cue(&"swarm_hic", -4.0, 1.0 + 0.12 * n)
+		BarkScript.pop(who, "hic", 0.7)
+		_one_more(who.global_position)
+		return
+	if _t > HONK and not s.has("honk"):
+		s.honk = _t
+		# Somepony knows what these are. If you sent her, nopony does.
+		if not _sent(&"pinkiepie"):
+			_cue(&"swarm_honk", -14.0)
+	var gone := s.has("honk") and _t > float(s.honk) + 1.3
+	if gone and not s.has("paid"):
+		s.paid = true
+		_pay(10, "One coughed up a gem.")
+	var w := _look()
+	var side := w.cross(Vector3.UP)
+	for i in n:
+		var a: Node3D = s.all[i]
+		var to := Vector3.ZERO
+		if gone:
+			to = a.global_position + (side + Vector3(0, 0.55, 0) - w * 0.2 * i) * 6.0
+		else:
+			# In front of your shoulders, where you see them; up when you go up.
+			var hand := [1.25, -1.35, 1.9, -2.0][i] as float
+			to = you + w * (2.1 + 0.3 * (i % 2)) + side * hand + Vector3(0, 1.35 + 0.16 * sin(_t * 5.0 + i * 1.7) + 0.25 * (i / 2), 0)
+		a.global_position = a.global_position.lerp(to, 1.0 - exp(-delta * (1.6 if gone else 4.5)))
+		var look := (a.global_position + side * 5.0 if s.has("honk") else you + Vector3(0, 1.0, 0)) - a.global_position
+		a.rotation.y = lerp_angle(a.rotation.y, atan2(look.x, look.z), 1.0 - exp(-delta * 9.0))
+		a.rotation.z = sin(_t * 7.0 + i) * 0.12
+	if gone and _t > float(s.honk) + 4.2:
+		_leave(0.0)
+
+
+func _sent(id: StringName) -> bool:
+	var ids: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
+	return ids.any(func(x: Variant) -> bool: return StringName(str(x)) == id)
+
+
 # --- not the library --------------------------------------------------------------------------------------------------
 
 const POPS: Array = [["Library!", "...No."], ["Library?", "This is a field."], ["Lib--", "Oh, it's you again."]]
@@ -837,3 +1045,120 @@ static func _glow() -> Texture2D:
 		_glow_tex.fill_from = Vector2(0.5, 0.5)
 		_glow_tex.fill_to = Vector2(1.0, 0.5)
 	return _glow_tex
+
+
+# --- a star ------------------------------------------------------------------------------------------------------------
+
+const STAR_FALL := 1.7
+const STAR_WORDS: Array[String] = ["A bit of sky. Still warm.", "Somepony wished on this one.", "Second-hoof wish."]
+static var _spark_mesh: QuadMesh
+
+
+func _on_star() -> void:
+	s.at = g(s.at)
+	var side: Vector3 = (s.way as Vector3).cross(Vector3.UP)
+	# (Down out of the sky before you, from the side: the whole of the fall is in the picture.)
+	# (Low enough: the lens looks down on your back, and only the bottom of the sky is in it.)
+	s.from = Vector3(s.at) + (s.way as Vector3) * 30.0 - side * 30.0 + Vector3(0, 17.0, 0)
+	s.head = _spark(s.from, 4.6)
+	s.laid = 0.0
+	s.dots = []
+	_cue(&"fall_whistle", -9.0, 1.5)
+
+
+## One white, four-pointed twinkle, facing you.
+func _spark(at: Vector3, size: float) -> MeshInstance3D:
+	_spark_ready()
+	var n := MeshInstance3D.new()
+	n.mesh = _spark_mesh
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(n)
+	n.global_position = at
+	n.scale = Vector3.ONE * size
+	return n
+
+
+static func _spark_ready() -> void:
+	if _spark_mesh == null:
+		_spark_mesh = QuadMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+		m.disable_fog = true
+		# (Over white: the night takes a third of it away.)
+		m.albedo_color = Color(1.9, 1.85, 2.0)
+		m.albedo_texture = _spark_picture()
+		_spark_mesh.material = m
+
+
+static func _spark_picture() -> ImageTexture:
+	var im := Image.create(64, 64, true, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var u := absf(x - 31.5) / 31.5
+			var v := absf(y - 31.5) / 31.5
+			# (A round heart and four points.)
+			var a := maxf(clampf((0.42 - sqrt(u * u + v * v)) * 9.0, 0.0, 1.0), clampf((1.0 - pow(u, 0.5) - pow(v, 0.5)) * 9.0, 0.0, 1.0))
+			im.set_pixel(x, y, Color(1, 1, 1, a))
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+func _go_star(_delta: float) -> void:
+	var at: Vector3 = s.at
+	var k := clampf(_t / STAR_FALL, 0.0, 1.0)
+	if not s.has("down"):
+		var p := Vector3(s.from).lerp(at + Vector3(0, 0.5, 0), k * k * 0.6 + k * 0.4)
+		(s.head as Node3D).global_position = p
+		(s.head as Node3D).scale = Vector3.ONE * lerpf(4.6, 2.4, k)
+		# Its tail: twinkles left where it was, big by the head and smaller behind.
+		while float(s.laid) < _t:
+			s.laid = float(s.laid) + 0.02
+			var i: int = s.dots.size()
+			var off := Vector3(sin(i * 2.4), cos(i * 3.7), sin(i * 5.1)) * 0.8
+			var d := _spark(p + off, lerpf(2.6, 1.2, k) if i % 3 == 0 else lerpf(1.5, 0.7, k))
+			s.dots.append(d)
+			var tw := d.create_tween()
+			tw.tween_property(d, "scale", Vector3.ONE * 0.02, 0.9 + 0.5 * absf(sin(i * 1.7)))
+			tw.tween_callback(d.queue_free)
+		if k >= 1.0:
+			s.down = true
+			(s.head as Node3D).queue_free()
+			_puff(at + Vector3(0, 0.2, 0), 8, 0.22)
+			for i in 9:
+				var d := _spark(at + Vector3(0, 0.6, 0), 1.5)
+				var a := TAU * i / 9.0
+				var tw := d.create_tween().set_parallel()
+				tw.tween_property(d, "global_position", at + Vector3(cos(a) * 2.6, 1.0 + 0.8 * (i % 3), sin(a) * 2.6), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+				tw.tween_property(d, "scale", Vector3.ONE * 0.02, 0.8)
+				tw.chain().tween_callback(d.queue_free)
+			_snd(&"delivery_thud", at)
+			_snd(&"sparkle", at)
+			var gem := _add(&"gem_round", at + Vector3(0, 0.9, 0), 3.2)
+			GameProps.tint(gem, Color(1.0, 0.97, 0.75), 1.1)
+			s.gem = gem
+			s.twinkle = 0.0
+		return
+	if s.has("over"):
+		return
+	var gem: Node3D = s.gem
+	gem.rotate_y(_delta * 1.6)
+	s.twinkle = float(s.twinkle) + _delta
+	if float(s.twinkle) > 0.35:
+		s.twinkle = 0.0
+		var d := _spark(gem.global_position + Vector3(sin(_t * 7.0) * 0.8, 0.3 + 0.4 * sin(_t * 11.0), cos(_t * 5.0) * 0.8), 0.9)
+		var tw := d.create_tween()
+		tw.tween_property(d, "global_position:y", d.global_position.y + 1.1, 0.8)
+		tw.parallel().tween_property(d, "scale", Vector3.ONE * 0.02, 0.8)
+		tw.tween_callback(d.queue_free)
+	if _flat(at, player.global_position) < 1.9:
+		_snd(&"dig_gem_9", at)
+		var tw := gem.create_tween().set_parallel()
+		tw.tween_property(gem, "global_position", gem.global_position + Vector3(0, 1.4, 0), 0.25)
+		tw.tween_property(gem, "scale", Vector3.ONE * 0.05, 0.25).set_delay(0.08)
+		_pay(15, STAR_WORDS[int(s.n) % STAR_WORDS.size()])
+		_leave(0.5)
+	elif _t > 30.0 or _flat(at, player.global_position) > 60.0:
+		_leave(0.0)

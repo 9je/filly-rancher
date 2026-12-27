@@ -1,17 +1,21 @@
 extends "res://world/valley_place.gd"
 ## THE LAST POND OF WINTER. "Winter Wrap Up" (mlp.fandom.com gallery, looked at 2026-12-27): blue ice with pale scratches, Pinkie
-## cutting it, white mounds, snow on the trees, the green plow with yellow spokes and its yellow flag with an apple. Everything on
-## the list is ticked but one. So: one corner of winter, and you may skate on it. You have no brakes. Twilight had none either.
+## cutting it, white mounds, snow on the trees, the green plow with yellow spokes and its yellow flag with an apple;
+## the banks a hoof high, blue in their folds; round trees up the slope behind with the snow still on them, and the slope half cleared; Rarity's heap of nests with
+## ribbon in them, and Twilight's, which "needs to be condemned". Everything on the list is ticked but one. So: one corner of winter, and you may skate on it. You have no brakes. Twilight had none either.
 
-const MID := Vector2(58.5, -128.0)
+const MID := Vector2(58.5, -127.6)
 ## (No further back and no further east: rocks and the foot of the hill come up through it there.)
 const HALF := Vector2(9.2, 2.6)
 const PUSH := 7.5
 const TOP := 9.5
 const DRAG := 0.32
 const MARKS := 260
-const DRIFTS := [["a", 62.0, -136.6, 0.0, 1.5], ["a", 72.5, -134.6, 0.4, 1.1], ["a", 52.0, -135.0, -0.4, 1.2], ["b", 46.6, -131.4, 1.4, 1.0], ["b", 71.6, -129.0, 1.6, 1.0],
-	["c", 47.0, -123.6, 0.7, 0.8], ["c", 71.6, -125.6, -0.9, 0.8]]
+const DRIFTS := [["b", 46.6, -131.4, 1.4, 1.0], ["b", 71.6, -129.0, 1.6, 1.0], ["c", 47.0, -123.6, 0.7, 0.8], ["c", 71.6, -125.6, -0.9, 0.8],
+	["b", 53.6, -123.5, 0.15, 0.55], ["c", 56.6, -123.3, -0.2, 0.5], ["b", 65.6, -123.9, -0.25, 0.42], ["a", 57.5, -132.6, 0.1, 0.75], ["a", 65.6, -130.5, -0.5, 0.62]]
+## The slope behind: half of its snow is cleared. What still lies there: [x, z, half as wide, half as deep]; and its trees: [x, z, size]
+const PATCHES := [[47.5, -134.0, 3.3, 1.3], [54.9, -134.8, 2.7, 1.4], [62.6, -134.2, 3.0, 1.2], [70.4, -134.8, 2.8, 1.4], [51.0, -139.6, 3.4, 1.6], [60.4, -139.0, 4.0, 1.6], [67.6, -140.4, 3.4, 1.7], [56.0, -144.0, 3.6, 1.6]]
+const TREES := [[50.8, -131.9, 0.8], [55.4, -132.3, 0.9], [60.6, -132.2, 0.8], [45.0, -133.4, 0.95], [50.6, -134.6, 1.05], [57.6, -134.3, 0.85], [61.2, -136.8, 1.15], [66.4, -134.6, 1.0], [72.4, -134.6, 1.05], [53.2, -138.4, 1.2], [47.6, -138.6, 1.1], [64.8, -139.6, 1.2], [70.4, -139.0, 1.1], [58.0, -142.6, 1.2]]
 const ON_AT := Vector2(61.0, -124.6)
 var ice: float
 var on := false
@@ -21,8 +25,10 @@ var _pos := Vector3.ZERO
 var _marks: MultiMesh
 var _mark_n := 0
 var _last := Vector3.INF
-## How far round you have gone one way since you last went the other.
+## How far round you have gone, all told, and the furthest it has been each way since the last loop.
 var _turned := 0.0
+var _least := 0.0
+var _most := 0.0
 var _first_loop := 0
 var _eight_day := -1
 var _flag: Node3D
@@ -34,15 +40,21 @@ func mid() -> Vector2:
 
 
 func pieces() -> Array[Callable]:
-	var out: Array[Callable] = [_sheet, _shore, _plow, _things, _path]
+	var out: Array[Callable] = [_sheet, _bank_ring.bind(0), _bank_ring.bind(2), _bank_ring.bind(4), _bank_ring.bind(6), _shore, _woods, _plow, _things, _path]
+	for d: Array in PATCHES:
+		out.append(_patch.bind(d))
 	for d: Array in DRIFTS:
 		out.append(_drift.bind(d))
-	out.append(_caps)
 	return out
 
 
 func _sheet() -> void:
+	# (Over the highest of the ground under it: it came up green through the edge.)
 	ice = g(MID.x, MID.y + 4.2).y + 0.02
+	for i in 48:
+		var a := TAU * i / 48
+		for k: float in [0.7, 1.0]:
+			ice = maxf(ice, g(MID.x + cos(a) * (HALF.x + 0.9) * k, MID.y + sin(a) * (HALF.y + 1.1) * k).y + 0.02)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -50,10 +62,10 @@ func _sheet() -> void:
 	for i in n:
 		for k: int in [-1, i, i + 1]:
 			var a := TAU * k / n
-			st.add_vertex(Vector3.ZERO if k < 0 else Vector3(cos(a) * (HALF.x + 2.6), 0, sin(a) * (HALF.y + 1.9)))
+			st.add_vertex(Vector3.ZERO if k < 0 else Vector3(cos(a) * (HALF.x + 1.9), 0, sin(a) * (HALF.y + 1.8)))
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
-	m.material_override = _paint(Color(0.40, 0.72, 0.95), "valley_ice")
+	m.material_override = paint(Color(0.40, 0.72, 0.95), "valley_ice")
 	add_child(m)
 	m.position = Vector3(MID.x, ice, MID.y)
 	var body := StaticBody3D.new()
@@ -76,7 +88,7 @@ func _sheet() -> void:
 	_marks.instance_count = MARKS
 	var mm := MultiMeshInstance3D.new()
 	mm.multimesh = _marks
-	mm.material_override = _paint(Color(1.0, 1.0, 1.0), "valley_scratch")
+	mm.material_override = paint(Color(1.0, 1.0, 1.0), "valley_scratch")
 	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mm)
 	for i in MARKS:
@@ -90,43 +102,134 @@ func _sheet() -> void:
 			_scratch(Vector3(c.x + cos(a) * r * 1.5, ice, c.y + sin(a) * r * 0.8), Vector3(c.x + cos(b) * r * 1.5, ice, c.y + sin(b) * r * 0.8))
 
 
-## In the valley's own light, like every prop.
-static func _paint(c: Color, called: String) -> Material:
-	var src := StandardMaterial3D.new()
-	src.resource_name = called
-	src.albedo_color = c
-	if not ToonStyler.shading_enabled:
-		return src
-	var m := ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
-	m.next_pass = null
-	return m
+## A bank of snow all round it, a hoof high: a blue lip over the ice, white and round on top, and blue again where it ends. [how far
+## out, how high, blue below it]
+const BANK := [[0.0, -0.02], [0.04, 0.30], [0.16, 0.50], [0.42, 0.58], [0.70, 0.40], [0.90, 0.20], [1.0, -0.16]]
+
+const ROUND := 84
+var _bank := PackedVector3Array()
+## Two of its rings a call.
+func _bank_ring(from: int) -> void:
+	for r in range(from, mini(from + 2, BANK.size())):
+		for i in ROUND:
+			var a := TAU * i / ROUND
+			var out := Vector2(cos(a) / (HALF.x + 0.9), sin(a) / (HALF.y + 1.1)).normalized()
+			var wide := 2.5 + 0.65 * sin(a * 5.0 + 1.0) + 0.4 * sin(a * 11.0) + 0.25 * sin(a * 17.0 + 2.0)
+			var k: float = BANK[r][0]
+			var h: float = BANK[r][1]
+			var p := Vector2(MID.x + cos(a) * (HALF.x + 0.9), MID.y + sin(a) * (HALF.y + 1.1)) + out * wide * k
+			if h > 0.0:
+				# (Trodden down where you go on.)
+				h *= (1.0 + 0.26 * sin(a * 9.0 + k * 3.0) + 0.16 * sin(a * 21.0 + 1.0)) * (1.0 - 0.72 * smoothstep(2.6, 0.9, p.distance_to(ON_AT + Vector2(0, 0.6))))
+			# (Up over the foot of the hill, where that comes down to the ice.)
+			var lies := _on_hill(p.x, p.y).y if p.y < -128.5 else g(p.x, p.y).y
+			_bank.append(Vector3(p.x, maxf(lies, ice) + h, p.y))
 
 
-## Snow lying on the grass all round it, ragged at the edge.
 func _shore() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 72
-	var ring := func(i: int, k: float) -> Vector3:
-		var a := TAU * (i % n) / n
-		var wide := 1.02 + k * (0.42 + 0.10 * sin(a * 5.0 + 1.0) + 0.06 * sin(a * 11.0))
-		var x := MID.x + cos(a) * (HALF.x + 0.9) * wide
-		var z := MID.y + sin(a) * (HALF.y + 1.1) * (wide + k * 0.28)
-		var h: float = maxf(g(x, z).y, ice) + (0.10 if k > 0.0 and k < 1.0 else (0.05 if k == 0.0 else -0.05))
-		return Vector3(x, h, z)
-	for i in n:
-		for r in 3:
-			var k0 := r / 3.0
-			var k1 := (r + 1) / 3.0
-			for v: Vector3 in [ring.call(i, k0), ring.call(i, k1), ring.call(i + 1, k1), ring.call(i, k0), ring.call(i + 1, k1), ring.call(i + 1, k0)]:
-				st.set_smooth_group(0)
-				st.add_vertex(v)
-	st.generate_normals()
+	_snow(_bank, ROUND, BANK.size(), func(r: int, i: int) -> int:
+		if r == 0 or r == 5:
+			return 1
+		return 2 if sin(TAU * i / ROUND * 9.0 + float(BANK[r][0]) * 3.0 + 2.6) > 0.45 else 0)
+	_bank = PackedVector3Array()
+
+
+## Rings of `n` corners, from the inside out: white, and `tone` (ring, corner) says where it is 1: blue, out of the sun, or 2: a
+## fold, a little blue.
+func _snow(pts: PackedVector3Array, n: int, rings: int, tone: Callable) -> void:
+	var up := PackedVector3Array()
+	up.resize(pts.size())
+	for r in rings:
+		for i in n:
+			var along := pts[r * n + (i + 1) % n] - pts[r * n + (i + n - 1) % n]
+			var out := pts[mini(r + 1, rings - 1) * n + i] - pts[maxi(r - 1, 0) * n + i]
+			var u := along.cross(out)
+			up[r * n + i] = (u if u.y >= 0.0 else -u).normalized() if u.length_squared() > 1e-9 else Vector3.UP
+	var ix: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for r in rings - 1:
+		for i in n:
+			var a := r * n + i
+			var b := r * n + (i + 1) % n
+			ix[tone.call(r, i)].append_array(PackedInt32Array([a, a + n, b + n, a, b + n, b]))
+	var mesh := ArrayMesh.new()
+	for k in 3:
+		if ix[k].is_empty():
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pts
+		arr[Mesh.ARRAY_NORMAL] = up
+		arr[Mesh.ARRAY_INDEX] = ix[k]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, paint([Color(0.99, 0.99, 1.0), Color(0.60, 0.80, 0.97), Color(0.83, 0.91, 0.99)][k], ["valley_snow", "valley_snow_shade", "valley_snow_fold"][k]))
 	var m := MeshInstance3D.new()
-	m.mesh = st.commit()
-	m.material_override = _paint(Color(0.99, 0.99, 1.0), "valley_snow")
+	m.mesh = mesh
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
+
+
+## The hill as it is drawn (it is a thing that stands there, not the ground).
+func _on_hill(x: float, z: float) -> Vector3:
+	var p := g(x, z)
+	if world == null or not is_inside_tree():
+		return p
+	# (The hills round the valley are solid to the lens only: world/valley_frame.gd RimLensStop. Trees are, too: past them.)
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 40, 0), p, CollisionLayers.CANOPY)
+	var past: Array[RID] = []
+	for i in 6:
+		q.exclude = past
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if String((hit.collider as Node).name).begins_with("RimLensStop"):
+			return hit.position
+		past.append(hit.rid)
+	return p
+
+
+## One lot the weather team has not got to: thick, and blue along its lower edge.
+const PATCH_AT := [[0.0, 0.62], [0.36, 0.60], [0.66, 0.52], [0.88, 0.34], [1.0, -0.28]]
+const PATCH_ROUND := 24
+func _patch(d: Array) -> void:
+	var pts := PackedVector3Array()
+	for r: Array in PATCH_AT:
+		for i in PATCH_ROUND:
+			var a := TAU * i / PATCH_ROUND
+			var k: float = r[0] * (1.0 + 0.13 * sin(a * 3.0 + d[0]) + 0.08 * sin(a * 7.0 + d[1]))
+			pts.append(_on_hill(d[0] + cos(a) * d[2] * k, d[1] + sin(a) * d[3] * k) + Vector3(0, r[1], 0))
+	_snow(pts, PATCH_ROUND, PATCH_AT.size(), func(r: int, i: int) -> int:
+		var low := sin(TAU * i / PATCH_ROUND)
+		return 1 if r == 3 and low > -0.2 else 2 if r == 2 and low > 0.25 else 0)
+
+
+func _woods() -> void:
+	var src := GameProps.make(&"vp_snowtree")
+	var mi := src.find_child("Tree", true, false) as MeshInstance3D
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mi.mesh
+	mm.instance_count = TREES.size()
+	var body := StaticBody3D.new()
+	body.collision_layer = CollisionLayers.PROPS
+	body.collision_mask = 0
+	body.add_to_group(&"lens_passes")
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.28
+	cyl.height = 3.4
+	for i in TREES.size():
+		# (Up on the snow that lies there, or only its crown looks out.)
+		var at := _on_hill(TREES[i][0], TREES[i][1]) + Vector3(0, 0.55, 0)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 2.3).scaled(Vector3.ONE * float(TREES[i][2])), at))
+		var cs := CollisionShape3D.new()
+		cs.shape = cyl
+		body.add_child(cs)
+		cs.position = at + Vector3(0, 1.1, 0)
+	add_child(body)
+	var m := MultiMeshInstance3D.new()
+	m.multimesh = mm
+	m.material_override = mi.get_active_material(0)
+	add_child(m)
+	src.free()
 
 
 func _scratch(a: Vector3, b: Vector3) -> void:
@@ -137,7 +240,7 @@ func _scratch(a: Vector3, b: Vector3) -> void:
 
 
 func _drift(d: Array) -> void:
-	var n := put(StringName("vp_drift_" + String(d[0])), g(d[1], d[2]) - Vector3(0, 0.1, 0), d[3], true, d[4])
+	var n := put(StringName("vp_drift_" + String(d[0])), _on_hill(d[1], d[2]) - Vector3(0, 0.1, 0), d[3], true, d[4])
 	for b: Node in n.find_children("*", "StaticBody3D", true, false):
 		b.add_to_group(&"lens_passes")
 
@@ -148,23 +251,11 @@ func _plow() -> void:
 
 
 func _things() -> void:
+	put(&"vp_nests", g(52.2, -121.4), 0.25)
 	var l := put(&"vp_list", g(68.6, -123.4), 0.35)
 	small(l)
 	for i in 4:
 		small(put(&"vp_skates", g(66.6 + 0.34 * (i % 2), -123.7 + 0.42 * (i / 2)) + Vector3(0, 0.05, 0), 0.4 + i * 0.7, false))
-
-
-## On the trees that stand by: from their tops down.
-func _caps() -> void:
-	if world == null or not is_inside_tree():
-		return
-	var space := get_world_3d().direct_space_state
-	for t: Vector3 in world.get("tree_spots"):
-		if Vector2(t.x - MID.x, t.z - MID.y).length() > 22.0 or absf(t.x - MID.x) > 21.0:
-			continue
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(t + Vector3(0, 30, 0), t + Vector3(0, 1.5, 0), CollisionLayers.CANOPY | CollisionLayers.PROPS))
-		if not hit.is_empty() and float(hit.position.y) - t.y > 3.0:
-			put(&"vp_snowcap", hit.position + Vector3(0, 0.1, 0), t.x, false, 4.6)
 
 
 func _path() -> void:
@@ -196,6 +287,8 @@ func use() -> bool:
 	_yaw = atan2(-way.x, -way.z)
 	_t_on = 0.0
 	_turned = 0.0
+	_least = 0.0
+	_most = 0.0
 	_first_loop = 0
 	_last = _pos
 	snd("gala/slide", _pos, -4.0, 1.4)
@@ -273,15 +366,20 @@ var _went := 0.0
 func _eight(d: float) -> void:
 	if absf(d) > 0.6:
 		return
-	_turned = _turned + d if signf(d) == signf(_turned) or absf(d) < 0.002 else _turned * 0.985 + d
-	if absf(_turned) > TAU * 0.8:
-		var way := int(signf(_turned))
-		_turned = 0.0
-		if _first_loop == -way:
-			_first_loop = 0
-			_bow()
-		else:
-			_first_loop = way
+	_turned += d
+	_least = minf(_least, _turned)
+	_most = maxf(_most, _turned)
+	# (A flat eight goes about 240 degrees round at each end.)
+	var way := 1 if _turned - _least > TAU * 0.56 else -1 if _most - _turned > TAU * 0.56 else 0
+	if way == 0:
+		return
+	_least = _turned
+	_most = _turned
+	if _first_loop == -way:
+		_first_loop = 0
+		_bow()
+	else:
+		_first_loop = way
 
 
 func _bow() -> void:

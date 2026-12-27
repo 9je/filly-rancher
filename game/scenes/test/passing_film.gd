@@ -66,14 +66,22 @@ func _run() -> void:
 	var player: CharacterBody3D = ranch.get("player")
 	var enc: Object = ranch.get("hunt").get("encounters")
 	var rig: Object = enc.get("rig")
-	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 + 300.0)
-	(ranch.get("_world") as Object).call("pin", 1, 0)
+	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 + (1000.0 if OS.get_cmdline_user_args().has("--night") else 300.0))
+	var night := OS.get_cmdline_user_args().has("--night")
+	(ranch.get("_world") as Object).call("pin", 3 if night else 1, 0)
 	for i in 60:
 		await process_frame
 	var p: Node3D = ranch.call("passing")
-	p.call("tick", 1, 1)
+	p.call("tick", 3 if night else 1, 1)
+	if night:
+		for i in 900:
+			await process_frame
 	RenderingServer.frame_post_draw.connect(_tick)
 	var strip := _strip(enc, p)
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--strip="):
+			var v := a.substr(8).split_floats(",")
+			strip = [Vector2(v[0], v[1]), Vector2(v[2], v[3])]
 	print("PASSING strip ", strip)
 	for kind: String in kinds:
 		var a := Vector3(strip[0].x, 0, strip[0].y)
@@ -177,6 +185,15 @@ func _want(p: Node3D, player: Node3D) -> Vector3:
 			return best
 		&"dash":
 			return s.to if s.has("asked") and not s.has("done") and float(p.get("_t")) > float(s.asked) + 0.8 else Vector3.INF
+		&"hen":
+			var hen := (s.hen as Node3D).global_position
+			var gap := (hen - you) * Vector3(1, 0, 1)
+			# (Twice after her, then the Stare.)
+			return hen if int(s.bolts) < 2 or gap.length() > 13.0 or gap.length() < 5.0 and int(s.bolts) < 3 and not s.has("won") else Vector3.INF
+		&"sprite":
+			return you + (p.call("_look") as Vector3) * 5.0 if float(p.get("_t")) < 3.0 else Vector3.INF
+		&"star":
+			return s.at if s.has("down") and not s.has("over") else you + (Vector3(s.at) - you).normalized() * 5.0 if not s.has("down") else Vector3.INF
 		&"pops":
 			if s.has("book"):
 				return (s.book as Node3D).global_position if is_instance_valid(s.book) else Vector3.INF

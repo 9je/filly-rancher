@@ -39,7 +39,7 @@ trixie (night meadow).
 | sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
 | starlightglimmer | teleport magic | follow her streak and be where she comes out; two streaks, and the gray one is an equals sign; then the time spell runs it all backwards and she goes with no streak: be where she came out before; "I like... kites." | A |
 | aloeblossom | spa: bubble bath | gallop onto the warm jet: it throws you sky high, steer in the air and cannonball into the bare patches; every splash whips up suds, 8 lotus candles light as the bath fills. Land on the grass and some foam goes flat | A |
-| lotusblossom | spa: towels | carry her towel stack along the path without leaving it | A |
+| lotusblossom | "Applejack's Day Off", "Castle Sweet Castle": the steam room with no steam | be the cork: stand on the hole in the pipe as the lump of steam comes by; then two holes; then something far too big sticks at the bends, jump on it, and it leaves by the wall (or: too much steam, jump on the towels and let it out) (2026-12-27) | A |
 | redheart | nurse | she calls a supply ("Bandage!"); grab the matching one off the tray, 3 times | A |
 | applejack | Applebuck Season, all by herself | her two baskets on your back: she kicks the tree in a beat, the apples come down in a line, gallop under it and tip them in a tub before the baskets run over (the wormy one tips half). She drops off mid-kick and YOU buck the tree (E). Then by chance the full tub goes over the moon and lands on her head, or a row of rabbits helps itself (run at them). One last tree: every leaf and apple goes up, it rains apples, and you walk a leaning tower of them to her cup (2026-12-25) | B |
 | applebloom | crusading for a mark | push the crate under the branch so she can reach it | B |
@@ -52,8 +52,8 @@ trixie (night meadow).
 | drwhooves | time, and a loop in it ("Slice of Life": flameless fireworks) | turn every hourglass before the bell; there are too many, so the bell winds you back and the you from before runs its round again beside you: do the rest, and never bump into yourself. Then two clocks to be stood on at once, by one pony (2026-12-27) | B |
 | sunsetshimmer | the mirror portal | she steps into a mirror and out of another; of 3 mirrors, walk into the one that ripples | B |
 | bonbon | secret agent | tail her without entering her view cone | C |
-| lyra | lyre | she plucks a note; walk to the reed that hums the same note | C |
-| cloudchaser | weather pegasus | she bucks a little rain cloud away; stand under each of 3 clouds and press E | C |
+| lyra | the bench, the hands, Bon Bon the secret agent | five long strings: run through the ones that glow, hop the gray ones; then a hand of light plays a line and you do as it did, and it wants a high five (or: fetch Bon Bon's "candy" case over the alarm strings) (2026-12-27) | C |
+| cloudchaser | "Wonderbolts Academy": the cloud machines and the balloon | roll a ball of cloud over the little ones till it is bigger than you (Flitter flies into it); then it is on your back: be under each pony who falls (or: a thundercloud, let go when it crackles) (2026-12-27) | C |
 | minuette | "Amending Fences": the friend with the smile, a camera with a timer | get in the picture before it goes off: run to the mark beside her and STAND; then Moon Dancer has to be in it too (or: be in the air when it clicks); then the camera gets up on four pink legs and runs; then everypony. The real pictures hang on the garland behind her (2026-12-27) | C |
 | soarin | "MY PIE!!!" (The Best Night Ever) | hot pies from the stand to his V.I.P. table, birds dive at the shrinking patch: a little one fills one plate, the big one two and brings twice the birds. Then all four birds carry one off together (E under it when it sags), or he fetches one himself and it is HOT (it hops from your head to your head). Every plate full: THE pie; three steps from his nose the whole flock knocks it out of the world, and you had better be under it (2026-12-25) | C |
 | shiningarmor | the shield | green bolts fly in at him from the edges; you wear his bubble: get in between and they bounce off, 6 / 8 / 10 stars, then the great dome | C |
@@ -69,7 +69,7 @@ trixie (night meadow).
 | pinkamena | "Party of One": her guests are a sack of flour, a ball of lint, rocks and a pail of turnips | night: look at a guest and it is only a sack; look away and it scoots for the dark. Touch one and it rides home on your back, facing you; with all four in their chairs the last chair is yours | C |
 | mane_allgood | Scootaloo's mom, an explorer who studies strange creatures | track a timberwolf pup: it cannot be seen when it runs, only its paw prints landing one by one; follow them to the right bush (it shivers, two eyes in it), and the third time what comes out is not so little: hold on, lean against its bucking till it lies down and flowers | C |
 | octavia | cellist | bring her the bow she lost, then gallop in the light to draw it: 16 notes, 3 phrases | C |
-| vinylscratch | DJ | stand on the floor tile that lights up when the bass drops | C |
+| vinylscratch | DJ, and Octavia | on a record nine meters wide that turns under you: run over a pad and it plays when the needle passes; hop the needle. Then Octavia joins in with a bow that sweeps the other way (or: Vinyl scratches, and it jerks back); 33, 45, 78 (2026-12-27) | C |
 | cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |
 
 ## Cut: not in this build (Sunset Shimmer kept: owner's favorite). Shining Armor and Pokey Pierce came back 2026-12-21 with games of their own,

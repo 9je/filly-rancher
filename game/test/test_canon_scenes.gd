@@ -70,3 +70,32 @@ func test_a_busy_scene_never_triggers_twice() -> void:
 	pony.set_meta(&"canon_id", &"fluttershy")
 	c.call("tick", pony, 1.0)
 	assert_true(bool(c.get("busy")))
+
+
+class BusyRanch:
+	extends Node3D
+	var story := true
+	func mid_story() -> bool:
+		return story
+
+
+class HerScenes:
+	extends "res://actors/player/canon_scenes.gd"
+	var at: Node
+	func _ranch() -> Node:
+		return at
+
+
+## "E Applejack" stood over her in the middle of the parade, and pressed it did nothing (2026-12-27).
+func test_while_a_story_is_on_she_is_held_and_not_after() -> void:
+	var ranch := BusyRanch.new()
+	add_child_autofree(ranch)
+	var c := HerScenes.new()
+	c.at = ranch
+	add_child_autofree(c)
+	var pony := Node3D.new()
+	autofree(pony)
+	pony.set_meta(&"canon_id", &"applejack")
+	assert_true(c.held(pony))
+	ranch.story = false
+	assert_false(c.held(pony))

@@ -73,11 +73,11 @@ var _hop_cue: Decal
 
 
 func begin() -> void:
-	timeout = 55.0
+	timeout = 30.0
 	show_seconds = 6.2
 	shot_fades = false
-	goal = by_tier(12, 15, 18)
-	laps = by_tier(3.2, 3.8, 4.4)
+	goal = by_tier(10, 14, 17)
+	laps = by_tier(2.6, 3.4, 4.2)
 	_last_turn = 1 - _last_turn if _last_turn >= 0 else 0
 	turn_kind = [&"stays", &"walks"][_last_turn]
 	StageActor.may_stand(_who())
@@ -844,7 +844,7 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	bite = 0.28
-	goal = maxi(9, goal - 3)
+	goal = maxi(7, goal - 4)
 	laps *= 0.75
 
 

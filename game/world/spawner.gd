@@ -1313,7 +1313,7 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 		var attempt: int = look["attempt"]
 		look["attempt"] = attempt + 1
 		if attempt == picky:
-			var field := _a_field(centre, marker.zone_id, need)
+			var field := _field_near(centre, marker.zone_id, need)
 			if field != Vector3.INF:
 				look["at"] = field
 				return true
@@ -1406,6 +1406,35 @@ func _level_round(point: Vector3) -> bool:
 	return true
 
 
+## NO ROOM FOR HER GAME ANYWHERE ROUND HER MARKER: the nearest open field that has it, and nopony on it. The lanes behind the
+## hospital have 3.5 m at most, and Lyra, Cloudchaser and Pokey Pierce were put there day after day: strings through a picnic
+## table, a cloud pushed along house walls (films, 2026-12-27). Not across the valley: she still lives over there.
+const FIELD_WITHIN := 85.0
+
+
+## In her own area, or in any that is open to you if hers is.
+func _field_near(centre: Vector3, zone: StringName, need: float) -> Vector3:
+	if not is_inside_tree() or not RnlLayout.active:
+		return Vector3.INF
+	if _regions == null:
+		_regions = RegionRegistryScript.new()
+		_regions.load_all()
+	var space := get_world_3d().direct_space_state
+	var found := [Vector3.INF]
+	OpenGroundScript.nearest(centre, need, FIELD_WITHIN, func(p: Vector3) -> bool:
+		if _dry_from(p) > 0.0 or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART:
+			return false
+		var of := _regions.region_at(Vector2(p.x, p.z))
+		if (of == null or of.id != zone) and not (_is_open(zone) and (of == null or _is_open(of.id))):
+			return false
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * RAY_UP, p + Vector3.DOWN * RAY_DOWN, LayersScript.WORLD))
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.88 or not _level_round(hit["position"]) or _blocked_by_prop(space, hit["position"]):
+			return false
+		found[0] = hit["position"]
+		return true)
+	return found[0]
+
+
 ## ROOM FOR HER GAME within a short walk (playtest 2026-12-24, "pony games spawning in walls"). A preference too.
 func _game_room(point: Vector3, need := GAME_ROOM) -> bool:
 	if not OpenGroundScript.ready():
@@ -1416,33 +1445,6 @@ func _game_room(point: Vector3, need := GAME_ROOM) -> bool:
 					and not OpenGroundScript.kept(point.x + di, point.z + dj, need):
 				return true
 	return false
-
-
-## NO GROUND LEFT WHERE SHE LIVES: the nearest of the valley's open places (open_ground.gd FIELDS) with nopony on it,
-## in her own area or, if that is open to you, in any that is. INF if there is none.
-func _a_field(home: Vector3, zone: StringName, need: float) -> Vector3:
-	if not RnlLayout.active or not OpenGroundScript.ready():
-		return Vector3.INF
-	if _regions == null:
-		_regions = RegionRegistryScript.new()
-		_regions.load_all()
-	var best := Vector3.INF
-	var space := get_world_3d().direct_space_state
-	for f in OpenGroundScript.FIELDS:
-		var p := Vector3(f.x, home.y, f.y)
-		var far := Vector2(p.x - home.x, p.z - home.z).length()
-		if best != Vector3.INF and far >= Vector2(best.x - home.x, best.z - home.z).length():
-			continue
-		var of := _regions.region_at(f)
-		if (of == null or of.id != zone) and not (_is_open(zone) and (of == null or _is_open(of.id))):
-			continue
-		if OpenGroundScript.room(p.x, p.z) < need or OpenGroundScript.kept(p.x, p.z, need) or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART:
-			continue
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * RAY_UP, p + Vector3.DOWN * RAY_DOWN, LayersScript.WORLD))
-		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.88 or _blocked_by_prop(space, hit["position"]):
-			continue
-		best = hit["position"]
-	return best
 
 
 ## The most room round any middle a short walk from `point`.

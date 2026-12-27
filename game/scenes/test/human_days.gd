@@ -246,6 +246,9 @@ func _pace() -> void:
 		var by: Object = ranch.get("_passing")
 		if now == "" and by != null and not StringName(by.get("now")) in [&"", &"out"]:
 			now = "pass:" + String(by.get("now"))
+		# (The Crusaders' cannon was 76 s of a "wait" of 116, 2026-12-27.)
+		if now == "" and bool(ranch.call("mid_story")):
+			now = "story"
 		if now == "" and String(ranch.call("blocking_menu")) == "talk":
 			now = "talk"
 	if now != _on:
@@ -497,7 +500,7 @@ func _mind(dt: float) -> void:
 	# (Not into the works or under the hill to the beach: each is a visit of ten minutes with a story in it, which these hands cannot play.
 	# She got as far as the tunnel and leaned on its wall till dawn.)
 	# (Nor aboard the train: a night of 200 s in Appleloosa, with nothing there she could play.)
-	if ["go in", "ride", "ticket", "aboard", "climb down"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
+	if ["go in", "ride", "ticket", "aboard", "climb down", "climb on", "climb in", "go up"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
 		pass
 	elif p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
 		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)
@@ -593,6 +596,17 @@ var _e_was := ""
 
 
 var _e_menu := false
+var _e_her: Node3D
+var _e_room := true
+
+
+## Whom it was pressed on, and what has become of her: said something, begun, or nothing at all.
+func _e_what() -> String:
+	if not is_instance_valid(_e_her):
+		return "nopony"
+	var g: Variant = (enc.get("_games") as Dictionary).get(_e_her.get_instance_id())
+	return "room %s, first %s, game %s, %.0f m off, busy %s" % [_e_room, _e_her.has_meta(&"first_turn"),
+		(g as CharGame).phase if is_instance_valid(g) else "none", CharGame.flat(_e_her.global_position, player.global_position), (enc.call("busy_ponies") as Array).size()]
 
 
 func _press(p: String) -> void:
@@ -600,6 +614,8 @@ func _press(p: String) -> void:
 	_e_at = t
 	_e_menu = false
 	_e_for = p
+	_e_her = enc.call("hailed")
+	_e_room = bool(enc.get("_by_room"))
 	_e_was = _state_of()
 
 
@@ -996,6 +1012,7 @@ func _prompt_watch(here: Vector3) -> void:
 	if _e_at > 0.0 and t - _e_at > 1.6:
 		if _state_of() == _e_was:
 			_count(&"E did nothing", _e_for + (" (a menu came and went)" if _e_menu else ""), 0.0)
+			print("DEADKEY %.0f %s: %s" % [t, _e_for, _e_what()])
 		_e_at = -9.0
 
 

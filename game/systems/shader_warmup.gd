@@ -158,6 +158,16 @@ func _build() -> void:
 		c.scale = Vector3.ONE * 0.004
 		holder.add_child(c)
 		i += 1
+	# Lightning, in black and white (char_games/cloudchaser.gd).
+	var bolt := ColorRect.new()
+	var bolt_mat := ShaderMaterial.new()
+	bolt_mat.shader = preload("res://shaders/lightning_frame.gdshader")
+	_keep.append(bolt_mat)
+	bolt.material = bolt_mat
+	bolt.size = Vector2(2, 2)
+	bolt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(bolt)
+	i += 1
 	# The billboard sprites the games float over props (glow_sprite()).
 	for shaded in [false, true]:
 		var s := Sprite3D.new()

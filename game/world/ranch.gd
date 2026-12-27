@@ -10094,9 +10094,8 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
-			# (Or on one of the valley's open places: spawner.gd _a_field().)
-			if from_marker > spawner.reach_of(marker) + 0.01 and not TourGround.FIELDS.any(func(f: Vector2) -> bool:
-					return f.distance_to(Vector2(home.x, home.z)) < 1.0):
+			# (Or on the nearest open ground her game has room on: spawner.gd _field_near().)
+			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and TourGround.room(home.x, home.z) >= spawner._need_of(pony.get_data()) - 0.6):
 				in_zone = false
 				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:
@@ -15082,6 +15081,7 @@ func current_objective() -> Dictionary:
 	var storage: Storage = beam.get_storage() if beam != null else null
 	var next := valley_next()
 	var valley := String(next[1]) if not next.is_empty() else ""
+	var home := _line_first()
 	return ObjectiveScript.current({
 		"drifters": drifters, "ready": ready, "penned": _penned_count(),
 		"endings_seen": (story.get_var("endings_seen", []) as Array).size(),
@@ -15094,14 +15094,27 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
-		"sight": _story_lead_kind() if valley == "" or main_lead() != null else "",
+		"sight": _story_lead_kind() if not home and (valley == "" or main_lead() != null) else "",
 		"valley": valley,
-		"heist": _heist.call("wants") if _heist != null else "",
+		"heist": _heist.call("wants") if _heist != null and not home else "",
 		"ahead": _heist.call("ahead") if _heist != null else [],
 		"route": String(story.get_var("reveal_route", "")),
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(), "gems": _gems_to_sell(),
 	})
+
+
+## YOUR LINE IS FULL, AND THERE IS A PEN FOR THEM: home first. Till then nopony else can come with you, and the card went on
+## about Octavia's hen for minutes (human_days.gd day 9, 2026-12-27: two and a half with nothing to do). What is happening
+## this minute in the big story still goes before.
+func _line_first() -> bool:
+	if player == null or not RnlLayout.active or main_lead() != null or _heist != null and bool(_heist.call("calling")):
+		return false
+	var beam: Node3D = player.get_magic_beam()
+	var line: Storage = beam.get_storage() if beam != null else null
+	return line != null and line.count() > 0 and line.is_full() and _plot_slots().any(func(slot: Node) -> bool:
+		var pen := slot.call("get_built") as Pen
+		return pen != null and pen.count() < pen.capacity)
 
 
 ## In your pouch and in the pens.
@@ -15485,7 +15498,7 @@ func _update_guide(delta: float) -> void:
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace and not away else &""
 		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
 		# ONE THING AT A TIME: the oldest story you have open goes before a kept pony's new one.
-		var lead := _story_lead() if on and not _in_palace and not away else null
+		var lead := _story_lead() if on and not _in_palace and not away and not _line_first() else null
 		if lead != null and (main_lead() == lead or valley_next().is_empty()):
 			goal = &"sight"
 		var place := _guide_place(goal)
@@ -15495,8 +15508,9 @@ func _update_guide(delta: float) -> void:
 			compass.call("set_goal", _guide_node, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
+			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
-				if on and not _in_palace else {}
+				if on and not _in_palace and not away else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
 			# one quiet line that the day's work is outside.
 			if on and _in_palace:

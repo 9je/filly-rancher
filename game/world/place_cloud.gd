@@ -56,7 +56,7 @@ func _top(x: float, z: float, or_else: float) -> float:
 
 func _box() -> void:
 	_mail = put(&"vp_mailbox", Vector3(BOX.x, _top(BOX.x, BOX.y, 18.6), BOX.y), 0.5)
-	_let = put(&"vp_tolet", Vector3(BOX.x + 1.9, _top(BOX.x + 1.9, BOX.y - 0.2, 18.6), BOX.y - 0.2), 0.3, false)
+	_let = put(&"vp_tolet", Vector3(BOX.x + 1.9, _top(BOX.x + 1.9, BOX.y - 0.2, 18.6), BOX.y - 0.2), PI + 0.3, false)
 	letters(_let, "TO LET", Vector3(0, 1.22, 0.082), 0.20)
 	letters(_let, "Sunny Acres", Vector3(-0.10, 0.98, 0.082), 0.10)
 	_let.visible = sent(&"rainbowdash")
