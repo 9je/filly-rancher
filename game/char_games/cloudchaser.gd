@@ -99,7 +99,7 @@ func begin() -> void:
 	need = by_tier(8, 10, 12)
 	who = [&"pinkiepie", &"rarity", SHY] as Array[StringName]
 	if turn_kind == &"storm":
-		need -= 2
+		need -= 3
 		who = [&"rarity", &"pinkiepie", DUST] as Array[StringName]
 	for id in who + [TWIN]:
 		StageActor.may_stand(id)
@@ -219,7 +219,10 @@ func _always(delta: float) -> void:
 	if _up >= 0.0:
 		_up = minf(_up + delta / 0.6, 1.0)
 	elif flat_v.length() > 0.05:
-		at += flat_v * delta
+		var next := at + flat_v * delta
+		# (A house stops it, going out; it stays yours, and coming in nothing is in its way.)
+		if flat(next, home) <= flat(at, home) or is_open(next, 0.35):
+			at = next
 		var out := (at - home) * Vector3(1, 0, 1)
 		var room := FIELD - 0.3
 		if out.length() > room:
@@ -463,10 +466,7 @@ func _zap() -> void:
 	_zapped = 0.55
 	_toss_from = player.global_position
 	var way := ((player.global_position - at) * Vector3(1, 0, 1)).normalized()
-	var to := player.global_position + way * 2.6
-	if flat(to, home) > FIELD + 0.8:
-		to = home + ((to - home) * Vector3(1, 0, 1)).normalized() * (FIELD + 0.6)
-	_toss_to = on_ground(to)
+	_toss_to = _clear_of(player.global_position, way, 2.6)
 	scene_cue(&"cc_zap", 2.0, 0.8)
 	jolt(0.3)
 	_flash_bw()
@@ -474,6 +474,16 @@ func _zap() -> void:
 		got -= 1
 		r = size_for(got)
 	fail()
+
+
+## Open ground `far` from `from`, the way asked or the nearest way to it; failing that, where you stand.
+## (It once threw you into the house at the edge of the field, and there you stayed.)
+func _clear_of(from: Vector3, way: Vector3, far: float) -> Vector3:
+	for a: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+		var q := from + way.rotated(Vector3.UP, a) * far
+		if flat(q, home) < FIELD + 0.6 and is_open(q, 0.6) and open_line(from, q):
+			return on_ground(q)
+	return on_ground(from)
 
 
 func _flash_bw() -> void:
@@ -524,6 +534,8 @@ func _big_enough() -> void:
 	if turn_kind == &"storm":
 		_color()
 	_live = 0.0
+	# (No more crackling: caught in the middle of it, the lamp went on flickering to the end.)
+	_charge = 99.0
 	if StageActor.may_stand(TWIN):
 		_to(&"twin")
 	else:
@@ -832,7 +844,7 @@ func bot(want_win: bool) -> Dictionary:
 	var me := player.global_position
 	if turn_kind == &"storm" and want_win and (_charge < WARN - 0.25 or _live > 0.0):
 		var away := ((me - at) * Vector3(1, 0, 1)).normalized()
-		return {"to": me + away * 2.0 if flat(me, at) < r + 1.5 else Vector3.INF, "eyes": ball.global_position}
+		return {"to": _clear_of(me, away, 2.0) if flat(me, at) < r + 1.5 else Vector3.INF, "eyes": ball.global_position}
 	var goal := Vector3.INF
 	if st == &"pack":
 		var near := INF
