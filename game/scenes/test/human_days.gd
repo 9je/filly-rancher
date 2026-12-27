@@ -497,7 +497,7 @@ func _mind(dt: float) -> void:
 	# (Not into the works or under the hill to the beach: each is a visit of ten minutes with a story in it, which these hands cannot play.
 	# She got as far as the tunnel and leaned on its wall till dawn.)
 	# (Nor aboard the train: a night of 200 s in Appleloosa, with nothing there she could play.)
-	if ["go in", "ride", "ticket", "aboard", "climb down"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
+	if ["go in", "ride", "ticket", "aboard", "climb down", "climb on", "climb in", "go up"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
 		pass
 	elif p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
 		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)

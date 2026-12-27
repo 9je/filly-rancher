@@ -15422,8 +15422,9 @@ func _update_guide(delta: float) -> void:
 			compass.call("set_goal", _guide_node, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
+			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
-				if on and not _in_palace else {}
+				if on and not _in_palace and not away else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
 			# one quiet line that the day's work is outside.
 			if on and _in_palace:
