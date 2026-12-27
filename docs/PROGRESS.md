@@ -493,3 +493,14 @@ v0.1.12 is live and the owner plays it at a friend's. Their notes, word for word
 - Every scene replayed with `CIN_WITHOUT_YOU` lines: you were also missing over Cloudsdale, at the tour stops and at Spike's door; fixed and filmed (playtest/2026-12-26/you/).
 - The tour lens could start inside a house (7 of 17 ways up to the Market): `_tour_eye` picks an open spot; scenes/test/tour_eyes.gd checks every side.
 - Not done for v0.1.13: long gate, Windows with a small update, the owner's go-ahead. Waiting on the owner: Tumble's voice, where Q38's pony was, compressed downloads.
+
+## 2026-12-27, Las Pegasus (branch wt-vegas, in .worktrees/gala; wt-ground2 is merged into it)
+
+Playable from the balloon by your house to the balloon home, both endings, the last night backwards and the Gladmane contest.
+What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made: DECISIONS.md, 2026-12-27.
+- See it: `scenes/test/vegas_probe.gd`, `--do=ride,hello,cups,show,yonder,con,office,back,home,again,contest` (any part alone), `--dark`
+  pulls the switch, `--bad` plays badly, `--front` goes the hard way in the whispers. Films: scratchpad/look/vegas_*.
+- `--do=ride,...,home` ends with VEGAS LEFT: what is different in the valley from before. Only the sky is, by the hour.
+- Models: tools/blender_props/props_vegas.py. After `tools/fix_stale_imports.py`, check out the palettes' .import files again
+  (cloud, overture, vegas): it makes compressed textures of them, and the colors run into each other.
+- Not done: voices (captions only).

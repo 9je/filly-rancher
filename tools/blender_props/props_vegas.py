@@ -103,7 +103,7 @@ write_vegas_palette()
 def bulbs(p, pts, key="bulb", r=.12, chase=True):
     """A row of round bulbs, each a step on in the chase from the last."""
     for i, q in enumerate(pts):
-        p.lathe("@%s%s" % (key, ":%d" % (i % 4) if chase else ""), [(0, -r), (r * .87, -r * .5), (r * .87, r * .5), (0, r)] if r < .1 else [(0, -r), (r * .7, -r * .72), (r, 0), (r * .7, r * .72), (0, r)], 6 if r < .1 else 8, q)
+        p.lathe("@%s%s" % (key, ":%d" % (i % 4) if chase else ""), [(0, -r), (r * .87, -r * .5), (r * .87, r * .5), (0, r)] if r < .055 else [(0, -r), (r * .7, -r * .72), (r, 0), (r * .7, r * .72), (0, r)], 6 if r < .055 else 8, q)
 
 
 def round_bulbs(p, R, y, n, key="bulb", r=.12, a0=0.0, a1=360.0, at=(0, 0)):
@@ -619,7 +619,13 @@ def wave_wall(p, hole=None):
             for i in range(n):
                 f.append([i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1])
             p.add(v, f, k)
-    p.box("brown", (HBAY, .9, .16), (0, .45, .06), bevel=.04)
+    # The skirting, and not across a door.
+    w = hole[0] / 2 if hole and hole[1] == 0 else 0
+    if w:
+        for s in (-1, 1):
+            p.box("brown", (HBAY / 2 - w, .9, .16), (s * (HBAY / 2 + w) / 2, .45, .06), bevel=.04)
+    else:
+        p.box("brown", (HBAY, .9, .16), (0, .45, .06), bevel=.04)
     for s in (-1, 1):
         x = s * HBAY / 2
         p.box("brown", (1.1, HTALL - 1.6, .7), (x, HTALL / 2, .1), bevel=.08)

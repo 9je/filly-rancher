@@ -221,6 +221,12 @@ func end(won: bool) -> void:
 		over.emit(true)
 
 
+## (In a film the lens is much nearer to it.)
+func dim(k: float) -> void:
+	if _lamp != null:
+		_lamp.light_energy = k
+
+
 func put_away() -> void:
 	_size = 1.0
 	Folk.hair_at(_him())

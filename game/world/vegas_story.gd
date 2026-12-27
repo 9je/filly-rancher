@@ -195,7 +195,7 @@ func offer(from: Vector3) -> String:
 				if word != "":
 					return word
 			var behind: Vector2 = place.get("BEHIND")
-			if flag("vegas_out") and near(behind.x, behind.y) < 3.2:
+			if flag("vegas_out") and near(behind.x, behind.y) < (1.9 if _chosen() else 3.2):
 				return "look behind it"
 		&"back":
 			if not _chosen():
@@ -1068,6 +1068,7 @@ func _he_finds_it() -> void:
 	g.global_position = place.call("office", 0.5, 0.6)
 	g.face(place.call("office", 0.7, -2.4))
 	g.clip(&"idle")
+	brag.dim(0.25)
 	var rim: Vector3 = place.call("office", 0.3, 3.6)
 	await film([
 		{"from": place.call("office", 2.0, -2.0, 1.9), "to": place.call("office", 1.8, -1.9, 1.75), "look": place.call("office", 1.05, -0.95, 1.25), "time": 2.6, "fov": 40.0, "with_you": true, "call": func() -> void:
@@ -1077,7 +1078,7 @@ func _he_finds_it() -> void:
 			after(0.5, func() -> void:
 				g.express(&"laugh", 0.2)
 				say(g, "button", "A hoof on the button! Oh, that's GOOD."))),
-		{"from": place.call("office", -1.9, -1.9, 1.75), "to": place.call("office", -1.6, -1.7, 1.7), "look": place.call("office", 0.45, 0.6, 1.75), "time": 6.4, "fov": 48.0, "call": func() -> void:
+		{"from": place.call("office", -1.5, -0.6, 1.75), "to": place.call("office", -1.3, -0.5, 1.75), "look": place.call("office", 0.45, 0.65, 1.75), "time": 6.4, "fov": 60.0, "call": func() -> void:
 			mic.create_tween().tween_property(mic, "global_position", place.call("office", 0.45, 0.02, 1.95), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			g.express(&"smug", 0.0)
 			after(0.7, func() -> void: say(g, "so", "So what? Who'd believe you?"))
@@ -1095,7 +1096,7 @@ func _he_finds_it() -> void:
 				after(2.2, func() -> void:
 					flim.face(flam.global_position)
 					flam.face(flim.global_position))},
-		{"from": at(0.0, 2.0, 5.6), "to": at(0.8, 0.4, 5.9), "look": rim + Vector3(0, 1.0, 0), "time": 4.4, "fov": 40.0, "call": func() -> void:
+		{"from": at(2.6, -0.4, 5.8), "to": at(3.0, -1.6, 6.0), "look": rim + Vector3(0, 1.0, 0), "time": 4.4, "fov": 40.0, "call": func() -> void:
 			g.global_position = place.call("office", 0.3, 3.0)
 			g.face(at(0.0, 0.0))
 			g.express(&"oh", 0.2)
@@ -1206,7 +1207,7 @@ func _pull() -> void:
 	var lever := box.find_child("Lever", true, false) as Node3D
 	var hum := loop("hum", -14.0)
 	await film([
-		{"from": at(-1.9, -108.4, 2.0), "to": at(-1.6, -108.8, 1.9), "look": at(0.0, -110.6, 1.6), "time": 2.6, "with_you": true, "fov": 46.0, "call": func() -> void:
+		{"from": at(-3.5, -106.9, 2.3), "to": at(-3.2, -107.1, 2.2), "look": at(0.1, -110.6, 1.9), "time": 3.0, "with_you": true, "fov": 50.0, "call": func() -> void:
 			after(0.9, func() -> void:
 				lever.create_tween().tween_property(lever, "rotation:x", 2.3, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				after(0.33, func() -> void:
