@@ -249,8 +249,10 @@ func _hop(_delta: float) -> void:
 		state = TIED
 		_solid.set_deferred("disabled", false)
 		_lens(0.0)
+		_see_through(true)
 		return
 	state = UP
+	_see_through(false)
 	_t = 0.0
 	_high = CRUISE
 	_vel = Vector3.ZERO
@@ -259,6 +261,12 @@ func _hop(_delta: float) -> void:
 	if DisplayServer.get_name() != "headless":
 		ranch.call("_toast", "%s: higher   %s: lower" % [InputDevice.hint(&"jump"), InputDevice.hint(&"sneak")])
 	_say("All aboard! It's hardly ever popped.", 3.0)
+
+
+## In the air the basket is a basket: heads and chests over the rim, as in the show, and no hole in its side to see you by.
+func _see_through(on: bool) -> void:
+	for m: GeometryInstance3D in bag.find_children("*", "GeometryInstance3D", true, false):
+		m.set_instance_shader_parameter(&"see_exempt", 0.0 if on else 1.0)
 
 
 func _stick() -> Vector3:

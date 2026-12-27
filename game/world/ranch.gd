@@ -2908,6 +2908,19 @@ func balloon_ride() -> Node3D:
 	return _balloon
 
 
+## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
+const PenHabitsScript := preload("res://world/pen_habits.gd")
+var _pen_habits: Node3D = null
+
+
+func pen_habits() -> Node3D:
+	if _pen_habits == null and player != null and _game_state != null:
+		_pen_habits = PenHabitsScript.new()
+		add_child(_pen_habits)
+		_pen_habits.call("setup", self, player)
+	return _pen_habits
+
+
 func in_the_balloon() -> bool:
 	return _balloon != null and bool(_balloon.call("riding"))
 
@@ -12782,7 +12795,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

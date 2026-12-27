@@ -624,6 +624,13 @@ func _day() -> void:
 					await _round(1)
 				if not bool((t.there as Callable).call()):
 					print("CAL D%02d STUCK %s (%s): open, and nothing stands there; free=%s mid=%s lead=%s" % [day + 1, t.id, HOURS[h][0], ranch.call("scene_free"), ranch.call("mid_story"), ranch.call("_story_lead_kind")])
+					# (Who of this story's is somewhere else, and where.)
+					if t.id == "cider":
+						var her: StringName = ranch.call("cider_race").call("partner")
+						for n: Node in get_nodes_in_group(StageActor.THE_ONE) + get_nodes_in_group(&"pony_body"):
+							var id := StringName(n.get("id")) if n is StageActor else StringName(n.call("get_data").id) if n is Pony and n.call("get_data") != null else &""
+							if id == her:
+								print("CAL HAS_HER %s at_game=%s seen=%s state=%s cast=%s" % [n.get_path(), StageActor.at_her_game(n), (n as Node3D).is_visible_in_tree(), ranch.call("cider_race").get("state"), StageActor.at_hand(her)])
 					continue
 			offers.append(t.id)
 			t.today = true

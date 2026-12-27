@@ -210,7 +210,14 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [ ] Morning gate for the owner: a recorded real-input 20-minute playthrough with sound (run_bot.sh MOVIE=), then the owner plays 20 min before deciding to show friends. Fallback: show the cutscene reel.
 
 
-## 2026-12-25 05:15 -- RESUME HERE (the owner is asleep: "keep going no test tonight, use subagents")
+## 2026-12-27 02:30 -- RESUME HERE (the owner is asleep: "go crazy"; plan at the top of PLAN.md)
+- Live: v0.1.12. NO BUILD goes out until the owner says so; next playtest about Jan 4-5, build ready Jan 3.
+- On wt-ground2 (.worktrees/ground2), not pushed yet: places open sooner, pacing (stretches over 45 s with nothing: 51% of the time -> 24%, longest 162 -> 103 s), the gray pony, ponies passing by, dreams of tomorrow, the Twinkling Balloon, what ponies do in their pens (pen_habits.gd).
+- Helpers: wt-vegas (.worktrees/gala, nearly done), wt-gorge, wt-games (four minigames). Merge in that order; none may bring scratch_g/ (335 MB of pictures) or commit c50adc82 along. After an area: --import, ground map, solids, a day in story_calendar.gd and a dream (test_dream.gd wants one for each).
+- Known: the cider race does not come up in the calendar probe's long run though it does alone: something else has Applejack (the probe prints CAL HAS_HER).
+- To look at: 160 ms frame when the balloon takes off, 173 to 314 ms when a passing pony first shows; looks not yet noted for the warm-up.
+
+## 2026-12-25 05:15 -- earlier handoff (the owner is asleep: "keep going no test tonight, use subagents")
 - Live: v0.1.11. NO BUILD until the owner asks. Everything since is on wt-wind (.worktrees/hurricane), the tree where all is merged; core-loop and master get it after a clean suite, pushed before midnight 12-25.
 - Merged since v0.1.11: cutscene passes 1 and 2 (skips are safe: tools/stage_watch.py skip), 107 voice lines, two rounds on the ponies' games, Day 4 (the doll, want_it.gd) and Day 7 (the see-saw, see_saw.gd); the calendar ends on Day 21 and takes old saves.
 - Suite tw3 clean but for the three known (buildings_solid, spawner, town_layout: pending tests); tw4 runs on b96e1549.
