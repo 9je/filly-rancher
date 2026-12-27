@@ -950,6 +950,10 @@ func set_vegas(k: float, night: float, indoors := false) -> void:
 	set_gala(k, indoors)
 
 
+func in_vegas() -> bool:
+	return _their_day == VEGAS
+
+
 func set_gala(k: float, indoors := false) -> void:
 	_gala = clampf(k, 0.0, 1.0)
 	_gala_room = indoors

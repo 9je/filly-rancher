@@ -83,7 +83,7 @@ static func legs_first(main: TrackScript) -> Array[Dictionary]:
 		{"id": "back", "track": through([Vector3(-11.6, 0.12, -91.5), Vector3(-11.8, 0.12, -98), Vector3(-7.6, 0.12, -104.6), Vector3(0, 0.12, -106.2), Vector3(7.6, 0.12, -104.6), Vector3(11.6, 0.12, -98), Vector3(11.6, 0.12, -91.5)]), "room": &"back", "speed": 7.5, "from": 2.0},
 		{"id": "dark3", "track": dark(20.0), "room": &"tunnel", "speed": 22.0},
 		{"id": "hall", "track": through([Vector3(0, 0.12, -22), Vector3(-1.2, 0.12, -16.5), Vector3(-6.4, 0.12, -10), Vector3(-8.4, 0.12, -2), Vector3(-7.4, 0.12, 6), Vector3(-3.0, 0.12, 12), Vector3(0, 0.12, 18), Vector3(0, 0.12, 24)]), "room": &"hall", "speed": 11.5, "from": 1.0},
-		{"id": "out", "track": through([Vector3(0, 0.12, 25.4), Vector3(0, 0.12, 34), Vector3(0, 1.0, 46), Vector3(0, 2.75, 58), Vector3(0, 6.2, 68), Vector3(0, 11.0, 80), Vector3(0, 13.0, 92), Vector3(0, 11.0, 104)]), "room": &"ride", "speed": 21.0},
+		{"id": "out", "track": through([Vector3(0, 0.12, 25.4), Vector3(0, 0.12, 34), Vector3(0, 1.0, 46), Vector3(0, 2.75, 58), Vector3(0, 6.2, 68), Vector3(0, 11.0, 80), Vector3(0, 13.0, 92), Vector3(0, 11.0, 104)]), "room": &"ride", "speed": 21.0, "from": 7.0},
 	]
 
 
@@ -521,7 +521,8 @@ func _flash() -> void:
 	if _photo == null:
 		_photo = SubViewport.new()
 		_photo.size = Vector2i(720, 560)
-		_photo.msaa_3d = Viewport.MSAA_4X
+		# (As the picture you are looking at has it: every look in it is ready then.)
+		_photo.msaa_3d = get_viewport().msaa_3d
 		_photo.own_world_3d = false
 		add_child(_photo)
 		var cam := Camera3D.new()

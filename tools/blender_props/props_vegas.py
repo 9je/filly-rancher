@@ -22,7 +22,7 @@ VPAL = {
     "rb0": "f24650", "rb1": "ff9438", "rb2": "ffe64d", "rb3": "5cd666", "rb4": "4d9efa", "rb5": "a05ae0",
     "bulb": "ffe6a8", "ice": "d9f4ff", "paper": "fff8e4", "ink": "4a3a6a", "dog": "ff5fae", "dog_l": "ffb4d8", "dog_d": "d63a8a", "cloth": "f4f1ea",
     # The resort's own red, brown in it; the whale on the stage and his sea; the carpet's swirls.
-    "brick": "8a2f38", "brick_d": "6a2230", "brick_l": "a8433f", "brick_dd": "4b1826",
+    "brick": "6c2c30", "brick_d": "522029", "brick_l": "8a3c37", "brick_dd": "3c1520",
     "whale": "5a56c8", "whale_d": "40399c", "whale_l": "9a98ec", "aqua": "3cc8d8", "aqua_l": "8eeaf0", "aqua_d": "2293b4",
     "hill": "3f9a58", "hill_d": "2b7448", "rug": "6a3b34", "rug_l": "7f4a3a",
 }
@@ -103,7 +103,7 @@ write_vegas_palette()
 def bulbs(p, pts, key="bulb", r=.12, chase=True):
     """A row of round bulbs, each a step on in the chase from the last."""
     for i, q in enumerate(pts):
-        p.lathe("@%s%s" % (key, ":%d" % (i % 4) if chase else ""), [(0, -r), (r * .87, -r * .5), (r * .87, r * .5), (0, r)] if r < .15 else [(0, -r), (r * .7, -r * .72), (r, 0), (r * .7, r * .72), (0, r)], 6 if r < .15 else 9, q)
+        p.lathe("@%s%s" % (key, ":%d" % (i % 4) if chase else ""), [(0, -r), (r * .87, -r * .5), (r * .87, r * .5), (0, r)] if r < .1 else [(0, -r), (r * .7, -r * .72), (r, 0), (r * .7, r * .72), (0, r)], 6 if r < .1 else 8, q)
 
 
 def round_bulbs(p, R, y, n, key="bulb", r=.12, a0=0.0, a1=360.0, at=(0, 0)):
@@ -166,14 +166,14 @@ def heart(p, key, s, at, rot=(0, 0, 0), depth=.1):
     p.plate(key, heart_pts(s), depth, at, rot, bevel=depth * .3)
 
 
-def windows(p, R, y, n, w, h, key="green", frame="gold_d", lit=True, a0=0.0, a1=360.0, skip=()):
+def windows(p, R, y, n, w, h, key="green", frame="gold_d", lit=True, a0=0.0, a1=360.0, skip=(), lean=0.0):
     for i in range(n):
         a = a0 + (a1 - a0) * i / n
         if any(abs((a - s + 180) % 360 - 180) < 14 for s in skip):
             continue
         A = math.radians(a)
         c = (math.sin(A) * R, y, math.cos(A) * R)
-        M = xf(c, (0, a, 0))
+        M = xf(c, (lean, a, 0))
         p.plate(frame, arch_pts(w + .3, -.15, h + .15, 6), .12, M=M, bevel=.03)
         p.plate(("@" if lit else "") + key, arch_pts(w, 0, h, 6), .2, M=M, bevel=.02)
 
@@ -554,7 +554,7 @@ def _():
         p.lathe("red", [(R, y + h - 1.0), (R + 1.1, y + h - .8), (R + 1.1, y + h), (R - 3, y + h + .5), (0, y + h + .6)], 40, (dx, 0, dz), keys=["gold_d", "brick_l", "brick_d", "brick_dd"])
         round_bulbs(p, R + 1.2, y + h - .4, int(R * 2.6), "bulb", .27, at=c)
         q = Neon("t")
-        windows(q, R - .45 if i else R - .55, y + (2.2 if i else 2.6), int(R * .8) if i else 18, 1.8, min(3.4, h - 2.9), "lime", "gold_d", skip=(0,) if i == 0 else ())
+        windows(q, R - .7 + .7 * (2.2 if i else 2.6) / (h - 1), y + (2.2 if i else 2.6), int(R * .8) if i else 18, 1.8, min(3.4, h - 2.9), "lime", "gold_d", skip=(0,) if i == 0 else (), lean=math.degrees(math.atan(.7 / (h - 1))))
         p.add(q.v, q.f, [q.mats[k] for k in q.m], xf((dx, 0, dz)))
         y += h
     p.lathe("gold", [(9, y), (7, y + 2.2), (2, y + 3.4), (0, y + 3.5)], 24, (2.6, 0, -3.0))
@@ -676,6 +676,23 @@ def _():
             return (s * (2.15 - u * (1.05 - pull)), 6.2 - v * 6.1, -.45 + .12 * math.cos(u * 14.0))
         sheet(p, "red", fn, 12, 10, .02, "gold")
         p.ring("gold", .22, .06, (s * 1.86, 2.55, -.4), seg=10, rs=5)
+    return [p]
+
+
+@vmodel("vg_door")
+def _():
+    """The same door for any other wall: it stands on z 0 and nothing of it is behind that. 4.4 by 6.4."""
+    p = Neon("Door", sharp=36)
+    p.plate("plum", arch_pts(4.4, 0, 6.4, 10), .04, (0, 0, .04), bevel=.0)
+    for i, k in enumerate(("gold", "red_d", "gold")):
+        arch_frame(p, k, 4.4 + i * .55, 0, 6.4 + i * .28, .28, .62 - i * .1, 0, True)
+    arch_bulbs(p, 4.4, .3, 6.4, .7, 25, "bulb", .16, .42)
+    for s in (-1, 1):
+        def fn(u, v, s=s):
+            pull = .55 * math.exp(-((v - .6) / .18) ** 2)
+            return (s * (2.15 - u * (1.05 - pull)), 6.2 - v * 6.1, .30 + .10 * math.cos(u * 14.0))
+        sheet(p, "red", fn, 12, 10, .02, "gold")
+        p.ring("gold", .22, .06, (s * 1.86, 2.55, .34), seg=10, rs=5)
     return [p]
 
 
@@ -881,7 +898,7 @@ def _():
     p.lathe("wine", [(3.4, .025), (3.0, .026)], 32, c)
     for i in range(8):
         a = math.tau * i / 8
-        p.tube("wine", [(c[0] + math.sin(a + .5 * t) * (1.2 + .55 * t), .03, c[2] + math.cos(a + .5 * t) * (1.2 + .55 * t)) for t in (0, 1, 2, 3)], .07, 5, 2, .2)
+        p.tube("wine", [(c[0] + math.sin(a + .5 * t) * (1.2 + .55 * t), .03, c[2] + math.cos(a + .5 * t) * (1.2 + .55 * t)) for t in [j / 4 for j in range(13)]], .05, 5, 2, .15)
     round_bulbs(p, 5.7, -.32, 34, "bulb", .11, -112, 112, (0, 3.4))
     arcs = [-112 + 32 * i for i in range(8)]
     for a in arcs:
@@ -921,7 +938,7 @@ def _():
         p.plate("gold", heart_pts(.0001) if False else round_rect(.3, .12, .05), .06, (x, .46, .7), bevel=.015)
     p.disc("gold_d", .2, .06, (-1.45, 1.07, -.1), seg=14)
     p.tube("gold", [(-1.45, 1.1, -.1), (-1.45, 1.5, -.16), (-1.45, 1.68, -.05)], .035, 7, 3)
-    p.lathe("@green", [(.10, -.36), (.16, -.34), (.16, .34), (.10, .36)], 12, (-1.45, 1.66, .04), (0, 0, 90))
+    p.lathe("green_d", [(.07, -.27), (.12, -.25), (.12, .25), (.07, .27)], 14, (-1.45, 1.66, .04), (0, 0, 90))
     p.box("paper", (.5, .03, .7), (1.3, 1.09, .15), (0, 14, 0), .01)
     p.box("paper", (.5, .03, .7), (1.38, 1.12, .1), (0, -6, 0), .01)
     return [p]
@@ -1238,7 +1255,8 @@ def _():
     for i in range(12):
         a = math.tau * i / 12
         p.plate("orange", [(-.24, 1.9), (.24, 1.9), (0, 2.75)], .06, (-13.4, 9.6, -11.93), (0, 0, math.degrees(a)), .01)
-    W = [(-6.2, 1.2), (-6.4, 2.8), (-5.6, 4.6), (-3.6, 5.9), (-1.0, 6.3), (1.8, 5.6), (4.0, 4.0), (5.2, 3.9), (5.6, 5.3), (6.9, 6.6), (8.6, 6.4), (8.2, 5.0), (7.0, 3.9), (6.6, 2.4), (5.0, 1.0), (2.0, .2), (-3.6, .1)]
+    W = [(-6.2, 1.2), (-6.45, 2.8), (-5.7, 4.6), (-4.4, 5.6), (-2.6, 6.2), (-.6, 6.2), (1.4, 5.6), (3.2, 4.5), (4.8, 3.7), (6.0, 3.8), (6.6, 4.6), (6.5, 5.6), (5.2, 6.1), (4.4, 7.2), (5.4, 7.7), (6.6, 7.3), (7.3, 6.6),
+         (8.3, 7.2), (9.6, 7.1), (10.2, 6.2), (9.0, 5.7), (8.0, 5.3), (7.7, 4.0), (7.0, 2.6), (5.4, 1.2), (2.4, .3), (-3.6, .1)]
     at = (5.4, 3.4, -11.6)
     p.plate("whale", W, .22, at, bevel=.05)
     p.plate("whale_l", [(-6.2, 1.3), (-5.2, 2.0), (-2.4, 2.1), (1.4, 1.6), (4.2, 1.6), (5.0, 1.0), (2.0, .2), (-3.6, .1)], .1, (at[0], at[1], at[2] + .2), bevel=.02)
@@ -1574,6 +1592,36 @@ def _():
     return [p]
 
 
+@vmodel("vg_back_floor")
+def _():
+    """Its floor, 36 by 22: dark slabs, some of them mended; a yellow way painted from the door to the switch; that sun, a long
+    way across, worn; cables."""
+    p = Neon("Floor", sharp=30)
+    rng = random.Random(12)
+    for i in range(12):
+        for j in range(8):
+            x, z = -18 + i * 3, -11 + j * 2.75
+            p.add([(x, 0, z), (x + 3, 0, z), (x + 3, 0, z + 2.75), (x, 0, z + 2.75)], [[3, 2, 1, 0]], rng.choice(("iron_d", "iron_d", "navy_d", "iron")))
+    for x in (-2.0, 2.0):
+        for j in range(9):
+            if j % 5 != 3:
+                p.add([(x - .09, .008, 9.6 - j * 2.1), (x + .09, .008, 9.6 - j * 2.1), (x + .09, .008, 8.0 - j * 2.1), (x - .09, .008, 8.0 - j * 2.1)], [[0, 1, 2, 3]], "gold_d")
+    # The sun, looking up at whoever comes in.
+    n = 32
+    p.add([(0, .012, 1)] + [(math.sin(math.tau * i / n) * 1.9, .012, 1 + math.cos(math.tau * i / n) * 1.9) for i in range(n)], [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)], "gold_d")
+    for i in range(14):
+        a = math.tau * i / 14
+        s, c = math.sin(a), math.cos(a)
+        p.add([(s * 2.15 - c * .3, .012, 1 + c * 2.15 + s * .3), (s * 2.15 + c * .3, .012, 1 + c * 2.15 - s * .3), (s * 3.0, .012, 1 + c * 3.0)], [[0, 1, 2]], "gold_d")
+    for s in (-1, 1):
+        ribbon(p, "iron_d", [(s * .62 + .22 * math.sin(math.tau * t / 12), .55 + .32 * math.cos(math.tau * t / 12)) for t in range(13)], .2, .016)
+    ribbon(p, "iron_d", [(-1.05 + 2.1 * t / 12, 1.5 + .75 * math.sin(math.pi * t / 12)) for t in range(13)], .2, .016)
+    for x0, z0, x1, z1 in ((-16.4, 4.0, -1.0, -9.6), (16.4, 4.0, 1.0, -9.6), (-16.4, -2.0, -1.3, -10.0), (16.4, -2.0, 1.3, -10.0)):
+        P = [(x0 + (x1 - x0) * t / 8 + .5 * math.sin(t * 2.1 + x0), .07, z0 + (z1 - z0) * t / 8 + .5 * math.cos(t * 1.7 + z0)) for t in range(9)]
+        p.tube("black", P, .08, 6, 3)
+    return [p]
+
+
 @vmodel("vg_shelf")
 def _():
     """A rack for thirty jars: 5.6 wide, 5.2 high, five boards 1.0 apart from y .45; wires from each up into one cable.
@@ -1606,9 +1654,6 @@ def _():
         p.ball("black", (.028, .04, .015), (s * .075, 2.09, .50), seg=6, rings=5)
     p.tube("black", [(-.10, 2.01, .49), (-.05, 1.955, .50), (.05, 1.955, .50), (.10, 2.01, .49)], .016, 5, 3)
     p.box("iron_d", (.5, 1.0, .1), (0, 1.15, .40), bevel=.03)
-    for i in range(6):
-        x = -.75 + .3 * i
-        p.tube(BOW[i], [(x, 2.55, 0), (x, 3.4, -.05), (x * 1.6, 5.2, .1), (x * 2.2, 6.9, .3)], .075, 7, 3)
     a = Neon("Lever", pivot=(0, 1.15, .42), sharp=40)
     a.beam("red", (0, 1.15, .42), (0, 1.95, .86), .12, .12)
     a.ball("red", .16, (0, 2.0, .89), seg=12, rings=8)
@@ -1712,7 +1757,7 @@ def _():
 @vmodel("vg_isle")
 def _():
     """The cloud the resort stands on, 38 round, flat."""
-    return [Cloud("Cloud", floor_balls(37, 21, (0,), rim=1.7, deep=.55, lump=.03), 1.15, 6)]
+    return [Cloud("Cloud", floor_balls(37, 21, (0,), rim=1.7, deep=.55, lump=.03), 1.15, 6, flat=35.0)]
 
 
 @vmodel("vg_bank")
@@ -1730,12 +1775,13 @@ def _():
     """Gladmane's hair: a great pale lavender wave forward and up, rolled at the front, sideburns down his cheeks. The crown of
     his head at the origin, he faces -z."""
     p = Part("Pomp", sharp=80)
+    # One wave, high in the middle and falling away to the sides (it was as wide at the top as at the foot: a cook's hat).
     for s in (-1, 0, 1):
-        w = .20 if s else .24
-        P = [(s * .17, -.08, .30), (s * .20, .12, .22), (s * .20, .32, .04), (s * .19, .42, -.20), (s * .17, .36, -.42), (s * .15, .20, -.46), (s * .14, .12, -.34)]
-        p.tube("white" if s else "pearl", P, [.12, w * .9, w, w * 1.05, w * .95, w * .7, .06], 12, 4, .9)
-    p.tube("pearl_d", [(-.10, .53, .02), (-.10, .62, -.22), (-.08, .55, -.46)], [.02, .07, .02], 8, 4, .5)
-    p.tube("pearl_d", [(.14, .50, .0), (.15, .58, -.22), (.13, .50, -.45)], [.02, .055, .02], 8, 4, .5)
+        w, h = (.17, .62) if s else (.23, 1.0)
+        P = [(s * .19, -.08, .30), (s * .21, .12 * h, .22), (s * .20, .34 * h, .04), (s * .17, .46 * h, -.20), (s * .13, .40 * h, -.42), (s * .08, .20 * h, -.50), (s * .05, .10 * h, -.36)]
+        p.tube("pearl" if s else "white", P, [.12, w * .9, w, w * 1.0, w * .85, w * .6, .05], 12, 4, .9)
+    for x, h in ((-.10, .60), (.11, .57)):
+        p.tube("pearl_d", [(x, h - .02, .06), (x * .9, h + .06, -.20), (x * .6, h - .02, -.47), (x * .4, h - .22, -.62)], [.015, .05, .045, .012], 8, 4, .5)
     p.tube("pearl", [(0, -.02, .28), (0, -.22, .36), (0, -.48, .34), (0, -.62, .26)], [.16, .20, .15, .02], 10, 4, .8)
     for s in (-1, 1):
         p.tube("pearl", [(s * .29, .02, .05), (s * .335, -.16, .02), (s * .335, -.33, -.05), (s * .30, -.42, -.14)], [.07, .085, .10, .015], 8, 4, .6)
@@ -1771,8 +1817,8 @@ def _():
             p.tube("gold_d", [(s * (.30 + .12 * math.cos(a)), 1.06 - .05 * math.cos(a), -.22 + .12 * math.sin(a)), (s * (.315 + .13 * math.cos(a)), .965 - .05 * math.cos(a), -.22 + .13 * math.sin(a))], .017, 5, 1)
     M = xf((0, 1.17, -.38), (-34, 0, 0))
     # The collar stands up; the shirt is under it.
-    p.lathe("night", [(.27, -.05), (.33, -.02), (.37, .13), (.34, .14), (.28, .02)], 20, M=M, keys=["night_d", "night", "gold", "night_d"])
-    p.lathe("cream", [(.255, -.13), (.285, -.10), (.285, -.03), (.25, .01)], 18, M=M)
+    p.lathe("night", [(.235, -.05), (.265, -.03), (.30, .11), (.275, .12), (.235, .02)], 20, M=M, keys=["night_d", "night", "gold", "night_d"])
+    p.lathe("cream", [(.24, -.14), (.27, -.10), (.265, -.03), (.23, .01)], 18, M=M)
     p.ball("cream", (.15, .20, .07), (0, .915, -.60), (-16, 0, 0), seg=16, rings=9)
     for k in range(3):
         p.ball("gold", .016, (0, .97 - .075 * k, -.672 + .018 * k), seg=7, rings=5)
@@ -1831,7 +1877,7 @@ def _():
     """A camera on a strap. (Round her neck.)"""
     p = Part("Camera", sharp=50)
     M = xf((0, 1.17, -.38), (-34, 0, 0))
-    p.ring("black", .30, .022, (0, 1.17, -.38), (-34, 0, 0), 26, 6, .7)
+    p.ring("black", .26, .022, (0, 1.17, -.38), (-34, 0, 0), 26, 6, .7)
     for s in (-1, 1):
         p.tube("black", [(s * .16, 1.06, -.60), (s * .13, .95, -.70), (s * .11, .90, -.72)], .016, 5, 2)
     C = xf((0, .83, -.735), (-14, 180, 0))
@@ -1867,7 +1913,7 @@ def _():
                 p.ball(k, r * .62, tuple(q + nn * .016 + (e * math.cos(a) + g * math.sin(a)) * r), seg=6, rings=4)
             p.ball("sun_d", r * .5, tuple(q + nn * .03), seg=6, rings=4)
     M = xf((0, 1.17, -.38), (-34, 0, 0))
-    p.lathe("tint_l", [(.27, -.09), (.34, -.07), (.38, .03), (.35, .05), (.29, -.02)], 20, M=M)
+    p.lathe("tint_l", [(.24, -.12), (.285, -.10), (.315, -.02), (.29, .0), (.24, -.04)], 20, M=M)
     return [p]
 
 
@@ -1878,7 +1924,7 @@ def _():
     n = 17
     for i in range(n):
         a = math.tau * i / n
-        x, y, z = math.sin(a) * .335, 1.13 + .115 * math.cos(a) - .02, -.40 + math.cos(a) * .30
+        x, y, z = math.sin(a) * .295, 1.13 + .115 * math.cos(a) - .02, -.40 + math.cos(a) * .27
         k = ("pink", "sun", "violet_l", "white", "orange")[i % 5]
         p.ball(k, (.072, .06, .072), (x, y, z), (0, math.degrees(a), 0), seg=8, rings=5)
         p.ball("sun_l", .03, (x * 1.13, y + .02, z - (.05 if math.cos(a) < 0 else -.03)), seg=6, rings=4)
@@ -1920,11 +1966,11 @@ def _():
         sheet(p, "red", (lambda f, s: (lambda u, v: f(u if s > 0 else 1 - u, v)))(fn, s), 8, 10, .024, "gold")
         p.ball("gold", (.11, .03, .11), (s * .29, 1.075, -.24), (0, 0, -s * 24), seg=12, rings=6)
     M = xf((0, 1.17, -.38), (-34, 0, 0))
-    p.lathe("red_d", [(.26, -.08), (.30, -.05), (.31, .04), (.26, .06)], 18, M=M, keys=["gold", "red_d", "gold"])
-    p.ball("red", (.20, .22, .08), (0, .90, -.60), (-16, 0, 0), seg=16, rings=9)
+    p.lathe("red_d", [(.235, -.09), (.265, -.06), (.265, .04), (.235, .05)], 18, M=M, keys=["gold", "red_d", "gold"])
+    p.ball("red", (.15, .20, .06), (0, .915, -.575), (-16, 0, 0), seg=16, rings=9)
     for s in (-1, 1):
         for k in range(3):
-            p.ball("gold_l", .024, (s * .075, .99 - .085 * k, -.672 + .02 * k), seg=8, rings=5)
+            p.ball("gold_l", .024, (s * .07, .99 - .08 * k, -.642 + .02 * k), seg=8, rings=5)
     return [p]
 
 

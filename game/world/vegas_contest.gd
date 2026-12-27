@@ -59,7 +59,7 @@ func run() -> void:
 	s.call("you", sx + 1.9, sz - 4.0, sx + 1.9, sz + 8.0)
 	s.call("put", s.get("guide"), sx + 14.0, sz - 3.0, sx + 2.0, sz - 3.0)
 	await s.call("film", [
-		{"from": _p(-7.6, 1.6, 1.9), "to": _p(3.6, 2.2, 1.9), "look": _p(-5.0, -4.4, 1.5), "look_to": _p(2.6, -4.4, 1.5), "time": 5.4, "fov": 46.0, "call": func() -> void:
+		{"from": _p(-7.6, 1.6, 1.9), "to": _p(3.6, 2.2, 1.9), "look": _p(-5.0, -4.4, 1.5), "look_to": _p(2.6, -4.4, 1.5), "time": 5.4, "fov": 46.0, "with_you": true, "call": func() -> void:
 			s.call("say", flam, "contest", "Who is the REAL Gladmane? Nopony cares! Best one wins!")},
 		s.call("face_shot", him, 0.4, 2.1, 3.0, func() -> void:
 			him.express(&"smug", 0.0)
@@ -101,7 +101,7 @@ func run() -> void:
 	s.call("hold_you", false)
 	(s.get("player") as Node).set_physics_process(false)
 	await s.call("film", [
-		{"from": _p(1.6, 3.4, 2.0), "to": _p(1.6, 2.8, 1.9), "look": _p(0.6, -4.2, 1.5), "time": 4.6, "fov": 50.0, "call": func() -> void:
+		{"from": _p(1.6, 3.4, 2.0), "to": _p(1.6, 2.8, 1.9), "look": _p(0.6, -4.2, 1.5), "time": 4.6, "fov": 50.0, "with_you": true, "call": func() -> void:
 			s.call("snd", "win", _p(0, 0), 0.0)
 			s.call("say", flam, "third", "Second, the filly! And third... you, with the mustache.")},
 		s.call("face_shot", him, -0.4, 1.9, 3.4, func() -> void:

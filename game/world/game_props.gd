@@ -232,6 +232,9 @@ static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 				var own := m.duplicate() as ShaderMaterial
 				if m.next_pass != null:
 					own.next_pass = m.next_pass.duplicate()
+				# And its far-off twin (ToonStyler.BARE_META): a shirt went black where its pony lost its lines.
+				if m.has_meta(ToonStyler.BARE_META):
+					own.set_meta(ToonStyler.BARE_META, (m.get_meta(ToonStyler.BARE_META) as Material).duplicate())
 				mi.set_surface_override_material(i, own)
 				mine.append(own)
 		root.set_meta(&"tints", mine)
@@ -241,8 +244,10 @@ static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 			c = color.lerp(Color.WHITE, 0.45)
 		elif m.resource_name == "m_tint_d":
 			c = Color.from_hsv(color.h, minf(color.s * 1.12 + 0.03, 1.0), color.v * 0.76)
-		m.set_shader_parameter(&"albedo", c)
-		m.set_shader_parameter(&"emission", c)
-		m.set_shader_parameter(&"emission_energy", glow)
+		for each: Variant in [m, m.get_meta(ToonStyler.BARE_META) if m.has_meta(ToonStyler.BARE_META) else null]:
+			if each != null:
+				(each as ShaderMaterial).set_shader_parameter(&"albedo", c)
+				(each as ShaderMaterial).set_shader_parameter(&"emission", c)
+				(each as ShaderMaterial).set_shader_parameter(&"emission_energy", glow)
 		if m.next_pass != null:
 			(m.next_pass as ShaderMaterial).set_shader_parameter(&"albedo", color)

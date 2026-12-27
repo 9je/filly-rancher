@@ -445,7 +445,7 @@ func _all_aboard() -> void:
 			if phase in ["swing", "fly"]:
 				_on_you = i + 1
 			s.call("snd", "pop", player_at(), 0.0, 9.0, 1.0 + 0.15 * i))
-	s.call("bark", _dogs[1], "Pyramid!", 1.6)
+	s.call("bark", _dogs[1], "Pyramid!", 1.0)
 	s.call("after", 1.1, func() -> void: s.call("bark", _dogs[2], "TOWER!", 1.6))
 
 

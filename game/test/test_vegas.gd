@@ -12,6 +12,7 @@ const Track := preload("res://world/vegas_track.gd")
 const Finds := preload("res://world/vegas_finds.gd")
 const Folk := preload("res://world/gala_folk.gd")
 const Crowd := preload("res://world/gala_crowd.gd")
+const GameProps := preload("res://world/game_props.gd")
 
 
 func test_which_days_the_balloon_is_there() -> void:
@@ -116,3 +117,19 @@ func test_the_tourists_have_everything_they_wear() -> void:
 		# Two of them get a pompadour (vegas_contest.gd): nothing under it.
 		if i in [2, 7]:
 			assert_false(on.has(&"vg_cap") or on.has(&"vg_visor") or on.has(&"vg_bellhat"), "guest %d is bareheaded" % i)
+
+
+## A shirt was black wherever its pony was far enough off to lose its lines: the far-off twin had no color.
+func test_a_shirt_keeps_its_color_far_off() -> void:
+	var on := Node3D.new()
+	add_child_autofree(on)
+	var n := GameProps.make(&"vg_shirt")
+	on.add_child(n)
+	GameProps.dress(n)
+	GameProps.tint(n, Color("f08a3c"))
+	var seen := 0
+	for m: ShaderMaterial in n.get_meta(&"tints", []):
+		if m.has_meta(ToonStyler.BARE_META):
+			seen += 1
+			assert_eq((m.get_meta(ToonStyler.BARE_META) as ShaderMaterial).get_shader_parameter(&"albedo"), m.get_shader_parameter(&"albedo"))
+	assert_gt(seen, 0, "it has a far-off twin")

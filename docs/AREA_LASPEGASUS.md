@@ -85,10 +85,54 @@ CARRIED ON: the box. On the night of the heist it calls one guard away in his vo
 
 ## Small finds
 Lyra and Bon Bon in the booth and who is behind them; a rabbit in a hat; the pink shell; a plan with his face on it; one
-brown hat in the lost and found; a plush bear nopony can win; Goldie's cat in the fountain; nachos and carrot soup.
+brown hat in the lost and found; a claw machine that says its odds; nachos and carrot soup; the dance machine.
 
 ## Rules kept here
-- A try at the cups is 5 bits, and after 25 in a night it is on the house. Nothing here can empty a purse.
+- A try at the cups costs 5 bits if you miss (the prompt says so), and after 25 in a night it is on the house. Nothing here
+  can empty a purse. The claw: 2 bits, 1 in 5 wins 8, and the prompt says that too (test_vegas.gd counts it).
 - What to do is seen: the spark, the bar that lights when you can reach it, his eyes on the floor as a pool of light.
 - Every bulb is one material (`m_vegasbulb`): one number dims the whole city.
 - Nopony names Sunny Acres here. There is only the sun.
+- The sky is teal by day as in the show; violet and dark by night, so that the bulbs are the light.
+- The guests are its own (`TOURISTS` in gala_folk.gd): visors, caps, cameras, holiday shirts, paper flowers, a bellhop.
+  Two are bareheaded on purpose: they are in the contest and get a pompadour.
+- A body is only made once her donor's model has been read by the worker (vegas_story.gd `may_step`).
+- The color in the jars and in the pipes is as strong as paint and lights the back rooms by itself. In the pipes it goes one
+  way: to the switch, and up.
+
+## Everything that is said (captions only; no voices were made)
+
+Dash, or Applejack or Fluttershy: "You! The Yonder closes this week. I need a second!" / "There's a coaster closing. It seats
+two. Coming?" / "The Wild Blue Yonder closes this week. I need a second." / "...It seats two." / "Las Pegasus! Nopony's ever lost
+here." / "Las Pegasus. Hold on to your bits." / "Told you we'd be back." / "Here we are again." / "The Yonder's behind that. Come
+on!" / "It's behind the big one. Come on." / "The Yonder. Two seats." / "So we get both halves. Easy." / "Watch his horn." /
+"She swings great." / "Flitter. You have wings." / "One half. Now his brother." / "One half. Now the one with the hats." /
+"That's a whole pass! Yonder! Now!" / "That's a whole pass. To the Yonder!" / "Four days, my tail. Hold on!" / "Bar's down. That's
+that, then." / "You can see your house from here. Don't look." / "Don't look down. Or do. It's nice." / "Hooves up or it doesn't
+count!" / "Hooves up! That's the rule!" / "It was supposed to go LEFT." / "That's the BRIDGE!" / "That's the bridge. That IS the
+bridge." / "AGAIN! We're buying that one." / "I never want to do that again. Again?" / "Those two carry his every word. Let's give
+them some." / "The hall. And not a word near Gladmane." / "How impossibly rich do you need her?" / "There was a light on. Behind
+that poster." / "You go. I'll watch the door." / "Everything's out! ...What did you DO?" / "Everything's out. ...What did you
+do?" / "Anything?" / "Balloon's out front. Ready when you are."
+Last night and after: "Last night ever. We're doing it backwards." / "Backwards. My idea." / "Backwards. It wasn't my idea." /
+"You can't see what's coming. It's better." / "It went left. It always goes left now." / "And that's it. It's shut." / "It's been
+closing every week since I was a filly." / "Home? I'm all shook up." / "It's a Gladmane contest. Nopony won't enter." / "Look
+who's back." / "Second! The real one came third."
+Gladmane: "Welcome, darlin'. Whatever you want, we've got it." / "Four-day line, sugar. Unless you've got the gold pass." /
+"Brothers. Breaks my heart. Thank you very much." / "Slow down, sugar! ...Thank you very much!" / "Whisperin', sugar? I collect
+those." / "Sugar, I hear with my hair." / "Now whose little secret is that?" / "Miss... Impossibly Rich, is it?" / "Sit anywhere.
+You want to know how it's done?" / his five brags (vegas_brag.gd LINES) / "Blah blah, sugar, blah." / "Ain't that right, Miss
+Rich?" / "You follow me, Miss Rich?" / "...You all right, sugar?" / "That box do that a lot?" / "Somepony ought to fix that box." /
+"Must be the wig, sugar." / "A hoof on the button! Oh, that's GOOD." / "So what? Who'd believe you?" / "I LIED TO THE BOTH OF 'EM!
+UH-HUH!" / "...This thing's on?" / "Never met him, sugar." / "THIRD?"
+Flim: "I've half a pass! Tell HIM that!" / "Step up! Find the pea, win the pass!" / "My half's right here, friend! Just follow the
+pea." / four "Which?" / four after a guess (vegas_cups.gd) / "Everypony cheats, friend. Nopony looks up." / "He told me you
+called me a mouthpiece." / "He only brags behind that door. To money." / "All together, brother?" / "Mares and gentlecolts!
+Gladmane..." / "Candles! By candlelight, brother!" / "Your cut, friend. Every third day."
+Flam: "I've the other! Tell HIM that!" / "You there! Can you swing?" / "Full house, and my star's walked out! Do you swing?" / four
+at a fall (vegas_show.gd) / "They're soaked! They want it nightly!" / "And for our NEXT act--" / "He told ME I couldn't sell a heat
+lamp to a yak!" / "...I sold NINE." / "...has left the buildin'!" / "Who is the REAL Gladmane? Nopony cares! Best one wins!" /
+"Uh-huh!" / "Uh-HUH-huh!" / "That's him! That's HIM!" / "They love it anyway!" / "Second, the filly! And third... you, with the
+mustache."
+Flitter: "I quit. They laughed at me." / "They laughed WITH you. How'd you do that?" / "...Nopony ever checked." / "I flew. It's
+much quicker." A pony in the line: "Back of the line! We've been here since Tuesday." The whispers: vegas_con.gd ROUNDS.

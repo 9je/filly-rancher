@@ -349,6 +349,13 @@ func _statue() -> void:
 		an.play(&"rear")
 		an.seek(REARED * an.current_animation_length, true)
 		an.pause()
+	# The clip hangs in the air at its top, and its forelegs only hang: down on his plinth, and a hoof out to the crowd.
+	(statue.get_child(0) as Node3D).position.y = -0.19
+	var sk := Folk.skeleton(statue.get_child(0))
+	for r: Array in [["RightShoulder", 62.0], ["RightHand", -38.0], ["LeftShoulder", 34.0], ["LeftHand", -62.0]]:
+		var b := sk.find_bone(r[0])
+		var g := sk.get_bone_global_pose(b)
+		sk.set_bone_global_pose(b, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(r[1])) * g.basis, g.origin))
 	var gold: Material = place.call("_flat", Color("f2b92e"))
 	var pale: Material = place.call("_flat", Color("ffe58a"))
 	var deep: Material = place.call("_flat", Color("9a5f14"))
@@ -420,6 +427,8 @@ func _ride_out() -> void:
 		t0[0] += dt
 		var k: float = maxf(0.0, t0[0] - (3.4 if first else 0.6))
 		b.global_position = from + Vector3(-1.1 * k, minf(0.5 * k * k, 2.2 * k), 0.25 * k)
+	# In it, both of you, before the first picture is made: it looked at where she had been.
+	_seat()
 	var shots: Array = []
 	if first:
 		shots.append(face_shot(guide, 0.55, 2.3, 3.4, func() -> void:
@@ -576,7 +585,7 @@ func _fill(room: StringName) -> void:
 	play("lounge", {&"hall": -8.0, &"arcade": -14.0, &"stage": -22.0}.get(room, -18.0))
 	match room:
 		&"port":
-			for r: Array in [[0, 6.6, 99.0, 0.0, 90.0], [1, 7.6, 97.4, 6.6, 99.0], [2, -7.6, 91.8, 0.0, 80.0], [3, -4.4, 31.2, 0.0, 26.0], [4, 5.4, 30.0, 4.0, 40.0], [5, 6.6, 31.4, 5.4, 30.0]]:
+			for r: Array in [[0, 6.6, 99.0, 0.0, 90.0], [1, 8.9, 95.4, 0.0, 88.0], [2, -7.6, 91.8, 0.0, 80.0], [3, -4.4, 31.2, 0.0, 26.0], [4, 5.4, 30.0, 4.0, 40.0], [5, 6.6, 31.4, 5.4, 30.0]]:
 				crowd.call("stand", r[0], r[1], r[2], Vector2(r[3], r[4]))
 			crowd.call("stroll", [[6, Vector2(1.9, 78.0), Vector2(1.7, 42.0), 17.0, 0.2], [7, Vector2(-1.9, 44.0), Vector2(-1.8, 76.0), 19.0, 0.5]])
 		&"hall":
@@ -587,6 +596,7 @@ func _fill(room: StringName) -> void:
 				_one_podium()
 			else:
 				put(gladmane, 6.4, 7.4, 0.0, 14.0)
+				gladmane.express(&"smug", 0.0)
 			_star_waits()
 			if flag("vegas_rode") and not flag("vegas_out") and not _busy:
 				_far_apart()
@@ -682,7 +692,7 @@ func _play_cups() -> void:
 			face_shot(flim, 0.4, 2.2, 4.0, func() -> void:
 				flim.express(&"grin", 0.0)
 				say(flim, "rules", "My half's right here, friend! Just follow the pea.")),
-			face_shot(guide, 0.5, 2.0, 2.4, func() -> void:
+			face_shot(guide, 1.35, 1.6, 2.4, func() -> void:
 				guide.express(&"deadpan", 0.0)
 				say(guide, "watch", "Watch his horn.")),
 		], true)
@@ -733,10 +743,10 @@ func _go_on() -> void:
 			face_shot(flam, 0.45, 2.3, 4.2, func() -> void:
 				flam.express(&"worried", 0.0)
 				say(flam, "walked", "Full house, and my star's walked out! Do you swing?")),
-			face_shot(guide, -0.5, 2.0, 2.6, func() -> void:
+			face_shot(guide, -1.3, 1.6, 2.6, func() -> void:
 				guide.express(&"grin", 0.0)
 				say(guide, "swings", "She swings great.")),
-			your_shot(0.4, 2.0, 1.8, func() -> void: your_face(&"oh", 1.6)),
+			your_shot(1.3, 1.35, 1.8, func() -> void: your_face(&"oh", 1.6)),
 		], true)
 	put(flam, sx - 8.0, sz - 1.6, sx - 6.0, sz + 6.0)
 	put(guide, sx + 20.6, sz - 3.4, sx + 6.0, sz - 6.0)
@@ -761,11 +771,11 @@ func _bow() -> void:
 	put(guide, sx + 6.8, sz - 2.6, sx + 6.0, sz + 8.0)
 	you(sx + 5.2, sz - 2.4, sx + 5.2, sz + 8.0)
 	var shots: Array = [
-		{"from": at(sx + 8.0, sz + 1.6, 2.4), "to": at(sx + 6.0, sz + 1.4, 2.2), "look": at(sx, sz + 5.0, 1.0), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
+		{"from": at(sx + 8.8, sz + 1.4, 2.7), "to": at(sx + 7.6, sz + 1.3, 2.6), "look": at(sx, sz + 5.0, 1.0), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
 			show.call("_drops", at(sx + 2.0, sz + 1.5, 4.5), 90, 5.0)
 			crowd.call("all", "laugh", 1.2, 0.05, at(sx, sz))
 			snd("claps", at(sx, sz + 4.0), 0.0, 20.0)},
-		{"from": at(sx + 4.6, sz + 3.4, 1.9), "to": at(sx + 4.6, sz + 3.0, 1.9), "look": at(sx + 4.8, sz - 2.6, 1.3), "time": 3.8, "with_you": true, "fov": 50.0, "call": func() -> void:
+		{"from": at(sx + 5.2, sz + 2.1, 1.9), "to": at(sx + 5.2, sz + 1.8, 1.9), "look": at(sx + 6.0, sz - 2.6, 1.3), "time": 3.8, "with_you": true, "fov": 64.0, "call": func() -> void:
 			show.call("end")
 			hold_you(false)
 			player.set_physics_process(false)
@@ -805,7 +815,7 @@ func _ride() -> void:
 	hold_you(true)
 	coaster.ready_up(guide, last)
 	await film([
-		{"from": at(-4.4, -57.6, 3.6), "to": at(-3.8, -58.6, 3.4), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
+		{"from": at(-1.7, -57.4, 3.4), "to": at(-1.2, -58.6, 3.1), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			say(guide, "on", _or("Backwards. My idea.", "Backwards. It wasn't my idea.") if last else _or("Four days, my tail. Hold on!", "Bar's down. That's that, then."))},
 		coaster.shot(),
@@ -1380,6 +1390,9 @@ func _process(delta: float) -> void:
 		return
 	_walk_along(delta)
 	_passing()
+	_lively(delta)
+	if not con.on:
+		_gossip()
 	var d: Array = place.call("door_here")
 	if place.get("room") == &"back" and not _chosen():
 		return
@@ -1402,6 +1415,35 @@ func _passing() -> void:
 		&"yonder":
 			if near(0.0, -57.0) < 9.0 and not (flag("vegas_flim") and flag("vegas_flam")):
 				_once("line", crowd.get("who")[0], "Back of the line! We've been here since Tuesday.")
+
+
+## What the others have to say, if you stop by them: [which of them, what].
+const GOSSIP := {
+	&"port": [[0, "We came for the weekend. What month is it?"]],
+	&"hall": [[0, "I'm up two bits! I'm down four hundred."], [2, "The nachos are free. The soup isn't."], [4, "I came on holiday. I work here now."], [5, "Is it night out? They took the clocks."]],
+	&"arcade": [[0, "It's about to pay. It's been about to since spring."], [2, "Shh. I'm winning."], [3, "It wants a fifth hoof."]],
+	&"yonder": [[3, "I'm holding a place for my grandson. And his."]],
+}
+var _next_bit := 2.0
+## None of them stands like a post: somepony shifts, looks up at the lights, laughs; the one on the dance machine dances.
+func _lively(delta: float) -> void:
+	_next_bit -= delta
+	var who: Array = crowd.get("who")
+	if place.get("room") == &"arcade" and int((_t - delta) / 0.55) != int(_t / 0.55):
+		Crowd.manner(who[3], ["left", "right", "left", "up"][int(_t / 0.55) % 4], 0.5)
+	if _next_bit > 0.0:
+		return
+	_next_bit = randf_range(0.9, 2.2)
+	var still := who.filter(func(n: Node3D) -> bool: return n.visible and Crowd.anim(n) != null and Crowd.anim(n).current_animation == &"idle" and n != who[3])
+	if not still.is_empty():
+		Crowd.manner(still.pick_random(), ["up", "left", "right", "laugh"].pick_random(), randf_range(0.8, 1.4))
+
+
+func _gossip() -> void:
+	for r: Array in GOSSIP.get(place.get("room"), []):
+		var n: Node3D = crowd.get("who")[r[0]]
+		if n.visible and n.global_position.distance_to(player.global_position) < 3.4:
+			_once("g_%s%d" % [place.get("room"), r[0]], n, r[1])
 
 
 func _once(key: String, who: Node3D, text: String) -> void:

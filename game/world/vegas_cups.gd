@@ -103,7 +103,7 @@ static func lit(c: Color) -> StandardMaterial3D:
 
 func _look() -> void:
 	var t := _table()
-	s.call("lens", s.call("at", t.x + 0.25, t.y + 4.1, 2.75), s.call("at", t.x, t.y - 0.7, 1.55), 46.0)
+	s.call("lens", s.call("at", t.x + 0.25, t.y + 4.0, 3.75), s.call("at", t.x, t.y - 0.7, 1.45), 46.0)
 
 
 func end(won: bool) -> void:

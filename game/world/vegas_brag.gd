@@ -58,7 +58,7 @@ func begin() -> void:
 	_box.rotate_y(PI)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(1.0, 0.25, 0.2)
-	_lamp.omni_range = 2.2
+	_lamp.omni_range = 1.7
 	_lamp.light_energy = 0.0
 	_lamp.shadow_enabled = false
 	_box.add_child(_lamp)
@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 	held = phase != "wait" and Input.is_action_pressed(&"interact")
 	var b := _box.find_child("Button", true, false) as Node3D
 	b.position.y = lerpf(b.position.y, 0.45 if held else 0.52, 1.0 - exp(-24.0 * delta))
-	_lamp.light_energy = 2.4 if held else 0.0
+	_lamp.light_energy = 0.8 if held else 0.0
 	_hum.volume_db = -14.0 if held else -60.0
 	_walk(delta)
 	match phase:

@@ -615,12 +615,11 @@ func _arcade() -> void:
 		bays.append([ARC_X - 12.0 + i * 6.0, 12.0, PI])
 	for i in 4:
 		bays.append([ARC_X + 15.0, -9.0 + i * 6.0, -PI * 0.5])
-		if i in [0, 3]:
-			bays.append([ARC_X - 15.0, -9.0 + i * 6.0, PI * 0.5])
+		bays.append([ARC_X - 15.0, -9.0 + i * 6.0, PI * 0.5])
 	many(&"arcade", &"vg_arc_bay", bays)
 	put(&"arcade", &"vg_arc_floor", ARC_X, 0.0)
 	floor_(ARC_X - 16.0, ARC_X + 16.0, -13.0, 13.0)
-	put(&"arcade", &"vg_bay_door", ARC_X - 15.0, 0.0, PI * 0.5, 1.0).scale = Vector3(1.066, 0.56, 1.0)
+	put(&"arcade", &"vg_door", ARC_X - 14.8, 0.0, PI * 0.5, 0.8)
 	put(&"arcade", &"vg_icon_balloon", ARC_X - 14.3, 0.0, PI * 0.5, 0.8, 5.4)
 	wall(ARC_X - 15.5, ARC_X + 15.5, -13.0, -11.9)
 	wall(ARC_X - 15.5, ARC_X + 15.5, 11.9, 13.0)
@@ -692,7 +691,7 @@ func _stage() -> void:
 	wall(STAGE_X - 23.5, STAGE_X + 23.5, STAGE_Z + 14.8, STAGE_Z + 16.0, 8.0)
 	wall(STAGE_X - 24.5, STAGE_X - 23.4, STAGE_Z - 12.0, STAGE_Z + 15.0, 8.0)
 	wall(STAGE_X + 23.4, STAGE_X + 24.5, STAGE_Z - 12.0, STAGE_Z + 15.0, 8.0)
-	put(&"stage", &"vg_bay_door", STAGE_X + 23.4, 9.0, -PI * 0.5, 0.9)
+	put(&"stage", &"vg_door", STAGE_X + 23.35, 9.0, -PI * 0.5, 0.9)
 	put(&"stage", &"vg_icon_balloon", STAGE_X + 22.8, 9.0, -PI * 0.5, 0.9, 7.6)
 	# The steps up, at the right of the house.
 	_slope(STAGE_X + 18.6, STAGE_Z, 3.0, BOARDS, 2.0)
@@ -769,7 +768,7 @@ func _yonder() -> void:
 	wall(2.4, 17.0, -41.6, -40.6)
 	wall(-3.0, 3.0, -40.9, -40.2)
 	# The way back in: a door in a cloud.
-	put(&"yonder", &"vg_bay_door", 0.0, -40.6, PI, 0.86)
+	put(&"yonder", &"vg_door", 0.0, -40.6, PI, 0.86)
 	put(&"yonder", &"vg_icon_balloon", 0.0, -41.4, PI, 0.9, 6.9)
 	# Where they sell you your own face.
 	picture = put(&"yonder", &"vg_picture", PICTURE.x, PICTURE.y, -0.75)
@@ -832,11 +831,13 @@ func _back_rooms() -> void:
 		bays.append([-18.0, -109.0 + i * 6.0, PI * 0.5])
 		bays.append([18.0, -109.0 + i * 6.0, -PI * 0.5])
 	many(&"back", &"vg_back_bay", bays)
-	put(&"back", &"vg_bay_door", 0.0, -90.0, PI, 1.0).scale = Vector3(1.066, 0.62, 1.0)
+	many(&"back", &"vg_back_bay", [[-3.0, -90.0, PI], [3.0, -90.0, PI]])
+	put(&"back", &"vg_door", 0.0, -90.05, PI, 0.8)
 	floor_(-18.0, 18.0, -112.0, -86.0)
 	for w: Array in [[-18.0, 18.0, -113.0, -111.8], [-18.0, -2.3, -90.2, -89.0], [2.3, 18.0, -90.2, -89.0], [-19.0, -17.8, -112.0, -90.0], [17.8, 19.0, -112.0, -90.0], [-2.4, 2.4, -88.4, -87.6]]:
 		wall(w[0], w[1], w[2], w[3], 6.0)
-	for up: Array in [[0.0, Color("33314a"), false], [8.0, Color("12131f"), true]]:
+	put(&"back", &"vg_back_floor", 0.0, -101.0, 0.0, 1.0, 0.01)
+	for up: Array in [[8.0, Color("12131f"), true]]:
 		var mi := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(36, 22)
@@ -883,7 +884,7 @@ func _back_things() -> void:
 		if _is_soup(what):
 			var m := ShaderMaterial.new()
 			m.shader = load("res://shaders/factory_jar.gdshader")
-			m.set_shader_parameter(&"glow", 1.7)
+			m.set_shader_parameter(&"glow", 1.0)
 			mmi.material_override = m
 			jars.append(mmi)
 		elif mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name == "m_glass":
@@ -896,10 +897,12 @@ func _back_things() -> void:
 		if box.size.length() > 0.0:
 			group(&"back").add_child(mmi)
 	src.free()
-	put(&"back", &"vg_breaker", BREAKER.x, BREAKER.y).name = "Breaker"
-	wall(BREAKER.x - 1.1, BREAKER.x + 1.1, BREAKER.y - 0.8, BREAKER.y + 0.6, 3.0)
+	put(&"back", &"vg_breaker", BREAKER.x, BREAKER.y, 0.0, 1.35).name = "Breaker"
+	wall(BREAKER.x - 1.45, BREAKER.x + 1.45, BREAKER.y - 0.8, BREAKER.y + 0.6, 3.0)
 	put(&"back", &"vg_mains", BREAKER.x, BREAKER.y)
-	var crates := [[-5.0, -92.4, 0.2], [-6.6, -92.0, -0.1], [-5.7, -92.2, 0.5, 1.0, 1.0], [6.2, -92.6, -0.3], [8.0, -92.0, 0.1], [15.6, -93.0, -1.2], [-15.4, -93.4, 1.1]]
+	# (None by the way the coaster takes through here, x 11.6 to 7.6: they stood in your picture.)
+	var crates := [[-5.0, -92.4, 0.2], [-6.6, -92.0, -0.1], [-5.7, -92.2, 0.5, 1.0, 1.0], [6.2, -92.6, -0.3], [8.0, -92.0, 0.1], [15.6, -93.0, -1.2], [-15.4, -93.4, 1.1],
+		[-9.0, -92.1, 0.0], [-8.3, -92.2, 0.3, 1.0, 1.0], [9.6, -92.3, -0.2], [8.8, -92.2, 0.1, 1.0, 1.0], [9.2, -92.2, 0.6, 1.0, 2.0], [-4.2, -109.9, 0.2], [4.3, -110.0, -0.3]]
 	many(&"back", &"vg_crate", crates)
 	for c: Array in crates:
 		if c.size() < 5:
@@ -963,6 +966,7 @@ func _process(delta: float) -> void:
 	_point()
 
 
+var _glow := -1.0
 ## Nopony here has heard of what you owe: the valley's dread stops at the balloon.
 func _tone() -> void:
 	var sky: Object = ranch.get("sky_rig")
@@ -973,6 +977,11 @@ func _tone() -> void:
 		env.adjustment_contrast = g.contrast
 		env.adjustment_brightness = g.brightness
 		env.volumetric_fog_enabled = false
+		# The bulbs shine: here, by night, the light of them goes past their edges (and nothing else is this bright).
+		if _glow < 0.0:
+			_glow = env.glow_intensity
+		env.glow_hdr_threshold = lerpf(3.0, 1.15, night)
+		env.glow_intensity = lerpf(_glow, 0.75, night)
 	var tone: WorldTone = ranch.get("world_tone")
 	if tone != null:
 		RenderingServer.global_shader_parameter_set(&"dread", 0.0)
@@ -1089,6 +1098,10 @@ func be_inside(on_: bool) -> void:
 				n.visible = true
 		for id: StringName in _groups:
 			(_groups[id] as Node3D).visible = false
+		var sky: Object = ranch.get("sky_rig")
+		if _glow >= 0.0 and sky != null and sky.get("_environment") != null:
+			(sky.get("_environment") as Environment).glow_intensity = _glow
+			_glow = -1.0
 		light(0.0)
 	if ranch.has_method("in_the_wood"):
 		ranch.call("in_the_wood", on_, STAND + Vector2(3, 4))
