@@ -539,3 +539,9 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
 - docs/playtest-2026-12-24.md has the state of every row; pictures in playtest/2026-12-27/. Still to film: P24, P51, P72, P82, P100, P101, P104, P108, P116, P119, P122, P125, P126, P133, P143, and the rest of P20, P32, P34, P58.
 - Mended and not yet seen on film: the salt bar's camera, the shot of the pin on the train roof, the jail's roof and the tumbleweeds in Appleloosa, dust near the lens (char_game.gd puff), Sunset coming up beside you on the beach.
 - tools/stage_watch.py: cab1, cab2, rec_hello, rec_show, mail_hello, run_hello and str_see did not get to their scenes here. The cabinet's reason: the probe is in a pony's game beside the stage. The others were not looked into.
+
+## RESUME HERE (2026-12-27, afternoon)
+- Owner is at the desk: heavy work only through tools/quiet.sh, no GPU films (scratchpad/OWNER_PLAYING). The installer is settled; do not bring it up.
+- Done: ponies come over (world/coming_over.gd), card and trail with full pens (ranch.gd pen_way), 20 more looks in the warm-up. human_days.gd walks a full line home and does what the card says (PACE_LINE, PACE_OVER lines).
+- Not seen on film: the coming over, the new cards. Not measured on a quiet PC: hitches in the new places after the 20 looks.
+- Next: tools/looks_note.sh again for pen habits and Las Pegasus after the balloon (both ran out of time); human_days on days 6, 9 and 12 with the new player; films when the owner is away (P72, P101, P126, P133, coach roof).
