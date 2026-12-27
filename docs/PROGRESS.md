@@ -514,7 +514,14 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
   (cloud, overture, vegas): it makes compressed textures of them, and the colors run into each other.
 - Not done: voices (captions only).
 
-## RESUME HERE (2026-12-27, 06:45)
+## RESUME HERE (2026-12-27, 09:40)
+- wt-ground2 86ea93f4 has everything: the four last remade games, the checker's 43 rows, placement by the measured map, passers at night. Suite tw28 clean on ead91dfd; tw29 and the calendar run on 86ea93f4. Then merge ff, push.
+- FOUND: fourteen stories did not begin while anypony waved, or had a game you walked out of, within 24 m of you (ranch.gd _free_for_the_end). Mended; tools/stage_watch.py plays rec_*, mail_*, cab*, run_hello, str_see again (the films had 6 s of patience; the pace gives you 20).
+- Open rows of docs/playtest-2026-12-24.md: P20 P24 P32 P34 P51 P58 P72 P82 P100 P101 P104 P108 P116 P119 P122 P125 P126 P133 P143. Mended, not yet seen: Sunset in the lens, the salt bar's camera, the pin shot, the jail's roof, tumbleweeds, dust.
+- Not measured with a quiet PC: balloon, Las Pegasus, valley places, remade games, the passers' first showing (a star 74 ms before it was made ahead).
+- Nothing is released. v0.1.13 waits for the owner's yes.
+
+## Before that (2026-12-27, 06:45)
 - In wt-ground2 since the push of 2df28599: SWARM and four kinds of cabinet in the Las Pegasus arcade; the valley's second look (the Running is a race with numbers, Steven whole, the pond); grass goes flat under new things at once; valley chores off the card in another place. Not pushed yet, suite not run on it yet.
 - human_days --pace, worst wait: day 1 72 s, day 3 96 s, day 6 77 s. Days 9 and 12 of that run do NOT count: she rode to Cloudsdale and stood there; run again in the valley (she no longer takes rides).
 - Dead E presses in human_days are menus opened and closed again, and ponies who answer in a bubble it does not see; it prints DEADKEY with the reason.

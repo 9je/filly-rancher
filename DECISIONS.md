@@ -1924,3 +1924,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - One of the cabinets in Las Pegasus can be played: SWARM, 2 bits, drawn on its own glass. "Swarm of the Century": a tuba makes parasprites follow, nothing kills one; one that eats an apple becomes two; from wave 4 Twilight's spell has them eating words instead, and the word is SCORE. Each instrument of the parade joins as the parade grows.
 - The board is PINKIE, DASH, FLIM, LYRA, DERPY. Being over a name pays once (110 bits in all). A pony you have sent has "-----" there. Nopony says anything about it.
 - The four kinds of cabinet are ours: they stand in for eight copies of one.
+
+## 2026-12-27, morning: what holds things back
+- A story begins if YOU are free, whatever the ponies round you do. Its ground (20 m) is its own: no game starts itself there, E still starts hers at once; on its very spot (6 m) a game more than 10 m behind you is over.
+- A full line and a pen with room: "Walk her home" comes before stories on the side, not before the factory's.
+- No E over a pony a story is holding.
+- A pony's game ground is looked up on the measured map (85 m, her own area, or any open one once hers is). One whose area was shut and cramped moves at the next change of hour after it opens.
+- Passing by: after half a minute of quiet (it was 38 s and more), 55 s between two. Ponies in your line do not block it. New: Elizabeak (stare, do not chase; 15 bits), a parasprite with the hiccups (10), and at night up to three falling stars ("Owl's Well That Ends Well", 15 each), the sprite and the gems. By day no stars.
+- The shy stray joins from 4.4 m (it could stand still at 4.0 for 45 s).
