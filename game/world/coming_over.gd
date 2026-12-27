@@ -11,6 +11,9 @@ const COMING := &"coming_over"
 
 ## So long without a game, and so long from one who came to the next.
 const QUIET := 75.0
+## The first of a day sooner: you have only just come out of the door (days 5, 7, 8 and 10, 2026-12-27: 84 to 120 s to the first game).
+const MORNING := 35.0
+const MORNING_TILL := 150.0
 const BETWEEN := 60.0
 ## Whom: not one whose game you would walk into anyway, and not from the other end of the valley.
 const FROM := 11.0
@@ -39,6 +42,7 @@ var had: Array[StringName] = []
 var quiet := 0.0
 var since := BETWEEN
 var _day := -1
+var _day_t := 0.0
 var _phase := 0
 var _ask := 0.0
 var _t := 0.0
@@ -58,6 +62,7 @@ func tick(phase: int, day: int) -> void:
 	_phase = phase
 	if day != _day:
 		_day = day
+		_day_t = 0.0
 		had.clear()
 		_missed.clear()
 
@@ -66,6 +71,7 @@ func _physics_process(delta: float) -> void:
 	if player == null or not is_instance_valid(player) or _day < 0:
 		return
 	since += delta
+	_day_t += delta
 	if her != null:
 		_on_her_way(delta)
 		return
@@ -74,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		return
 	quiet += delta
 	_ask -= delta
-	if _ask > 0.0 or quiet < QUIET or since < BETWEEN:
+	if _ask > 0.0 or quiet < (MORNING if had.is_empty() and _day_t < MORNING_TILL else QUIET) or since < BETWEEN:
 		return
 	_ask = ASK_EVERY
 	why = "night" if _phase >= 3 else "a scene or a talk" if not bool(ranch.call("scene_free")) else "a story's ground" if not bool(ranch.call("room_for_a_game")) \

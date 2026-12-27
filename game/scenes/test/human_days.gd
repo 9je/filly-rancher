@@ -40,6 +40,7 @@ var ev := {}
 var _shot := 0
 var _shot_at := 0.0
 var _overs := 0
+var _left := {}
 var _was_full := false
 var _came: Node3D
 var _over_why := ""
@@ -256,6 +257,13 @@ func _pace() -> void:
 			now = "story"
 		if now == "" and String(ranch.call("blocking_menu")) == "talk":
 			now = "talk"
+	# A game left standing with somepony who is yours already.
+	for id: Variant in (enc.get("_games") as Dictionary):
+		var left: Variant = (enc.get("_games") as Dictionary)[id]
+		if is_instance_valid(left) and is_instance_valid((left as CharGame).pony) and not _left.has(id) and not (left as CharGame).won and bool((left as CharGame).pony.call("is_following")):
+			_left[id] = true
+			var g := left as CharGame
+			print("PACE_LEFT %d %.0f %s follows you and her game stands: phase %s waiting %s things %d hidden %s" % [day + 1, t, g.pony.call("get_data").id, g.phase, g.waiting(), g.get_child_count(), not g.visible])
 	if now != _on:
 		if now != "":
 			print("PACE %d %.0f %s gap %.0f asked %s at (%.0f, %.0f)" % [day + 1, t, now, t - _last_end, t - _e_at < 1.5, player.global_position.x, player.global_position.z])
@@ -611,7 +619,11 @@ func _mind(dt: float) -> void:
 				elif CharGame.flat(plan.to, here) < 2.2:
 					plan["there"] = float(plan.get("there", 0.0)) + dt
 					if float(plan.there) > 12.0:
-						print("PACE_LINE %d %.0f twelve seconds at the gate and still %d with her" % [day + 1, t, (ranch.get("follower_line") as Object).call("count")])
+						var pens: Array = _pens().map(func(q: Object) -> String:
+							var g: Vector3 = q.call("gate_point")
+							return "%d/%d gate %.1f,%.1f %.1f m from you, sees you %s, them %s" % [q.call("count"), q.get("capacity"), g.x, g.z, CharGame.flat(g, here), q.call("player_at_gate"),
+								(ranch.get("follower_line") as Object).call("bodies").map(func(b: Node3D) -> String: return "%.1f" % CharGame.flat(b.global_position, g))])
+						print("PACE_LINE %d %.0f twelve seconds at the gate and still %d with her: %s" % [day + 1, t, (ranch.get("follower_line") as Object).call("count"), pens])
 						_next()
 				return
 			_walk(plan.to, 1.2, dt)

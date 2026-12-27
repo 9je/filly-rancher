@@ -1946,3 +1946,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Twilight came over at 656 s and her game was on at 683 s (seed 44): the first seen to lead to one.
 - **On the ground of a pony's game E is hers from the first of her show**, not only once you play (encounters.gd in_a_game): Day 12, E in the first seconds of Aloe's boarded the ride to Cloudsdale beside her.
 - Days 2, 4, 6, 9, 12 and 14 lived through: a pony's game every minute or two. The late parts of 12 and 14 were spent at Cloudsdale and the gala, which the simulated player cannot play.
+- **A pony who is yours has no game waiting** (encounters.gd sweep_gone). Scootaloo, given to you by her story, kept hers; walking beside you she was always the nearest who waits, and only the nearest may begin: nopony else's game began for 70 to 100 s of a morning. Likely in the friends' play too, whenever a pony joined by a story and not by her game.
+- **The first of a day comes over after 35 s** without a game, not 75 (till 150 s after waking).

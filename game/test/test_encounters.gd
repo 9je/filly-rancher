@@ -414,3 +414,41 @@ func test_her_ground_is_hers_from_the_first_of_her_show() -> void:
 	you.global_position = Vector3.ZERO
 	g.done = true
 	assert_false(enc.call("in_a_game"))
+
+
+class YoursNow:
+	extends Node3D
+	var with_you := false
+
+	func is_following() -> bool:
+		return with_you
+
+
+## human_days.gd, 2026-12-27: Scootaloo came home from Appleloosa in your line with her game still waiting, and as the nearest who
+## waits she kept every other pony from beginning.
+func test_who_is_yours_has_no_game_waiting() -> void:
+	var enc: Node = add_child_autofree(EncountersScript.new())
+	var you: Node3D = add_child_autofree(Node3D.new())
+	enc.set("player", you)
+	var her: YoursNow = add_child_autofree(YoursNow.new())
+	her.global_position = Vector3(1, 0, 0)
+	var lyra: YoursNow = add_child_autofree(YoursNow.new())
+	lyra.global_position = Vector3(9, 0, 0)
+	var games: Dictionary = enc.get("_games")
+	for p: Node3D in [her, lyra]:
+		var g := WavingGame.new()
+		add_child(g)
+		g.pony = p
+		games[p.get_instance_id()] = g
+	enc.call("sweep_gone")
+	assert_eq(games.size(), 2, "both only wave")
+	assert_false(enc.call("_nearest_waiting", lyra, 9.0))
+	her.with_you = true
+	enc.call("sweep_gone")
+	assert_false(games.has(her.get_instance_id()))
+	assert_true(enc.call("_nearest_waiting", lyra, 9.0), "now it is Lyra's turn")
+	lyra.with_you = true
+	(games[lyra.get_instance_id()] as WavingGame).begun = true
+	enc.call("sweep_gone")
+	assert_true(games.has(lyra.get_instance_id()), "one that has begun ends by itself")
+	(games[lyra.get_instance_id()] as WavingGame).queue_free()

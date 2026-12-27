@@ -406,12 +406,23 @@ static func _rare(pony: Node3D) -> bool:
 	return data != null and int(data.rarity) >= PonyDataScript.Rarity.RARE
 
 
+## In your line or in a pen, and not out for another go (world/rematch.gd).
+static func _is_yours(pony: Node3D) -> bool:
+	return not pony.has_meta(&"plays_again") and (pony.is_in_group(&"penned") or pony.has_method("is_following") and bool(pony.call("is_following")))
+
+
 ## Games and scenes whose pony is gone (freed: she left the map, was caught, the save
 ## reloaded) are put away, props and all, so nothing is left standing in the grass.
 func sweep_gone() -> void:
 	for key: Variant in _games.keys():
 		var g: Variant = _games[key]
 		var p: Variant = (g as Node).get(&"pony") if g != null and is_instance_valid(g) else null
+		# ALREADY YOURS, AND HER GAME STILL WAITING (a story gave her to you: Scootaloo, home from Appleloosa). Nobody ticked it any
+		# more, and she walked beside you as the nearest who waits, so nopony else could begin (_nearest_waiting): 73 to 101 s of
+		# five mornings, human_days.gd 2026-12-27.
+		if p != null and is_instance_valid(p) and _not_begun(p as Node3D) and _is_yours(p as Node3D):
+			_char_end(p as Node3D)
+			continue
 		if g == null or not is_instance_valid(g) or p == null or not is_instance_valid(p):
 			_games.erase(key)
 			if g != null and is_instance_valid(g):

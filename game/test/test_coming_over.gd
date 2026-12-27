@@ -189,3 +189,20 @@ func test_what_it_asks_is_there() -> void:
 		var has := (load(path) as Script).get_script_method_list().map(func(m: Dictionary) -> String: return m.name)
 		for f: String in theirs[path]:
 			assert_true(has.has(f), "%s has %s" % [path, f])
+
+
+func test_the_first_of_a_day_comes_sooner() -> void:
+	var h := _her("lyra", Vector3(0, 0, -44))
+	var you := over.get("player") as CharacterBody3D
+	you.velocity = Vector3(0, 0, -7)
+	over.set("quiet", 40.0)
+	over.set("_ask", 0.0)
+	over.set("_day_t", 200.0)
+	over.call("_physics_process", 0.1)
+	assert_eq(over.get("why"), "", "forty seconds in the middle of a day is not long")
+	over.set("_day_t", 60.0)
+	over.set("_ask", 0.0)
+	over.call("_physics_process", 0.1)
+	assert_eq(over.get("why"), "standing", "in the morning it is: she was asked for")
+	assert_null(over.get("her"))
+	assert_eq(h.to, Vector3.INF)
