@@ -802,7 +802,7 @@ func _next() -> void:
 			return
 	# A FULL LINE IS WALKED HOME, as anypony is told to ("Pen them first"): she wandered a day with one, and no game may begin then
 	# (day 2, 2026-12-27: read as an empty valley for a morning).
-	var beam: Object = ranch.get("beam")
+	var beam: Object = player.call("get_magic_beam")
 	if beam != null and not bool(beam.call("has_follow_room")):
 		if not _was_full:
 			_was_full = true

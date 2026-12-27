@@ -101,8 +101,8 @@ func on_now() -> bool:
 
 ## (Nopony comes for nothing: with your line full no game may begin. Day 2, 2026-12-27: that was the whole of the empty stretch.)
 func _room_in_line() -> bool:
-	var beam: Variant = ranch.get("beam")
-	return not (beam is Object and is_instance_valid(beam)) or bool((beam as Object).call("has_follow_room"))
+	var beam: Object = player.call("get_magic_beam")
+	return beam == null or bool(beam.call("has_follow_room"))
 
 
 func _way() -> Vector3:

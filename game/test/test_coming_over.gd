@@ -41,7 +41,6 @@ class Beam extends Node:
 
 
 class FakeRanch extends Node3D:
-	var beam := Beam.new()
 	var hunt := FakeHunt.new()
 	var spawner := FakeSpawner.new()
 	var game := false
@@ -54,7 +53,9 @@ class FakeRanch extends Node3D:
 
 
 class You extends CharacterBody3D:
-	pass
+	var beam := Beam.new()
+	func _init() -> void: add_child(beam)
+	func get_magic_beam() -> Node: return beam
 
 
 var ranch: FakeRanch
@@ -66,7 +67,6 @@ func before_each() -> void:
 	ranch.add_child(ranch.hunt)
 	ranch.hunt.add_child(ranch.hunt.encounters)
 	ranch.add_child(ranch.spawner)
-	ranch.add_child(ranch.beam)
 	var you := You.new()
 	ranch.add_child(you)
 	over = Over.new()
@@ -171,8 +171,21 @@ func test_she_turns_when_you_do() -> void:
 
 
 func test_nopony_comes_to_a_full_line() -> void:
-	ranch.beam.room = false
+	over.get("player").get_magic_beam().set("room", false)
 	over.set("quiet", 200.0)
 	over.call("_physics_process", 1.1)
 	assert_eq(over.get("why"), "a full line")
 	assert_null(over.get("her"))
+
+
+## (The fakes had the beam on the ranch, where there is none, and the rule was never kept: 2026-12-27.)
+func test_what_it_asks_is_there() -> void:
+	var theirs := {"res://world/ranch.gd": ["at_a_game", "mid_story", "scene_free", "room_for_a_game", "blocking_menu"],
+		"res://actors/player/player.gd": ["get_magic_beam"], "res://actors/player/magic_beam.gd": ["has_follow_room"],
+		"res://world/spawner.gd": ["ground_for"], "res://actors/pony/pony.gd": ["dash_to", "is_dashing", "play_action", "get_data"],
+		"res://actors/player/encounters.gd": ["has_char_game", "under_way", "_fenced_off", "put_away_waving"],
+		"res://actors/player/hunt.gd": ["winnable"]}
+	for path: String in theirs:
+		var has := (load(path) as Script).get_script_method_list().map(func(m: Dictionary) -> String: return m.name)
+		for f: String in theirs[path]:
+			assert_true(has.has(f), "%s has %s" % [path, f])
