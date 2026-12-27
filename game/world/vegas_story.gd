@@ -230,7 +230,7 @@ func use() -> bool:
 		"be Gladmane":
 			_contest()
 		_:
-			return finds.use(player.global_position)
+			return finds != null and finds.use(player.global_position)
 	return true
 
 

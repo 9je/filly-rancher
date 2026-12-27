@@ -288,7 +288,7 @@ func _play_her(dt: float) -> bool:
 	for id: Variant in (enc.get("_games") as Dictionary):
 		var o: Variant = (enc.get("_games") as Dictionary)[id]
 		if is_instance_valid(o) and not (o as CharGame).won and is_instance_valid((o as CharGame).pony) \
-				and CharGame.flat((o as CharGame).pony.global_position, player.global_position) < 14.0 and not _tried.has(id):
+				and CharGame.flat((o as CharGame).pony.global_position, player.global_position) < (26.0 if o == _her_game else 14.0) and not _tried.has(id):
 			g = o
 	if g == null:
 		if _her_game != null or h.game != stub:
