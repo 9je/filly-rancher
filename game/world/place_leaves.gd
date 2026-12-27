@@ -384,7 +384,15 @@ func _way(m: float) -> float:
 	return atan2(-d.x, -d.y)
 
 
+## Read while everypony stands at the line: each was read from the disk in the stride it was first heard in.
+const HEARD: Array[String] = ["everfree/leaves_1", "everfree/leaves_2", "everfree/leaves_3", "everfree/leaves_4", "gorge/tick", "gorge/go", "gala/tug", "gala/pop", "rainboom/bonk", "rainboom/cheer"]
+var _sounds: Array[AudioStream] = []
+
+
 func _line_up() -> void:
+	if _sounds.is_empty():
+		for f in HEARD:
+			_sounds.append(load("res://assets/audio/scenes/%s.wav" % f))
 	_clear_pack()
 	_grow()
 	state = SET
