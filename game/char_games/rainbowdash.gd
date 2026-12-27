@@ -162,14 +162,29 @@ func _process_game(delta: float, dist: float) -> void:
 		_out_of_the_lens()
 
 
-## A flag of hers a step from the lens filled the picture.
+## A flag of hers a step from the lens filled the picture. And at the bell and the rope, which stand still among the
+## flags, those between the lens and either of you are put away till it is over (one hung over her face for the whole
+## tug of war, 2026-12-27); the lap needs them all.
+var _put_away := {}
+
+
 func _out_of_the_lens() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	var still := _mode == &"bell" or _mode == &"rope"
+	if not still:
+		_put_away.clear()
+	var eye := Vector2(cam.global_position.x, cam.global_position.z)
 	for pair: Array in flags:
 		for f: Node3D in pair:
-			f.visible = flat(f.global_position, cam.global_position) > 2.6
+			var at := Vector2(f.global_position.x, f.global_position.z)
+			if still and not _put_away.has(f):
+				for who: Node3D in [player, pony]:
+					var to := Vector2(who.global_position.x, who.global_position.z)
+					if at.distance_to(Geometry2D.get_closest_point_to_segment(at, eye, to)) < 1.2:
+						_put_away[f] = true
+			f.visible = at.distance_to(eye) > 2.6 and not _put_away.has(f)
 
 
 # --- a clear run --------------------------------------------------------------------------
