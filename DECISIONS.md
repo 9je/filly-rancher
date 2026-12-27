@@ -1900,3 +1900,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
   - Their models are read by other threads before the first piece goes up, and their solids are in data/solid_book.res.
   - Clusters of flowers are no longer solid (rnl_world.gd): they lie flat, so on a slope she ran into one nopony could see, right before the start of the run.
   - Walkable ground over 20 m from anything: 24% before, 13% after (measured on the open-ground map).
+- **When you have walked out of a game (2026-12-27).** It lets the day go on once you are 20 m from her for 12 s (8 s at 14 m if you never took part, 45 s if you did), and the 20 s of room after it counts from when you left. What the card sent you to begins when you get there, whoever's story it is (it was the valley's own stories only).
