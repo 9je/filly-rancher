@@ -220,6 +220,9 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 	if int(s.get("bag", 0)) > 0:
 		if int(s.get("pens", 0)) == 0:
 			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free pen")
+		var full := _pens_full(s)
+		if not full.is_empty():
+			return full
 		return _o(&"home", &"pens", PlaceSign.Icon.FENCE, "Walk her home")
 	# WHO, AND WHERE (owner 2026-12-24: "none of it's clear"): the oldest story you have open (story_calendar.gd).
 	if String(s.get("valley", "")) != "":
@@ -252,6 +255,32 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 	if int(s.get("penned", 0)) > 0 and (cost > 0 or String(s.get("route", "")) == "steward" or not (s.get("flags", []) as Array).has("tour_done")):
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
+
+
+## EVERY PEN IS FULL AND SOMEPONY IS WALKING BEHIND YOU: what makes room, not "Walk her home" to a pen that cannot take her
+## (human_days.gd day 2, 2026-12-27: ten minutes of it, no game may begin with a full line, and the plot beside it was free).
+## `pen_way`: ranch.gd pen_way(). {} while there is room.
+static func _pens_full(s: Dictionary) -> Dictionary:
+	match StringName(s.get("pen_way", &"room")):
+		&"room":
+			return {}
+		&"free":
+			return _o(&"room_free", &"pens", PlaceSign.Icon.FENCE, "Pens full: build a free one")
+		&"bigger":
+			return _o(&"room_bigger", &"pens", PlaceSign.Icon.FENCE, "Pens full: make one bigger")
+		&"clear":
+			return _o(&"room_clear", &"pens", PlaceSign.Icon.FENCE, "Pens full: clear a plot")
+	# (Whoever has seen the cart is not sent up there, but for the Mayor's friend: see below.)
+	var route := String(s.get("route", ""))
+	if int(s.get("penned", 0)) > 0 and (route == "steward" or route != "heist" and not (s.get("flags", []) as Array).has("preview_end")):
+		return _o(&"room_place", &"depot", PlaceSign.Icon.HOUSE, "Pens full: take one to Sunny Acres")
+	var cost := int(s.get("pen_cost", 0))
+	if cost <= 0:
+		return {}
+	var words := "for a bigger pen: %d/%d" % [int(s.get("bits", 0)), cost]
+	if int(s.get("gems", 0)) > 0:
+		return _o(&"room_gems", &"market", PlaceSign.Icon.COIN, "Sell gems " + words)
+	return _o(&"room_save", &"", PlaceSign.Icon.COIN, "Bits " + words)
 
 
 static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:

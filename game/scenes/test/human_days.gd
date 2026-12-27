@@ -603,6 +603,17 @@ func _mind(dt: float) -> void:
 				if float(plan.there) > 4.0:
 					_next()
 		&"walk", &"shop", &"palace", &"pens", &"bed":
+			# (Home with a full line: to the gate, where they go in by themselves, and nothing on the way.)
+			if plan.has("home"):
+				_walk(plan.to, 0.8, dt)
+				if bool((player.call("get_magic_beam") as Object).call("has_follow_room")) and (ranch.get("follower_line") as Object).call("count") == 0:
+					_next()
+				elif CharGame.flat(plan.to, here) < 2.2:
+					plan["there"] = float(plan.get("there", 0.0)) + dt
+					if float(plan.there) > 12.0:
+						print("PACE_LINE %d %.0f twelve seconds at the gate and still %d with her" % [day + 1, t, (ranch.get("follower_line") as Object).call("count")])
+						_next()
+				return
 			_walk(plan.to, 1.2, dt)
 			_notice(dt)
 			# (She has just seen something, and is after that now: the way she had is gone.)
@@ -808,9 +819,29 @@ func _next() -> void:
 			_was_full = true
 			print("PACE_LINE %d %.0f full" % [day + 1, t])
 		var open := _pens().filter(func(p: Object) -> bool: return not bool(p.call("is_full")))
+		var way: Array = ranch.call("pen_way")
+		if open.is_empty() and rng.randf() < 0.75:
+			print("PACE_LINE %d %.0f pens full: %s, %d bits of %d, the card says '%s'" % [day + 1, t, way[0], ranch.call("_current_bits"), way[2], _card()])
+			# (The build menu is past these hands: what the card says is done, and paid for.)
+			match StringName(way[0]):
+				&"free":
+					(way[1] as Object).call("build", load("res://data/plots/pen_small.tres"))
+				&"bigger":
+					var up: PlotData = ranch.call("_upgrade_for", way[1])
+					(ranch.get("_economy") as Object).call("spend", int(way[2]))
+					(way[1] as Object).call("upgrade", up)
+				&"clear":
+					(ranch.get("_economy") as Object).call("spend", int(way[2]))
+					(way[1] as Object).call("set_overgrown", false)
+				_:
+					var all: Array = _pens()[0].call("ponies")
+					if not all.is_empty():
+						ranch.call("deliver_pony", all[0].uid)
+			open = _pens().filter(func(p: Object) -> bool: return not bool(p.call("is_full")))
 		if not open.is_empty() and rng.randf() < 0.75:
+			print("PACE_LINE %d %.0f walks them home, %d pens with room" % [day + 1, t, open.size()])
 			open.sort_custom(func(x: Node3D, y: Node3D) -> bool: return CharGame.flat(x.global_position, player.global_position) < CharGame.flat(y.global_position, player.global_position))
-			plan = {"k": &"pens", "to": (open[0] as Node3D).global_position + Vector3(0, 0, 5.5), "until": t + 60.0}
+			plan = {"k": &"pens", "to": open[0].call("gate_point"), "home": true, "until": t + 70.0}
 			return
 	elif _was_full:
 		_was_full = false

@@ -45,6 +45,9 @@ static func pick(s: Dictionary) -> StringName:
 	# stall or another pony. The trail left her trotting round the Market (days_film.gd, 2026-12-22).
 	if bag > 0 and story == &"pens" and not full_up and bool(s.get("friends", false)):
 		return &"pens"
+	# (With every pen full the card knows what makes room: a free plot, a bigger pen, Sunny Acres. The trail goes there too.)
+	if bag > 0 and full_up and bool(s.get("friends", false)) and story in [&"pens", &"depot", &"market"]:
+		return story
 	if bool(s.get("bag_full", false)):
 		return &"depot" if full_up else &"pens"
 	var open := {}

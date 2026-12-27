@@ -184,3 +184,10 @@ func test_the_next_gate_is_bought_at_the_gate() -> void:
 	var o: Dictionary = load("res://systems/objective.gd").current({"chapter": 0, "friends": true, "flags": ["has_scoop", "tour_on", "tour_done"],
 		"permit_cost": 175, "bits": 200})
 	assert_eq(o["goal"], &"gate")
+
+
+func test_with_every_pen_full_the_trail_goes_where_the_card_says() -> void:
+	var s := {"has_scoop": true, "friends": true, "bag": 2, "bag_full": true, "pens": 1, "pen_room": 0, "mail": true, "tasks": []}
+	for goal: StringName in [&"pens", &"market", &"depot"]:
+		s["objective_goal"] = goal
+		assert_eq(Guide.pick(s), goal)

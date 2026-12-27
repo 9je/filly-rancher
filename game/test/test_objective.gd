@@ -268,3 +268,23 @@ func test_after_the_cart_the_trail_does_not_send_her_up() -> void:
 	s.route = ""
 	s.heist = "slips"
 	assert_eq(String(Objective.current(s).words), "Hammering, in your barn")
+
+
+## human_days.gd day 2, 2026-12-27: "Walk her home" to pens that were all full, for ten minutes, beside a free plot.
+func test_with_every_pen_full_the_card_says_what_makes_room() -> void:
+	var s := {"friends": true, "flags": ["tour_on", "tour_done"], "pens": 1, "penned": 3, "bag": 2, "bits": 40, "pen_cost": 150, "gems": 2}
+	var said := func(way: StringName) -> Array:
+		s["pen_way"] = way
+		var o: Dictionary = ObjectiveScript._friends_loop(s)
+		return [StringName(o.goal), String(o.words)]
+	assert_eq(said.call(&"room"), [&"pens", "Walk her home"])
+	assert_eq(said.call(&"free"), [&"pens", "Pens full: build a free one"])
+	assert_eq(said.call(&"bigger"), [&"pens", "Pens full: make one bigger"])
+	assert_eq(said.call(&"clear"), [&"pens", "Pens full: clear a plot"])
+	assert_eq(said.call(&"none"), [&"depot", "Pens full: take one to Sunny Acres"])
+	s.flags.append("preview_end")
+	assert_eq(said.call(&"none"), [&"market", "Sell gems for a bigger pen: 40/150"], "nopony who has seen the cart is sent up there")
+	s.gems = 0
+	assert_eq(said.call(&"none"), [&"", "Bits for a bigger pen: 40/150"])
+	s.route = "steward"
+	assert_eq(StringName(said.call(&"none")[0]), &"depot")

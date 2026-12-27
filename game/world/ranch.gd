@@ -15144,7 +15144,41 @@ func current_objective() -> Dictionary:
 		"route": String(story.get_var("reveal_route", "")),
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(), "gems": _gems_to_sell(),
+		"pen_way": pen_way()[0], "pen_cost": pen_way()[2],
 	})
+
+
+## HOW THERE COMES TO BE ROOM FOR ONE MORE: [what, where, what it costs]. A pen with room, a free plot, the cheapest bigger pen
+## or plot to clear you can pay, or &"none" with what the cheapest would cost. The card and the trail both go by it.
+func pen_way() -> Array:
+	var at := player.global_position if player != null else Vector3.ZERO
+	var room: Array = []
+	var free: Array = []
+	var cheap: Array = []
+	for slot: PlotSlot in _plot_slots():
+		var d := slot.global_position.distance_squared_to(at)
+		var pen := slot.get_built() as Pen
+		if pen != null and not pen.is_full():
+			if room.is_empty() or d < float(room[3]):
+				room = [&"room", slot, 0, d]
+		elif slot.is_empty() and not slot.is_overgrown():
+			if free.is_empty() or d < float(free[3]):
+				free = [&"free", slot, 0, d]
+		else:
+			var bigger := _upgrade_for(slot) if pen != null else null
+			var cost := slot.contents.upgrade_price(bigger) if bigger != null \
+				else int(PLOT_CLEAR_COSTS.get(String(slot.slot_id), 0)) if slot.is_overgrown() else 0
+			if cost > 0 and (cheap.is_empty() or cost < int(cheap[2])):
+				cheap = [&"bigger" if bigger != null else &"clear", slot, cost, d]
+	if not room.is_empty():
+		return room
+	if not free.is_empty():
+		return free
+	if cheap.is_empty():
+		return [&"none", null, 0]
+	if _current_bits() < int(cheap[2]):
+		cheap[0] = &"none"
+	return cheap
 
 
 ## YOUR LINE IS FULL, AND THERE IS A PEN FOR THEM: home first. Till then nopony else can come with you, and the card went on
@@ -15155,9 +15189,7 @@ func _line_first() -> bool:
 		return false
 	var beam: Node3D = player.get_magic_beam()
 	var line: Storage = beam.get_storage() if beam != null else null
-	return line != null and line.count() > 0 and line.is_full() and _plot_slots().any(func(slot: Node) -> bool:
-		var pen := slot.call("get_built") as Pen
-		return pen != null and pen.count() < pen.capacity)
+	return line != null and line.count() > 0 and line.is_full() and StringName(pen_way()[0]) != &"none"
 
 
 ## In your pouch and in the pens.
@@ -15465,24 +15497,8 @@ func _guide_bloom_pen() -> Node3D:
 ## A built pen with room, nearest first; else the nearest plot ready to build on; else the
 ## first plot (an overgrown one still shows her where the pens go).
 func _guide_pen_target() -> Node3D:
-	var with_room: Node3D = null
-	var empty_plot: Node3D = null
-	var best_room := INF
-	var best_empty := INF
-	for slot in _plot_slots():
-		var d := slot.global_position.distance_squared_to(player.global_position)
-		var pen := slot.get_built() as Pen
-		if pen != null and not pen.is_full() and d < best_room:
-			best_room = d
-			with_room = slot
-		elif slot.is_empty() and not slot.is_overgrown() and d < best_empty:
-			best_empty = d
-			empty_plot = slot
-	if with_room != null:
-		return with_room
-	if empty_plot != null:
-		return empty_plot
-	return get_node_or_null(^"Plots/Slot1") as Node3D
+	var way := pen_way()
+	return way[1] if way[1] != null else get_node_or_null(^"Plots/Slot1") as Node3D
 
 
 ## The nearest wild pony within 70 m; a Drifter only when `drifter` (the Bloom step, item 53).
