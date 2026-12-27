@@ -77,13 +77,15 @@ func _road() -> void:
 	var next := 0.0
 	var clock := 0.0
 	var caught := false
-	while clock < 62.0 and Time.get_ticks_msec() - t0 < 110000:
+	# (--end: behind it to where it is gone.)
+	var to_the_end := "--end" in OS.get_cmdline_user_args()
+	while clock < (150.0 if to_the_end else 62.0) and Time.get_ticks_msec() - t0 < (260000 if to_the_end else 110000):
 		await process_frame
 		var dt := 1.0 / 30.0
 		clock += dt
 		if int(cart.get("state")) == 0:
 			break
-		if not cine.playing and float(cart.get("along")) < 46.8:
+		if not cine.playing and (to_the_end or float(cart.get("along")) < 46.8):
 			# Keep behind it at 12 m; once, on the first look, stand in the light.
 			var gap := 5.5 if int(cart.get("_looked")) == 1 and not caught else 13.5
 			if int(cart.get("strikes")) > 0:

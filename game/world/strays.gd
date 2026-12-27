@@ -224,6 +224,15 @@ func residents() -> int:
 	return clampi(4 + _day - _var("stray_day", _day), 4, MOST)
 
 
+## (Spawner.story_spots.) As long as she waits on her blanket for them.
+func wants_the_lawn() -> bool:
+	return _story() != null and _day >= FIRST_DAY and _met() and not down()
+
+
+func lawn() -> Vector2:
+	return CAMP
+
+
 func _free() -> bool:
 	if player == null or Cinematic.is_playing() or not player.is_on_floor():
 		return false

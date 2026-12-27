@@ -1560,6 +1560,7 @@ func _bind_game_state() -> void:
 	# Nor of one already delivered to a home (G3); every pony body elsewhere in the world is
 	# the spawner's own count (Spawner.present_ids).
 	spawner.gone_ids = _not_in_the_wild
+	spawner.story_spots = _story_ground
 	spawner.scene_over = func(id: StringName) -> bool: return _game_state != null and _game_state.story.has_flag(CanonSpotsScript.flag(id))
 	# One of a kind for the whole save (OVERHAUL 5a): every Drifter's look comes from the save's
 	# own registry, never twice.
@@ -3281,6 +3282,15 @@ func rainboom_day() -> Node3D:
 		_rainboom_day.call("setup", self, player, Callable(rnl_world, "height_at"))
 		_rainboom_day.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
 	return _rainboom_day
+
+
+## The lawn behind Sunny Acres while a story has it to itself: no pony's game is put there that morning (Spawner.story_spots).
+func _story_ground() -> Array:
+	var out: Array[Vector2] = []
+	for s: Variant in [_strays, _want_it]:
+		if is_instance_valid(s) and bool(s.call("wants_the_lawn")):
+			out.append(s.call("lawn"))
+	return out
 
 
 ## WANT IT, NEED IT (world/want_it.gd): Day 4, the field behind Sunny Acres.

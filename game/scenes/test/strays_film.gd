@@ -27,6 +27,7 @@ func _initialize() -> void:
 			part = a.substr(7)
 		elif a.begins_with("--every="):
 			every = float(a.substr(8))
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	DirAccess.make_dir_recursive_absolute(out)
 	_run.call_deferred()
 
@@ -150,6 +151,11 @@ func _run() -> void:
 	ranch.get("_world").call("set_elapsed", 1200.0 * day + (690.0 if part == "after" else 330.0))
 	ranch.get("_world").call("pin", 2 if part == "after" else 1, 0)
 	it = ranch.call("strays")
+	# (The change of the hour the clock was set past: who stands on her ground goes home, spawner.gd refresh().)
+	t0 = Engine.get_process_frames()
+	await _until(func() -> bool: return bool(it.call("wants_the_lawn")), 10.0)
+	ranch.get("spawner").call("refresh", 1, 0, day, player.global_position)
+	await _wait(6.0)
 	_put(Vector2(-84, -26) if part in ["see", "find"] else Vector2(-104, -2), it.call("camp_at"))
 	t0 = Engine.get_process_frames()
 	await call("_" + part)
@@ -260,6 +266,12 @@ func _told() -> void:
 
 func _lead() -> void:
 	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
+		var games: Dictionary = (ranch.get("hunt").get("encounters") as Node).get("_games")
+		for g: Variant in games.values():
+			if is_instance_valid(g) and is_instance_valid(g.get("pony")):
+				print("STRAY game %s %s at %s, %.1f m" % [(g.get("pony") as Node).name, g.get("phase"), (g.get("pony") as Node3D).global_position.round(), (g.get("pony") as Node3D).global_position.distance_to(player.global_position)])
+		print("STRAY why open %s free %s end %s mid %s far %.1f queue %d game %s taken %s" % [it.call("_open"), it.call("_free"), ranch.call("_free_for_the_end"), ranch.call("mid_story"),
+			it.call("_flat", player.global_position, it.call("camp_at")), (it.get("_queue") as Array).size(), ranch.call("at_a_game"), it.get("_laid")])
 		return _fail("no lead")
 	_say("lead")
 	await _wait(5.0)

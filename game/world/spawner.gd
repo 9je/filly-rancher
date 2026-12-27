@@ -513,6 +513,7 @@ func _tick_arrivals(delta: float) -> void:
 
 func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> Dictionary:
 	var left := 0
+	_kept_free = story_spots.call() if story_spots.is_valid() else []
 	for pony in get_spawned():
 		if pony.is_leaving():
 			continue
@@ -525,7 +526,9 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 		if bool(pony.get(&"trust_engaged")) or bool(pony.get(&"scene_hold")):
 			continue
 		var data: PonyData = pony.get_data()
-		if data != null and data.available(phase, weather):
+		# (Nor one who stands where a story is about to be: she goes home, the ground is free by the time you are there.)
+		var in_the_way := _kept_free.any(func(at: Vector2) -> bool: return at.distance_to(Vector2(pony.global_position.x, pony.global_position.z)) < SCENE_APART + GAME_ROOM)
+		if data != null and data.available(phase, weather) and not in_the_way:
 			continue
 		if pony.leave():
 			left += 1
@@ -1287,6 +1290,7 @@ func _look_for_ground(marker: ZoneMarker, slot: int, need: float) -> Dictionary:
 	# Derived from the world seed and the slot rather than shared with the draw RNG,
 	# so a re-roll here cannot shift which pony the NEXT slot draws.
 	rng.seed = spawn_seed * 31 + slot
+	_kept_free = story_spots.call() if story_spots.is_valid() else []
 	return {"marker": marker, "need": need, "rng": rng, "attempt": 0, "wide": _reach_of(marker), "at": Vector3.INF}
 
 
@@ -1541,10 +1545,19 @@ func apart_from(point: Vector3, me: Node3D = null, _within := INF) -> float:
 var scene_over: Callable
 
 
+## () -> Array[Vector2]: where a story will want the ground to itself (ranch.gd). Aloe's pool lay on Fluttershy's blanket, and
+## the bunnies could not be brought to her (2026-12-27).
+var story_spots: Callable
+var _kept_free: Array = []
+
+
 ## Flat metres to the nearest spot a canon pony's scene has yet to play at, whether she is out or not.
 func _by_a_scene(point: Vector3, but := &"") -> float:
 	var best := INF
 	if RnlLayout.active:
+		for at: Vector2 in _kept_free:
+			# (Her game is laid out up to 7 m to every side of her.)
+			best = minf(best, maxf(0.0, at.distance_to(Vector2(point.x, point.z)) - GAME_ROOM))
 		for id: StringName in CanonSpots.ids():
 			if id != but and not (scene_over.is_valid() and bool(scene_over.call(id))):
 				best = minf(best, CanonSpots.place_of(id).distance_to(Vector2(point.x, point.z)))

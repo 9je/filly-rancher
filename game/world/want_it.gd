@@ -136,6 +136,15 @@ func stands_near(at: Vector2) -> bool:
 	return state in [WAIT, BUSY] and at.distance_to(PlayScript.MID) < 24.0
 
 
+## (Spawner.story_spots.) From its day on, till it has been.
+func wants_the_lawn() -> bool:
+	return _day >= FIRST_DAY and not done() and not sent_off()
+
+
+func lawn() -> Vector2:
+	return PlayScript.MID
+
+
 ## Somepony who lives with you has her own story out there today.
 func _taken() -> bool:
 	var kept: Variant = ranch.get("_kept_stories")
