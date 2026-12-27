@@ -293,7 +293,12 @@ func _table() -> void:
 		_add(l[0], func() -> Vector2: var h: Vector3 = tale.call().call("here"); return Vector2(h.x, h.z), func() -> bool:
 				return Cal.is_open(story, l[1]) and not _has(l[2][1]) and bool(tale.call().call("_open")) and not (l[1] == "see_saw" and bool(tale.call().call("sent_off"))),
 			func() -> bool: return int(tale.call().get("state")) != 0,
-			func() -> String: _flag(l[2]); return "done",
+			func() -> String:
+				_flag(l[2])
+				# (Written into the save, not played: what its own end does, or its cast stands there for good and is missing elsewhere.)
+				if tale.call().has_method("_send_home"):
+					tale.call().call("_send_home")
+				return "done",
 			func() -> String: return "" if _has(l[2][1]) or not Cal.is_open(story, l[1]) else "you, by day")
 	_add("gala", func() -> Vector2: return Vector2.INF, func() -> bool: return phase == 2 and Cal.is_open(story, &"canterlot") and not _has("gala_done"), func() -> bool: return true,
 		func() -> String: _flag(["gala_met", "gala_hall", "gala_ball", "gala_done"]); return "home again", func() -> String: return "" if _has("gala_done") or not Cal.is_open(story, &"canterlot") else "dusk")

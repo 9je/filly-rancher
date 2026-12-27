@@ -143,6 +143,9 @@ func tick(phase: int, day: int) -> void:
 	if _story() == null or player == null or state == BUSY:
 		return
 	if done():
+		# (Over by some other way than its own end: they still go home.)
+		if state == WAIT:
+			_send_home()
 		_evening()
 		return
 	var far := _flat(SPOT)
