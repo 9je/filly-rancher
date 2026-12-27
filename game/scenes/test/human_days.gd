@@ -593,6 +593,17 @@ var _e_was := ""
 
 
 var _e_menu := false
+var _e_her: Node3D
+var _e_room := true
+
+
+## Whom it was pressed on, and what has become of her: said something, begun, or nothing at all.
+func _e_what() -> String:
+	if not is_instance_valid(_e_her):
+		return "nopony"
+	var g: Variant = (enc.get("_games") as Dictionary).get(_e_her.get_instance_id())
+	return "room %s, first %s, game %s, %.0f m off, busy %s" % [_e_room, _e_her.has_meta(&"first_turn"),
+		(g as CharGame).phase if is_instance_valid(g) else "none", CharGame.flat(_e_her.global_position, player.global_position), (enc.call("busy_ponies") as Array).size()]
 
 
 func _press(p: String) -> void:
@@ -600,6 +611,8 @@ func _press(p: String) -> void:
 	_e_at = t
 	_e_menu = false
 	_e_for = p
+	_e_her = enc.call("hailed")
+	_e_room = bool(enc.get("_by_room"))
 	_e_was = _state_of()
 
 
@@ -996,6 +1009,7 @@ func _prompt_watch(here: Vector3) -> void:
 	if _e_at > 0.0 and t - _e_at > 1.6:
 		if _state_of() == _e_was:
 			_count(&"E did nothing", _e_for + (" (a menu came and went)" if _e_menu else ""), 0.0)
+			print("DEADKEY %.0f %s: %s" % [t, _e_for, _e_what()])
 		_e_at = -9.0
 
 
