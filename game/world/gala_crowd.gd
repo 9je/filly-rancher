@@ -10,6 +10,8 @@ const BEAT := 0.6
 
 const MANY := 12
 
+## Whose guests: gala_folk.gd's "guest"s, or its "tourist"s.
+var cast := "guest"
 var place: Node3D
 ## Holders; a guest's body is her holder's first child.
 var who: Array[Node3D] = []
@@ -49,7 +51,7 @@ func _make(i: int) -> void:
 	var n := Node3D.new()
 	n.name = "Guest%d" % i
 	add_child(n)
-	Folk.make("guest%d" % i, n)
+	Folk.make("%s%d" % [cast, i], n)
 	n.visible = false
 	who.append(n)
 	rest.append(0.0)

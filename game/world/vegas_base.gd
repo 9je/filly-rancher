@@ -274,7 +274,7 @@ func face_shot(who: StageActor, side: float, back_: float, time: float, call: Ca
 
 
 func your_shot(side: float, back_: float, time: float, call: Callable, fov := 38.0) -> Dictionary:
-	return {"time": time, "fov": fov, "ease": "hold", "setup": func() -> Dictionary:
+	return {"with_you": true, "time": time, "fov": fov, "ease": "hold", "setup": func() -> Dictionary:
 		call.call()
 		var p := eyes()
 		var b := Basis(Vector3.UP, visuals().global_rotation.y + PI)

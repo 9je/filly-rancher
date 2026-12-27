@@ -21,7 +21,8 @@ void fragment() {
 	// Far off they are too small to take turns: all of them half way, and nothing glitters.
 	on = mix(on, 0.8, smoothstep(45.0, 95.0, far));
 	on = place > 3.5 ? 1.0 : on;
-	vec3 lit = c * (0.98 + 0.75 * night);
-	vec3 dead = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.35) * mix(0.55, 0.16, night);
+	vec3 lit = c * (1.0 + 1.05 * night);
+	// Off: the glass keeps its color, a shade down (by day it was gray, and the whole resort was hung with gray beads).
+	vec3 dead = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, mix(0.8, 0.45, night)) * mix(0.72, 0.17, night);
 	ALBEDO = mix(dead, lit, on * power);
 }

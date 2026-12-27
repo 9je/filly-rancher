@@ -9,6 +9,9 @@ const Ride := preload("res://world/vegas_coaster.gd")
 const Con := preload("res://world/vegas_con.gd")
 const Contest := preload("res://world/vegas_contest.gd")
 const Track := preload("res://world/vegas_track.gd")
+const Finds := preload("res://world/vegas_finds.gd")
+const Folk := preload("res://world/gala_folk.gd")
+const Crowd := preload("res://world/gala_crowd.gd")
 
 
 func test_which_days_the_balloon_is_there() -> void:
@@ -92,3 +95,24 @@ func test_all_the_places_have_their_models() -> void:
 		assert_true(ResourceLoader.exists("res://assets/models/vegas/%s.glb" % id), id)
 	for id: String in ["lounge.ogg", "galop.ogg", "wild.ogg", "burner.wav", "ding.wav", "hum.wav", "chain.wav", "buzz.wav", "zap.wav", "rush.wav", "flash.wav", "psst.wav", "dark.wav"]:
 		assert_true(ResourceLoader.exists("res://assets/audio/scenes/vegas/" + id), id)
+
+
+func test_what_the_claw_says_on_its_glass_is_so() -> void:
+	var wins := 0
+	for roll in 1000:
+		wins += int(Finds.claw_wins(roll))
+	assert_eq(wins, 200, "one in five")
+	var said := "%d bits, 1 in %d wins %d" % [Finds.CLAW_COST, Finds.CLAW_ODDS, Finds.CLAW_PAYS]
+	assert_true(Finds.ALL.any(func(r: Array) -> bool: return String(r[4]).ends_with(said)), said)
+
+
+func test_the_tourists_have_everything_they_wear() -> void:
+	assert_eq(Folk.TOURISTS.size(), Crowd.MANY)
+	for i in Folk.TOURISTS.size():
+		var on: Dictionary = Folk.TOURISTS[i][1]
+		for id: StringName in on:
+			assert_true(Folk.WEAR.has(id), id)
+			assert_true(ResourceLoader.exists("res://assets/models/games/%s.glb" % id), id)
+		# Two of them get a pompadour (vegas_contest.gd): nothing under it.
+		if i in [2, 7]:
+			assert_false(on.has(&"vg_cap") or on.has(&"vg_visor") or on.has(&"vg_bellhat"), "guest %d is bareheaded" % i)

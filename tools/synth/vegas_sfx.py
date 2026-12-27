@@ -356,7 +356,7 @@ def bed():
     x = .5 * band(80, 500) * (1 + .2 * np.sin(2 * np.pi * t / 12)) + .10 * band(500, 1700) * (1 + .4 * np.sin(2 * np.pi * t / 6))
     for k in range(16):
         add(x, S.glock(S.midi_hz(int(rng.choice([81, 84, 88, 91, 93]))), .8), rng.uniform(0, sec), rng.uniform(.05, .14))
-    return x, -17
+    return x, -15.2
 
 
 def write(name, x, db, folder=OUT):

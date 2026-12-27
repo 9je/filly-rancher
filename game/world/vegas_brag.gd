@@ -212,9 +212,12 @@ func _heard_it() -> void:
 func end(won: bool) -> void:
 	on = false
 	phase = ""
-	for n: Node in [_keys, _hum]:
-		if n != null:
-			n.queue_free()
+	if _keys != null:
+		_keys.queue_free()
+		_keys = null
+	if _hum != null:
+		_hum.queue_free()
+		_hum = null
 	if won:
 		over.emit(true)
 

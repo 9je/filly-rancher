@@ -507,6 +507,8 @@ func _wheel() -> void:
 
 # --- the hall ---------------------------------------------------------------------------------------------
 
+## The sky in the hall's windows: it goes dark with the other one.
+var _panes: MultiMeshInstance3D
 const DOOR_BAYS := {0: &"vg_icon_balloon", 90: &"vg_icon_arcade", 180: &"vg_icon_yonder", 270: &"vg_icon_show"}
 func _hall_walls() -> void:
 	var plain := []
@@ -515,6 +517,9 @@ func _hall_walls() -> void:
 		var a := deg_to_rad(i * 30.0)
 		(doors if i % 3 == 0 else plain).append([sin(a) * HALL, cos(a) * HALL, a + PI])
 	many(&"hall", &"vg_bay", plain)
+	many(&"hall", &"vg_bay_sky", plain)
+	_panes = group(&"hall").get_child(-1) as MultiMeshInstance3D
+	_panes.material_override = GameProps.vegas_palette().duplicate()
 	many(&"hall", &"vg_bay_door", doors)
 	for d: int in DOOR_BAYS:
 		var a := deg_to_rad(d)
@@ -602,6 +607,7 @@ func _office() -> void:
 const TABLE := Vector2(48.0, -5.6)
 const BOOTH := Vector2(37.0, -10.6)
 const CLAW := Vector2(36.0, 10.2)
+const ISLES: Array[Vector2] = [Vector2(36.4, 2.6), Vector2(49.6, 4.6)]
 func _arcade() -> void:
 	var bays := []
 	for i in 5:
@@ -630,8 +636,9 @@ func _arcade() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group(&"arcade").add_child(mi)
 	mi.position = Vector3(ARC_X, 7.0, 0.0)
-	for p: Vector3 in [Vector3(ARC_X - 6.0, 5.4, 2.0), Vector3(TABLE.x, 5.0, TABLE.y + 3.0)]:
-		lamp(&"arcade", p, Color(0.86, 0.72, 1.0), 17.0, 1.1)
+	put(&"arcade", &"vg_arc_neon", ARC_X, 0.0, 0.0, 1.0, 6.4)
+	lamp(&"arcade", Vector3(ARC_X - 7.0, 5.2, 2.0), Color(0.80, 0.66, 1.0), 17.0, 1.1)
+	lamp(&"arcade", Vector3(TABLE.x, 4.6, TABLE.y + 2.6), Color(1.0, 0.88, 0.70), 11.0, 1.5)
 
 
 static func _flat(c: Color) -> Material:
@@ -651,6 +658,18 @@ func _arcade_things() -> void:
 		cabs.append([55.9, 1.5 + i * 2.4, -PI * 0.5])
 		wall(55.2, 57.0, 0.9 + i * 2.4, 2.1 + i * 2.4, 3.0)
 	many(&"arcade", &"vg_cabinet", cabs)
+	# Ramp ball, four of them along the wall; and two islands of machines to walk round.
+	var lanes := []
+	for i in 4:
+		lanes.append([44.9 + i * 1.75, -10.0, 0.0, 0.85])
+	for i in 3:
+		lanes.append([54.6, -10.4 + i * 2.0, -PI * 0.5])
+	many(&"arcade", &"vg_lane", lanes)
+	wall(43.8, 51.4, -12.0, -8.0, 3.6)
+	wall(51.8, 57.0, -11.4, -4.8, 3.6)
+	for p: Vector2 in ISLES:
+		put(&"arcade", &"vg_isle_games", p.x, p.y, 0.4)
+		post(p.x, p.y, 1.75, 3.4)
 	put(&"arcade", &"vg_claw", CLAW.x, CLAW.y, PI).name = "Claw"
 	wall(CLAW.x - 1.0, CLAW.x + 1.0, CLAW.y - 0.9, CLAW.y + 1.8, 3.4)
 	put(&"arcade", &"vg_dance", 32.0, 10.6, PI, 1.0)
@@ -817,7 +836,7 @@ func _back_rooms() -> void:
 	floor_(-18.0, 18.0, -112.0, -86.0)
 	for w: Array in [[-18.0, 18.0, -113.0, -111.8], [-18.0, -2.3, -90.2, -89.0], [2.3, 18.0, -90.2, -89.0], [-19.0, -17.8, -112.0, -90.0], [17.8, 19.0, -112.0, -90.0], [-2.4, 2.4, -88.4, -87.6]]:
 		wall(w[0], w[1], w[2], w[3], 6.0)
-	for up: Array in [[0.0, Color("4b4a60"), false], [8.0, Color("1b1f2d"), true]]:
+	for up: Array in [[0.0, Color("33314a"), false], [8.0, Color("12131f"), true]]:
 		var mi := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(36, 22)
@@ -831,7 +850,7 @@ func _back_rooms() -> void:
 
 ## Shelf on shelf of it, all plugged in. Each jar is somepony's.
 const SHELVES := [[-13.0, -111.3, 0.0], [-7.2, -111.3, 0.0], [7.2, -111.3, 0.0], [13.0, -111.3, 0.0], [-17.4, -105.0, PI * 0.5], [-17.4, -99.0, PI * 0.5], [17.4, -105.0, -PI * 0.5], [17.4, -99.0, -PI * 0.5]]
-const HUES: Array[Color] = [Color("ff8fc4"), Color("7fc4ff"), Color("ffe06a"), Color("9af0b0"), Color("c79aff"), Color("ffb36a"), Color("8af0ee"), Color("ff8a8a")]
+const HUES: Array[Color] = [Color("ff3f9e"), Color("2f8cff"), Color("ffd21e"), Color("35d36a"), Color("9a4dff"), Color("ff7a1e"), Color("22d0d8"), Color("ff3b3b")]
 func _back_things() -> void:
 	many(&"back", &"vg_shelf", SHELVES)
 	for r: Array in SHELVES:
@@ -855,7 +874,7 @@ func _back_things() -> void:
 			for j in JARS:
 				each.append(rack * Transform3D(Basis().scaled(Vector3.ONE * _jar_scale(src)), Vector3(-2.45 + 0.7 * (j % 8), 0.45 + j / 8, 0.25)) * mi.transform)
 				mm.set_instance_transform(each.size() - 1, each[-1])
-				mm.set_instance_color(each.size() - 1, HUES[rng.randi() % HUES.size()] if _is_soup(what) else Color.WHITE)
+				mm.set_instance_color(each.size() - 1, HUES[rng.randi() % HUES.size()].srgb_to_linear() if _is_soup(what) else Color.WHITE)
 		PlacedScript.keep(mm, each)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -864,10 +883,14 @@ func _back_things() -> void:
 		if _is_soup(what):
 			var m := ShaderMaterial.new()
 			m.shader = load("res://shaders/factory_jar.gdshader")
+			m.set_shader_parameter(&"glow", 1.7)
 			mmi.material_override = m
 			jars.append(mmi)
 		elif mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name == "m_glass":
-			mmi.material_override = GameProps.glass()
+			# (The game's own glass is for a window: forty deep it is a white sheet.)
+			var clear := GameProps.glass().duplicate() as StandardMaterial3D
+			clear.albedo_color.a = 0.07
+			mmi.material_override = clear
 		else:
 			mmi.material_override = GameProps.palette()
 		if box.size.length() > 0.0:
@@ -875,13 +898,16 @@ func _back_things() -> void:
 	src.free()
 	put(&"back", &"vg_breaker", BREAKER.x, BREAKER.y).name = "Breaker"
 	wall(BREAKER.x - 1.1, BREAKER.x + 1.1, BREAKER.y - 0.8, BREAKER.y + 0.6, 3.0)
+	put(&"back", &"vg_mains", BREAKER.x, BREAKER.y)
 	var crates := [[-5.0, -92.4, 0.2], [-6.6, -92.0, -0.1], [-5.7, -92.2, 0.5, 1.0, 1.0], [6.2, -92.6, -0.3], [8.0, -92.0, 0.1], [15.6, -93.0, -1.2], [-15.4, -93.4, 1.1]]
 	many(&"back", &"vg_crate", crates)
 	for c: Array in crates:
 		if c.size() < 5:
 			post(c[0], c[1], 0.85, 1.6)
-	for p: Vector3 in [Vector3(-10.0, 5.6, -104.0), Vector3(10.0, 5.6, -104.0), Vector3(0.0, 4.6, -107.0)]:
-		lamp(&"back", p, Color(0.95, 0.86, 1.0), 13.0, 0.9)
+	# The only light is theirs.
+	for r: Array in [[Vector3(-10.0, 2.8, -108.4), Color(1.0, 0.45, 0.75), 10.0, 0.9], [Vector3(10.0, 2.8, -108.4), Color(0.42, 0.72, 1.0), 10.0, 0.9],
+			[Vector3(-14.4, 2.6, -101.0), Color(1.0, 0.72, 0.32), 8.0, 0.8], [Vector3(14.4, 2.6, -101.0), Color(0.62, 0.45, 1.0), 8.0, 0.9], [Vector3(0.0, 4.2, -106.4), Color(1.0, 0.92, 0.80), 9.0, 0.7]]:
+		lamp(&"back", r[0], r[1], r[2], r[3])
 
 
 static func _is_soup(what: String) -> bool:
@@ -1021,6 +1047,8 @@ func light(k: float) -> void:
 func set_night(k: float) -> void:
 	night = k
 	GameProps.vegas_bulbs().set_shader_parameter(&"night", k)
+	if _panes != null:
+		(_panes.material_override as ShaderMaterial).set_shader_parameter(&"albedo", Color.WHITE.lerp(Color(0.20, 0.17, 0.46), k))
 	if inside:
 		light(1.0)
 

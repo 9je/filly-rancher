@@ -91,7 +91,7 @@ static func legs_first(main: TrackScript) -> Array[Dictionary]:
 const LINE: Array = [
 	[Vector3(23, 53, 68), -2.0, "star", 0, 1], [Vector3(15, 39, 67), 0.0, "star", 0, 1], [Vector3(8, 22, 66.5), 0.0, "star", 0, 1],
 	[Vector3(-14, 9.5, 66), 0.0, "star", -1, 0], [Vector3(-14, 9.5, 66), 3.0, "star", -1, 0], [Vector3(-14, 9.5, 66), 8.0, "balloon", 1, 0],
-	[Vector3(-34, 25, 62), 0.0, "star", 1, 0], [Vector3(-46, 37, 62), 0.0, "star", 1, 0], [Vector3(-58, 25, 61), 0.0, "star", 1, 0],
+	[Vector3(-58, 25, 64), 0.0, "star", 1, 0], [Vector3(-46, 37, 62), 0.0, "star", 1, 0], [Vector3(-34, 25, 61), 0.0, "star", 1, 0],
 	[Vector3(-62, 13.5, 58), 2.0, "sign", 0, -1], [Vector3(-77, 17, 48), 0.0, "star", -1, 0], [Vector3(-77, 17, 48), 3.0, "star", -1, 0],
 	[Vector3(-77, 17, 48), 16.0, "sign", 0, -1],
 ]

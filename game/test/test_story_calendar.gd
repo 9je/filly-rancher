@@ -61,7 +61,7 @@ func _after_cabinet(st: Story) -> void:
 
 func test_somepony_you_have_not_met_does_not_take_the_morning() -> void:
 	var st := Story.new()
-	assert_eq(Cal.new_day(st, 4, func(id: StringName) -> bool: return id == &"recital", no), &"recital")
+	assert_eq(Cal.new_day(st, 5, func(id: StringName) -> bool: return id == &"recital", no), &"recital")
 
 
 func test_met_at_noon_begins_that_day_and_still_only_one() -> void:

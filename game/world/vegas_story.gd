@@ -177,7 +177,7 @@ func offer(from: Vector3) -> String:
 		&"arcade":
 			var t: Vector2 = place.get("TABLE")
 			if not flag("vegas_flim") and near(t.x, t.y + 1.6) < 3.6:
-				return "play him for it"
+				return "play him: 5 bits a miss"
 		&"stage":
 			if not flag("vegas_flam") and flam != null and flam.global_position.distance_to(from) < 4.2:
 				return "go on"
@@ -212,7 +212,7 @@ func use() -> bool:
 			_ride_out()
 		"fly home":
 			_ride_home()
-		"play him for it":
+		"play him: 5 bits a miss":
 			_play_cups()
 		"go on":
 			_go_on()
@@ -274,6 +274,7 @@ func _wings() -> Vector3:
 
 func pieces() -> Array[Callable]:
 	crowd = Crowd.new()
+	crowd.set("cast", "tourist")
 	add_child(crowd)
 	crowd.call("setup", place)
 	cups = CupsScript.new()
@@ -291,16 +292,35 @@ func pieces() -> Array[Callable]:
 		add_child(n)
 		n.call("setup", self)
 	var out: Array[Callable] = crowd.call("pieces")
-	out.append(func() -> void: gladmane = _stand_in("gladmane"))
-	out.append(func() -> void: flim = _stand_in("flim"))
-	out.append(func() -> void: flam = _stand_in("flam"))
+	for who: String in ["gladmane", "flim", "flam"]:
+		out.append(_cast.bind(who))
 	out.append(_star)
 	out.append(_statue)
 	return out
 
 
-func may_step(_next: Callable) -> bool:
-	return not Cinematic.is_playing() or mode == "ride"
+## A body is the longest piece there is, and longer by far with her model still on the disk: that is read first.
+func may_step(next: Callable) -> bool:
+	if Cinematic.is_playing() and mode != "ride":
+		return false
+	match next.get_method():
+		&"_make":
+			return _read_already(Folk.TOURISTS[next.get_bound_arguments()[0]][0].donor)
+		&"_cast":
+			return _read_already(Folk.LOOKS[next.get_bound_arguments()[0]].donor)
+		&"_statue":
+			return _read_already(Folk.LOOKS.gladmane.donor)
+		&"_star":
+			return is_sent(STAR) or is_yours(STAR) or StageActor.may_stand(STAR)
+	return true
+
+
+static func _read_already(donor: String) -> bool:
+	return PonyVisuals._read_first(DonorTable.model_path(donor))
+
+
+func _cast(who: String) -> void:
+	set(who, _stand_in(who))
 
 
 func _stand_in(who: String) -> StageActor:
@@ -318,26 +338,33 @@ func _star() -> void:
 	star.add_to_group(&"can_win")  # actors/player/catch_mark.gd
 
 
-## Him, in gold, on his own fountain.
+## Him, in gold, on his own fountain: up on his hind legs, one hoof to the crowd.
 func _statue() -> void:
 	statue = Node3D.new()
 	statue.name = "Statue"
 	(place.call("group", &"hall") as Node3D).add_child(statue)
 	Folk.make("gladmane", statue)
 	var an := statue.get_child(0).get_node_or_null(^"AnimationPlayer") as AnimationPlayer
-	if an != null:
-		an.play(&"idle")
-		an.seek(0.4, true)
+	if an != null and an.has_animation(&"rear"):
+		an.play(&"rear")
+		an.seek(REARED * an.current_animation_length, true)
 		an.pause()
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/gild.gdshader")
+	var gold: Material = place.call("_flat", Color("f2b92e"))
+	var pale: Material = place.call("_flat", Color("ffe58a"))
+	var deep: Material = place.call("_flat", Color("9a5f14"))
 	for mi: MeshInstance3D in statue.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var what := src.resource_name if src != null else ""
+			mi.set_surface_override_material(i, deep if what in ["eyelashes", "eyebrow"] else pale if what.begins_with("eyeball") or what.begins_with("hair") or what in ["tail", "teeth"] or mi.name == "Pomp" else gold)
 	statue.position = Vector3(0, 3.1, 0)
 	statue.scale = Vector3.ONE * 1.7
-	# Chest out, chin up.
-	(statue.get_child(0) as Node3D).rotation = Vector3(0.22, PI, 0)
+	(statue.get_child(0) as Node3D).rotation = Vector3(0, PI, 0)
+
+
+## How far into it he is at his grandest.
+const REARED := 0.45
 
 
 # --- up, and over ----------------------------------------------------------------------------------------------------
@@ -376,7 +403,7 @@ func _basket_shot(from: Vector3, look: Vector3, time: float, fov: float, call: C
 			(r[0] as Node3D).create_tween().tween_callback((r[0] as Node3D).queue_free).set_delay(time + 4.0)
 		if to != Vector3.INF:
 			eye.create_tween().tween_property(eye, "position", to, time).set_trans(Tween.TRANS_SINE)
-		return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": see, "look_height": 0.0}}
+		return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": see, "look_height": 0.0}, "with_you": true}
 
 
 func _ride_out() -> void:
@@ -669,7 +696,7 @@ func _play_cups() -> void:
 		face_shot(flim, -0.4, 2.1, 3.6, func() -> void:
 			flim.express(&"oh", 0.0)
 			say(flim, "caught", "Everypony cheats, friend. Nopony looks up.")),
-		{"from": at(t.x + 0.4, t.y + 4.2, 1.9), "to": at(t.x + 0.3, t.y + 3.8, 1.9), "look": at(t.x - 0.5, t.y + 0.8, 1.7), "time": 3.4, "fov": 44.0, "call": func() -> void:
+		{"from": at(t.x + 0.4, t.y + 4.2, 1.9), "to": at(t.x + 0.3, t.y + 3.8, 1.9), "look": at(t.x - 0.5, t.y + 0.8, 1.7), "time": 3.4, "with_you": true, "fov": 44.0, "call": func() -> void:
 			_hold_up("Left", at(t.x - 0.4, t.y + 1.2, 2.45), 0.15)
 			your_face(&"grin", 0.0)
 			guide.clip(&"idle")
@@ -734,11 +761,11 @@ func _bow() -> void:
 	put(guide, sx + 6.8, sz - 2.6, sx + 6.0, sz + 8.0)
 	you(sx + 5.2, sz - 2.4, sx + 5.2, sz + 8.0)
 	var shots: Array = [
-		{"from": at(sx + 8.0, sz + 1.6, 2.4), "to": at(sx + 6.0, sz + 1.4, 2.2), "look": at(sx, sz + 5.0, 1.0), "time": 3.4, "fov": 56.0, "call": func() -> void:
+		{"from": at(sx + 8.0, sz + 1.6, 2.4), "to": at(sx + 6.0, sz + 1.4, 2.2), "look": at(sx, sz + 5.0, 1.0), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
 			show.call("_drops", at(sx + 2.0, sz + 1.5, 4.5), 90, 5.0)
 			crowd.call("all", "laugh", 1.2, 0.05, at(sx, sz))
 			snd("claps", at(sx, sz + 4.0), 0.0, 20.0)},
-		{"from": at(sx + 4.6, sz + 3.4, 1.9), "to": at(sx + 4.6, sz + 3.0, 1.9), "look": at(sx + 4.8, sz - 2.6, 1.3), "time": 3.8, "fov": 50.0, "call": func() -> void:
+		{"from": at(sx + 4.6, sz + 3.4, 1.9), "to": at(sx + 4.6, sz + 3.0, 1.9), "look": at(sx + 4.8, sz - 2.6, 1.3), "time": 3.8, "with_you": true, "fov": 50.0, "call": func() -> void:
 			show.call("end")
 			hold_you(false)
 			player.set_physics_process(false)
@@ -778,7 +805,7 @@ func _ride() -> void:
 	hold_you(true)
 	coaster.ready_up(guide, last)
 	await film([
-		{"from": at(-4.4, -57.6, 3.6), "to": at(-3.8, -58.6, 3.4), "look": at(0.2, -65.0, 1.9), "time": 3.4, "fov": 56.0, "call": func() -> void:
+		{"from": at(-4.4, -57.6, 3.6), "to": at(-3.8, -58.6, 3.4), "look": at(0.2, -65.0, 1.9), "time": 3.4, "with_you": true, "fov": 56.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			say(guide, "on", _or("Backwards. My idea.", "Backwards. It wasn't my idea.") if last else _or("Four days, my tail. Hold on!", "Bar's down. That's that, then."))},
 		coaster.shot(),
@@ -872,7 +899,7 @@ func _the_photo() -> void:
 	put(guide, stand.x - o.x + side.x * 0.8, stand.z - o.z + side.z * 0.8, pp.x, pp.y)
 	var mid := pic.global_position + Vector3(0, 2.2, 0)
 	var shots: Array = [
-		{"from": mid + out * 6.4 + Vector3(0, 0.7, 0) + side * 1.4, "to": mid + out * 5.6 + Vector3(0, 0.6, 0) + side * 1.1, "look": mid - Vector3(0, 0.4, 0), "time": 3.6, "fov": 46.0, "call": func() -> void:
+		{"from": mid + out * 6.4 + Vector3(0, 0.7, 0) + side * 1.4, "to": mid + out * 5.6 + Vector3(0, 0.6, 0) + side * 1.1, "look": mid - Vector3(0, 0.4, 0), "time": 3.6, "with_you": true, "fov": 46.0, "call": func() -> void:
 			guide.express(&"laugh", 0.0)
 			say(guide, "again", _or("AGAIN! We're buying that one.", "I never want to do that again. Again?"))},
 	]
@@ -905,7 +932,7 @@ func _last_bow() -> void:
 	you(0.6, -57.6, 0.0, -48.0)
 	put(guide, 2.2, -57.4, 0.0, -48.0)
 	await film([
-		{"from": at(1.4, -51.4, 3.2), "to": at(1.4, -52.0, 3.0), "look": at(1.2, -58.0, 2.4), "time": 4.4, "fov": 50.0, "call": func() -> void:
+		{"from": at(1.4, -51.4, 3.2), "to": at(1.4, -52.0, 3.0), "look": at(1.2, -58.0, 2.4), "time": 4.4, "with_you": true, "fov": 50.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			crowd.call("all", "up", 1.4)
 			snd("claps", at(-9.0, -52.0), 0.0, 20.0)
@@ -949,7 +976,7 @@ func _con_done() -> void:
 	you(-8.0, 6.8, -8.0, 4.0)
 	put(guide, -6.0, 7.0, -8.0, 4.0)
 	await film([
-		{"from": at(-8.2, 9.4, 2.0), "to": at(-8.2, 8.6, 1.9), "look": at(-8.1, 4.2, 1.3), "time": 6.0, "fov": 46.0, "call": func() -> void:
+		{"from": at(-10.9, 8.4, 2.0), "to": at(-10.5, 8.0, 1.9), "look": at(-7.7, 4.7, 1.25), "time": 6.0, "with_you": true, "fov": 46.0, "call": func() -> void:
 			flim.express(&"worried", 0.0)
 			flam.express(&"worried", 0.0)
 			after(0.4, func() -> void: say(flim, "toldme", "He told me you called me a mouthpiece."))
@@ -1067,7 +1094,7 @@ func _down_it_comes() -> void:
 	var was := statue.transform
 	var ropes := _ropes()
 	await film([
-		{"from": at(-9.0, 13.6, 2.6), "to": at(-8.0, 13.0, 2.6), "look": at(0.0, 2.0, 4.2), "time": 5.0, "fov": 60.0, "call": func() -> void:
+		{"from": at(-9.0, 13.6, 2.6), "to": at(-8.0, 13.0, 2.6), "look": at(0.0, 2.0, 4.2), "time": 5.0, "with_you": true, "fov": 60.0, "call": func() -> void:
 			after(0.2, func() -> void: say(flim, "all", "All together, brother?"))
 			after(1.9, func() -> void:
 				var tw := statue.create_tween()
@@ -1153,7 +1180,7 @@ func _pull() -> void:
 	var lever := box.find_child("Lever", true, false) as Node3D
 	var hum := loop("hum", -14.0)
 	await film([
-		{"from": at(-1.9, -108.4, 2.0), "to": at(-1.6, -108.8, 1.9), "look": at(0.0, -110.6, 1.6), "time": 2.6, "fov": 46.0, "call": func() -> void:
+		{"from": at(-1.9, -108.4, 2.0), "to": at(-1.6, -108.8, 1.9), "look": at(0.0, -110.6, 1.6), "time": 2.6, "with_you": true, "fov": 46.0, "call": func() -> void:
 			after(0.9, func() -> void:
 				lever.create_tween().tween_property(lever, "rotation:x", 2.3, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				after(0.33, func() -> void:
@@ -1226,7 +1253,7 @@ func _leave_it() -> void:
 	you(0.0, -91.6, 0.0, -86.0)
 	hold_you(true)
 	await film([
-		{"from": at(0.0, -106.6, 2.2), "to": at(0.0, -108.2, 2.4), "look": at(0.0, -91.0, 1.6), "time": 4.6, "fov": 50.0, "call": func() -> void:
+		{"from": at(0.0, -106.6, 2.2), "to": at(0.0, -108.2, 2.4), "look": at(0.0, -91.0, 1.6), "time": 4.6, "with_you": true, "fov": 50.0, "call": func() -> void:
 			var hum := loop("hum", -14.0)
 			after(4.4, hum.queue_free)
 			hum.create_tween().tween_callback(hum.queue_free).set_delay(5.0)},

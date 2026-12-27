@@ -1,5 +1,5 @@
 extends Node3D
-## SMALL THINGS TO STUMBLE ON (world/vegas_story.gd): a bear nopony can win, a hat nopony came back for, the nachos.
+## SMALL THINGS TO STUMBLE ON (world/vegas_story.gd): a claw that means it one time in five, a hat nopony came back for, the nachos.
 
 const GameProps := preload("res://world/game_props.gd")
 
@@ -17,7 +17,7 @@ func setup(story: Node3D) -> void:
 
 ## [room, x, z, how near, what you do]
 const ALL: Array = [
-	[&"arcade", 36.0, 8.4, 2.2, "try the claw: 2 bits"], [&"arcade", 37.0, -8.6, 2.2, "look in the booth"], [&"arcade", 31.4, -9.0, 1.9, "look in the box"],
+	[&"arcade", 36.0, 8.4, 2.2, "try the claw: 2 bits, 1 in 5 wins 8"], [&"arcade", 37.0, -8.6, 2.2, "look in the booth"], [&"arcade", 31.4, -9.0, 1.9, "look in the box"],
 	[&"arcade", 32.0, 8.6, 1.8, "dance"], [&"hall", -8.7, 13.4, 2.4, "try the nachos"], [&"stage", -66.0, -9.4, 2.6, "sit in the shell"], [&"stage", -44.5, -10.4, 2.6, "look in the hat"],
 ]
 
@@ -34,7 +34,7 @@ func offer(from: Vector3) -> String:
 
 func use(from: Vector3) -> bool:
 	match offer(from):
-		"try the claw: 2 bits":
+		"try the claw: 2 bits, 1 in 5 wins 8":
 			_claw()
 		"look in the booth":
 			_booth()
@@ -62,13 +62,23 @@ func _say(text: String) -> void:
 	_busy = false
 
 
-## It has him. It has him! It has never had him.
+## It has him. It has him! One time in five it does, as it says on the glass: 2 in, 8 out.
+const CLAW_COST := 2
+const CLAW_PAYS := 8
+const CLAW_ODDS := 5
+
+
+static func claw_wins(roll: int) -> bool:
+	return roll % CLAW_ODDS == 0
+
+
 func _claw() -> void:
-	if not s.call("pay", 2):
+	if not s.call("pay", CLAW_COST):
 		s.call("hint", "It wants 2 bits")
 		return
 	_busy = true
 	_tries += 1
+	var won := claw_wins(randi())
 	var m := (place.call("group", &"arcade") as Node).find_child("Claw", true, false) as Node3D
 	var c := m.find_child("Claw", true, false) as Node3D
 	var top := c.position
@@ -85,13 +95,23 @@ func _claw() -> void:
 	tw.tween_method(func(k: float) -> void:
 		c.position = top + Vector3(lerpf(0.35, -0.3, maxf(0.0, k * 2.0 - 1.0)), -0.72 + 0.72 * minf(1.0, k * 2.0), 0)
 		bear.position = c.position + Vector3(0, -1.0, 0), 0.0, 1.0, 1.7)
-	tw.tween_callback(func() -> void: s.call("snd", "lose", m.global_position, -6.0))
-	tw.tween_property(bear, "position:y", 1.1, 0.3).set_ease(Tween.EASE_IN)
+	if won:
+		tw.tween_property(bear, "position", Vector3(-0.45, 0.35, 1.0), 0.45).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			s.call("snd", "win", m.global_position, 0.0)
+			s.call("your_face", &"happy", 2.4))
+		tw.tween_property(bear, "position:y", 0.9, 0.22).set_ease(Tween.EASE_OUT)
+		tw.tween_property(bear, "position:y", 0.35, 0.22).set_ease(Tween.EASE_IN)
+	else:
+		tw.tween_callback(func() -> void: s.call("snd", "lose", m.global_position, -6.0))
+		tw.tween_property(bear, "position:y", 1.1, 0.3).set_ease(Tween.EASE_IN)
 	tw.tween_callback(bear.queue_free)
 	tw.tween_property(c, "position", top, 0.5)
 	await tw.finished
 	_busy = false
-	s.call("hint", ["So close!", "It waved at you.", "It has been in there nine years.", "The sign says WINNERS EVERY DAY. Not whose."][(_tries - 1) % 4])
+	if won:
+		s.call("grant", CLAW_PAYS)
+	s.call("hint", "+8 bits. They kept the bear" if won else ["So close!", "It waved at you", "It has been in there nine years", "Somepony did win. Once"][(_tries - 1) % 4])
 
 
 ## Whoever is in there does not mind.

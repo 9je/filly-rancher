@@ -21,6 +21,10 @@ VPAL = {
     "sun": "ffd75e", "sun_l": "ffeaa2", "sun_d": "e8b23a", "violet": "9a5ae8", "stage": "2f7a72", "stage_d": "1f5752",
     "rb0": "f24650", "rb1": "ff9438", "rb2": "ffe64d", "rb3": "5cd666", "rb4": "4d9efa", "rb5": "a05ae0",
     "bulb": "ffe6a8", "ice": "d9f4ff", "paper": "fff8e4", "ink": "4a3a6a", "dog": "ff5fae", "dog_l": "ffb4d8", "dog_d": "d63a8a", "cloth": "f4f1ea",
+    # The resort's own red, brown in it; the whale on the stage and his sea; the carpet's swirls.
+    "brick": "8a2f38", "brick_d": "6a2230", "brick_l": "a8433f", "brick_dd": "4b1826",
+    "whale": "5a56c8", "whale_d": "40399c", "whale_l": "9a98ec", "aqua": "3cc8d8", "aqua_l": "8eeaf0", "aqua_d": "2293b4",
+    "hill": "3f9a58", "hill_d": "2b7448", "rug": "6a3b34", "rug_l": "7f4a3a",
 }
 VKEYS = list(VPAL)
 assert len(VKEYS) <= COLS * ROWS_
@@ -99,7 +103,7 @@ write_vegas_palette()
 def bulbs(p, pts, key="bulb", r=.12, chase=True):
     """A row of round bulbs, each a step on in the chase from the last."""
     for i, q in enumerate(pts):
-        p.lathe("@%s%s" % (key, ":%d" % (i % 4) if chase else ""), [(0, -r), (r * .87, -r * .5), (r * .87, r * .5), (0, r)], 6, q)
+        p.lathe("@%s%s" % (key, ":%d" % (i % 4) if chase else ""), [(0, -r), (r * .87, -r * .5), (r * .87, r * .5), (0, r)] if r < .15 else [(0, -r), (r * .7, -r * .72), (r, 0), (r * .7, r * .72), (0, r)], 6 if r < .15 else 9, q)
 
 
 def round_bulbs(p, R, y, n, key="bulb", r=.12, a0=0.0, a1=360.0, at=(0, 0)):
@@ -138,6 +142,24 @@ def both(p, v, f, key):
 def neon(p, key, pts, r=.07, smooth=3, close=False):
     """A glass tube, lit, bent through pts."""
     p.tube("@" + key, pts, r, 6, smooth, 1.0, close)
+
+
+def ribbon(p, key, pts, w, y=.012):
+    """A flat stripe on a floor through (x, z) points; w: its width at each."""
+    v, f = [], []
+    for i, (x, z) in enumerate(pts):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dz) or 1
+        k = (w[i] if isinstance(w, list) else w) / 2
+        v += [(x - dz / L * k, y, z + dx / L * k), (x + dz / L * k, y, z - dx / L * k)]
+    for i in range(len(pts) - 1):
+        f.append([i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1])
+    # Whichever way it winds, its face is up.
+    a, b, c = (Vector(v[k]) for k in f[0][:3])
+    if (b - a).cross(c - a).y < 0:
+        f = [g[::-1] for g in f]
+    p.add(v, f, key)
 
 
 def heart(p, key, s, at, rot=(0, 0, 0), depth=.1):
@@ -528,8 +550,8 @@ def _():
     tiers = [(24, 9.0, 0, 0), (21, 6, .6, -1.5), (17.5, 6, 1.5, -2.2), (19.5, 5, 1.0, -1.6), (14, 6, 2.4, -2.6), (15.5, 4.5, 1.6, -2.0), (9.5, 7, 2.6, -3.0)]
     for i, (R, h, dx, dz) in enumerate(tiers):
         c = (dx, dz)
-        p.lathe("red_d" if i % 2 else "wine", [(R - .7, y), (R, y + h - 1.0)], 40, (dx, 0, dz))
-        p.lathe("red", [(R, y + h - 1.0), (R + 1.1, y + h - .8), (R + 1.1, y + h), (R - 3, y + h + .5), (0, y + h + .6)], 40, (dx, 0, dz), keys=["gold_d", "red", "red_d", "red_dd"])
+        p.lathe("brick_d" if i % 2 else "brick", [(R - .7, y), (R, y + h - 1.0)], 40, (dx, 0, dz))
+        p.lathe("red", [(R, y + h - 1.0), (R + 1.1, y + h - .8), (R + 1.1, y + h), (R - 3, y + h + .5), (0, y + h + .6)], 40, (dx, 0, dz), keys=["gold_d", "brick_l", "brick_d", "brick_dd"])
         round_bulbs(p, R + 1.2, y + h - .4, int(R * 2.6), "bulb", .27, at=c)
         q = Neon("t")
         windows(q, R - .45 if i else R - .55, y + (2.2 if i else 2.6), int(R * .8) if i else 18, 1.8, min(3.4, h - 2.9), "lime", "gold_d", skip=(0,) if i == 0 else ())
@@ -537,7 +559,7 @@ def _():
         y += h
     p.lathe("gold", [(9, y), (7, y + 2.2), (2, y + 3.4), (0, y + 3.5)], 24, (2.6, 0, -3.0))
     # The door.
-    p.box("red_d", (9.4, 8.2, 3.4), (0, 4.1, 23.2), bevel=.25)
+    p.box("brick_d", (9.4, 8.2, 3.4), (0, 4.1, 23.2), bevel=.25)
     p.box("gold", (10.2, .7, 4.0), (0, 8.4, 23.2), bevel=.15)
     arch_frame(p, "gold", 4.4, 0, 6.4, .5, .5, 24.8, True)
     p.plate("wine", arch_pts(4.4, 0, 6.4, 10), .3, (0, 0, 24.72), bevel=.02)
@@ -616,14 +638,21 @@ def _():
     p = Neon("Bay", sharp=36)
     wave_wall(p, (4.2, 1.6, 8.2))
     arch_frame(p, "brown_d", 4.2, 1.6, 8.2, .35, .35, .0)
-    p.plate("sky", arch_pts(4.2, 1.6, 8.2, 10), .06, (0, 0, -.35), bevel=.0)
-    for i, (x, y, r) in enumerate(((-1.2, 2.3, .8), (.2, 2.0, 1.0), (1.5, 2.4, .7))):
-        p.ball("white", (r, r * .6, .1), (x, y, -.3), seg=12, rings=6)
     for x in (-.7, .7):
         p.box("brown", (.12, 6.0, .14), (x, 4.7, -.1), bevel=.02)
     for y in (3.5, 5.4):
         p.box("brown", (4.2, .12, .14), (0, y, -.1), bevel=.02)
     p.box("terra_d", (5.4, .25, .7), (0, 1.45, .3), bevel=.06)
+    return [p]
+
+
+@vmodel("vg_bay_sky")
+def _():
+    """What is behind that window: sky and cloud. The game darkens it with the evening."""
+    p = Neon("Sky", sharp=36)
+    p.plate("sky", arch_pts(4.2, 1.6, 8.2, 10), .06, (0, 0, -.35), bevel=.0)
+    for i, (x, y, r) in enumerate(((-1.2, 2.3, .8), (.2, 2.0, 1.0), (1.5, 2.4, .7))):
+        p.ball("white", (r, r * .6, .1), (x, y, -.3), seg=12, rings=6)
     return [p]
 
 
@@ -704,10 +733,6 @@ def _():
             f.append([i * 2, i * 2 + 1, j * 2 + 1, j * 2])
             k.append(key(i))
         p.add(v, f, k)
-    for i in range(12):
-        a = math.tau * (i + .5) / 12
-        s, c = math.sin(a), math.cos(a)
-        p.add([(s * 10.4 - c * .8, .012, c * 10.4 + s * .8), (s * 10.4 + c * .8, .012, c * 10.4 - s * .8), (s * 14.6, .012, c * 14.6)], [[0, 1, 2]], "terra")
     return [p]
 
 
@@ -974,14 +999,76 @@ def _():
 def _():
     """Brown carpet, 30 by 24, swirls on it."""
     p = Neon("Floor", sharp=30)
-    p.add([(-15, 0, -12), (15, 0, -12), (15, 0, 12), (-15, 0, 12)], [[3, 2, 1, 0]], "brown_d")
+    p.add([(-15, 0, -12), (15, 0, -12), (15, 0, 12), (-15, 0, 12)], [[3, 2, 1, 0]], "rug")
     rng = random.Random(2)
-    for i in range(10):
-        for j in range(8):
-            x, z = -13.5 + i * 3 + (j % 2) * 1.5 - .7, -10.5 + j * 3
+    for i in range(8):
+        for j in range(6):
+            x, z = -13.2 + i * 3.7 + (j % 2) * 1.2, -10.2 + j * 4.0
             a0, s = rng.uniform(0, 6), rng.choice((-1, 1))
-            q = [(x + math.sin(a0 + s * t * .9) * (.15 + .16 * t), .012, z + math.cos(a0 + s * t * .9) * (.15 + .16 * t)) for t in range(7)]
-            p.tube(("brown", "terra_d", "purple_d")[(i + j) % 3], q, .11, 4, 2, .1)
+            n = 18
+            q = [(x + math.sin(a0 + s * t * .42) * (.12 + .075 * t), z + math.cos(a0 + s * t * .42) * (.12 + .075 * t)) for t in range(n)]
+            ribbon(p, ("rug_l", "brown_d", "purple_d")[(i + j) % 3], q, [.10 + .22 * math.sin(math.pi * t / (n - 1)) for t in range(n)])
+    return [p]
+
+
+@vmodel("vg_arc_neon")
+def _():
+    """What burns under its ceiling, 30 by 24, at the origin's height: long curls of tube, cyan, pink and violet."""
+    p = Neon("Tubes", sharp=60)
+    for j, (z0, k, a, w, ph) in enumerate(((-9.0, "blue_l", 1.5, .62, 0), (-4.6, "mag_l", 1.1, .9, 1.2), (.2, "violet", 1.7, .55, 2.0), (4.8, "blue_l", 1.0, .95, .4), (9.2, "mag_l", 1.4, .66, 2.8))):
+        # A wave that goes back over itself: a curl at every turn.
+        pts = [(-14.4 + 28.8 * t / 120 + 1.1 * math.sin(w * t * .55 + ph), .22 * math.sin(t * .31 + j), z0 + a * math.cos(w * t * .55 + ph)) for t in range(121)]
+        p.tube("@" + k, pts, .075, 6, 1)
+    for i in range(7):
+        p.plate("@yellow" if i % 2 else "@green", star_pts(.42, .18), .06, (-12.4 + i * 4.1, -.25, (-6.8, 2.4, 7.0)[i % 3]), (90, 0, i * 25), .01)
+    return [p]
+
+
+@vmodel("vg_lane")
+def _():
+    """One ramp-ball lane: 1.7 wide, 4.6 long, rising to rings and a lime score board 3.3 up. You stand at +z."""
+    p = Neon("Lane", sharp=36)
+    p.box("purple_d", (1.7, .7, 3.2), (0, .35, .7), bevel=.05)
+    p.box("purple", (1.3, .06, 3.1), (0, .73, .7), bevel=.02)
+    p.beam("purple", (0, .72, -.8), (0, 1.25, -1.5), 1.3, .08)
+    p.box("purple_d", (1.7, 1.5, 1.0), (0, .75, -1.7), bevel=.05)
+    M = xf((0, 1.85, -1.55), (-28, 0, 0))
+    p.plate("plum_l", round_rect(1.5, 1.5, .2), .1, M=M, bevel=.02)
+    for y, r, k in ((-.22, .46, "mag_l"), (-.1, .28, "yellow"), (.4, .16, "white")):
+        p.ring(k, r, .035, at=tuple(M @ Vector((0, y, .09))), rot=(62, 0, 0), seg=18, rs=6)
+        p.disc("black", r * .5, .02, tuple(M @ Vector((0, y - .06, .06))), (62, 0, 0), seg=12, bevel=.004)
+    for s in (-1, 1):
+        p.box("purple_l", (.12, .26, 3.3), (s * .8, .82, .65), bevel=.03)
+        p.box("purple_d", (.14, 2.5, .9), (s * .82, 2.0, -1.7), bevel=.04)
+    p.box("purple_d", (1.8, .95, .5), (0, 3.0, -1.8), bevel=.07)
+    p.plate("@lime", round_rect(1.4, .62, .06), .04, (0, 3.0, -1.53), bevel=.01)
+    for i in range(3):
+        p.plate("green_d", [(-.13, -.2), (.13, -.2), (.13, .2), (-.13, .2)], .02, (-.42 + .42 * i, 3.0, -1.50), bevel=.004)
+        p.plate("@lime", [(-.06, -.12), (.06, -.12), (.06, .12), (-.06, .12)], .02, (-.42 + .42 * i, 3.0, -1.485), bevel=.003)
+    bulbs(p, [(-.8 + 1.6 * i / 7, 3.52, -1.6) for i in range(8)], "bulb", .055)
+    for i in range(4):
+        p.ball(("teal", "orange", "mag", "yellow")[i], .11, (-.45 + .3 * i, .82, 2.1), seg=10, rings=7)
+    return [p]
+
+
+@vmodel("vg_isle_games")
+def _():
+    """Four machines back to back, for the middle of the floor: 2.6 square, 2.5 high, a star on a pole over them."""
+    p = Neon("Island", sharp=36)
+    p.disc("purple_d", 2.0, .16, seg=24)
+    round_bulbs(p, 2.02, .1, 26, "mag_l", .07)
+    side = [(-.1, .1), (.95, .1), (.95, 1.0), (1.15, 1.12), (1.1, 1.26), (.7, 1.36), (.5, 2.0), (.72, 2.1), (.72, 2.4), (-.1, 2.4)]
+    for i, (k, l) in enumerate((("red", "lime"), ("teal_d", "mag_l"), ("orange_d", "blue_l"), ("blue_d", "yellow"))):
+        q = Neon("t")
+        q.plate(k, side, .95, rot=(0, -90, 0), bevel=.04)
+        q.plate("@" + l, round_rect(.76, .6, .06), .03, (0, 1.68, .64), (-17, 0, 0), .01)
+        q.plate("@" + ("yellow", "white", "yellow", "mag")[i], round_rect(.85, .22, .04), .04, (0, 2.25, .74), bevel=.01)
+        q.ball("red", .06, (-.22, 1.44, .92), seg=7, rings=5)
+        for x in (.05, .2, .35):
+            q.disc("yellow", .045, .04, (x, 1.32, .92), seg=8)
+        merge(p, q, xf((0, 0, 0), (0, 90 * i, 0)))
+    p.disc("gold", .06, 1.5, (0, 2.3, 0), seg=8)
+    p.plate("@yellow", star_pts(.55, .24), .12, (0, 4.1, 0), bevel=.02)
     return [p]
 
 
@@ -1136,19 +1223,47 @@ def _():
     p.box("gold", (44, .18, .4), (0, 1.12, .0), bevel=.05)
     bulbs(p, [(-21.5 + 43 * i / 43, .75, .1) for i in range(44)], "bulb", .13)
     p.add([(-22, 1, -12), (22, 1, -12), (22, 15, -12), (-22, 15, -12)], [[0, 1, 2, 3]], "stage_d")
-    for k, (y, key) in enumerate(((5.2, "stage"), (4.0, "teal_dd"), (2.9, "navy"))):
-        n = 88
-        v, f = [], []
-        for i in range(n + 1):
-            x = -22 + 44 * i / n
-            v += [(x, 1.2, -11.6 + k * .35), (x, y + .5 * math.sin(x * .9 + k * 1.7) + .2 * math.sin(x * 2.1), -11.6 + k * .35)]
+    # The wings and the loft, dark: nothing of the evening shows over the scenery.
+    p.add([(-22.6, 1, 0), (-22.6, 1, -12), (-22.6, 16, -12), (-22.6, 16, 0)], [[0, 1, 2, 3]], "teal_dd")
+    p.add([(22.6, 1, 0), (22.6, 1, -12), (22.6, 16, -12), (22.6, 16, 0)], [[3, 2, 1, 0]], "teal_dd")
+    p.add([(-23, 15, 0), (23, 15, 0), (23, 15, -12.1), (-23, 15, -12.1)], [[0, 3, 2, 1]], "navy_d")
+    for z in (-2.6, -5.4, -8.2):
+        p.box("iron_d", (44, .14, .14), (0, 14.4, z), bevel=.02)
+        for i in range(9):
+            p.lathe("iron", [(.1, .5), (.24, .4), (.28, 0), (.2, 0)], 9, (-18 + i * 4.5 + z * .2, 13.75, z))
+    # Painted: two hills, a red sun, a whale, and a sea with teeth.
+    for y, w, x0, key, z in ((3.4, 4.6, -15, "hill_d", -11.8), (2.6, 5.4, -8.5, "hill", -11.7), (3.0, 5.0, 17.5, "hill_d", -11.8)):
+        p.plate(key, [(x0 + w * math.cos(math.pi * t / 14), 3.2 + y * math.sin(math.pi * t / 14)) for t in range(15)], .1, (0, 0, z), bevel=.02)
+    p.disc("rb0", 1.7, .1, (-13.4, 9.6, -11.95), (90, 0, 0), 30, .03)
+    for i in range(12):
+        a = math.tau * i / 12
+        p.plate("orange", [(-.24, 1.9), (.24, 1.9), (0, 2.75)], .06, (-13.4, 9.6, -11.93), (0, 0, math.degrees(a)), .01)
+    W = [(-6.2, 1.2), (-6.4, 2.8), (-5.6, 4.6), (-3.6, 5.9), (-1.0, 6.3), (1.8, 5.6), (4.0, 4.0), (5.2, 3.9), (5.6, 5.3), (6.9, 6.6), (8.6, 6.4), (8.2, 5.0), (7.0, 3.9), (6.6, 2.4), (5.0, 1.0), (2.0, .2), (-3.6, .1)]
+    at = (5.4, 3.4, -11.6)
+    p.plate("whale", W, .22, at, bevel=.05)
+    p.plate("whale_l", [(-6.2, 1.3), (-5.2, 2.0), (-2.4, 2.1), (1.4, 1.6), (4.2, 1.6), (5.0, 1.0), (2.0, .2), (-3.6, .1)], .1, (at[0], at[1], at[2] + .2), bevel=.02)
+    for k in range(4):
+        p.tube("whale", [(at[0] - 5.4 + k * 1.5, at[1] + 1.8, at[2] + .33), (at[0] - 4.6 + k * 1.5, at[1] + .35, at[2] + .33)], .05, 5, 1)
+    p.ball("white", (.62, .72, .06), (at[0] - 3.9, at[1] + 3.5, at[2] + .2), seg=18, rings=8)
+    p.ball("black", (.30, .40, .06), (at[0] - 4.05, at[1] + 3.45, at[2] + .27), seg=14, rings=8)
+    p.ball("white", (.10, .12, .04), (at[0] - 3.95, at[1] + 3.65, at[2] + .34), seg=8, rings=5)
+    p.tube("whale_d", [(at[0] - 6.1, at[1] + 2.5, at[2] + .3), (at[0] - 4.9, at[1] + 2.0, at[2] + .32), (at[0] - 3.6, at[1] + 2.5, at[2] + .3)], .07, 6, 4)
+    p.plate("whale_d", [(0, 0), (1.9, -.4), (2.4, -1.4), (.8, -1.2)], .14, (at[0] - 1.6, at[1] + 2.0, at[2] + .26), bevel=.02)
+    for s in (-1, 0, 1):
+        p.tube("aqua_l", [(at[0] - 1.2, at[1] + 6.2, at[2] + .1), (at[0] - 1.2 + s * .5, at[1] + 7.5, at[2] + .1), (at[0] - 1.2 + s * 1.5, at[1] + 7.9 - abs(s) * .3, at[2] + .1), (at[0] - 1.2 + s * 1.7, at[1] + 7.1, at[2] + .1)], [.16, .2, .2, .06], 7, 4, .5)
+    for k, (y, key, tip, z, w) in enumerate(((4.6, "aqua_d", "aqua", -11.25, 2.2), (3.6, "aqua", "aqua_l", -10.95, 1.9), (2.6, "aqua_d", "aqua_l", -9.4, 1.7))):
+        n = int(44 / w)
         for i in range(n):
-            f.append([i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1])
-        p.add(v, f, key)
-    p.disc("@cream", 1.7, .2, (-13, 11.2, -11.9), (90, 0, 0), 28, .04)
+            x = -22 + 44 * i / n + (k % 2) * .0
+            d = 44 / n
+            o = [(x, 1.2), (x + d, 1.2), (x + d, y - .55), (x + d * .86, y - .1), (x + d * .92, y + .75), (x + d * .45, y + .35), (x + d * .12, y - .35), (x, y - .55)]
+            p.plate(key, o, .08, (0, 0, z), bevel=.012)
+            p.plate(tip, [(x + d * .92, y + .72), (x + d * .45, y + .33), (x + d * .3, y + .02), (x + d * .62, y + .2)], .05, (0, 0, z + .06), bevel=.008)
     rng = random.Random(8)
-    for i in range(26):
-        p.plate("@bulb", star_pts(.18, .08), .04, (rng.uniform(-21, 21), rng.uniform(7.5, 14), -11.9), bevel=.005)
+    for i in range(16):
+        x = rng.uniform(-21, 21)
+        if abs(x - 5) > 8 and abs(x + 13.4) > 3.4:
+            p.plate("@bulb", star_pts(.18, .08), .04, (x, rng.uniform(9.5, 14), -11.9), bevel=.005)
     for s in (-1, 1):
         def fn(u, v, s=s):
             pull = .62 * math.exp(-((v - .66) / .15) ** 2)
@@ -1175,6 +1290,14 @@ def _():
     """The house: its floor, 47 by 15 from z 0 to +15, red walls 16 high on three sides with gold lamps, and the aisle."""
     p = Neon("House", sharp=36)
     p.add([(-23.5, 0, 0), (23.5, 0, 0), (23.5, 0, 15), (-23.5, 0, 15)], [[3, 2, 1, 0]], "wine")
+    p.add([(-23.6, 16, 0), (23.6, 16, 0), (23.6, 16, 15.1), (-23.6, 16, 15.1)], [[0, 1, 2, 3]], "red_dd")
+    p.box("red_dd", (47.2, 1.4, .4), (0, 15.6, .1), bevel=.02)
+    for i in range(5):
+        x = -18.8 + 9.4 * i
+        p.box("gold_d", (.35, .3, 15), (x + 4.7, 15.9, 7.5), bevel=.04)
+        p.ring("gold", 1.7, .12, (x, 15.75, 7.5), seg=28, rs=6)
+        round_bulbs(p, 1.7, 15.6, 18, "bulb", .11, at=(x, 7.5))
+        p.ball("@bulb", (.55, .4, .55), (x, 15.6, 7.5), seg=14, rings=8)
     p.add([(-23.5, .01, 11.5), (23.5, .01, 11.5), (23.5, .01, 14.6), (-23.5, .01, 14.6)], [[3, 2, 1, 0]], "red")
     for a, x, z, w in ((180, 0, 15, 47), (90, -23.5, 7.5, 15), (-90, 23.5, 7.5, 15)):
         M = xf((x, 0, z), (0, a, 0))
@@ -1492,6 +1615,43 @@ def _():
     return [p, a]
 
 
+@vmodel("vg_mains")
+def _():
+    """What all of it hangs on: a pipe from every rack along under the ceiling and down into the switch. Every pipe has
+    panes in it, and in them what is on its way: a color, a step at a time, one way only. The switch at the origin."""
+    p = Neon("Mains", sharp=50)
+    runs = [([(-13.0, 5.4, .1), (-13.0, 6.5, .9), (-9.0, 6.6, 1.2), (-1.1, 6.6, 1.2), (-.95, 5.6, .5), (-.75, 2.6, .1)], "rb0"),
+            ([(-7.2, 5.4, .1), (-7.2, 6.0, .7), (-4.0, 6.05, .8), (-.7, 6.0, .8), (-.6, 5.0, .4), (-.45, 2.6, .1)], "rb1"),
+            ([(-17.0, 5.4, 9.0), (-16.2, 7.0, 8.4), (-9.0, 7.1, 6.0), (-.5, 7.1, 2.0), (-.3, 6.2, .8), (-.15, 2.6, .1)], "rb2"),
+            ([(17.0, 5.4, 9.0), (16.2, 7.0, 8.4), (9.0, 7.1, 6.0), (.5, 7.1, 2.0), (.3, 6.2, .8), (.15, 2.6, .1)], "rb3"),
+            ([(7.2, 5.4, .1), (7.2, 6.0, .7), (4.0, 6.05, .8), (.7, 6.0, .8), (.6, 5.0, .4), (.45, 2.6, .1)], "rb4"),
+            ([(13.0, 5.4, .1), (13.0, 6.5, .9), (9.0, 6.6, 1.2), (1.1, 6.6, 1.2), (.95, 5.6, .5), (.75, 2.6, .1)], "rb5")]
+    for P, k in runs:
+        V = [Vector(q) for q in P]
+        legs = [(b - a).length for a, b in zip(V, V[1:])]
+        L = sum(legs)
+
+        def at(s):
+            for a, b, d in zip(V, V[1:], legs):
+                if s <= d:
+                    return a + (b - a) * (s / d)
+                s -= d
+            return V[-1]
+        p.tube("iron", P, .15, 8, 1)
+        for q in V[1:-1]:
+            p.ball("iron_d", .22, q, seg=10, rings=7)
+        n = int(L / .95)
+        for i in range(n):
+            a, b = at(L * (i + .2) / n), at(L * (i + .75) / n)
+            if (b - a).length < L * .5 / n:
+                continue  # round a corner
+            p.tube("@%s:%d" % (k, (i) % 4), [a, b], .175, 8, 1)
+            for q in (a, b):
+                d = (b - a).normalized() * .05
+                p.tube("steel", [q - d, q + d], .2, 8, 1)
+    return [p]
+
+
 @vmodel("vg_crate")
 def _():
     """A crate with straw and that sun on it. 1.3 wide."""
@@ -1573,37 +1733,198 @@ def _():
     for s in (-1, 0, 1):
         w = .20 if s else .24
         P = [(s * .17, -.08, .30), (s * .20, .12, .22), (s * .20, .32, .04), (s * .19, .42, -.20), (s * .17, .36, -.42), (s * .15, .20, -.46), (s * .14, .12, -.34)]
-        p.tube("pearl" if s else "pearl_d", P, [.12, w * .9, w, w * 1.05, w * .95, w * .7, .06], 12, 4, .9)
-    p.tube("white", [(-.10, .53, .02), (-.10, .62, -.22), (-.08, .55, -.46)], [.02, .07, .02], 8, 4, .5)
-    p.tube("white", [(.14, .50, .0), (.15, .58, -.22), (.13, .50, -.45)], [.02, .055, .02], 8, 4, .5)
-    p.tube("pearl_d", [(0, -.02, .28), (0, -.22, .36), (0, -.48, .34), (0, -.62, .26)], [.16, .20, .15, .02], 10, 4, .8)
+        p.tube("white" if s else "pearl", P, [.12, w * .9, w, w * 1.05, w * .95, w * .7, .06], 12, 4, .9)
+    p.tube("pearl_d", [(-.10, .53, .02), (-.10, .62, -.22), (-.08, .55, -.46)], [.02, .07, .02], 8, 4, .5)
+    p.tube("pearl_d", [(.14, .50, .0), (.15, .58, -.22), (.13, .50, -.45)], [.02, .055, .02], 8, 4, .5)
+    p.tube("pearl", [(0, -.02, .28), (0, -.22, .36), (0, -.48, .34), (0, -.62, .26)], [.16, .20, .15, .02], 10, 4, .8)
     for s in (-1, 1):
-        p.tube("pearl_d", [(s * .29, .02, .05), (s * .335, -.16, .02), (s * .335, -.33, -.05), (s * .30, -.42, -.14)], [.07, .085, .10, .015], 8, 4, .6)
+        p.tube("pearl", [(s * .29, .02, .05), (s * .335, -.16, .02), (s * .335, -.33, -.05), (s * .30, -.42, -.14)], [.07, .085, .10, .015], 8, 4, .6)
     return [p]
 
 
 @model("vg_suit")
 def _():
-    """His jacket: navy, teal lapels that sparkle, gold epaulets, a cream ruffled front, an orange bow tie."""
+    """His jacket: teal down the back with spangles on it, navy sleeves, sparkling lapels, gold epaulets, a cream shirt
+    and an orange bow tie."""
     p = Part("Suit", sharp=60)
+    rng = random.Random(77)
     for s in (-1, 1):
-        fn = over_back(-.36, .26, 1.16, .04, .02)(s)
-        sheet(p, "night_d", (lambda f, s: (lambda u, v: f(u if s > 0 else 1 - u, v)))(fn, s), 8, 10, .025, "gold")
-        fn = over_back(-.44, -.33, 1.19, .03, .0)(s)
-        sheet(p, "teal", (lambda f, s: (lambda u, v: f(u if s > 0 else 1 - u, v)))(fn, s), 3, 10, .02, "teal_l")
-        p.puffs("gold", [((s * .30, 1.10, -.20), (.13, .05, .13))], 12, 6)
-        for i in range(6):
-            a = math.radians(-60 + 24 * i)
-            p.tube("gold_d", [(s * (.30 + .11 * math.cos(a)), 1.09, -.20 + .12 * math.sin(a)), (s * (.33 + .13 * math.cos(a)), .98, -.20 + .13 * math.sin(a))], .018, 5, 1)
+        def flip(fn, s=s):
+            return lambda u, v: fn(u if s > 0 else 1 - u, v)
+        fn = over_back(-.36, .28, 1.17, .04, .02)(s)
+        sheet(p, "teal_d", flip(fn), 8, 10, .025, "gold")
+        # Spangles.
+        for i in range(64):
+            u, v = rng.uniform(.06, .94), rng.uniform(.04, .9)
+            x, y, z = fn(u, v)
+            p.ball(rng.choice(("teal", "teal_l", "teal_l", "white", "gold_l")), rng.uniform(.013, .022), (x + s * .014, y + .014, z), seg=5, rings=3)
+        fn = over_back(-.45, -.31, 1.20, .05, .0)(s)
+        sheet(p, "teal", flip(fn), 3, 10, .024, "gold")
+        for i in range(14):
+            x, y, z = fn(rng.uniform(.1, .9), .06 + .9 * i / 14)
+            p.ball("teal_l" if i % 2 else "white", .016, (x + s * .016, y + .014, z - .006), seg=5, rings=3)
+        # His shoulders: navy, a gold board on each.
+        p.ball("night_d", (.15, .19, .19), (s * .235, .93, -.30), (0, 0, s * 12), seg=14, rings=9)
+        p.ball("gold", (.13, .035, .12), (s * .30, 1.085, -.22), (0, 0, -s * 24), seg=14, rings=7)
+        for i in range(7):
+            a = math.radians(-70 + 23 * i)
+            p.tube("gold_d", [(s * (.30 + .12 * math.cos(a)), 1.06 - .05 * math.cos(a), -.22 + .12 * math.sin(a)), (s * (.315 + .13 * math.cos(a)), .965 - .05 * math.cos(a), -.22 + .13 * math.sin(a))], .017, 5, 1)
     M = xf((0, 1.17, -.38), (-34, 0, 0))
-    p.lathe("night", [(.27, -.07), (.33, -.04), (.35, .10), (.27, .12)], 18, M=M)
-    for k in range(4):
-        p.ball("cream", (.12 - .015 * k, .045, .04), (0, 1.0 - k * .085, -.69 + k * .02), (-10, 0, 0), seg=12, rings=6)
+    # The collar stands up; the shirt is under it.
+    p.lathe("night", [(.27, -.05), (.33, -.02), (.37, .13), (.34, .14), (.28, .02)], 20, M=M, keys=["night_d", "night", "gold", "night_d"])
+    p.lathe("cream", [(.255, -.13), (.285, -.10), (.285, -.03), (.25, .01)], 18, M=M)
+    p.ball("cream", (.15, .20, .07), (0, .915, -.60), (-16, 0, 0), seg=16, rings=9)
+    for k in range(3):
+        p.ball("gold", .016, (0, .97 - .075 * k, -.672 + .018 * k), seg=7, rings=5)
+    # The tie, and it glitters.
+    B = xf((0, 1.055, -.70), (-24, 0, 0))
     for s in (-1, 1):
-        p.ball("orange", (.11, .075, .035), (s * .105, 1.07, -.72), (-20, 0, s * 10), seg=10, rings=6)
-        p.ball("gold_l", .014, (s * .09, 1.09, -.752), seg=5, rings=4)
-        p.ball("gold_l", .012, (s * .15, 1.05, -.748), seg=5, rings=4)
-    p.ball("orange_d", (.04, .045, .04), (0, 1.07, -.735), seg=8, rings=5)
+        o = [(s * x, y) for x, y in ((.02, .03), (.10, .075), (.175, .08), (.19, .0), (.175, -.08), (.10, -.07), (.02, -.03))]
+        p.plate("orange", o, .055, M=B, bevel=.018)
+        for i in range(5):
+            p.ball("gold_l", .010, tuple(B @ Vector((s * (.06 + .026 * i), .035 * math.sin(i * 2.3), .034))), seg=5, rings=3)
+    p.plate("orange_d", round_rect(.07, .085, .025), .08, M=B, bevel=.02)
+    return [p]
+
+
+# --- the ponies who come here to lose -----------------------------------------------------------------------------------
+
+@model("vg_visor")
+def _():
+    """A visor for the machines: a band round her head and a long green peak. The crown at the origin, forward is -z."""
+    p = Part("Visor", sharp=50)
+    p.lathe("white", [(.335, -.04), (.35, -.03), (.35, .055), (.335, .065)], 26, (0, -.02, .04), (10, 0, 0))
+    v = []
+    for i in range(13):
+        a = math.radians(-78 + 13 * i)
+        for k, (r, y) in enumerate(((.34, .0), (.60, -.07))):
+            v.append((math.sin(a) * r * (1 if k == 0 else .86), y - .02, .04 - math.cos(a) * r))
+    f = []
+    for i in range(12):
+        f.append([i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
+    p.add(v + [(x, y - .022, z) for x, y, z in v], f + [[26 + j for j in g[::-1]] for g in f], "tint")
+    p.tube("tint_d", [(math.sin(math.radians(-78 + 13 * i)) * .515, -.098, .04 - math.cos(math.radians(-78 + 13 * i)) * .60) for i in range(13)], .016, 6, 1)
+    return [p]
+
+
+@model("vg_cap")
+def _():
+    """A tourist's cap, a size too small: a tinted dome with a button, a peak, a white front."""
+    p = Part("Cap", sharp=60)
+    M = xf((0, -.02, .05), (8, 0, 0))
+    p.lathe("tint", [(.335, -.03), (.35, .0), (.335, .12), (.26, .23), (.13, .29), (0, .305)], 24, M=M, keys=["tint_d", "tint", "tint", "tint", "tint"])
+    p.ball("tint_d", .032, tuple(M @ Vector((0, .31, 0))), seg=9, rings=6)
+    p.ball("white", (.17, .11, .05), tuple(M @ Vector((0, .115, -.305))), (18, 0, 0), seg=16, rings=8)
+    p.plate("red", heart_pts(.07) if "heart_pts" in globals() else star_pts(.07, .03), .03, tuple(M @ Vector((0, .115, -.352))), (18, 180, 0), .006)
+    v = []
+    for i in range(11):
+        a = math.radians(-60 + 12 * i)
+        for r, y in ((.335, .0), (.59, -.055)):
+            v.append((math.sin(a) * r * .92, y, -math.cos(a) * r))
+    f = [[i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2] for i in range(10)]
+    p.add(v + [(x, y - .025, z) for x, y, z in v], f + [[22 + j for j in g[::-1]] for g in f], "tint_d", M)
+    return [p]
+
+
+@model("vg_camera")
+def _():
+    """A camera on a strap. (Round her neck.)"""
+    p = Part("Camera", sharp=50)
+    M = xf((0, 1.17, -.38), (-34, 0, 0))
+    p.ring("black", .30, .022, (0, 1.17, -.38), (-34, 0, 0), 26, 6, .7)
+    for s in (-1, 1):
+        p.tube("black", [(s * .16, 1.06, -.60), (s * .13, .95, -.70), (s * .11, .90, -.72)], .016, 5, 2)
+    C = xf((0, .83, -.735), (-14, 180, 0))
+    p.plate("rubber", round_rect(.30, .19, .03), .12, M=C, bevel=.02)
+    p.plate("steel", round_rect(.31, .06, .02), .13, M=C @ xf((0, .095, 0)), bevel=.012)
+    p.lathe("black_l", [(.0, .15), (.05, .15), (.075, .14), (.075, 0)][::-1], 16, M=C @ xf((0, -.01, .05), (90, 0, 0)))
+    p.lathe("sky", [(.052, 0), (0, .01)], 14, M=C @ xf((0, -.01, .205), (90, 0, 0)))
+    p.box("white", (.07, .05, .04), tuple(C @ Vector((.10, .11, .05))), bevel=.01)
+    return [p]
+
+
+@model("vg_shirt")
+def _():
+    """A shirt with flowers on it, worn on holiday and nowhere else; tinted."""
+    p = Part("Shirt", sharp=70)
+    rng = random.Random(31)
+    for s in (-1, 1):
+        def flip(fn, s=s):
+            return lambda u, v: fn(u if s > 0 else 1 - u, v)
+        fn = over_back(-.37, .24, 1.165, .05, .07, .02, 5)(s)
+        sheet(p, "tint", flip(fn), 8, 10, .024, "tint_d")
+        for i in range(9):
+            u, v = .12 + .76 * ((i * .618 + (s > 0) * .3) % 1), .14 + .74 * ((i * .414 + .2) % 1)
+            q = Vector(fn(u, v))
+            e = Vector(fn(u + .03, v)) - q
+            g = Vector(fn(u, v + .03)) - q
+            e, g = e.normalized(), g.normalized()
+            nn = Vector((q.x, q.y - .82, 0)).normalized()
+            r = rng.uniform(.036, .05)
+            k = ("white", "sun_l", "pink_l")[i % 3]
+            for j in range(5):
+                a = math.tau * j / 5
+                p.ball(k, r * .62, tuple(q + nn * .016 + (e * math.cos(a) + g * math.sin(a)) * r), seg=6, rings=4)
+            p.ball("sun_d", r * .5, tuple(q + nn * .03), seg=6, rings=4)
+    M = xf((0, 1.17, -.38), (-34, 0, 0))
+    p.lathe("tint_l", [(.27, -.09), (.34, -.07), (.38, .03), (.35, .05), (.29, -.02)], 20, M=M)
+    return [p]
+
+
+@model("vg_lei")
+def _():
+    """Paper flowers on a string, given to everypony at the door. The bill comes later."""
+    p = Part("Lei", sharp=70)
+    n = 17
+    for i in range(n):
+        a = math.tau * i / n
+        x, y, z = math.sin(a) * .335, 1.13 + .115 * math.cos(a) - .02, -.40 + math.cos(a) * .30
+        k = ("pink", "sun", "violet_l", "white", "orange")[i % 5]
+        p.ball(k, (.072, .06, .072), (x, y, z), (0, math.degrees(a), 0), seg=8, rings=5)
+        p.ball("sun_l", .03, (x * 1.13, y + .02, z - (.05 if math.cos(a) < 0 else -.03)), seg=6, rings=4)
+    return [p]
+
+
+@model("vg_specs")
+def _():
+    """Sunglasses, indoors. The bridge at the origin."""
+    p = Part("Specs", sharp=60)
+    for s in (-1, 1):
+        o = [(s * x, y) for x, y in ((.02, .10), (.02, -.04), (.08, -.13), (.22, -.15), (.33, -.05), (.35, .11))]
+        p.plate("tint", o, .05, (0, 0, .015), (0, -s * 14, 0), .018)
+        p.plate("night_d", [(s * .18 + (x - s * .18) * .78, y * .78 - .004) for x, y in o], .066, (0, 0, .015), (0, -s * 14, 0), .01)
+        p.plate("sky", [(s * .11, .045), (s * .15, .055), (s * .21, -.04), (s * .17, -.05)], .074, (0, 0, .015), (0, -s * 14, 0), .004)
+        p.tube("tint_d", [(s * .335, .05, .07), (s * .40, .06, .28)], .02, 5, 1)
+    p.tube("tint", [(-.05, .07, -.01), (0, .085, -.02), (.05, .07, -.01)], .024, 6, 2)
+    return [p]
+
+
+@model("vg_bellhat")
+def _():
+    """A bellhop's: a red drum, gold round it."""
+    p = Part("Hat", sharp=50)
+    M = xf((.05, .05, .0), (4, 0, -9))
+    p.lathe("red", [(.23, -.03), (.235, .0), (.225, .17), (.20, .19), (0, .20)], 24, M=M)
+    p.lathe("gold", [(.24, .0), (.25, .01), (.247, .05), (.236, .055)], 24, M=M)
+    p.lathe("gold", [(.226, .14), (.236, .15), (.232, .18), (.215, .185)], 24, M=M)
+    p.ball("gold", .03, tuple(M @ Vector((0, .21, 0))), seg=9, rings=6)
+    return [p]
+
+
+@model("vg_belljacket")
+def _():
+    """And his jacket: red, two rows of buttons."""
+    p = Part("Jacket", sharp=60)
+    for s in (-1, 1):
+        fn = over_back(-.37, .16, 1.165, .03, .02)(s)
+        sheet(p, "red", (lambda f, s: (lambda u, v: f(u if s > 0 else 1 - u, v)))(fn, s), 8, 10, .024, "gold")
+        p.ball("gold", (.11, .03, .11), (s * .29, 1.075, -.24), (0, 0, -s * 24), seg=12, rings=6)
+    M = xf((0, 1.17, -.38), (-34, 0, 0))
+    p.lathe("red_d", [(.26, -.08), (.30, -.05), (.31, .04), (.26, .06)], 18, M=M, keys=["gold", "red_d", "gold"])
+    p.ball("red", (.20, .22, .08), (0, .90, -.60), (-16, 0, 0), seg=16, rings=9)
+    for s in (-1, 1):
+        for k in range(3):
+            p.ball("gold_l", .024, (s * .075, .99 - .085 * k, -.672 + .02 * k), seg=8, rings=5)
     return [p]
 
 
