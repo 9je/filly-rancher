@@ -957,6 +957,7 @@ func _send(to: Vector2, look: Vector2, pace := 2.3) -> void:
 
 
 var _said_home := false
+var _home_near := 0.0
 var _write_t := 0.0
 var _writing_i := -1
 ## By herself: at low water down to the edge of the dry sand, to write; when it comes, back to the rows.
@@ -993,12 +994,16 @@ func _wander(delta: float, q: Vector2) -> void:
 				return
 	# "Can I walk back with you?" And so she does (owner 2026-12-24: "you don't catch Sunset Shimmer??").
 	if comes_home() and not flag("beach_hers"):
-		if not _said_home:
+		# (The tunnel's mouth is at 0, 0. The words are up for four seconds, and the sea is the other way: they come
+		# again whenever you have gone off from it, and she keeps to the tunnel's side of you: 2026-12-27.)
+		if not _said_home or q.length() > _home_near + 14.0:
 			_said_home = true
+			_home_near = q.length()
 			_job()
+		_home_near = minf(_home_near, q.length())
 		var a := _here(her)
 		if a.distance_to(q) > 4.0:
-			_send(q + (a - q).normalized() * 2.2, q, 4.6 if a.distance_to(q) > 9.0 else 2.6)
+			_send(q - q.normalized() * minf(2.4, q.length()), q, 4.6 if a.distance_to(q) > 9.0 else 2.6)
 		return
 	var home := Vector2(-10.6, 21.6)
 	if _here(her).distance_to(home) > 0.5:
@@ -2223,7 +2228,7 @@ func _give_her() -> void:
 	var data := load("res://data/ponies/%s.tres" % who()) as PonyData
 	if not PonyVisuals.at_hand(data):
 		return
-	var guest: Node3D = spawner.call("spawn_guest", data, {}, player.global_position + Vector3(1.6, 0.1, 0.8), 4.0)
+	var guest: Node3D = spawner.call("spawn_guest", data, {}, _beside_you(), 4.0)
 	if guest == null:
 		return
 	set_flag("beach_hers")
@@ -2231,6 +2236,21 @@ func _give_her() -> void:
 		her.visible = false
 	Bark.pop(guest, "Which way is Canterlot?" if flag("beach_knot") else ("I can hear it from here." if flag("beach_laid") else "I'll look again tomorrow."), 3.4, who())
 	(func() -> void: hunt.call("_win", guest)).call_deferred()
+
+
+## At the edge of your picture, level with you, and never between you and the lens (she filled it as she came, 2026-12-27).
+func _beside_you() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	var side := (cam.global_basis.x if cam != null else Vector3.RIGHT) * Vector3(1, 0, 1)
+	side = side.normalized() if side.length() > 0.1 else Vector3.RIGHT
+	var p := player.global_position
+	var terrain := ranch.get("terrain") as Node
+	for out: float in [4.6, -4.6, 3.2, -3.2, 2.2, -2.2]:
+		var q := p + side * out
+		var y := float(terrain.call("height_at", q.x, q.z)) if terrain != null else p.y
+		if y - p.y < 1.2 and load("res://world/open_ground.gd").room(q.x, q.z) != INF:
+			return Vector3(q.x, maxf(y, p.y) + 0.1, q.z)
+	return p + side * 2.2 + Vector3(0, 0.1, 0)
 
 
 func _turned(coming_in: bool) -> void:

@@ -1449,6 +1449,13 @@ func _process_game(delta: float, dist: float) -> void:
 			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
 		if dist > SHOW_RADIUS or hidden:
+			# You came to her and her ground is farther on: she goes ahead to it. (She waited by you for good, and it for
+			# you: Flitter, 135 s, 2026-12-27.)
+			if pony != null and _arena_c != Vector3.INF and flat(player.global_position, pony.global_position) < SHOW_RADIUS \
+					and flat(player.global_position, _arena_c) > SEE_ARENA and flat(pony.global_position, _arena_c) > 3.0:
+				if not pony.call("is_dashing"):
+					pony_to(_arena_c, 5.0)
+				return
 			# Too far to see it: she waves you over now and then, and the show waits.
 			_beckon_t -= delta
 			if _beckon_t <= 0.0 and pony != null:
@@ -2094,6 +2101,9 @@ func _look_on(usec: int) -> bool:
 				for at in _look_folk:
 					if flat(at, _look_c) < _look_r + 1.0:
 						_look_n -= 12
+				# (And near her, where two are about as good: Flitter stood in the middle of an open field and laid her pool
+				# 15 m off, 2026-12-27.)
+				_look_n -= int(maxf(0.0, flat(_look_from, _look_c) - 5.0) * 0.5)
 				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
