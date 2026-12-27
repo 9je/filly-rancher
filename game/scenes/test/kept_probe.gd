@@ -81,6 +81,7 @@ func _run() -> void:
 	s = (ranch.call("kept_stories") as Array)[which]
 	var id: StringName = s.get("HER")
 	var key: String = s.get("KEY")
+	(load("res://world/kept_turns.gd") as Script).set("looked_at", key)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", id))
 	story.call("set_var", key + "_n", first)
 	# (The pump by Sunny Acres is no news: it takes a morning of its own.)
@@ -100,7 +101,15 @@ func _run() -> void:
 	for d in range(first, last + 1):
 		await _morning(world, 6.0 + d, int(s.get("hour")))
 		ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.0, 7.0), 0.1), 0.0)
-		await _till(func() -> bool: return int(s.get("state")) == 1, 6.0)
+		# (This is about her story and not the room before one: ranch.gd room_since(), or whose turn of the kept ones it is.)
+		await _till(func() -> bool:
+			ranch.set("_room", 0.0)
+			if Cinematic.is_playing():
+				Cinematic.shared(self).skip()
+			return int(s.get("state")) == 1, 12.0)
+		if int(s.get("state")) != 1:
+			print("KSP why: out there %s settled %s hour %s of %s penned %s may %s turn %s taken %s nothing on %s" % [StageActor.out_there(self, id), s.call("settled"), s.get("_phase"), s.get("hour"),
+				s.call("penned"), s.call("_may"), load("res://world/kept_turns.gd").call("may", story, key, s.get("_day")), s.call("_taken"), ranch.call("_nothing_on")])
 		_ok(int(s.get("state")) == 1, "day %d: she is out (due %s, free %s)" % [d, s.call("due"), ranch.call("scene_free")])
 		if int(s.get("state")) != 1:
 			break

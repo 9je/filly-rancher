@@ -755,6 +755,7 @@ func arrived(on: bool) -> void:
 	_tune = &"hush"
 	_bank_on = false
 	_out = false
+	_breaks = false
 	_said_far = false
 	if _tag != null:
 		_tag.queue_free()
@@ -812,7 +813,7 @@ func _process(delta: float) -> void:
 			if not _bank_on and near and not bool(tide.call("going")):
 				_spring()
 		Step.LOWEST:
-			if not running and not _out and near and not bool(tide.call("going")):
+			if not running and not _out and not _breaks and near and not bool(tide.call("going")):
 				_lowest()
 	if not load_.is_empty() and step not in [Step.LOWEST, Step.CHOICE] and q.distance_to(ROWS) < 8.6:
 		_lay_down()
@@ -861,7 +862,7 @@ func waits_for_you() -> bool:
 		Step.BANK:
 			return not _bank_on and not bool(tide.call("going"))
 		Step.LOWEST:
-			return not running and not _out and not bool(tide.call("going"))
+			return not running and not _out and not _breaks and not bool(tide.call("going"))
 	return false
 
 
@@ -1754,6 +1755,9 @@ func _kept() -> void:
 # --- 5: the lowest tide -----------------------------------------------------------------------------
 
 var _out := false
+## The wave is coming down on the sand behind you: the step is not over yet. (Nothing said so, and the scene of the
+## sea going out began again on top of it: the wave was gone in a blink, filmed 2026-12-27.)
+var _breaks := false
 var _tag: Node3D
 
 
@@ -1865,6 +1869,7 @@ func _run(delta: float) -> void:
 
 
 func _ashore() -> void:
+	_breaks = true
 	_tune = &"hush"
 	# IT BREAKS (owner 2026-12-24: "it looked like it was crashing down then it disappeared"): the lip goes over and
 	# comes down on the last of the sand, and what it was runs up the beach as white water, and stops.
@@ -1887,6 +1892,7 @@ func _ashore() -> void:
 		await get_tree().process_frame
 	var made_it := outran
 	go_to(Step.CHOICE)
+	_breaks = false
 	_ask(made_it)
 
 

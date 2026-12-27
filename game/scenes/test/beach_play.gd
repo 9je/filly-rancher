@@ -369,6 +369,15 @@ func _lowest() -> void:
 	await walk(Vector2(-11.0, 27.0), 1.0, func() -> bool: return bool(tale.get("_busy")), 20.0)
 	await until(func() -> bool: return bool(tale.get("_out")) and not Cinematic.is_playing(), 60.0)
 	mark("it is out: %.2f" % tide.get("level"))
+	# (Beside her on her way out, for a look at how she goes: owner 2026-12-24, "glitching on her way out".)
+	for i in 14:
+		var her: Node3D = tale.get("her")
+		var at: Vector2 = tale.call("_here", her)
+		await walk(at + Vector2(3.0, -2.5), 0.6, func() -> bool: return Vector2(here()).distance_to(tale.call("_here", her) + Vector2(3.0, -2.5)) < 0.6, 2.0)
+		var d := her.global_position - player.global_position
+		rig.call("reset_look", atan2(-d.x, -d.z))
+		await create_timer(0.7).timeout
+		mark("her at %s, %.2f m over the sand" % [(tale.call("_here", her) as Vector2).snapped(Vector2.ONE * 0.1), her.global_position.y - (beach.call("place", Vector3(at.x, 0, at.y)) as Vector3).y])
 	await walk(Vector2(-10.0, 66.0), 1.0, Callable(), 30.0, true)
 	await walk(Vector2(2.0, 150.0), 1.5, Callable(), 40.0, true)
 	await walk(Vector2(-2.0, 192.0), 1.5, Callable(), 40.0, true)
@@ -383,6 +392,10 @@ func _lowest() -> void:
 	for q: Vector2 in [Vector2(9.0, 226.0), Vector2(9.0, 188.0), Vector2(3.0, 150.0), Vector2(4.0, 100.0), Vector2(-3.0, 60.0), Vector2(-6.0, 38.0)]:
 		await walk(q, 2.0, func() -> bool: return not bool(tale.get("running")), 30.0, true)
 		mark("at %s, the wall %.0f behind" % [here(), float(tide.get("wall_z")) - here().y])
+		# (Home: she looks round at it, as anypony would.)
+		if q.y < 101.0:
+			rig.call("reset_look", beach.call("yaw_to", here(), here() + Vector2(0, 100)))
+			await create_timer(0.6).timeout
 	await until(func() -> bool: return at_step(6), 60.0)
 
 

@@ -1560,6 +1560,7 @@ func _bind_game_state() -> void:
 	# Nor of one already delivered to a home (G3); every pony body elsewhere in the world is
 	# the spawner's own count (Spawner.present_ids).
 	spawner.gone_ids = _not_in_the_wild
+	spawner.scene_over = func(id: StringName) -> bool: return _game_state != null and _game_state.story.has_flag(CanonSpotsScript.flag(id))
 	# One of a kind for the whole save (OVERHAUL 5a): every Drifter's look comes from the save's
 	# own registry, never twice.
 	spawner.unique_look = func(opts: Dictionary) -> PonyLook:
@@ -10068,7 +10069,9 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
-			if from_marker > spawner.reach_of(marker) + 0.01:
+			# (Or on one of the valley's open places: spawner.gd _a_field().)
+			if from_marker > spawner.reach_of(marker) + 0.01 and not TourGround.FIELDS.any(func(f: Vector2) -> bool:
+					return f.distance_to(Vector2(home.x, home.z)) < 1.0):
 				in_zone = false
 				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:

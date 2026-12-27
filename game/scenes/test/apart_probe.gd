@@ -37,7 +37,7 @@ func _run() -> void:
 			var took := (Time.get_ticks_usec() - t) / 1000.0
 			var near: float = sp.call("apart_from", at)
 			all.append(near)
-			print("APART seed %d %s near %.1f room %.1f ms %.1f" % [seed_no, (p[0] as Node).name, near, float(load("res://world/open_ground.gd").call("room", at.x, at.z)), took])
+			print("APART seed %d %s near %.1f ground %.1f at %.0f,%.0f room %.1f ms %.1f" % [seed_no, (p[0] as Node).name, near, sp.call("_ground_near", at), at.x, at.z, float(load("res://world/open_ground.gd").call("room", at.x, at.z)), took])
 			var d := (load("res://actors/pony/pony.tscn") as PackedScene).instantiate() as Node3D
 			d.process_mode = Node.PROCESS_MODE_DISABLED
 			d.position = sp.to_local(at)

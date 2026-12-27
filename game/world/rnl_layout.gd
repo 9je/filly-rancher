@@ -34,7 +34,9 @@ const REGION_CENTRES := {
 const GATE_BEARINGS := {&"everfree": 116.0, &"orchard": 150.0, &"lake": 144.0, &"nightmeadow": 186.0}
 ## Pasture zones that are not regions.
 const ZONE_CENTRES := {
-	&"NorthMeadow": Vector2(-30.0, -96.0),
+	# (It was at (-30, -96) till 2026-12-27. The balloon is tied up there now, open_ground.gd KEPT: not one place of 216
+	# had room for a game. Here nearly every one has; scenes/test/field_room.gd counts.)
+	&"NorthMeadow": Vector2(-59.0, -27.0),
 	# Out of your own door (owner 2026-12-26: "boring with the spread out ponies"; measured with human_days.gd --pace: every
 	# morning began with 60 to 97 s of nopony, the nearest 50 m off, and the two here 165 m). West of the barn, where 99%
 	# of the ground has room for a game; it had 30% at (84, -86), beyond two shut fences. (scenes/test/field_room.gd)

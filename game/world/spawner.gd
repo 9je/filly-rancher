@@ -1308,6 +1308,14 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 			return false
 		var attempt: int = look["attempt"]
 		look["attempt"] = attempt + 1
+		if attempt == picky:
+			var field := _a_field(centre, marker.zone_id, need)
+			if field != Vector3.INF:
+				look["at"] = field
+				return true
+		if attempt == picky + ROOMLESS_ATTEMPTS and look.has("roomiest"):
+			look["at"] = look["roomiest"]
+			return true
 		var apart: float = APART[attempt / APART_ATTEMPTS] if attempt < picky else CLOSE_APART if attempt < picky + ROOMLESS_ATTEMPTS \
 				else maxf(MIN_SEPARATION, float(look.get("far", 0.0)))
 		# Her marker's own circle first; then as far as its region goes.
@@ -1348,8 +1356,19 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 		# is not directly underneath): room for her whole body, or try again.
 		if _blocked_by_prop(space, point):
 			continue
+		# NOWHERE HAS ALL OF IT: of the level places 8 m from anypony, the one with the most ground for her game, and not
+		# the first that comes (Lyra was put behind an inn, 2026-12-27: 17 s of her game out of sight, and never won).
+		if attempt >= picky and attempt < picky + ROOMLESS_ATTEMPTS:
+			var has := _ground_near(point)
+			if has > float(look.get("has", -1.0)):
+				look["has"] = has
+				look["roomiest"] = point
+			if has < need:
+				continue
+			look["at"] = point
+			return true
 		look["at"] = point
-		if attempt < picky + ROOMLESS_ATTEMPTS or apart_from(point) >= CLOSE_APART:
+		if attempt < picky or apart_from(point) >= CLOSE_APART:
 			return true
 		# The best so far; the draws that are left have to beat it.
 		look["far"] = apart_from(point)
@@ -1393,6 +1412,45 @@ func _game_room(point: Vector3, need := GAME_ROOM) -> bool:
 					and not OpenGroundScript.kept(point.x + di, point.z + dj, need):
 				return true
 	return false
+
+
+## NO GROUND LEFT WHERE SHE LIVES: the nearest of the valley's open places (open_ground.gd FIELDS) with nopony on it,
+## in her own area or, if that is open to you, in any that is. INF if there is none.
+func _a_field(home: Vector3, zone: StringName, need: float) -> Vector3:
+	if not RnlLayout.active or not OpenGroundScript.ready():
+		return Vector3.INF
+	if _regions == null:
+		_regions = RegionRegistryScript.new()
+		_regions.load_all()
+	var best := Vector3.INF
+	var space := get_world_3d().direct_space_state
+	for f in OpenGroundScript.FIELDS:
+		var p := Vector3(f.x, home.y, f.y)
+		var far := Vector2(p.x - home.x, p.z - home.z).length()
+		if best != Vector3.INF and far >= Vector2(best.x - home.x, best.z - home.z).length():
+			continue
+		var of := _regions.region_at(f)
+		if (of == null or of.id != zone) and not (_is_open(zone) and (of == null or _is_open(of.id))):
+			continue
+		if OpenGroundScript.room(p.x, p.z) < need or OpenGroundScript.kept(p.x, p.z, need) or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART:
+			continue
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * RAY_UP, p + Vector3.DOWN * RAY_DOWN, LayersScript.WORLD))
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.88 or _blocked_by_prop(space, hit["position"]):
+			continue
+		best = hit["position"]
+	return best
+
+
+## The most room round any middle a short walk from `point`.
+func _ground_near(point: Vector3) -> float:
+	var most := 0.0
+	for dj in range(-10, 11, 2):
+		for di in range(-10, 11, 2):
+			if di * di + dj * dj <= 100:
+				var r := minf(GAME_ROOM, OpenGroundScript.room(point.x + di, point.z + dj))
+				if r > most and not OpenGroundScript.kept(point.x + di, point.z + dj, r):
+					most = r
+	return most
 
 
 ## NO PONY IS SET DOWN IN A LAKE (playtest 2026-11-05 item 61). 0 if `point` is out of every
@@ -1478,11 +1536,16 @@ func apart_from(point: Vector3, me: Node3D = null, _within := INF) -> float:
 	return minf(best, _by_a_scene(point, me.get_data().id if me != null and me.get_data() != null else &""))
 
 
-## Flat metres to the nearest spot a canon pony's scene has in the valley, whether she is out yet or not.
+## id -> has her scene been (ranch.gd)? Then her spot is a place like any other. (Octavia's was kept for good, and with it
+## all but 6 of the 67 places by the Lake that have ground for a game: Lyra got one between two houses, 2026-12-27.)
+var scene_over: Callable
+
+
+## Flat metres to the nearest spot a canon pony's scene has yet to play at, whether she is out or not.
 func _by_a_scene(point: Vector3, but := &"") -> float:
 	var best := INF
 	if RnlLayout.active:
 		for id: StringName in CanonSpots.ids():
-			if id != but:
+			if id != but and not (scene_over.is_valid() and bool(scene_over.call(id))):
 				best = minf(best, CanonSpots.place_of(id).distance_to(Vector2(point.x, point.z)))
 	return best
