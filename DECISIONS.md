@@ -1895,11 +1895,21 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
   - The temple never hurts and never keeps you: 5 s to get out, 5 s shut in at most. Its boulder is left out: the wiki says the show has none.
   - The pond is the only winter in the valley. Skating is not physics: you slide inside an oval and bounce off the snow, so you can not get stuck.
   - E on anything late in ranch.gd's line did nothing and raised an error once Las Pegasus was there and not yet visited (vegas_story.gd asked its finds, which were null). Mended there: the balloon and the secrets had it too.
-  - The pond is narrow (18 by 5 m): rocks and the foot of the hill come up right behind it. The start of the run is past a basket of carrots that was there before.
+  - The pond is narrow (18 by 5 m): rocks and the foot of the hill come up right behind it.
   - Rainbow Dash's own pool is behind a step nopony can climb, so the one you taste is a new one on her lawn.
   - Their models are read by other threads before the first piece goes up, and their solids are in data/solid_book.res.
   - Clusters of flowers are no longer solid (rnl_world.gd): they lie flat, so on a slope she ran into one nopony could see, right before the start of the run.
   - Walkable ground over 20 m from anything: 24% before, 13% after (measured on the open-ground map).
+- 2026-12-27, the same places, polished after the films were watched:
+  - Steven stands 7 m farther down the river, past the house that was at his back, and three trees of the west bank were moved south (rnl_world.gd REPLANTED), not felled. He stands 1.1 m deeper, so his face is in the picture from the bank, and his cry is seen from the side.
+  - The run starts at its east end now, by the board, and comes home along the top of the ridge: no carrots on the line, and no ground taken that a pony's game could use.
+  - The run is a race with Rainbow Dash, Applejack and Twilight if you have caught them (numbers 11, 8, 42 and the rope are the show's). The two cheat and tie for last. The arrow matters: left wrong, it takes Applejack away and nopony holds Rainbow Dash.
+  - A sent pony never runs. The board still says "withdrawn".
+  - Drinking takes the keys for 11 s. Any step ends it.
+  - The caps of snow (vp_snowcap) are gone: the trees near the pond are not on the map's list, so none was ever put on one. The slope behind has its own snowed-in trees, and lies half cleared, in patches: all white it was one flat wall of paper.
+  - A figure eight is counted from the furthest you have turned each way, not from a sum that fades: a flat eight turns about 240 degrees at each end and never paid. The ice lies over the highest ground under it.
+  - The time to beat is 8.0 s: a clean gallop is 7.2, a trot 10.9.
+  - The places' own captions are half as big again as a bark in passing.
 - **When you have walked out of a game (2026-12-27).** It lets the day go on once you are 20 m from her for 12 s (8 s at 14 m if you never took part, 45 s if you did), and the 20 s of room after it counts from when you left. What the card sent you to begins when you get there, whoever's story it is (it was the valley's own stories only).
 
 ## A machine in the arcade that works (2026-12-27)

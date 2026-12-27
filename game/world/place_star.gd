@@ -283,9 +283,13 @@ func _meteor(wait: float) -> void:
 
 
 func _one_goes_up() -> void:
-	var m := _line(Color(1.0, 0.82, 0.35), 5.0, 0.55)
+	var m := _line(Color(1.0, 0.90, 0.55), 4.0, 0.28)
 	m.global_position = ACRES
 	m.look_at(ACRES + Vector3(-0.1, 1, 0.05), Vector3.FORWARD)
 	var tw := m.create_tween()
 	tw.tween_property(m, "global_position", ACRES + Vector3(-9, 120, 5), 7.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	# (Small in the glass, and a bare streak read as a splinter: it sheds sparks.)
+	var sparks := m.create_tween().set_loops(26)
+	sparks.tween_callback(func() -> void: burst(&"star", m.global_position, Color(1.0, 0.86, 0.45), 3, 0.7, 0.4, 1.3, 1.1))
+	sparks.tween_interval(0.26)
 	tw.tween_callback(m.queue_free)
