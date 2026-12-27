@@ -474,6 +474,8 @@ func test_a_companion_steps_aside_for_the_dye_vat() -> void:
 	assert_true(ranch.current_interaction().is_empty(),
 		"with the vat in reach, Tumble's idle talk must not take the key from it")
 	vat.global_position.x += 40.0
+	# (Nopony about: near one whose game would start, E is hers, and since 2026-12-27 one lives close to your door.)
+	(ranch.hunt.encounters.get("_games") as Dictionary).clear()
 	assert_eq(int(ranch.current_interaction().get("kind", InteractionScript.Kind.NONE)),
 		InteractionScript.Kind.TALK, "with no site in reach, she can still be talked to")
 	ranch.get("_game_state").story.set_flag("has_scoop")

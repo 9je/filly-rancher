@@ -90,6 +90,44 @@ def _():
     return [p]
 
 
+@model("open_book")
+def _():
+    """A book open in the middle, lying on its back: 1.0 wide, .62 along z, whoever reads it at +z. Pages swell up from
+    the fold and fall off to the edges; lines of writing on them; tint is the cover, a gold star on its back."""
+    p = Part("Book", sharp=45)
+    n = 9
+    def rise(t):
+        return .03 + .085 * math.sin(math.pi * min(1.0, t * 1.25 + .08)) * (1 - .45 * t)
+    for s in (-1, 1):
+        p.box("tint", (.5, .025, .66), (s * .255, .012, 0), (0, 0, s * 3), bevel=.008)
+        verts, faces, keys = [], [], []
+        for i in range(n + 1):
+            t = i / n
+            x = s * (.012 + .46 * t)
+            for z in (-.29, .29):
+                verts += [(x, .026, z), (x, rise(t), z)]
+        for i in range(n):
+            q, r = i * 4, (i + 1) * 4
+            quads = [(q + 1, q + 3, r + 3, r + 1), (q, q + 1, r + 1, r), (q + 2, r + 2, r + 3, q + 3)]
+            for k, f in enumerate(quads):
+                faces.append(list(f) if s > 0 else list(f)[::-1])
+                keys.append("paper" if k == 0 else "paper_d")
+        e = n * 4
+        faces.append([e, e + 1, e + 3, e + 2] if s > 0 else [e + 2, e + 3, e + 1, e])
+        keys.append("paper_d")
+        p.add(verts, faces, keys)
+        for j in range(6):
+            z = -.2 + .078 * j
+            if s < 0 and j < 2:
+                continue
+            last = .62 if j in (3, 5) else .86
+            p.tube("violet_d", [(s * (.012 + .46 * t), rise(t) + .002, z) for t in (.16, .32, .5, last)], .007, 4)
+    p.plate("sun", star_pts(.1, .045), .012, (-.24, rise(.5) + .004, -.165), (-90, 0, 4))
+    p.plate("sun", star_pts(.13, .055), .02, (.25, -.006, 0), (90, 0, 0))
+    p.box("tint", (.05, .03, .66), (0, .012, 0), bevel=.008)
+    return [p]
+
+
 @model("tw_box")
 def _():
     """A box somepony buried: ten of the same diary, stacked. .9 wide."""

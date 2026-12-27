@@ -717,6 +717,11 @@ func _newcomers(pool: Array[PonyData], taken: Dictionary) -> Array[PonyData]:
 ##
 ## Picked off `rng` rather than taking the first, so which of an interchangeable few goes
 ## home is the hour's own decision and is stable for a given save, cycle and phase.
+## The field she was put in, or null.
+func marker_of(pony: Node) -> ZoneMarker:
+	return _marker_by_pony.get(pony.get_instance_id())
+
+
 func _evictable(marker: ZoneMarker, rng: RandomNumberGenerator) -> CharacterBody3D:
 	var candidates: Array[CharacterBody3D] = []
 	for pony in get_spawned():

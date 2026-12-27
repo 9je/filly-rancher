@@ -57,6 +57,7 @@ func _run() -> void:
 		if not only.is_empty() and not only.has(String(id)):
 			continue
 		var inst := PonyInstance.create(id)
+		(ranch.get("_game_state") as Object).call("add_pony", inst)
 		pen.call("add_pony", inst)
 		for i in 25:
 			await physics_frame
@@ -67,7 +68,7 @@ func _run() -> void:
 		h.call("begin", p, pen)
 		h.set("_look", 1.0e9)
 		var d: Dictionary = h.get("at_it")[-1]
-		for i in 400:
+		for i in 560:
 			if bool(d.on):
 				break
 			await physics_frame

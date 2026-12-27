@@ -174,10 +174,9 @@ class Night extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 11
+		# (Scattered by the golden ratio: no generator lives under ui/, test_menu_sound.gd.)
 		for i in 34:
-			_stars.append(Vector3(rng.randf(), rng.randf() * 0.95, rng.randf_range(0.35, 1.0)))
+			_stars.append(Vector3(fposmod(i * 0.618034, 1.0), fposmod(i * 0.754878 + 0.13, 1.0) * 0.95, 0.35 + 0.65 * fposmod(i * 0.569840 + 0.4, 1.0)))
 
 	func _draw() -> void:
 		var c := size * Vector2(0.5, 0.5)

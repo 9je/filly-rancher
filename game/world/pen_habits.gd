@@ -24,52 +24,55 @@ const REST := 9.0
 const IN_ONE := 2
 const IN_ALL := 4
 ## The walk to her spot, before she gives it up for now.
-const PATIENCE := 5.0
+const PATIENCE := 7.0
 
 ## id -> what: [prop, where it is from her (she looks along -Z), its scale, how she stands, what goes on, how far she is lifted, its turn]
 const OF := {
-	&"twilight": [&"tw_diary", Vector3(0, 0.95, -0.85), 1.1, &"lie", "held", 0.0, 0.0],
-	&"moondancer": [&"tw_diary", Vector3(0, 0.95, -0.85), 1.1, &"lie", "held", 0.0, 0.0],
+	&"twilight": [&"open_book", Vector3(0, 0.5, -1.12), 0.95, &"lie", "held", 0.0, 0.0],
+	&"moondancer": [&"open_book", Vector3(0, 0.5, -1.12), 0.95, &"lie", "held", 0.0, 0.0],
 	&"rainbowdash": [&"nap_cloud", Vector3(0, 0.72, 0.0), 0.72, &"sleep", "drift", 1.05, 90.0],
 	&"scootaloo": [&"scooter", Vector3(0.75, 0, -0.2), 1.0, &"look", "none", 0.0, 0.0],
-	&"applejack": [&"apple", Vector3(0, 1.75, -0.55), 0.6, &"idle", "juggle", 0.0, 0.0],
+	&"applejack": [&"apple", Vector3(0, 1.35, -1.15), 0.9, &"idle", "juggle", 0.0, 0.0],
 	&"applebloom": [&"cmc_hammer", Vector3(0, 0.9, -0.7), 1.0, &"idle", "knock", 0.0, 0.0],
 	&"pinkiepie": [&"balloon", Vector3(0, 1.4, -0.95), 0.9, &"idle", "blow", 0.0, 0.0],
 	&"pokeypierce": [&"balloon", Vector3(0, 2.0, -1.15), 0.75, &"idle", "pop", 0.0, 0.0],
-	&"rarity": [&"chaise", Vector3(0, 0, 0.0), 0.85, &"lie", "sigh", 0.46, 0.0],
-	&"cocopommel": [&"rr_spool", Vector3(0.1, 0, -0.95), 0.6, &"sit", "spin", 0.0, 0.0],
+	&"rarity": [&"chaise", Vector3(0, 0, 0.0), 0.85, &"lie", "sigh", 0.36, 0.0],
+	&"cocopommel": [&"rr_spool", Vector3(0.1, 0, -0.95), 0.6, &"lie", "spin", 0.0, 0.0],
 	&"fluttershy": [&"", Vector3(0, 0, -1.0), 1.0, &"lie", "bunny", 0.0, 0.0],
-	&"maudpie": [&"maud_boulder", Vector3(0, 0, -0.95), 0.75, &"sit", "none", 0.0, 20.0],
-	&"limestonepie": [&"holders_boulder", Vector3(0, 0, 0.95), 0.4, &"idle", "guard", 0.0, 0.0],
-	&"marblepie": [&"rock_a", Vector3(0, 0, -0.9), 0.7, &"sit", "none", 0.0, 0.0],
+	&"maudpie": [&"maud_boulder", Vector3(0, 0, -0.95), 0.75, &"lie", "none", 0.0, 20.0],
+	&"limestonepie": [&"holders_boulder", Vector3(-1.25, 0, 0.25), 0.5, &"idle", "guard", 0.0, 0.0],
+	&"marblepie": [&"rock_a", Vector3(0, 0, -0.9), 0.7, &"lie", "none", 0.0, 0.0],
 	&"octavia": [&"", Vector3.ZERO, 1.0, &"idle", "cello", 0.0, 0.0],
 	&"vinylscratch": [&"dj_desk", Vector3(0, 0, -0.95), 0.62, &"idle", "beat", 0.0, 180.0],
 	&"lyra": [&"spa_bench", Vector3(0, 0, 0.0), 0.95, &"idle", "bench", 0.0, 0.0],
-	&"bonbon": [&"sprinkle_jar", Vector3(0, 0, -0.75), 1.1, &"sit", "none", 0.0, 0.0],
-	&"derpyhooves": [&"muffin", Vector3(0, 0, -0.85), 1.7, &"sit", "eat", 0.0, 0.0],
-	&"soarin": [&"pie", Vector3(0, 0, -0.95), 1.0, &"sit", "eat", 0.0, 0.0],
+	&"bonbon": [&"sprinkle_jar", Vector3(0, 0, -0.75), 1.1, &"lie", "none", 0.0, 0.0],
+	&"derpyhooves": [&"muffin", Vector3(0, 0, -0.85), 1.7, &"lie", "eat", 0.0, 0.0],
+	&"soarin": [&"pie", Vector3(0, 0, -0.95), 1.0, &"lie", "eat", 0.0, 0.0],
 	&"trixie": [&"smoke_pot", Vector3(0.55, 0, -0.75), 0.6, &"idle", "show", 0.0, 0.0],
 	&"starlightglimmer": [&"sg_kite", Vector3(0.3, 2.7, -0.7), 0.55, &"look", "drift", 0.0, 0.0],
-	&"sunsetshimmer": [&"tw_diary", Vector3(0, 1.3, -0.95), 1.0, &"idle", "held", 0.0, 0.0],
-	&"shiningarmor": [&"track_flag", Vector3(0.7, 0, -0.4), 0.6, &"idle", "guard", 0.0, 0.0],
+	&"sunsetshimmer": [&"open_book", Vector3(0, 0.95, -1.2), 0.9, &"idle", "held", 0.0, 0.0],
+	&"shiningarmor": [&"ga_helm", Vector3(0.75, 0.16, -0.55), 0.95, &"idle", "guard", 0.0, 0.0],
 	&"nightlight": [&"score_page", Vector3(0, 1.4, -0.95), 0.8, &"idle", "bingo", 0.0, 180.0],
 	&"drwhooves": [&"hourglass", Vector3(0, 0.75, -0.95), 0.75, &"look", "flip", 0.0, 0.0],
 	&"minuette": [&"hourglass", Vector3(0, 0.95, -0.95), 0.55, &"idle", "held", 0.0, 0.0],
 	&"berrypunch": [&"grape_tub", Vector3(0, 0, 0.0), 1.0, &"trot", "stomp", 0.28, 0.0],
 	&"cheerilee": [&"chalkboard", Vector3(-1.15, 0, -0.35), 0.5, &"idle", "nod", 0.0, -60.0],
-	&"carrottop": [&"carrot", Vector3(0, 0.12, -0.85), 0.6, &"graze", "tug", 0.0, 0.0],
+	&"carrottop": [&"carrot", Vector3(0.62, 0.08, -0.95), 0.8, &"idle", "tug", 0.0, 0.0],
 	&"caramel": [&"basket", Vector3(0.5, 0, -0.75), 0.6, &"look", "lost", 0.0, 0.0],
 	&"braeburn": [&"pie", Vector3(0, 0, -0.9), 1.0, &"idle", "rear", 0.0, 0.0],
-	&"milkyway": [&"milk_bottle", Vector3(0.75, 0.42, -0.4), 0.55, &"lie", "none", 0.0, 0.0],
+	&"milkyway": [&"milk_bottle", Vector3(1.05, 0.33, -0.6), 0.42, &"lie", "none", 0.0, 0.0],
 	&"redheart": [&"nurse_cart", Vector3(0, 0, -1.05), 0.55, &"idle", "nod", 0.0, 90.0],
-	&"aloeblossom": [&"suds", Vector3(0, 0.12, -0.9), 0.7, &"sit", "suds", 0.0, 0.0],
-	&"lotusblossom": [&"suds", Vector3(0, 0.12, -0.9), 0.7, &"sit", "suds", 0.0, 0.0],
-	&"mane_allgood": [&"dragonfly", Vector3(0, 1.5, -1.0), 1.0, &"look", "flit", 0.0, 0.0],
+	&"aloeblossom": [&"suds", Vector3(0, 0.12, -0.9), 0.7, &"lie", "suds", 0.0, 0.0],
+	&"lotusblossom": [&"suds", Vector3(0, 0.12, -0.9), 0.7, &"lie", "suds", 0.0, 0.0],
+	&"mane_allgood": [&"dragonfly", Vector3(0.2, 1.95, -1.3), 0.5, &"look", "flit", 0.0, 0.0],
 	&"sweetiebelle": [&"md_mic", Vector3(0, 0, -0.7), 0.85, &"idle", "notes", 0.0, 180.0],
-	&"spitfire": [&"track_gate", Vector3(0, 0, -1.0), 0.3, &"look", "none", 0.0, 0.0],
-	&"flitter": [&"ribbon_bow", Vector3(0, 1.5, -0.8), 0.7, &"hop", "drift", 0.0, 0.0],
-	&"cloudchaser": [&"raincloud", Vector3(0, 0.5, -1.05), 0.35, &"idle", "knock", 0.0, 0.0],
+	&"spitfire": [&"hf_whistle", Vector3(0, 1.12, -1.08), 0.42, &"idle", "whistle", 0.0, 0.0],
+	&"flitter": [&"ribbon_bow", Vector3(0, 0.75, -1.2), 0.75, &"look", "drift", 0.0, 0.0],
+	&"cloudchaser": [&"raincloud", Vector3(0, 0.5, -1.2), 0.5, &"idle", "knock", 0.0, 0.0],
 }
+## Things that come out of the workshop white, for whoever uses them to color.
+const COLORS := {&"twilight": Color("7a4fc4"), &"moondancer": Color("a8354f"), &"sunsetshimmer": Color("d8792c"), &"applejack": Color("e0342c"),
+	&"carrottop": Color("ff8a24"), &"flitter": Color("f07ab4"), &"cocopommel": Color("8fd8e0"), &"starlightglimmer": Color("a66fd6")}
 ## Who does hers when the other does.
 const PAIRS: Array[Array] = [[&"lyra", &"bonbon"], [&"vinylscratch", &"octavia"], [&"aloeblossom", &"lotusblossom"], [&"pinkiepie", &"maudpie"],
 	[&"twilight", &"moondancer"], [&"rainbowdash", &"scootaloo"], [&"limestonepie", &"marblepie"], [&"spitfire", &"soarin"], [&"trixie", &"starlightglimmer"]]
@@ -190,7 +193,11 @@ func _go(h: Dictionary, delta: float) -> void:
 			if OF[h.id][0] == &"" or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				_settle(h)
 		elif h.t > PATIENCE:
-			_end(h)
+			# (Little ones take their time, or think of something else on the way: where she is will do, if it is not by the rails.)
+			if _flat(p.global_position, (h.pen as Node3D).global_position) < 2.6:
+				h.spot = p.global_position
+			else:
+				_end(h)
 		return
 	if h.t > LASTS:
 		_end(h)
@@ -228,6 +235,8 @@ func _settle(h: Dictionary) -> void:
 		prop.position = row[1]
 		prop.rotation_degrees.y = row[6]
 		h.size = float(row[2])
+		if COLORS.has(h.id):
+			GameProps.tint(prop, COLORS[h.id])
 		prop.scale = Vector3.ONE * 0.01
 		prop.create_tween().tween_property(prop, "scale", Vector3.ONE * h.size, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		h.prop = prop
@@ -266,9 +275,18 @@ func _act(h: Dictionary, delta: float) -> void:
 			if row[4] == "bingo" and h.tw <= 0.0:
 				h.tw = 5.5
 				if t > 1.0:
-					p.call("play_action", &"hop")
+					_do(p, row, &"hop")
 					Critters.sparks(h.root, prop.global_position, 7, 0.7, int(t) + 2)
 			prop.position = at + Vector3(0, sin(t * 1.7) * 0.05, 0)
+			if row[0] == &"open_book":
+				# Tipped up to her.
+				prop.rotation.x = 0.95
+				prop.rotation.y = 0.0
+				if h.tw <= 0.0:
+					h.tw = 4.5
+					if t > 1.0:
+						_do(p, row, &"nod")
+				return
 			prop.rotation.y = deg_to_rad(row[6]) + sin(t * 0.8) * 0.12
 		"drift":
 			prop.position = at + Vector3(sin(t * 0.7) * 0.05, sin(t * 1.1) * 0.05, 0)
@@ -281,7 +299,7 @@ func _act(h: Dictionary, delta: float) -> void:
 		"knock":
 			if h.tw <= 0.0:
 				h.tw = 1.7
-				p.call("play_action", &"nod")
+				_do(p, row, &"nod")
 				var tw := prop.create_tween()
 				tw.tween_property(prop, "rotation:x", -0.9, 0.18).set_ease(Tween.EASE_OUT)
 				tw.tween_property(prop, "rotation:x", 0.0, 0.12).set_ease(Tween.EASE_IN)
@@ -296,7 +314,7 @@ func _act(h: Dictionary, delta: float) -> void:
 				h.popped = true
 				prop.hide()
 				Critters.smoke(h.root, prop.global_position, 5, 0.1, Color(1.0, 0.7, 0.85))
-				p.call("play_action", &"startle")
+				_do(p, row, &"startle")
 				_sound(&"scoop_pop", p.global_position)
 		"pop":
 			# It comes down to him, and he puts his horn in it.
@@ -308,7 +326,7 @@ func _act(h: Dictionary, delta: float) -> void:
 				prop.position = at + Vector3(sin(t * 2.0) * 0.08, 0.55 * (1.0 - k / 1.9), 0)
 				if k > 1.55 and not bool(h.get("nodded", false)):
 					h.nodded = true
-					p.call("play_action", &"nod")
+					_do(p, row, &"nod")
 			elif not bool(h.get("popped", false)):
 				h.popped = true
 				h.nodded = false
@@ -336,7 +354,7 @@ func _act(h: Dictionary, delta: float) -> void:
 				h.tw = 2.4
 				h.bites = int(h.get("bites", 0)) + 1
 				if h.bites > 1:
-					p.call("play_action", &"nod")
+					_do(p, row, &"nod")
 					var left := 1.0 - 0.3 * float((h.bites - 1) % 4)
 					prop.create_tween().tween_property(prop, "scale", Vector3.ONE * float(h.size) * maxf(left, 0.05), 0.2).set_delay(0.35)
 		"stomp":
@@ -349,7 +367,7 @@ func _act(h: Dictionary, delta: float) -> void:
 		"beat", "notes":
 			if h.tw <= 0.0:
 				h.tw = 0.9
-				p.call("play_action", &"nod")
+				_do(p, row, &"nod")
 				_note(h.root, at + Vector3(randf_range(-0.5, 0.5), 1.0, 0))
 		"cello":
 			if h.get("cello") != null and is_instance_valid(h.cello):
@@ -364,28 +382,33 @@ func _act(h: Dictionary, delta: float) -> void:
 		"show":
 			if h.tw <= 0.0:
 				h.tw = 3.4
-				p.call("play_action", &"rear")
+				_do(p, row, &"rear")
 				HornGlow.cast(p, 1.0)
 				Critters.sparks(h.root, (h.root as Node3D).to_global(at + Vector3(0, 0.9, 0)), 9, 1.1, int(t * 10.0) + 3)
 		"guard":
 			if h.tw <= 0.0:
 				h.tw = 4.5
-				p.call("play_action", &"shake")
+				_do(p, row, &"shake")
 		"nod":
 			if h.tw <= 0.0:
 				h.tw = 3.0
-				p.call("play_action", &"nod")
+				_do(p, row, &"nod")
+		"whistle":
+			if h.tw <= 0.0:
+				h.tw = 4.0
+				_do(p, row, &"nod")
+				_note(h.root, at + Vector3(0, 0.3, -0.1))
 		"rear":
 			if h.tw <= 0.0:
 				h.tw = 5.0
-				p.call("play_action", &"rear")
+				_do(p, row, &"rear")
 		"tug":
 			prop.rotation.z = sin(t * 9.0) * 0.14 * float(fmod(t, 2.4) < 1.5)
 			prop.position.y = at.y + 0.05 * float(fmod(t, 2.4) < 1.5)
 		"lost":
 			if h.tw <= 0.0:
 				h.tw = 3.4
-				p.call("play_action", &"shake")
+				_do(p, row, &"shake")
 				prop.create_tween().tween_property(prop, "rotation:x", -1.7 if prop.rotation.x > -0.5 else 0.0, 0.35).set_trans(Tween.TRANS_BACK)
 		"suds":
 			if h.tw <= 0.0:
@@ -395,7 +418,13 @@ func _act(h: Dictionary, delta: float) -> void:
 			if h.tw <= 0.0:
 				h.tw = 6.0
 				if t > 1.0:
-					p.call("play_action", &"shake")
+					_do(p, row, &"shake")
+
+
+## (Lying down she stays lying: every one of these clips is done standing.)
+func _do(p: Node3D, row: Array, clip: StringName) -> void:
+	if not row[3] in [&"lie", &"sleep", &"sit", &"graze"]:
+		p.call("play_action", clip)
 
 
 func _end(h: Dictionary) -> void:

@@ -9931,13 +9931,17 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if not floor_hit.is_empty():
 			g = (floor_hit["position"] as Vector3).y
 		var offset: float = absf(pos.y - g)
-		var marker := _nearest_marker(home)
+		# (Her own field, not the nearest: two of them reach into each other.)
+		var marker: ZoneMarker = spawner.marker_of(pony)
+		if marker == null:
+			marker = _nearest_marker(home)
 		var from_marker := INF
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
 			if from_marker > spawner.reach_of(marker) + 0.01:
 				in_zone = false
+				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:
 			on_ground = false
 			print("RANCH off the ground: %s at %s" % [pony.name, pos])
