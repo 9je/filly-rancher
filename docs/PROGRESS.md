@@ -513,3 +513,9 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
 - Models: tools/blender_props/props_vegas.py. After `tools/fix_stale_imports.py`, check out the palettes' .import files again
   (cloud, overture, vegas): it makes compressed textures of them, and the colors run into each other.
 - Not done: voices (captions only).
+
+## RESUME HERE (2026-12-27, 04:45)
+- In wt-ground2 since the push of 52b784b5: rematches, pen habits, dreams, passing ponies, the balloon, Las Pegasus, Ghastly Gorge, four games made over (Minuette, Doctor Hooves, Flitter, Night Light), eight places between the places (docs/VALLEY_PLACES.md). Nothing is released.
+- Found by scenes/test/human_days.gd (a player who wanders): E after Las Pegasus in ranch.gd's line ended in an error; a game walked out of kept every scene waiting 45 s and then 20 more; Spike's hammering waited with you at the board. All three mended, Trixie's third show plays again.
+- Running: .worktrees/games (Vinyl, Lyra, Cloudchaser, Lotus Blossom, wt-games), .worktrees/gala (second pass over the eight places, wt-valley), .worktrees/proof (wt-proof: films the 74 rows of docs/playtest-2026-12-24.md that only code vouched for).
+- Then: suite tw28, calendar, human_days with --pace on days 1, 3, 6, 9, 12; frame times (tools/hitch_run.sh) with the PC quiet; Jan 2-3 long gate and Windows.

@@ -1128,19 +1128,98 @@ def _():
     return [p, c]
 
 
-@vmodel("vg_cabinet")
-def _():
-    """A game you put a bit in. The screen glows. 1.1 wide, 2.4 high, front +z."""
+def cabinet(body, top, game):
+    """A game you put a bit in. The screen glows with a game of its own. 1.1 wide, 2.4 high, front +z."""
     p = Neon("Cabinet", sharp=36)
     side = [(-.55, 0), (.5, 0), (.5, .95), (.75, 1.1), (.72, 1.25), (.22, 1.35), (.0, 2.1), (.35, 2.2), (.35, 2.5), (-.55, 2.5)]
-    p.plate("blue_d", side, 1.0, rot=(0, -90, 0), bevel=.04)
-    p.plate("@teal_l", round_rect(.8, .66, .06), .03, (0, 1.72, .17), (-17, 0, 0), .01)
-    p.plate("@mag", round_rect(.9, .24, .04), .04, (0, 2.35, .37), bevel=.01)
+    p.plate(body, side, 1.0, rot=(0, -90, 0), bevel=.04)
+    p.plate("black", round_rect(.86, .70, .06), .02, (0, 1.72, .165), (-17, 0, 0), .01)
+    p.plate("@" + top, round_rect(.9, .24, .04), .04, (0, 2.35, .37), bevel=.01)
     p.ball("red", .06, (-.22, 1.44, .5), seg=7, rings=5)
-    for x in (.05, .2, .35):
-        p.disc("yellow", .045, .04, (x, 1.31, .5), seg=8)
-    p.plate("mag", star_pts(.24, .1), .03, (0, .55, .52), bevel=.005)
+    for k, x in zip(("yellow", "green", "mag"), (.05, .2, .35)):
+        p.disc(k, .045, .04, (x, 1.31, .5), seg=8)
+    p.plate(top, star_pts(.24, .1), .03, (0, .55, .52), bevel=.005)
+    tilt = math.radians(17)
+
+    def on(x, y, up=.03):
+        """Screen place (x -.4...4, y -.32...32) -> where on the tilted glass."""
+        return (x, 1.72 + y * math.cos(tilt) + up * math.sin(tilt), .175 - y * math.sin(tilt) + up * math.cos(tilt))
+
+    def bit(key, x, y, w, h, up=.03):
+        p.plate("@" + key, [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .012, on(x, y, up), (-17, 0, 0), 0)
+    game(p, bit, on)
     return [p]
+
+
+def _game_swarm(p, bit, on):
+    """Rows of round parasprites come down; a tuba shoots back (Swarm of the Century)."""
+    bit("blue_l", 0, 0, .80, .64, .012)
+    for r, k in enumerate(("mag", "yellow", "green")):
+        for i in range(5):
+            x, y = -.28 + i * .14 + (.03 if r % 2 else -.03), .22 - r * .13
+            p.ball("@" + k, (.042, .042, .012), on(x, y), seg=8, rings=5)
+            for s in (-1, 1):
+                p.ball("@white", (.022, .014, .008), on(x + s * .05, y + .025), seg=6, rings=4)
+            p.ball("black", (.012, .016, .008), on(x, y, .045), seg=6, rings=4)
+    bit("bulb", .03, -.13, .015, .06)
+    bit("yellow", .03, -.26, .14, .04)
+    bit("yellow", .03, -.22, .04, .06)
+
+
+def _game_race(p, bit, on):
+    """The road, and a cart on it."""
+    bit("sky", 0, .16, .80, .32, .012)
+    bit("green", 0, -.16, .80, .32, .012)
+    p.plate("iron_d", [(-.30, -.32), (.30, -.32), (.05, .0), (-.05, .0)], .012, on(0, 0, .02), (-17, 0, 0), .002)
+    for y, w in ((-.27, .035), (-.16, .025), (-.07, .015)):
+        bit("white", 0, y, w, w * 1.8, .036)
+    p.disc("@yellow", .07, .01, on(.22, .20), (73, 0, 0), 14)
+    bit("red", -.10, -.22, .15, .06, .045)
+    bit("mag", -.10, -.17, .08, .05, .045)
+
+
+def _game_bricks(p, bit, on):
+    """Six rows in the colors of a rainbow, and a cloud to bounce the ball."""
+    bit("purple_l", 0, 0, .80, .64, .012)
+    for r, k in enumerate(("red", "orange", "yellow", "green", "blue_l", "mag")):
+        for i in range(6):
+            if (r, i) not in ((5, 2), (5, 3), (4, 3), (3, 3)):
+                bit(k, -.325 + i * .13, .27 - r * .05, .115, .038)
+    p.ball("@white", (.02, .02, .01), on(.06, -.08), seg=8, rings=5)
+    for x, w in ((-.09, .05), (0, .065), (.09, .05)):
+        p.ball("@white", (w, w * .7, .012), on(.04 + x, -.25), seg=9, rings=5)
+
+
+def _game_maze(p, bit, on):
+    """A maze with apples in it, and a pig after them."""
+    bit("teal_l", 0, 0, .80, .64, .012)
+    for x, y, w, h in ((0, .29, .76, .03), (0, -.29, .76, .03), (-.37, 0, .03, .6), (.37, 0, .03, .6), (-.17, .12, .22, .03), (.17, .12, .22, .03),
+                       (-.17, -.10, .22, .03), (.17, -.10, .22, .03), (0, 0, .03, .14)):
+        bit("blue", x, y, w, h)
+    for x, y in ((-.28, .20), (-.16, .20), (.10, .20), (.28, .20), (-.28, .01), (.28, .01), (.16, .01), (-.28, -.2), (.04, -.2), (.28, -.2)):
+        p.ball("@red", (.02, .02, .01), on(x, y), seg=7, rings=4)
+    p.ball("@mag_l", (.055, .045, .014), on(-.12, -.2), seg=10, rings=6)
+    p.ball("@mag", (.02, .016, .012), on(-.07, -.2, .04), seg=7, rings=4)
+
+
+@vmodel("vg_cabinet")
+def _():
+    return cabinet("blue_d", "mag", _game_swarm)
+
+
+@vmodel("vg_cabinet_b")
+def _():
+    return cabinet("red_d", "yellow", _game_race)
+
+
+@vmodel("vg_cabinet_c")
+def _():
+    return cabinet("purple_d", "teal_l", _game_bricks)
+
+
+@vmodel("vg_cabinet_d")
+def _():
+    return cabinet("teal_d", "red", _game_maze)
 
 
 @vmodel("vg_dance")

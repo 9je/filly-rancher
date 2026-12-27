@@ -26,6 +26,7 @@ var _turn := 0
 var _under := PackedByteArray()   # how many things lie on a cell
 var _mown: ImageTexture
 var _dirty := false
+var _up := false   # the valley itself has been gone through
 var _wait := 0.0
 var _wide := 0
 var _deep := 0
@@ -70,6 +71,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_came)
 	for m in get_parent().find_children("*", "MeshInstance3D", true, false):
 		_came(m)
+	_up = true
 	mat.set_shader_parameter(&"bounds", Vector4(b.position.x, b.position.y, b.size.x, b.size.y))
 	var clump := _clump()
 	_full = _square(clump, CLUMPS)
@@ -147,6 +149,8 @@ func _square(clump: Mesh, many: int) -> MultiMesh:
 func _came(n: Node) -> void:
 	if n is MeshInstance3D and n.get_viewport() == get_viewport():
 		_ids.append(n.get_instance_id())
+		if _up:
+			_fresh[n.get_instance_id()] = LOOKS
 
 
 ## The cells under a low thing: those whose ground, a hand up, is inside its box, whichever way it is turned.
@@ -193,47 +197,74 @@ var _at_it: Array = []
 const LOOK_MS := 1.0
 
 
+## Just put down: looked at before their turn, a few times (Trixie's rug lay under the grass for some seconds, 2026-12-27).
+const LOOKS := 90
+var _fresh := {}   # id -> looks left
+enum {ON, FOUND, MORE}
+
+
 func _look_under() -> void:
 	var till := Time.get_ticks_usec() + LOOK_MS * 1000.0
+	for id: int in _fresh.keys().slice(0, 12):
+		var got := _look_at(id)
+		_fresh[id] -= 1
+		if got == FOUND or _fresh[id] <= 0 or not is_instance_id_valid(id):
+			_fresh.erase(id)
+		elif got != MORE:
+			# To the back of the line. (One half gone through stays in front.)
+			var left: int = _fresh[id]
+			_fresh.erase(id)
+			_fresh[id] = left
+		if got != ON or Time.get_ticks_usec() > till:
+			return
 	for i in mini(40, _ids.size()):
 		if _ids.is_empty() or i > 0 and Time.get_ticks_usec() > till:
 			return
 		_turn = (_turn + 1) % _ids.size()
 		var id := _ids[_turn]
-		var m := instance_from_id(id) as MeshInstance3D
-		if m == null or m.is_queued_for_deletion():
+		if not is_instance_id_valid(id) or (instance_from_id(id) as Node).is_queued_for_deletion():
 			_lift(id)
 			_low.erase(id)
 			_ids[_turn] = _ids[-1]
 			_ids.pop_back()
 			continue
-		if not m.is_inside_tree() or not m.is_visible_in_tree() or m.mesh == null or m.skin != null:
-			_lift(id)
-			continue
-		var was: Array = _low.get(id, [Transform3D(), PackedInt32Array(), false])
-		if m.global_transform != was[0]:
-			# Seen somewhere new: it presses the grass down once it lies still.
-			_lift(id)
-			_at_it = []
-			_low[id] = [m.global_transform, PackedInt32Array(), false]
-		elif not was[2]:
-			var found: Array[PackedInt32Array] = [PackedInt32Array()]
-			var row := 0
-			if not _at_it.is_empty() and _at_it[0] == id:
-				row = _at_it[1]
-				found = _at_it[2]
-			row = _rows_under(m, row, LOOK_MS, found)
-			_at_it = [id, row, found] if row >= 0 else []
-			if row >= 0:
-				_turn -= 1
-				return
-			var cells := found[0]
-			for k in cells:
-				_under[k] = mini(_under[k] + 1, 255)
-			_low[id] = [was[0], cells, true]
-			if not cells.is_empty():
-				_dirty = true
-				return
+		var got := _look_at(id)
+		if got == MORE:
+			_turn -= 1
+		if got != ON:
+			return
+
+
+func _look_at(id: int) -> int:
+	if not is_instance_id_valid(id):
+		return ON
+	var m := instance_from_id(id) as MeshInstance3D
+	if not m.is_inside_tree() or not m.is_visible_in_tree() or m.mesh == null or m.skin != null:
+		_lift(id)
+		return ON
+	var was: Array = _low.get(id, [Transform3D(), PackedInt32Array(), false])
+	if m.global_transform != was[0]:
+		# Seen somewhere new: it presses the grass down once it lies still.
+		_lift(id)
+		_at_it = []
+		_low[id] = [m.global_transform, PackedInt32Array(), false]
+	elif not was[2]:
+		var found: Array[PackedInt32Array] = [PackedInt32Array()]
+		var row := 0
+		if not _at_it.is_empty() and _at_it[0] == id:
+			row = _at_it[1]
+			found = _at_it[2]
+		row = _rows_under(m, row, LOOK_MS, found)
+		_at_it = [id, row, found] if row >= 0 else []
+		if row >= 0:
+			return MORE
+		for k in found[0]:
+			_under[k] = mini(_under[k] + 1, 255)
+		_low[id] = [was[0], found[0], true]
+		if not found[0].is_empty():
+			_dirty = true
+			return FOUND
+	return ON
 
 
 func _lift(id: int) -> void:

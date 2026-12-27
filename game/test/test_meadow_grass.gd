@@ -51,6 +51,18 @@ func test_it_stands_up_again_when_the_thing_is_gone() -> void:
 	assert_eq(g._under.count(1), 0)
 
 
+## A rug put down in a valley of thousands of things waited seconds for its turn, and the grass stood through it.
+func test_what_is_new_does_not_wait_its_turn() -> void:
+	var g := _field()
+	for i in 3000:
+		g._came(_board(Vector3(0.1, 3, 0.1), Vector3(40, 0, 40)))
+	g._up = true
+	g._came(_board(Vector3(2, 0.2, 1), Vector3(0, 0.1, 0)))
+	for i in 4:
+		g._look_under()
+	assert_eq(g._under.count(1), 32)
+
+
 func test_every_cell_of_the_map_is_there() -> void:
 	assert_true(FileAccess.file_exists(Grass.MAP) and FileAccess.file_exists(Grass.HEIGHT))
 	var cells := int(RnlLayout.BOUNDS.size.x / Grass.CELL) * int(RnlLayout.BOUNDS.size.y / Grass.CELL)
