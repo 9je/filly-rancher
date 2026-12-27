@@ -102,6 +102,8 @@ func _run() -> void:
 	(ranch.get("_game_state") as Object).call("add_pony", inst)
 	pen.call("add_pony", inst)
 	var cab: Node3D = ranch.call("vanishing_cabinet")
+	# (Away from whoever has a game to show by the house: that is a pony's, and it is hers to finish.)
+	ranch.call("_place_player", cab.call("_p", Vector2(-7.5, 9.0), 0.1), 0.0)
 	for night in range(first, last + 1):
 		# Dusk.
 		world.call("set_elapsed", (6.0 + night) * 1200.0 + 700.0)

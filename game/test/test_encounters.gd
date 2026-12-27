@@ -167,6 +167,9 @@ func test_a_game_you_walked_away_from_holds_nothing_up() -> void:
 	add_child_autofree(g)
 	(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
 	assert_true(enc.any_live(), "she is showing you")
+	g.set_meta(&"left_t", 9.0)
+	assert_false(enc.any_live(), "you never went near her: you only came by")
+	g.set_meta(EncountersScript.TOOK_PART, true)
 	g.set_meta(&"left_t", 30.0)
 	assert_true(enc.any_live(), "a chase goes far: half a minute is still hers")
 	g.set_meta(&"left_t", 46.0)
