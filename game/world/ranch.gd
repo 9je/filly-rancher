@@ -2943,6 +2943,19 @@ func balloon_ride() -> Node3D:
 	return _balloon
 
 
+## THE PLACES BETWEEN THE PLACES (world/valley_places.gd): eight things to walk to, where there was nothing.
+const ValleyPlacesScript := preload("res://world/valley_places.gd")
+var _valley: Node3D = null
+
+
+func valley_places() -> Node3D:
+	if _valley == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_valley = ValleyPlacesScript.new()
+		add_child(_valley)
+		_valley.call("setup", self, player, Callable(rnl_world, "height_at"), rnl_world)
+	return _valley
+
+
 ## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
 const PenHabitsScript := preload("res://world/pen_habits.gd")
 var _pen_habits: Node3D = null
@@ -7867,6 +7880,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _runaway.call("offer", player.global_position)
 	if door == "" and _balloon != null and player != null:
 		door = _balloon.call("offer", player.global_position)
+	if door == "" and _valley != null and player != null:
+		door = _valley.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -8134,7 +8149,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use")) \
-				or _balloon != null and bool(_balloon.call("use"))
+				or _balloon != null and bool(_balloon.call("use")) \
+				or _valley != null and bool(_valley.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -12850,7 +12866,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
