@@ -2882,6 +2882,19 @@ func twitchy_tail() -> Node3D:
 	return _twitchy
 
 
+## PASSING BY (world/passing.gd): on a long quiet walk, a small thing out of the show crosses your road.
+const PassingScript := preload("res://world/passing.gd")
+var _passing: Node3D = null
+
+
+func passing() -> Node3D:
+	if _passing == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_passing = PassingScript.new()
+		add_child(_passing)
+		_passing.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _passing
+
+
 ## The small stories of the ponies you keep, those built on world/kept_story.gd.
 ## (Loaded with the ranch: read and compiled when they were first asked for, they were half a second in the middle of
 ## somepony's scene.)
@@ -12716,7 +12729,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

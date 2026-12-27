@@ -241,6 +241,11 @@ func _pace() -> void:
 			if is_instance_valid(g) and not (g as CharGame).won and StringName((g as CharGame).phase) in [&"show", &"play"] \
 					and is_instance_valid((g as CharGame).pony) and CharGame.flat((g as CharGame).pony.global_position, player.global_position) < 14.0:
 				now = "game:" + String((g as CharGame).pony.call("get_data").id)
+				if (g as CharGame).pony.has_meta(&"first_turn"):
+					_e_at = t
+		var by: Object = ranch.get("_passing")
+		if now == "" and by != null and not StringName(by.get("now")) in [&"", &"out"]:
+			now = "pass:" + String(by.get("now"))
 		if now == "" and String(ranch.call("blocking_menu")) == "talk":
 			now = "talk"
 	if now != _on:

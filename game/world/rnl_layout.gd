@@ -22,7 +22,7 @@ const REGION_CENTRES := {
 	&"lake": Vector2(64.0, -30.0),
 	# Down off the north-west mountain (playtest 2026-12-21 N40): there, no spot in the region
 	# was level enough for a game and 84% of it could not be walked to. This is the open level
-	# field between the North Meadow and the East Field.
+	# field between the North Meadow and where the East Field was.
 	&"nightmeadow": Vector2(20.0, -94.0),
 }
 ## Gates that stand somewhere else on their ring here. The Everfree's ring crosses the inner end of
@@ -35,7 +35,10 @@ const GATE_BEARINGS := {&"everfree": 116.0, &"orchard": 150.0, &"lake": 144.0, &
 ## Pasture zones that are not regions.
 const ZONE_CENTRES := {
 	&"NorthMeadow": Vector2(-30.0, -96.0),
-	&"EastField": Vector2(84.0, -86.0),
+	# Out of your own door (owner 2026-12-26: "boring with the spread out ponies"; measured with human_days.gd --pace: every
+	# morning began with 60 to 97 s of nopony, the nearest 50 m off, and the two here 165 m). West of the barn, where 99%
+	# of the ground has room for a game; it had 30% at (84, -86), beyond two shut fences. (scenes/test/field_room.gd)
+	&"EastField": Vector2(-104.0, -14.0),
 	&"SouthOrchard": Vector2(-48.0, 92.0),
 	&"WestHollow": Vector2(-100.0, 52.0),
 }
