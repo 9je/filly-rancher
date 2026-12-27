@@ -38,9 +38,11 @@ const PumpScript := preload("res://world/pump.gd")
 const SEEN := "finds_seen"
 ## (Pinkie's three places are one find.)
 const COUNTED: Array[String] = ["tank", "phoenix", "night", "apples", "stare", "dizzy", "bats", "glass"]
-const AT := {"tank": Vector2(101.5, -99.0), "phoenix": Vector2(107.0, 29.5), "night": Vector2(106.5, 45.0), "apples": Vector2(14.0, -63.0),
+## (None in the middle of one of open_ground.gd's FIELDS: a game is laid out there. Philomena's stand and her prompt were in the
+## middle of Maud's, "Maud pie mini game reads random prop", owner 2026-12-24.)
+const AT := {"tank": Vector2(101.5, -99.0), "phoenix": Vector2(114.5, 25.0), "night": Vector2(106.5, 45.0), "apples": Vector2(14.0, -63.0),
 	"sponges": Vector2(55.0, -68.5), "barrel": Vector2(78.5, -103.5), "stare": Vector2(116.0, -59.5), "dizzy": Vector2(-24.0, -98.5),
-	"bats": Vector2(-58.0, 60.0), "glass": Vector2(-114.0, 46.0)}
+	"bats": Vector2(-58.0, 60.0), "glass": Vector2(-114.5, 31.0)}
 ## Which way each looks (props look to +z).
 const YAW := {"tank": 0.0, "phoenix": -1.2, "night": -1.57, "apples": 0.4, "sponges": -0.6, "barrel": 2.0, "stare": -1.9, "dizzy": 0.0, "bats": 0.0,
 	"glass": 1.3}

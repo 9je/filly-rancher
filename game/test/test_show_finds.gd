@@ -27,7 +27,7 @@ func test_none_is_in_the_way_of_another() -> void:
 func test_the_solid_ones_are_on_the_map() -> void:
 	var was := RnlLayout.active
 	RnlLayout.active = true
-	for id: String in ["night", "apples", "sponges", "stare", "dizzy", "glass"]:
+	for id: String in ["night", "apples", "sponges", "stare", "dizzy", "glass", "phoenix"]:
 		var p: Vector2 = Finds.AT[id]
 		assert_eq(Ground.room(p.x, p.y), 0.0, id)
 		var free := 0
@@ -35,6 +35,19 @@ func test_the_solid_ones_are_on_the_map() -> void:
 			var q := p + Vector2.from_angle(TAU * k / 12.0) * 4.5
 			free += int(Ground.room(q.x, q.y) > 0.5)
 		assert_gte(free, 4, "%s: ways to it" % id)
+	RnlLayout.active = was
+
+
+## Owner 2026-12-24: "Maud pie mini game reads random prop". Three finds stood where a pony's game is laid out.
+func test_none_stands_in_the_middle_of_a_games_field() -> void:
+	var was := RnlLayout.active
+	RnlLayout.active = true
+	for f: Vector2 in Ground.FIELDS:
+		if Ground.kept(f.x, f.y):
+			continue
+		for of: Dictionary in [Finds.AT, Odd.AT]:
+			for id: String in of:
+				assert_gt(f.distance_to(of[id]), 7.0, "%s on the field at %s" % [id, f])
 	RnlLayout.active = was
 
 

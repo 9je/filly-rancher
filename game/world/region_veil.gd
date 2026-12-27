@@ -44,6 +44,11 @@ func radius() -> float:
 	return fence.region().radius - INSET
 
 
+## Is `p` behind it? (She stops with her hooves a hair inside its line.)
+func around(p: Vector3) -> bool:
+	return Vector2(p.x - fence.region().centre.x, p.z - fence.region().centre.y).length() < radius() - 0.4
+
+
 ## Every physics tick. True when it has just turned her round. `free`: a scene or a game has her.
 func hold(player: CharacterBody3D, free: bool) -> bool:
 	if fence.is_open():

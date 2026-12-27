@@ -17,7 +17,7 @@ const PUMP := Vector3(-89.1, -14.35, 3.6)
 const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9, 2.3),
 	Vector3(-36.0, -57.0, 1.2), Vector3(-48.0, -28.0, 1.3), Vector3(-32.75, -31.25, 1.4),
 	# (world/show_finds.gd)
-	Vector3(106.5, 45.0, 1.6), Vector3(14.0, -63.0, 1.0), Vector3(55.0, -68.5, 1.0), Vector3(116.0, -59.5, 1.3), Vector3(-24.0, -98.5, 2.2), Vector3(-114.0, 46.0, 1.8),
+	Vector3(106.5, 45.0, 1.6), Vector3(14.0, -63.0, 1.0), Vector3(55.0, -68.5, 1.0), Vector3(116.0, -59.5, 1.3), Vector3(-24.0, -98.5, 2.2), Vector3(-114.5, 31.0, 1.8), Vector3(114.5, 25.0, 1.2),
 	# (world/valley_places.gd: the serpent and his crossing, the leaves, the temple, the pond, the table, the clouds, the hill, Tom.)
 	Vector3(1.5, 46.5, 1.2), Vector3(0.7, 54.9, 2.4), Vector3(-102.0, 69.0, 5.0), Vector3(-98.0, 77.0, 5.0), Vector3(-91.0, 83.0, 5.0), Vector3(-82.0, 85.5, 5.0), Vector3(-73.0, 87.0, 5.0),
 	Vector3(-115.0, 109.5, 6.0), Vector3(59.0, -128.5, 11.0), Vector3(44.5, -126.5, 2.4), Vector3(0.0, -119.5, 3.4), Vector3(3.9, -118.3, 0.7), Vector3(-7.0, -121.5, 1.0), Vector3(6.4, -123.0, 1.0),
@@ -27,7 +27,8 @@ const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9,
 ## up in the middle of one of the FIELDS below, and Nurse Redheart's rounds were laid out round it: "didn't trigger or
 ## is it that spinny thing and you have to go farther" (playtest 2026-12-26; its marks go 11 m out).
 ## (And where the balloon is tied up, world/balloon_ride.gd.)
-const KEPT: Array[Vector3] = [Vector3(-24.0, -98.5, 12.0), Vector3(-44.0, 0.0, 5.0),
+## (And Tank's course, which has to stay where it is.)
+const KEPT: Array[Vector3] = [Vector3(-24.0, -98.5, 12.0), Vector3(-44.0, 0.0, 5.0), Vector3(101.8, -95.5, 5.0),
 	# (world/valley_places.gd.)
 	Vector3(1.5, 48.0, 8.0), Vector3(-99.0, 76.0, 13.0), Vector3(-81.0, 86.0, 11.0), Vector3(-112.0, 109.5, 10.0), Vector3(58.5, -128.0, 13.0), Vector3(0.0, -119.5, 8.0), Vector3(-72.0, -88.5, 8.0), Vector3(109.0, -75.0, 4.5)]
 
@@ -102,7 +103,7 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 ## Market, the Barn and the Farmhouse were not on it till 2026-12-24, and three of these were inside them), for a pony who lives where her game
 ## has no room (looked over again that night: bushes and a water tower had come to stand in ten of them): the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
 const FIELDS: Array[Vector2] = [Vector2(-107, -11), Vector2(-113, -37), Vector2(-79, 20), Vector2(20, -104),
-	Vector2(-109, -23), Vector2(-100, -16), Vector2(48, 57), Vector2(-81, -21), Vector2(102, -95),
+	Vector2(-109, -23), Vector2(-100, -16), Vector2(48, 57), Vector2(-81, -21),
 	Vector2(76, -86), Vector2(-108, 1), Vector2(-113, 46), Vector2(-76, -2), Vector2(42, -102), Vector2(107, 30),
 	Vector2(33, 67), Vector2(77, -38), Vector2(-52, 42), Vector2(-52, 87), Vector2(-65, 59),
 	Vector2(26, 53), Vector2(-59, -27), Vector2(15, 84)]

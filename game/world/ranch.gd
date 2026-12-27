@@ -3121,7 +3121,11 @@ func _came_for_it() -> bool:
 
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return (room_since() or _came_for_it()) and not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+	return (room_since() or _came_for_it()) and _nothing_on()
+
+
+func _nothing_on() -> bool:
+	return not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach() and not in_the_gorge() \
@@ -5009,13 +5013,43 @@ func _tick_region_reveal() -> void:
 	var out := Vector3(gate.x - centre.x, 0.0, gate.z - centre.z).normalized()
 	if out == Vector3.ZERO:
 		out = Vector3.BACK
-	var side := out.cross(Vector3.UP).normalized()
+	var eyes := _reveal_eye(gate, centre, out)
 	cine.play([
-		{"from": gate + out * 14.0 + side * 6.0 + Vector3.UP * 9.0,
-			"to": gate + out * 12.0 + side * 4.0 + Vector3.UP * 21.0,
+		{"from": eyes[0], "to": eyes[1],
 			"look": gate + Vector3.UP * 1.0, "look_to": centre + Vector3.UP * 2.0,
 			"time": 4.2, "caption": "%s is yours to roam!" % r.display_name},
 	], {"freeze": [player], "host": self})
+
+
+## Where that lens stands: over the gate, as near to straight in front of it as sees it, its way up and the middle of the
+## area with no house or crown in between. (It stood 14 m out whatever was there: the Lake's was a wall and a roof, 2026-12-27.)
+func _reveal_eye(gate: Vector3, centre: Vector3, out: Vector3) -> Array[Vector3]:
+	var space := get_world_3d().direct_space_state
+	var best: Array[Vector3] = []
+	var least := INF
+	for deg: float in [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 85.0, -85.0, 110.0, -110.0, 140.0, -140.0]:
+		var o := out.rotated(Vector3.UP, deg_to_rad(deg))
+		var side := o.cross(Vector3.UP)
+		for far: float in [1.0, 0.7]:
+			var a := gate + (o * 14.0 + side * 6.0) * far + Vector3.UP * 9.0
+			var b := gate + (o * 12.0 + side * 4.0) * far + Vector3.UP * 21.0
+			var hits := 0.0
+			for i in 5:
+				var k := i / 4.0
+				var eye := a.lerp(b, k)
+				var at := (gate + Vector3.UP).lerp(centre + Vector3.UP * 2.0, k)
+				# (The lens' own four sides: what is close by it fills the picture.)
+				for w: Vector3 in [Vector3.ZERO, side * 2.2, -side * 2.2, Vector3.DOWN * 1.6]:
+					if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye + w, eye.lerp(at, 0.85) + w * 0.4, 1)).is_empty():
+						hits += 1.0
+				var o_room := TourGround.room(eye.x, eye.z)
+				if k < 0.6 and o_room < 1.5:
+					hits += 2.0
+			hits += absf(deg) * 0.004 + (1.0 - far)
+			if hits < least:
+				least = hits
+				best = [a, b]
+	return best
 
 
 ## THE AREAS YOU HAVE NOT BOUGHT TURN YOU ROUND (world/region_veil.gd).
@@ -5028,8 +5062,9 @@ func _tick_veils(delta: float) -> void:
 	if player == null or _game_state == null or _in_palace or in_factory() or in_the_clouds() or at_the_gala() or in_las_pegasus():
 		return
 	# A scene moves her where it likes; a game that spills over the edge is played out.
-	var free := Cinematic.is_playing() or not scene_free() or (hunt != null and hunt.encounters != null
-		and hunt.encounters.busy_near(player) != null)
+	# (Not scene_free(): that is also false for 20 s after anything at all, and for so long every shield was open. 2026-12-27.)
+	var free := Cinematic.is_playing() or not _nothing_on() or (hunt != null and hunt.encounters != null
+		and hunt.encounters.begun_near(player.global_position))
 	for veil in _veils:
 		if veil.hold(player, free) and _veil_said <= 0.0:
 			_veil_said = 8.0
@@ -13350,10 +13385,20 @@ func _behind_shut_gate(at: Vector3) -> bool:
 
 ## A shut fence between two places: one of them behind a gate you have not opened, the other not.
 func _shut_between(a: Vector3, b: Vector3) -> bool:
+	# (By the shield where there is one: it stands a meter inside the area's own rim, and in that meter you counted as in.
+	# Lyra began hers through it and it let you by, 2026-12-27.)
+	var veiled := {}
+	for veil in _veils:
+		if not veil.fence.is_open():
+			veiled[veil.fence.region()] = true
+			if veil.around(a) != veil.around(b):
+				return true
 	if not _behind_shut_gate(a) and not _behind_shut_gate(b):
 		return false
 	var regions := _regions_registry()
-	return regions.region_at(Vector2(a.x, a.z)) != regions.region_at(Vector2(b.x, b.z))
+	var of := regions.region_at(Vector2(a.x, a.z))
+	var to := regions.region_at(Vector2(b.x, b.z))
+	return of != to and not (veiled.has(of) and to == null or veiled.has(to) and of == null)
 
 
 func _first_pony() -> void:

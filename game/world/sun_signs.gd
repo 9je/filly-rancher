@@ -31,7 +31,12 @@ static func looked_at(eye: Transform3D, sun: Vector3, near := NEAR) -> bool:
 
 ## Not scene_free(): that is never so on the beach, in Appleloosa or in the clouds, and there is nowhere else these
 ## hang. So until 2026-12-24 nopony was ever told.
+## Nor under the card of somepony coming home: both are at the top in the middle (Twilight's name had two suns on it, 2026-12-27).
 func free_to_look() -> bool:
+	var hud := ranch.get_node_or_null(^"HUD")
+	var card: Control = hud.call("catch_card") if hud != null and hud.has_method("catch_card") else null
+	if card != null and bool(card.call("is_showing")):
+		return false
 	return bool(ranch.call("_no_other_menu_open")) and not bool(ranch.call("at_a_game")) and not (ranch.has_method("in_factory") and bool(ranch.call("in_factory")))
 
 

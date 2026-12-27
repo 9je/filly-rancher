@@ -526,7 +526,7 @@ func _field_for(id: StringName) -> Vector3:
 		return Vector3.INF
 	var best := Vector3.INF
 	for f: Vector2 in OpenGround.FIELDS:
-		if OpenGround.room(f.x, f.y) < room_for(id):
+		if OpenGround.room(f.x, f.y) < room_for(id) or OpenGround.kept(f.x, f.y, 2.0):
 			continue
 		var p := Vector3(f.x, float(ground.call(f.x, f.y)), f.y)
 		if best != Vector3.INF and at.distance_to(p) >= at.distance_to(best):

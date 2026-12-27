@@ -491,6 +491,17 @@ func busy_near(pony: Node3D) -> Node3D:
 	return best
 
 
+## Is a game or a scene that has BEGUN within GAME_SPACING of `at`? One who only waves is no game yet (busy_near() counts
+## her: Applejack stood waving in the Orchard, and its shield was open to whoever came by, 2026-12-27).
+func begun_near(at: Vector3) -> bool:
+	var on := live_others(null)
+	for st: Dictionary in _state.values():
+		var p: Variant = st.get("node")
+		if StringName(st["phase"]) != &"" and p != null and is_instance_valid(p):
+			on.append(p as Node3D)
+	return on.any(func(p: Node3D) -> bool: return Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < GAME_SPACING)
+
+
 ## Should `pony` hold off starting her game (G2)? True while another game is under way close
 ## by. One standing right on top of it also trots out of its way (never a pinned canon pony:
 ## her spot is her scene's).

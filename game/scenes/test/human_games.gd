@@ -75,6 +75,10 @@ func _run() -> void:
 	var story: Object = ranch.call("get_story")
 	story.call("set_flag", "has_scoop")
 	player = ranch.get("player")
+	# --tumble=1: with Tumble at your side (owner 2026-12-24: "Tumble gets in the way for games too", "tumble ate an input").
+	if args.has("tumble"):
+		story.call("set_flag", "tumble_joined")
+		ranch.get("people").call("populate")
 	sp = ranch.get("spawner")
 	hunt = ranch.get("hunt")
 	enc = hunt.get("encounters")
@@ -184,6 +188,12 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	from.y = float(ranch.get("terrain").call("height_at", from.x, from.z)) + 0.2
 	player.global_position = from
 	player.velocity = Vector3.ZERO
+	if args.has("tumble"):
+		var she: Node3D = ranch.get("people").call("npc", &"tumble")
+		print("HUMAN_TUMBLE with you %s" % ranch.call("tumble_with_you"))
+		if she != null:
+			she.global_position = from + Vector3(1.2, 0.2, 0.6)
+			she.call("set_mode_follow", player)
 	var turn := String(args.get("turn", ""))
 	if turn != "":
 		(load("res://char_games/%s.gd" % id) as GDScript).set("_last_turn", 1 - int(turn))
@@ -263,6 +273,10 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 			_wall = now
 		h.tick(dt)
 		_through(g, dt)
+		if args.has("tumble") and g.phase == &"play":
+			var by: Node3D = ranch.get("people").call("npc", &"tumble")
+			if by != null and CharGame.flat(by.global_position, player.global_position) < 1.0:
+				_tumble_near += dt
 		if g.won:
 			if not _walls.is_empty():
 				_walls.sort()
@@ -313,6 +327,9 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 			row["left"] = "%s" % [g.bot(true)]
 	if why != "":
 		row["why"] = why
+	if args.has("tumble"):
+		row["tumble_near_s"] = snappedf(_tumble_near, 0.1)
+		_tumble_near = 0.0
 	print("HUMAN ", JSON.stringify(row))
 	if is_instance_valid(pony):
 		enc.call("_char_end", pony)
@@ -322,6 +339,8 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	await process_frame
 
 
+## Seconds of play with Tumble within a meter of you.
+var _tumble_near := 0.0
 ## Seconds you stood in the middle of something of hers that is taller than your knee: it ought to be solid.
 var _inside := {}
 var _boxes := {}

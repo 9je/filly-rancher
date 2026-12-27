@@ -37,7 +37,10 @@ static func mouse_to_corner() -> void:
 
 ## FILLY_OPEN=rainbow_run,cloudsdale: the calendar opens one story a day, in order (systems/story_calendar.gd); a probe that
 ## jumps to a day says whose turn it is, or nopony comes ("no hello", 2026-12-25).
+## FILLY_FILM=1: whatever probe it is films itself for scratchpad/look.sh (frames.gd reads its --frames and --every).
 static func boot(tree: SceneTree) -> Node:
+	if OS.get_environment("FILLY_FILM") != "":
+		(load("res://scenes/test/frames.gd") as Script).call("on", tree)
 	var ranch := await _boot(tree)
 	var ids := OS.get_environment("FILLY_OPEN")
 	if ranch != null and ids != "":

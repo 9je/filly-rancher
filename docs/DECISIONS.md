@@ -331,3 +331,6 @@ runs too and is left behind. Built after fb-games merges (same files).
 - Nurse Redheart's show begins for whoever is among her things, not only near her. Till then only a poorly bunny and a pool of light before her cart: the picture of what a patient needs comes up when she begins.
 - Ground that something else plays on is kept from ponies' games (world/open_ground.gd KEPT): the Dizzitron stood in the middle of one of the FIELDS ponies are sent to.
 - A pony held by her own game or a scene no longer walks up to you (actors/pony/pony.gd): the curious ones left their posts at 0.6 m/s and stood in the picture.
+- 2026-12-27, the checker: the shield round land not yet bought opens for a scene only when one is truly on, or for a game that has BEGUN near you. It used to be down for 20 s after anything at all and whenever a pony waved within 16 m, so 21 of 24 sides of the closed orchard let you in.
+- The things from the show (phoenix perch, looking glass, muffins, hen) stand clear of the fields games are moved to; a test holds them to it.
+- The sun pictures wait until the card of a pony coming home is gone: both are at the top in the middle.
