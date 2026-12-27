@@ -22,7 +22,8 @@ const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9,
 ## NOT FOR PONIES' GAMES: open ground that something else plays on. (x, z, metres.) The Dizzitron (show_finds.gd) was put
 ## up in the middle of one of the FIELDS below, and Nurse Redheart's rounds were laid out round it: "didn't trigger or
 ## is it that spinny thing and you have to go farther" (playtest 2026-12-26; its marks go 11 m out).
-const KEPT: Array[Vector3] = [Vector3(-24.0, -98.5, 12.0)]
+## (And where the balloon is tied up, world/balloon_ride.gd.)
+const KEPT: Array[Vector3] = [Vector3(-24.0, -98.5, 12.0), Vector3(-44.0, 0.0, 5.0)]
 
 
 ## Would something `r` metres about, here, lie on ground that is kept?

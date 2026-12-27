@@ -2895,6 +2895,23 @@ func passing() -> Node3D:
 	return _passing
 
 
+## THE TWINKLING BALLOON (world/balloon_ride.gd): Cherry Berry's rides over the whole valley.
+const BalloonScript := preload("res://world/balloon_ride.gd")
+var _balloon: Node3D = null
+
+
+func balloon_ride() -> Node3D:
+	if _balloon == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_balloon = BalloonScript.new()
+		add_child(_balloon)
+		_balloon.call("setup", self, player, Callable(rnl_world, "height_at"), rnl_world)
+	return _balloon
+
+
+func in_the_balloon() -> bool:
+	return _balloon != null and bool(_balloon.call("riding"))
+
+
 ## The small stories of the ponies you keep, those built on world/kept_story.gd.
 ## (Loaded with the ranch: read and compiled when they were first asked for, they were half a second in the middle of
 ## somepony's scene.)
@@ -2995,7 +3012,7 @@ var _room := 0.0
 func _mind_the_pace(delta: float) -> void:
 	if Cinematic.is_playing() or at_a_game() or mid_story():
 		_room = AFTER_A_SCENE
-	elif people != null and people.is_talking():
+	elif people != null and people.is_talking() or _passing != null and StringName(_passing.get("now")) != &"":
 		_room = maxf(_room, AFTER_A_TALK)
 	else:
 		_room = maxf(0.0, _room - delta)
@@ -3003,7 +3020,7 @@ func _mind_the_pace(delta: float) -> void:
 
 ## Has there been room since the last thing?
 func room_since() -> bool:
-	return _room <= 0.0
+	return _room <= 0.0 and not in_the_balloon()
 
 
 func _came_for_it() -> bool:
@@ -3028,6 +3045,8 @@ func at_a_game() -> bool:
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
 func mid_story() -> bool:
+	if in_the_balloon():
+		return true
 	# (The parade goes through the whole town, past everypony who has something to say.)
 	if _swarm_day != null and int(_swarm_day.get("state")) == 2:
 		return true
@@ -7787,6 +7806,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
 		door = _runaway.call("offer", player.global_position)
+	if door == "" and _balloon != null and player != null:
+		door = _balloon.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7824,6 +7845,12 @@ func interaction_candidates() -> Array[Dictionary]:
 	# (And in the middle of a Crusaders' job E is the job's: Bramble took it, two steps off.)
 	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")):
 		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
+	# Up in the balloon E sets it down, whatever is under it (all of the above is measured flat).
+	if in_the_balloon():
+		out.clear()
+		var down := String(_balloon.call("offer", player.global_position))
+		if down != "":
+			out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, down))
 	return out
 
 
@@ -8007,7 +8034,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
+			return in_the_balloon() and bool(_balloon.call("use")) \
+				or _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
 				or _late != null and bool(_late.get("busy")) and bool(_late.call("use")) \
 				or _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
 				or _runaway != null and bool(_runaway.call("use")) \
@@ -8044,7 +8072,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _night_small != null and bool(_night_small.call("use")) \
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
-				or _pump != null and bool(_pump.call("use"))
+				or _pump != null and bool(_pump.call("use")) \
+				or _balloon != null and bool(_balloon.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -8668,11 +8697,35 @@ func _sleep_with_fade() -> void:
 		rest_till_night()
 	else:
 		sleep_till_dawn()
+		await _dream()
 	await get_tree().create_timer(0.4).timeout
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
 	_room = AFTER_WAKING
 	show_morning_card()
+
+
+const DreamScript := preload("res://ui/dream.gd")
+
+
+## What is new this morning, before you wake to it (ui/dream.gd): the place first, then whose story.
+func _dream() -> void:
+	_calendar()
+	var story := get_story()
+	if story == null or _world == null or OS.get_cmdline_user_args().has("--no-text"):
+		return
+	var new: Array = []
+	for place: bool in [true, false]:
+		for st: Dictionary in CalendarScript.ORDER:
+			if st.has("place") == place and int(story.get_var(CalendarScript.key(st.id), CalendarScript.NOT_YET)) == _world.cycle_index() \
+					and not CalendarScript.is_done(story, st):
+				new.append(st.id)
+	if new.is_empty():
+		return
+	var d := DreamScript.new()
+	add_child(d)
+	await d.show_for(new)
+	d.queue_free()
 
 
 ## WOKEN IN THE DARK. One sound, a long way off: the cart's bell, or the press. Then your eyes, not all at
@@ -12729,7 +12782,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

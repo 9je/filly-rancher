@@ -117,6 +117,12 @@ func _way() -> Vector3:
 	return v.normalized() if v.length() > 0.5 else -player.global_basis.z
 
 
+func _look() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	var v := -cam.global_basis.z * Vector3(1, 0, 1) if cam != null else _way()
+	return v.normalized() if v.length() > 0.1 else _way()
+
+
 # --- which ------------------------------------------------------------------------------------------------------------
 
 func _pick() -> StringName:
@@ -750,10 +756,11 @@ func _go_pops(_delta: float) -> void:
 		elif _t > 26.0:
 			_leave(0.0)
 		return
-	var side := _way().cross(Vector3.UP) * float(s.hand)
-	var at := player.global_position + _way() * (7.5 if int(s.i) < 2 else 5.0) + side
+	# (By where you look: standing still you may be turned any way, and she popped up behind your own head.)
+	var w := _look()
+	var at := player.global_position + w * (7.5 if int(s.i) < 2 else 5.0) + w.cross(Vector3.UP) * float(s.hand)
 	if Ground.room(at.x, at.z) < 0.9:
-		at = player.global_position + _way().rotated(Vector3.UP, 0.7) * 5.0
+		at = player.global_position + w.rotated(Vector3.UP, 0.7) * 5.0
 		if Ground.room(at.x, at.z) < 0.7:
 			if _t > 14.0:
 				_leave(0.0)
@@ -761,7 +768,7 @@ func _go_pops(_delta: float) -> void:
 	var her := _actor(WHO[&"pops"], g(at))
 	s.her = her
 	# The wrong way round, twice.
-	her.face(at + _way() * 4.0 if int(s.i) < 2 else player.global_position)
+	her.face(at + w * 4.0 if int(s.i) < 2 else player.global_position)
 	her.express(&"determined")
 	_flash(her.global_position)
 	HornGlow.flare(her, 0.8)
@@ -778,7 +785,7 @@ func _go_pops(_delta: float) -> void:
 
 
 func _flash(at: Vector3) -> void:
-	var p := at + Vector3(0, 0.9, 0)
+	var p := at + Vector3(0, 1.3, 0)
 	_snd(&"scoop_pop", p)
 	_snd(&"sparkle", p)
 	var glow := Sprite3D.new()

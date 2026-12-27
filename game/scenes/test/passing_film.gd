@@ -91,6 +91,19 @@ func _run() -> void:
 			await physics_frame
 			t += 1
 		var id := StringName(kind)
+		# (The bunnies want 24 m across: wherever there is that.)
+		if kind == "bunnies" and not bool(p.call("may", id)):
+			for q: Vector2 in Ground.FIELDS:
+				for i in 8:
+					d = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0)
+					if bool(p.call("may", id)):
+						break
+					a = Vector3(q.x, 0, q.y)
+					player.global_position = p.call("g", a, 0.3)
+					player.velocity = d * 7.0
+				if bool(p.call("may", id)):
+					rig.call("reset_look", atan2(-d.x, -d.z))
+					break
 		t = 0
 		p.set("s", {})
 		p.set("quiet", -999.0)
