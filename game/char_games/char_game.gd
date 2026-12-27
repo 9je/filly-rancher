@@ -2392,6 +2392,28 @@ func _thin(n: Node3D, k: float) -> void:
 		(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
 
 
+## HER PROPS READ AHEAD (2026-12-27): on a worker, and she waits for them, a tenth of a second or so. Read where they were
+## first wanted, a game's dozen props were 60 to 85 ms in the frame it began. True when all of them are here.
+var _props_asked := false
+var _props_due: Array[String] = []
+var _props_kept: Array[Resource] = []
+
+
+func read_ahead(ids: Array) -> bool:
+	if not _props_asked:
+		_props_asked = true
+		for id: StringName in ids:
+			var path := GameProps.DIR + String(id) + ".glb"
+			if not ResourceLoader.has_cached(path) and ReaderScript.ask(path) == OK:
+				_props_due.append(path)
+	for path in _props_due.duplicate():
+		if ReaderScript.status(path) != ReaderScript.NEXT:
+			_props_due.erase(path)
+			_props_kept.append(ReaderScript.take(path))
+			return _props_due.is_empty()
+	return _props_due.is_empty()
+
+
 ## A MODELLED PROP (world/game_props.gd: assets/models/games/<id>.glb), toon-shaded like the rest
 ## of the world (playtest 2026-12-21 N25: no more balls and boxes). `front`: the flat way its face
 ## (+z) looks; ZERO leaves it as it is. Its colours are its own; tint() recolours the ones made to

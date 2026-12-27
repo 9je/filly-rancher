@@ -21,8 +21,6 @@ char_games/minuette.gd pink
 char_games/starlightglimmer.gd cues
 char_games/sweetiebelle.gd birds
 char_games/twilight.gd lines
-char_games/vinylscratch.gd cones
-char_games/vinylscratch.gd decks
 encounters/mailbag.gd flaps
 systems/sound.gd _bed_voices
 systems/sound.gd _pool_2d

@@ -76,6 +76,7 @@ const WEAR := {
 	&"vg_bellhat": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.0], &"vg_specs": ["Head", "eyes", Vector3(0, 0.0, -0.21), 1.0],
 	&"vg_camera": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"vg_shirt": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"vg_lei": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"vg_belljacket": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
+	&"vs_glasses": ["Head", "eyes", Vector3(0, 0.0, -0.21), 1.0],
 	&"lz_frazzle": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.6], &"lz_nest": ["Head", "crown", Vector3(0, 0.02, 0.06), 0.9],
 }
 
