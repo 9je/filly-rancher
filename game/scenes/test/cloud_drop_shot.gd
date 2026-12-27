@@ -27,7 +27,12 @@ func _run() -> void:
 	var gs: Node = ranch.get("_game_state")
 	gs.story.set_flag("palace_open")
 	(ranch.call("get_economy") as Economy).bits = 4200
-	ranch.call("enter_palace", true)
+	ranch.call("ensure_palace_interior")
+	for m: String in ["morning_card", "letter_panel", "show_menu", "depot_menu"]:
+		if ranch.get(m) != null and bool((ranch.get(m) as Node).call("is_open")):
+			(ranch.get(m) as Node).call("close")
+	Cinematic.shared(self).skip()
+	print("CD_IN ", ranch.call("enter_palace", true), " ", ranch.call("blocking_menu"))
 	await process_frame
 	var interior: Node3D = ranch.get("palace_interior")
 	var menu: CanvasLayer = ranch.get("cloud_drop_menu")
@@ -89,5 +94,6 @@ func _run() -> void:
 		cam.global_position = interior.to_global(Vector3(-2.0, 3.6, -5.0))
 		cam.look_at(interior.to_global(Vector3(11.0, 1.8, 0.8)))
 		await Boot.shot(self, out.path_join("cd_hall_wide.png"), 20)
+	print("CDS_DONE")
 	print("SHOT_OK")
 	quit()

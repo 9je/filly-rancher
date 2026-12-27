@@ -14,7 +14,7 @@ const LOOKS := {
 	"yonder": [[1.0, [0.0, 3.4, -42.6], [0.0, 3.0, -65.0], 66.0], [1.0, [-10.0, 3.0, -48.0], [4.0, 2.6, -64.0], 60.0], [1.0, [6.0, 3.0, -57.0], [-40.0, 14.0, -58.0], 60.0], [1.0, [-6.6, 1.8, -50.4], [-9.6, 1.2, -53.0], 50.0]],
 	"hall": [[1.0, [0.0, 2.4, 18.0], [0.0, 3.4, 0.0], 66.0], [1.0, [-13.0, 7.0, 14.0], [6.0, 3.0, -4.0], 66.0], [1.0, [13.0, 2.6, -13.0], [-14.0, 3.6, 4.0], 66.0], [1.0, [-6.0, 3.0, 8.0], [12.0, 7.0, -20.0], 60.0], [1.0, [6.4, 1.8, 11.0], [6.4, 1.6, 7.4], 40.0],
 		[1.0, [10.6, 1.9, 0.6], [7.8, 1.3, 2.9], 46.0], [1.0, [-8.6, 2.0, 11.0], [-6.0, 1.2, 13.8], 46.0], [1.0, [0.0, 4.2, 9.6], [0.0, 5.2, 0.0], 50.0], [1.0, [9.0, 8.0, -6.0], [10.5, 7.6, -17.0], 60.0]],
-	"arcade": [[1.0, [30.0, 3.0, 2.0], [48.0, 1.6, -4.0], 62.0], [1.0, [52.0, 3.0, -8.0], [34.0, 1.6, 9.0], 62.0], [1.0, [44.0, 2.4, 0.0], [36.0, 1.4, -10.0], 56.0], [1.0, [44.0, 2.0, 6.6], [46.0, 1.4, 11.0], 50.0]],
+	"arcade": [[1.0, [46.0, 2.3, 6.2], [46.0, 1.7, 11.0], 58.0], [1.0, [30.0, 3.0, 2.0], [48.0, 1.6, -4.0], 62.0], [1.0, [52.0, 3.0, -8.0], [34.0, 1.6, 9.0], 62.0], [1.0, [44.0, 2.4, 0.0], [36.0, 1.4, -10.0], 56.0], [1.0, [44.0, 2.0, 6.6], [46.0, 1.4, 11.0], 50.0]],
 	"stage": [[1.0, [-28.0, 3.6, 10.0], [-52.0, 5.0, -6.0], 64.0], [1.0, [-48.5, 6.0, 11.0], [-48.5, 6.0, -8.0], 66.0], [1.0, [-60.0, 4.0, -10.0], [-44.0, 2.4, 6.0], 62.0], [1.0, [-48.0, 2.6, -1.4], [-53.0, 1.2, 2.4], 46.0]],
 	"back": [[1.0, [0.0, 3.0, -92.0], [0.0, 2.6, -111.0], 66.0], [1.0, [9.0, 2.4, -98.0], [-12.0, 2.6, -108.0], 64.0], [1.0, [0.0, 2.0, -106.0], [0.0, 1.8, -111.0], 50.0]],
 }
@@ -277,7 +277,7 @@ func _jump_in(to: String) -> void:
 	tale.call("_wait_there")
 	place.call("build_all")
 	tale.call("set_flag", "vegas_met")
-	const BEFORE := ["ride", "hello", "cups", "show", "yonder", "con", "office", "back", "home", "again", "contest"]
+	const BEFORE := ["ride", "hello", "swarm", "cups", "show", "yonder", "con", "office", "back", "home", "again", "contest"]
 	const LEAVES := {"hello": ["vegas_hi"], "cups": ["vegas_flim"], "show": ["vegas_flam", "vegas_flitter"], "yonder": ["vegas_rode"], "con": ["vegas_told"], "office": ["vegas_out"], "home": ["vegas_done", "vegas_cut"]}
 	for p: String in BEFORE:
 		if p == to:
@@ -376,6 +376,36 @@ func _cups() -> void:
 		mark("picks %d, round %d" % [want, c.get("round_")])
 		await tap(&"interact")
 	await until(in_room(&"arcade"), 40.0)
+
+
+## The machine that works, with keys pressed: --waves=N, then she lets them eat.
+func _swarm() -> void:
+	if place.get("room") == &"port":
+		await _hello()
+	(ranch.get("_economy") as Object).call("grant", 50)
+	tale.call("enter", &"arcade", 46.0, 4.0, 50.3, 9.4)
+	await create_timer(0.6).timeout
+	await walk(50.3, 9.0, 0.5)
+	await press_e()
+	var m: Node3D = (tale.get("finds") as Node).get("machine")
+	var last := int(arg("waves", "4"))
+	while m.get("_phase") == "play":
+		await process_frame
+		var g: RefCounted = m.get("game")
+		var way := 0.0
+		if int(g.get("wave")) <= last:
+			way = (load("res://world/swarm_game.gd") as GDScript).call("aim", g)
+		hold(&"move_left", way < 0.0)
+		hold(&"move_right", way > 0.0)
+		hold(&"interact", int(g.get("wave")) <= last)
+	mark("points %d wave %d parade %d" % [m.get("game").points, m.get("game").wave, m.get("game").parade.size()])
+	for a: StringName in [&"move_left", &"move_right", &"interact"]:
+		hold(a, false)
+	await create_timer(3.0).timeout
+	await tap(&"move_back")
+	await until(idle, 10.0)
+	await create_timer(1.0).timeout
+	mark("left it: offer '%s'" % place.call("offer", player.global_position))
 
 
 func _show() -> void:

@@ -157,3 +157,16 @@ func test_a_tinted_thing_keeps_its_color_far_off() -> void:
 			seen += 1
 			assert_eq((m.get_meta(ToonStyler.BARE_META) as ShaderMaterial).get_shader_parameter(&"albedo"), m.get_shader_parameter(&"albedo"))
 	assert_gt(seen, 0, "it has a far-off twin")
+
+
+## Before any of it was built, E ended in an error here and nothing after it in ranch.gd's line was asked: the balloon, the
+## pump, the heist (2026-12-27).
+func test_e_goes_on_to_the_next_story_before_the_place_is_built() -> void:
+	var story: Node3D = (load("res://world/vegas_story.gd") as GDScript).new()
+	var place := Node3D.new()
+	var you := CharacterBody3D.new()
+	add_child_autofree(place)
+	add_child_autofree(you)
+	add_child_autofree(story)
+	story.call("setup", place, place, you)
+	assert_eq(story.call("use"), false)

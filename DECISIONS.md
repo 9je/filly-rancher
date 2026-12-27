@@ -1894,3 +1894,33 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-27, Minuette's start frame, still open (94 ms the first time, 54 to 57 ms after): it is Moon Dancer's body. She is grafted and painted (PonyData.look), so PonyVisuals makes her on the spot, 41 to 65 ms in one go. Reading her files first was tried and made no difference (97, then 94), so it was left out. The cure is a grafted body put together on a worker, in pony_visuals.gd.
 - 2026-12-27: a game's props are read ahead on a worker (char_game.gd read_ahead()), and she waits the tenth of a second for them.
 - 2026-12-27, Flitter and Night Light eased for first-timers (they took 64 to 78 s): fewer dragonflies and laps; Night Light's second card asks for one line from the second leap on. His moon and cards glow less: in full sun they were white.
+- 2026-12-27, the places between the places (docs/VALLEY_PLACES.md; owner: "it feels bigger and better", "a bit boring"), the calls made while building it:
+  - Eight, chosen by measuring the walks from your door: the longest stretches with nothing in 13 m were 8 to 13 s. They stand clear of every open spot the ponies' games use (open_ground.gd FIELDS; a test holds that).
+  - Open from the first day, on no card and in no calendar: they are for a walk. The first E at each pays 30 bits, the eighth 200. They are counted apart from the secrets.
+  - Rainbow Dash's house and the hill were in the map already and out of reach. Clouds and a walk of boards lead up; nothing was moved.
+  - Steven Magnet is a model of ours: he is no pony, and there was none to use. His mustache is the color of your tail, kept in the save, and his back is a second crossing.
+  - The leaves need a gallop, not the race: whoever runs through sees it. The race is only a clock.
+  - The temple never hurts and never keeps you: 5 s to get out, 5 s shut in at most. Its boulder is left out: the wiki says the show has none.
+  - The pond is the only winter in the valley. Skating is not physics: you slide inside an oval and bounce off the snow, so you can not get stuck.
+  - E on anything late in ranch.gd's line did nothing and raised an error once Las Pegasus was there and not yet visited (vegas_story.gd asked its finds, which were null). Mended there: the balloon and the secrets had it too.
+  - The pond is narrow (18 by 5 m): rocks and the foot of the hill come up right behind it.
+  - Rainbow Dash's own pool is behind a step nopony can climb, so the one you taste is a new one on her lawn.
+  - Their models are read by other threads before the first piece goes up, and their solids are in data/solid_book.res.
+  - Clusters of flowers are no longer solid (rnl_world.gd): they lie flat, so on a slope she ran into one nopony could see, right before the start of the run.
+  - Walkable ground over 20 m from anything: 24% before, 13% after (measured on the open-ground map).
+- 2026-12-27, the same places, polished after the films were watched:
+  - Steven stands 7 m farther down the river, past the house that was at his back, and three trees of the west bank were moved south (rnl_world.gd REPLANTED), not felled. He stands 1.1 m deeper, so his face is in the picture from the bank, and his cry is seen from the side.
+  - The run starts at its east end now, by the board, and comes home along the top of the ridge: no carrots on the line, and no ground taken that a pony's game could use.
+  - The run is a race with Rainbow Dash, Applejack and Twilight if you have caught them (numbers 11, 8, 42 and the rope are the show's). The two cheat and tie for last. The arrow matters: left wrong, it takes Applejack away and nopony holds Rainbow Dash.
+  - A sent pony never runs. The board still says "withdrawn".
+  - Drinking takes the keys for 11 s. Any step ends it.
+  - The caps of snow (vp_snowcap) are gone: the trees near the pond are not on the map's list, so none was ever put on one. The slope behind has its own snowed-in trees, and lies half cleared, in patches: all white it was one flat wall of paper.
+  - A figure eight is counted from the furthest you have turned each way, not from a sum that fades: a flat eight turns about 240 degrees at each end and never paid. The ice lies over the highest ground under it.
+  - The time to beat is 8.0 s: a clean gallop is 7.2, a trot 10.9.
+  - The places' own captions are half as big again as a bark in passing.
+- **When you have walked out of a game (2026-12-27).** It lets the day go on once you are 20 m from her for 12 s (8 s at 14 m if you never took part, 45 s if you did), and the 20 s of room after it counts from when you left. What the card sent you to begins when you get there, whoever's story it is (it was the valley's own stories only).
+
+## A machine in the arcade that works (2026-12-27)
+- One of the cabinets in Las Pegasus can be played: SWARM, 2 bits, drawn on its own glass. "Swarm of the Century": a tuba makes parasprites follow, nothing kills one; one that eats an apple becomes two; from wave 4 Twilight's spell has them eating words instead, and the word is SCORE. Each instrument of the parade joins as the parade grows.
+- The board is PINKIE, DASH, FLIM, LYRA, DERPY. Being over a name pays once (110 bits in all). A pony you have sent has "-----" there. Nopony says anything about it.
+- The four kinds of cabinet are ours: they stand in for eight copies of one.

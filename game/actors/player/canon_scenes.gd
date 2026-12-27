@@ -263,6 +263,13 @@ func _body_ahead(pony: Node3D, dist: float) -> void:
 		PonyVisuals.order(data)
 
 
+## Something bigger has the day: a story that has you walking past her (the parade), or she is on her stage. Then there is no
+## "E Applejack" over her either: pressed, it did nothing (human_days.gd, 2026-12-27).
+func held(pony: Node3D) -> bool:
+	var r := _ranch()
+	return on_her_stage(r, pony.get_meta(&"canon_id", &"")) or r != null and r.has_method("mid_story") and bool(r.call("mid_story"))
+
+
 ## One tick while she is within the hunt's reach. `dist` is flat metres to the player.
 func tick(pony: Node3D, dist: float) -> void:
 	_body_ahead(pony, dist)
@@ -295,11 +302,11 @@ func tick(pony: Node3D, dist: float) -> void:
 			return
 	var to := pony.global_position - player.global_position
 	to.y = 0.0
-	if to.length() > 0.5 and _facing(to.normalized()) < CanonSpots.TRIGGER_FACING:
+	# (Asked with E she plays whichever way you look.)
+	if not pony.has_meta(&"first_turn") and to.length() > 0.5 and _facing(to.normalized()) < CanonSpots.TRIGGER_FACING:
 		return
 	var r := _ranch()
-	# (Not while a story has you walking past her: the parade.)
-	if r != null and r.has_method("mid_story") and bool(r.call("mid_story")):
+	if held(pony):
 		return
 	var beam: Node = player.call("get_magic_beam") if player.has_method("get_magic_beam") else null
 	if beam != null and not bool(beam.call("has_follow_room")):

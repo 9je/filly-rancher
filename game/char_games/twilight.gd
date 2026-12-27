@@ -433,6 +433,7 @@ func step(delta: float, _dist: float) -> void:
 		# Held: it swells till it catches. (And you are at her game, however far off you look up from: encounters.gd any_live.)
 		hold += delta
 		set_meta(&"left_t", 0.0)
+		set_meta(&"gone_t", 0.0)
 		s.scale = Vector3.ONE * (1.3 + 0.9 * hold / hold_need)
 		wrong = 0.0
 	else:

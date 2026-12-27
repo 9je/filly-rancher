@@ -2969,6 +2969,19 @@ func rematch() -> Node3D:
 	return _rematch
 
 
+## THE PLACES BETWEEN THE PLACES (world/valley_places.gd): eight things to walk to, where there was nothing.
+const ValleyPlacesScript := preload("res://world/valley_places.gd")
+var _valley: Node3D = null
+
+
+func valley_places() -> Node3D:
+	if _valley == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_valley = ValleyPlacesScript.new()
+		add_child(_valley)
+		_valley.call("setup", self, player, Callable(rnl_world, "height_at"), rnl_world)
+	return _valley
+
+
 ## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
 const PenHabitsScript := preload("res://world/pen_habits.gd")
 var _pen_habits: Node3D = null
@@ -3084,7 +3097,8 @@ var _room := 0.0
 
 
 func _mind_the_pace(delta: float) -> void:
-	if Cinematic.is_playing() or at_a_game() or mid_story():
+	# (A game you walked out of is over when you walk out: the two waits were one after the other, half a minute and more.)
+	if Cinematic.is_playing() or at_a_game(true) or mid_story():
 		_room = AFTER_A_SCENE
 	elif people != null and people.is_talking() or _passing != null and StringName(_passing.get("now")) != &"":
 		_room = maxf(_room, AFTER_A_TALK)
@@ -3098,8 +3112,11 @@ func room_since() -> bool:
 
 
 func _came_for_it() -> bool:
-	return player != null and _valley_mark != null and _guide_node == _valley_mark \
-			and player.global_position.distance_to(_valley_mark.global_position) < CAME_FOR_IT
+	# (Any story the card names, not the valley's alone: Spike's hammering in your barn waited out the pause with you stood
+	# at the board and nothing to do, 2026-12-27.)
+	var there := guide_target()
+	return player != null and there != null and _guide_goal in [&"valley", &"sight", &"barn"] \
+			and player.global_position.distance_to(there.global_position) < CAME_FOR_IT
 
 
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
@@ -3113,8 +3130,8 @@ func scene_free() -> bool:
 
 ## A pony's own game is on and you are in it: no scene starts itself over that (owner 2026-12-24: "cutscenes
 ## triggering while you're already in a minigame is annoying"). They wait; they are all asked again every tick.
-func at_a_game() -> bool:
-	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live())
+func at_a_game(went_on := false) -> bool:
+	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live(went_on or _came_for_it()))
 
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
@@ -7893,6 +7910,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _runaway.call("offer", player.global_position)
 	if door == "" and _balloon != null and player != null:
 		door = _balloon.call("offer", player.global_position)
+	if door == "" and _valley != null and player != null:
+		door = _valley.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -8160,7 +8179,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use")) \
-				or _balloon != null and bool(_balloon.call("use"))
+				or _balloon != null and bool(_balloon.call("use")) \
+				or _valley != null and bool(_valley.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -12876,7 +12896,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits", &"rematch"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits", &"rematch", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
@@ -14989,6 +15009,7 @@ func current_objective() -> Dictionary:
 	var storage: Storage = beam.get_storage() if beam != null else null
 	var next := valley_next()
 	var valley := String(next[1]) if not next.is_empty() else ""
+	var home := _line_first()
 	return ObjectiveScript.current({
 		"drifters": drifters, "ready": ready, "penned": _penned_count(),
 		"endings_seen": (story.get_var("endings_seen", []) as Array).size(),
@@ -15001,14 +15022,27 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
-		"sight": _story_lead_kind() if valley == "" or main_lead() != null else "",
+		"sight": _story_lead_kind() if not home and (valley == "" or main_lead() != null) else "",
 		"valley": valley,
-		"heist": _heist.call("wants") if _heist != null else "",
+		"heist": _heist.call("wants") if _heist != null and not home else "",
 		"ahead": _heist.call("ahead") if _heist != null else [],
 		"route": String(story.get_var("reveal_route", "")),
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(), "gems": _gems_to_sell(),
 	})
+
+
+## YOUR LINE IS FULL, AND THERE IS A PEN FOR THEM: home first. Till then nopony else can come with you, and the card went on
+## about Octavia's hen for minutes (human_days.gd day 9, 2026-12-27: two and a half with nothing to do). What is happening
+## this minute in the big story still goes before.
+func _line_first() -> bool:
+	if player == null or not RnlLayout.active or main_lead() != null or _heist != null and bool(_heist.call("calling")):
+		return false
+	var beam: Node3D = player.get_magic_beam()
+	var line: Storage = beam.get_storage() if beam != null else null
+	return line != null and line.count() > 0 and line.is_full() and _plot_slots().any(func(slot: Node) -> bool:
+		var pen := slot.call("get_built") as Pen
+		return pen != null and pen.count() < pen.capacity)
 
 
 ## In your pouch and in the pens.
@@ -15392,7 +15426,7 @@ func _update_guide(delta: float) -> void:
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace and not away else &""
 		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
 		# ONE THING AT A TIME: the oldest story you have open goes before a kept pony's new one.
-		var lead := _story_lead() if on and not _in_palace and not away else null
+		var lead := _story_lead() if on and not _in_palace and not away and not _line_first() else null
 		if lead != null and (main_lead() == lead or valley_next().is_empty()):
 			goal = &"sight"
 		var place := _guide_place(goal)
@@ -15402,8 +15436,9 @@ func _update_guide(delta: float) -> void:
 			compass.call("set_goal", _guide_node, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
+			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
-				if on and not _in_palace else {}
+				if on and not _in_palace and not away else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
 			# one quiet line that the day's work is outside.
 			if on and _in_palace:

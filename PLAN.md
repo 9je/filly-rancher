@@ -9,8 +9,8 @@ Conventions:
 
 ## Now: Dec 27 to the playtest around Jan 4-5 (owner said go 2026-12-27)
 Build ready Jan 3; v0.1.13 goes out only when the owner says yes. Three tracks at once; done = watched on film.
-1. **Bigger, better world:** places open from Day 2 (done, systems/story_calendar.gd); Las Pegasus and Ghastly Gorge (in); landmarks, side paths and views in the valley (.worktrees/gala, wt-valley).
-2. **Always something fun next (Q44):** near fields full first, visitors from shut regions, one thing at a time with room between (done, being measured: human_days.gd --pace); minigames rebuilt with a twist (Minuette, Doctor Hooves, Flitter, Night Light); caught ponies do more; a tease at the end of each day.
+1. **Bigger, better world:** places open from Day 2 (done, systems/story_calendar.gd); Las Pegasus and Ghastly Gorge (in); eight places between the places (in; second pass in .worktrees/gala, wt-valley).
+2. **Always something fun next (Q44):** near fields full first, visitors from shut regions, one thing at a time with room between (done, being measured: human_days.gd --pace); minigames rebuilt with a twist (Minuette, Doctor Hooves, Flitter, Night Light in; Vinyl, Lyra, Cloudchaser, Lotus Blossom in .worktrees/games); caught ponies do more; a tease at the end of each day.
 3. **Butter, no jank:** lag spikes, movement, camera; the open notes of 12-24 and 12-26; Tumble's voice; the color-changing pony (Q38).
 - Dec 26-27 pacing, lag, movement. Dec 28-30 new places. Dec 31-Jan 1 ranch life and polish. Jan 2-3 no new features: full tests, long gate, real Windows. Short of time, the gorge is cut before polish.
 

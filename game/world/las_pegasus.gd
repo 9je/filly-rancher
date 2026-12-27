@@ -658,7 +658,10 @@ func _arcade_things() -> void:
 	for i in 3:
 		cabs.append([55.9, 1.5 + i * 2.4, -PI * 0.5])
 		wall(55.2, 57.0, 0.9 + i * 2.4, 2.1 + i * 2.4, 3.0)
-	many(&"arcade", &"vg_cabinet", cabs)
+	# (Eight of one, and all on the same picture, was one machine eight times.)
+	const CABS: Array[StringName] = [&"vg_cabinet", &"vg_cabinet_b", &"vg_cabinet_c", &"vg_cabinet_d"]
+	for k in CABS.size():
+		many(&"arcade", CABS[k], cabs.filter(func(c: Array) -> bool: return cabs.find(c) % CABS.size() == k))
 	# Ramp ball, four of them along the wall; and two islands of machines to walk round.
 	var lanes := []
 	for i in 4:

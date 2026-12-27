@@ -178,7 +178,10 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
 		return
 	var lap := BootClock.now()
+	g.set_meta(&"gone_t", 0.0 if dist < GONE_FROM else float(g.get_meta(&"gone_t", 0.0)) + delta)
 	g.set_meta(&"left_t", 0.0 if dist < LEFT_FROM else float(g.get_meta(&"left_t", 0.0)) + delta)
+	if dist < LEFT_FROM and StringName(g.get(&"phase")) == &"play":
+		g.set_meta(TOOK_PART, true)
 	if bool(g.call("survey")):
 		g.call("_process_game", delta, dist)
 	BootClock.lap("game tick", lap)
@@ -241,10 +244,22 @@ func any_near(at: Vector3, near := 16.0) -> bool:
 ## be over: nothing happened any more. This far off for this long, and it holds nothing up. (She still has it for you.)
 const LEFT_FROM := 14.0
 const LEFT_FOR := 45.0
+## And one you never came near while it was yours to play, this short: walk off as she shows it to you, and Trixie's evening
+## show two streets on waited the whole 45 s with its card up (2026-12-27).
+const PASSED_FOR := 8.0
+const TOOK_PART := &"took_part"
+## Right away from her (no chase leaves you this far behind for this long).
+const GONE_FROM := 20.0
+const GONE_FOR := 12.0
+
+
+static func let_go_after(g: Node) -> float:
+	return LEFT_FOR if g.has_meta(TOOK_PART) else PASSED_FOR
 
 
 ## Is anypony's game on (shown or being played) with you in it?
-func any_live() -> bool:
+## `went_on`: you have gone to what the card sent you to, so a game you are out of (LEFT_FROM) is over for now.
+func any_live(went_on := false) -> bool:
 	# (Won, and her ending still going: Twilight's bears stood in the sky and somepony else's scene cut them off. Owner
 	# 2026-12-26: "Cutscenes triggered before twilights game finished". Once she is yours or gone it is no more in _games.)
 	for g: Variant in _games.values():
@@ -252,7 +267,9 @@ func any_live() -> bool:
 				and (player as Node3D).global_position.distance_to(((g as Node).get(&"pony") as Node3D).global_position) < DROP_RADIUS:
 			return true
 	for other in live_others(null):
-		if float((_games[other.get_instance_id()] as Node).get_meta(&"left_t", 0.0)) > LEFT_FOR:
+		if float((_games[other.get_instance_id()] as Node).get_meta(&"left_t", 0.0)) > (1.0 if went_on else let_go_after(_games[other.get_instance_id()])):
+			continue
+		if float((_games[other.get_instance_id()] as Node).get_meta(&"gone_t", 0.0)) > GONE_FOR:
 			continue
 		if (player as Node3D).global_position.distance_to(other.global_position) < DROP_RADIUS * 0.6:
 			return true
