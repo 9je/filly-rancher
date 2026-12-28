@@ -1109,7 +1109,8 @@ func _prompt_watch(here: Vector3) -> void:
 	if _e_at > 0.0 and t - _e_at > 1.6:
 		if _state_of() == _e_was:
 			_count(&"E did nothing", _e_for + (" (a menu came and went)" if _e_menu else ""), 0.0)
-			print("DEADKEY %.0f %s: %s" % [t, _e_for, _e_what()])
+			if not _e_menu:  # (A talk or a shop that opened and was closed again is an answer.)
+				print("DEADKEY %.0f %s: %s" % [t, _e_for, _e_what()])
 		_e_at = -9.0
 
 

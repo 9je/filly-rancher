@@ -763,6 +763,11 @@ func _hop(body: Node, delay: float) -> void:
 	for h in [0.45, 0.25]:
 		tw.tween_property(vis, "position:y", base + h, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(vis, "position:y", base, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		# (Heard as she lands: a pony with no line of her own answered your hello without a sound.)
+		tw.tween_callback(func() -> void:
+			var sound := get_node_or_null(^"/root/Sound")
+			if sound != null:
+				sound.call("play_at", &"hoof_grass", vis.global_position, 4.0 if h > 0.3 else 0.0))
 
 
 func _tick_play(delta: float) -> void:
