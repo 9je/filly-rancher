@@ -546,3 +546,9 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
 - Not seen on film: the coming over, the new cards. Not measured on a quiet PC: hitches in the new places after the 20 looks.
 - Lived with the new player: days 2, 6 and 9, a pony's game every minute or two. Every place and game is through tools/looks_note.sh.
 - Days 4, 12 and 14 lived through too (DECISIONS.md). Next: films when the owner is away (P72, P101, P126, P133, coach roof).
+
+**2026-12-27, evening: why it was slow between ponies (Q44), three causes, all fixed.** (1) A pony who joined by a story kept her
+own game waiting, and as the nearest she kept every other's from beginning. (2) Nopony came to the third pen's gate: 22 m from the
+yard they wait in. (3) Old Fennel stood in that yard and they ran into her for good. Replays of days 5, 7 and 11: 5, 5, 5 games
+before, 8, 8, 6 after; no LINE_STUCK left; one gap of 55 s, else less. First game of the morning 3 to 34 s after waking.
+Probes: yard_probe.gd, human_days.gd --pace (PACE_STUCK, PACE_LEFT). Not seen on film; not played by a person.
