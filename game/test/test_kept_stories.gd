@@ -5,7 +5,7 @@ const Kept := preload("res://world/kept_story.gd")
 const Sewing := preload("res://world/rarity_thread.gd")
 const Maud := preload("res://world/maud_set.gd")
 const Ink := preload("res://world/twilight_ink.gd")
-const FILES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink"]
+const FILES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink", "dash_kite"]
 
 
 func test_due_once_a_day_and_only_so_many() -> void:

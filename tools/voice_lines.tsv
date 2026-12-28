@@ -486,3 +486,23 @@ scootaloo	apple_house	So which house is mine?	Happy,Neutral
 scootaloo	apple_yours	Can it be your house?	Happy,Neutral
 scootaloo	apple_ramp	Does your house have a ramp?	Happy,Neutral
 scootaloo	apple_build	I can build a ramp.	Happy,Neutral
+rainbowdash	kite_line	Safety line! For YOUR safety.	Happy,Smug
+rainbowdash	kite_blow	Stuff keeps blowing out of there.	Neutral,Confused
+rainbowdash	kite_nap	My best nap cloud's up there!	Happy
+rainbowdash	kite_best	Best kite ever. Me, I mean.	Smug,Happy
+rainbowdash	kite_warm	Huh. This one's still warm.	Confused,Neutral
+rainbowdash	kite_cloud	That's not a cloud.	Anxious,Fear
+rainbowdash	kite_every	I nap in it every day.	Sad,Anxious
+rainbowdash	say_too_windy_no_such_thing	Too windy? No such thing.	Neutral,Happy
+rainbowdash	say_bet_i_can_catch_it_all	Bet I can catch it all.	Neutral,Happy
+rainbowdash	say_come_on_it_s_always_warm	Come on! It's always warm.	Neutral,Happy
+rainbowdash	say_woo_hoo	Woo-hoo!	Happy
+rainbowdash	say_did_you_see_that	Did you see that?	Happy
+rainbowdash	say_more_rope	More rope!	Happy
+rainbowdash	say_again	Again!	Happy
+rainbowdash	say_got_it	Got it!	Happy
+rainbowdash	say_mine	Mine!	Happy
+rainbowdash	say_too_easy	Too easy!	Happy
+rainbowdash	say_same_wind_tomorrow	Same wind tomorrow!	Neutral,Happy
+rainbowdash	say_who_throws_out_a_good_bow	Who throws out a good bow?	Neutral,Happy
+rainbowdash	say_can_i_nap_at_your_place	Can I nap at your place?	Neutral,Happy

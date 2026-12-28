@@ -6,7 +6,8 @@ extends "res://world/kept_story.gd"
 ## What stays: a little mound, and the first words again, for the next time.
 
 const HOME := Vector2(-80.0, -21.0)
-const INK := Color("a06cf0")
+const MenuStyle := preload("res://ui/menu_style.gd")
+const INK := Color("a874ff")
 ## How far the light shows it, and how far ahead of you it hangs.
 const SHOWS := 2.7
 const AHEAD := 1.5
@@ -109,6 +110,7 @@ static func _hoof() -> ArrayMesh:
 func _word(text: String, at: Vector3, way: Vector2, on: Node3D) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
+	l.font = MenuStyle.title_font()
 	l.font_size = 96
 	l.pixel_size = 0.0052
 	l.outline_size = 0
@@ -217,9 +219,23 @@ func _begin() -> void:
 	ball.mesh = s
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = INK.lightened(0.55)
+	mat.albedo_color = INK.lightened(0.7)
 	ball.material_override = mat
 	_orb.add_child(ball)
+	# A soft ring of light round it, always toward you.
+	var halo := Sprite3D.new()
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.gradient = Gradient.new()
+	g.gradient.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	g.gradient.colors = PackedColorArray([Color(INK.lightened(0.6), 0.95), Color(INK, 0.45), Color(INK, 0.0)])
+	halo.texture = g
+	halo.pixel_size = 0.016
+	halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	halo.shaded = false
+	_orb.add_child(halo)
 	var o := OmniLight3D.new()
 	o.light_color = INK.lightened(0.2)
 	o.light_energy = 2.2
@@ -308,12 +324,14 @@ func _end() -> void:
 		var d := _prop(_set, &"tw_diary", at + b * 0.75 + side * 0.5, 0.5)
 		d.rotation.x = 0.0
 		shots.append(_on_her(6.6, 0.6, 2.6, func() -> void:
+			_orb.visible = false
 			her.express(&"happy", 0.1)
 			_after(0.5, func() -> void: _speak("mine", "That's my writing!"))
 			_after(3.0, func() -> void: her.express(&"worried", 0.8))
 			_after(3.6, func() -> void: _speak("when", "...When did I write that?"))))
 	elif n == 1:
 		shots.append(_on_her(6.8, -0.6, 2.6, func() -> void:
+			_orb.visible = false
 			her.express(&"worried", 0.1)
 			_after(0.6, func() -> void: _speak("counting", "Somepony's been counting ponies."))
 			_after(4.2, func() -> void:
@@ -374,36 +392,44 @@ func _box_shots(at: Vector3, b: Vector3, side: Vector3) -> Array:
 
 ## Gold, straight down, and warm. Then not.
 func _answer(at: Vector3) -> void:
-	var beam := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = 0.9
-	c.bottom_radius = 0.9
-	c.height = 14.0
-	c.cap_top = false
-	c.cap_bottom = false
-	beam.mesh = c
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = Color(1.0, 0.82, 0.4, 0.0)
-	beam.material_override = mat
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var beam := Node3D.new()
 	_set.add_child(beam)
 	beam.global_position = at + Vector3(0, 7.0, 0)
+	# Three shells, so its edge is soft.
+	var mats: Array[StandardMaterial3D] = []
+	for r: float in [0.55, 0.85, 1.15, 1.4]:
+		var shell := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = r * 1.5
+		c.bottom_radius = r
+		c.height = 14.0
+		c.cap_top = false
+		c.cap_bottom = false
+		c.radial_segments = 32
+		shell.mesh = c
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(1.0, 0.8, 0.38, 0.0)
+		shell.material_override = mat
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.add_child(shell)
+		mats.append(mat)
 	var o := OmniLight3D.new()
 	o.light_color = Color(1.0, 0.84, 0.5)
 	o.light_energy = 0.0
 	o.omni_range = 7.0
 	beam.add_child(o)
 	o.position.y = -5.4
+	var shine := func(u: float) -> void:
+		for i in mats.size():
+			mats[i].albedo_color.a = u * [0.30, 0.18, 0.11, 0.07][i]
+		o.light_energy = 6.0 * u
 	var tw := beam.create_tween()
 	tw.tween_interval(0.9)
 	tw.tween_callback(func() -> void: SceneSound.play(_cues, &"okay_sparkle", 0.0, 0.7))
-	tw.tween_property(mat, "albedo_color:a", 0.55, 0.35)
-	tw.parallel().tween_property(o, "light_energy", 7.0, 0.35)
+	tw.tween_method(shine, 0.0, 1.0, 0.35)
 	tw.tween_interval(1.5)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5)
-	tw.parallel().tween_property(o, "light_energy", 0.0, 0.5)
+	tw.tween_method(shine, 1.0, 0.0, 0.5)
 	tw.tween_callback(beam.queue_free)

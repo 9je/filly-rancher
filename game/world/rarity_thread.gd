@@ -378,13 +378,18 @@ func _finish() -> void:
 			_after(6.8, func() -> void: her.express(&"sad", 1.0))))
 	else:
 		shots.append(_on_her(3.8, 0.6, 2.7, func() -> void:
-			her.face(_g(FIELD + Vector2(W * 0.5 - 1.0, 9.0)))
 			her.express(&"happy" if fair else &"worried", 0.1)
 			_after(0.4, func() -> void:
 				if fair:
 					_speak("divine", "Divine!")
 				else:
 					_speak("rustic", "We'll call it... rustic."))))
+	# She turns before the lens is set, not after.
+	var last: Dictionary = shots[-1]
+	var frame: Callable = last["setup"]
+	last["setup"] = func() -> Dictionary:
+		her.face(_g(FIELD + Vector2(W * 0.5 - 1.0, 9.0)))
+		return frame.call()
 	await film(shots, c)
 	if her == null:
 		return
