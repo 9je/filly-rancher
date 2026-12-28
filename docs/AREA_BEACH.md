@@ -10,7 +10,7 @@ Owner: "I like all of these as long as they read well and transition seamlessly 
 1. The names. Sunset Shimmer writes them by the water, the water takes them, she writes them again.
 2. Three things on the flats, each farther out. The gulls stand round them.
 3. Crabs in party hats run off with three cards. They sprint and rest; when the sea is in they are stuck on a hump of sand with you.
-4. The wreck. A case is wedged low in it and only floats up to the deck at high water, so you have to be up there when the sea is in.
+4. The wreck. A case is wedged low in it and only floats up to the deck at high water, so you have to be up there when the sea is in. Once you are up there it does not keep you waiting.
 5. The spring tide. Pack the soft places in the sand bank before it gets to the rows. It finds new ones.
 6. The lowest tide. The sea goes out past everything, very quiet. You walk through a whale's ribs to a stone wall with a smiling sun on it, and what runs out of the smile is color. A card is caught in the bars. Pull it, and the color stops, and then all of the sea comes back at once.
 
@@ -20,6 +20,8 @@ Owner: "I like all of these as long as they read well and transition seamlessly 
 
 **The look.** Always the same sunset. Ribs are its shape: the wreck's, the whale's, an umbrella's. Striped umbrellas mark every place the sea does not reach. The water is the valley's own water, same blue, same pale cells, gone green and gold. One height map of the bed is shared by the hooves, the sand and the sea, so wet sand, foam and depth always agree and no screen is read back.
 
+The light is this one evening whatever the hour, the weather and the debt are in the valley: `_light()` runs after the sky rig and after the dread's grade (`world_tone.gd` writes the sky a second time each frame) and has the last word on both. Valley events (`happenings.gd`, `sky_events.gd`, `scene_free()`) wait until she is home.
+
 **State.** Flags beach_open, beach_met, beach_done, beach_laid, beach_hers, beach_heard; vars beach_step, beach_got, beach_day, beach_found, beach_found_day. All is laid out again from those, so a save in the middle comes back to the start of the turn you were in with what you had already brought.
 
-**Look at it.** `scenes/test/beach_cams.gd` (pictures from anywhere, any water), `scenes/test/beach_play.gd` (played with keys, from any turn), `test/test_beach_story.gd`.
+**Look at it.** `scenes/test/beach_cams.gd` (pictures from anywhere, any water), `scenes/test/beach_play.gd` (played with keys, from any turn; `--saved` saves and reloads in the middle), `scenes/test/beach_side.gd` (one pony in the valley, at the arch, in the Everfree and here), `test/test_beach_story.gd`.
