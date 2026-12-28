@@ -358,6 +358,27 @@ func test_stand_by_a_pony_and_e_begins_hers_whatever_else_is_on() -> void:
 	assert_true(her.has_meta(&"first_turn"), "and hers begins")
 
 
+## Day 1, 2026-12-27: "E Aloe" with a full line, and the press began nothing.
+func test_a_full_line_is_said_before_you_press() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := NamedPony.new()
+	her.data = load("res://data/ponies/berrypunch.tres")
+	add_child_autofree(her)
+	her.position = Vector3(2.0, 0.0, 0.0)
+	for i in 60:
+		enc.stands_by(her, 2.0, false, false)
+		await get_tree().physics_frame
+	assert_eq(enc.offer("E"), "E Berry Punch (line full)")
+	enc.stands_by(her, 2.0, true, false)
+	await get_tree().physics_frame
+	enc.stands_by(her, 2.0, true, false)
+	assert_eq(enc.offer("E"), "E Berry Punch")
+
+
 func test_nobody_is_offered_from_afar_or_in_passing() -> void:
 	var enc: Encounters = EncountersScript.new()
 	add_child_autofree(enc)

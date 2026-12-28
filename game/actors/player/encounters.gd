@@ -1176,7 +1176,8 @@ func offer(key: String, else_here := false) -> String:
 	_hail_reach = 1.7 if else_here else HAIL_REACH
 	var by := hailed()
 	if by != null:
-		return ("%s Play %s again" if by.has_meta(&"plays_again") else "%s %s") % [key, _called(by)]
+		# (Said before the press, as a price you have not got is: her name alone promised a game no full line can have.)
+		return ("%s Play %s again" if by.has_meta(&"plays_again") else "%s %s") % [key, _called(by)] + ("" if _by_room else " (line full)")
 	var st := _buck_here()
 	if not st.is_empty():
 		return "%s Buck the tree" % key
