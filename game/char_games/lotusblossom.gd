@@ -89,7 +89,7 @@ func begin() -> void:
 	show_seconds = 5.0
 	shot_fades = false
 	_last_turn = 1 - _last_turn if _last_turn >= 0 else 0
-	turn_kind = [&"big", &"over"][_last_turn]
+	turn_kind = [&"big", &"over"][_last_turn] if not is_gone(RARITY) else &"big"
 	StageActor.may_stand(ALOE)
 	if turn_kind == &"over":
 		StageActor.may_stand(RARITY)
@@ -108,7 +108,7 @@ func _process_game(delta: float, dist: float) -> void:
 		if not read_ahead(PROPS):
 			super(delta, INF)
 			return
-		if _step == 10 and not StageActor.may_stand(ALOE) and _wait < 3.0:
+		if _step == 10 and not is_gone(ALOE) and not StageActor.may_stand(ALOE) and _wait < 3.0:
 			# (She is being read.)
 			_wait += delta
 			super(delta, INF)
@@ -265,7 +265,7 @@ func _build_holes() -> void:
 
 
 func _build_aloe() -> void:
-	if not StageActor.may_stand(ALOE):
+	if is_gone(ALOE) or not StageActor.may_stand(ALOE):
 		return
 	aloe = StageActor.spawn(self, ALOE, _g(-3.2, -2.6), rad_to_deg(atan2(-dir.x, -dir.z)))
 	if StageActor.out_there(get_tree(), ALOE):

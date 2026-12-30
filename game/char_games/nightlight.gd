@@ -684,6 +684,10 @@ func _down() -> void:
 		elif _caught == 0:
 			fail()
 	elif not l.is_empty():
+		if surge >= 0.0:
+			# (Back on it and off it again before the light has come: it is on its way already. A second one left a second
+			# cactus by the swing.)
+			return
 		_bingo(range(9).filter(func(i: int) -> bool: return cells[i].on) if card == 1 else l)
 		if card == 0:
 			say("BINGO! Again! Again!")

@@ -51,6 +51,15 @@ const DYNAMIC_GROUP := &"pony_nav_dynamic"
 ## A burst of changes (a pen built is a dozen nodes entering the tree) is one rebake.
 const REBAKE_DEBOUNCE := 0.6
 
+## WHAT A STORY PUTS DOWN LATER (the recital's chairs and stage, the cabinet, the balloon, 2026-12-29: four ponies in four days
+## stood caught between those chairs, human_days.gd LINE_STUCK at (-82, 18) and (-82, 25)). The world is parsed once, at boot, and
+## nothing put up after that was on the mesh. So the tree is walked, LOOKS nodes a frame, over and over: a solid thing that was not
+## there at boot and has stood through two walks (a game's own things have not) is an obstacle from then on, till it goes.
+const LATE_GROUP := &"pony_nav_late"
+const LOOKS := 150
+const LOOK_AGAIN := 12.0
+const LATE_APART := 45.0
+
 ## The live navigation map, or an invalid RID while there is no mesh on it yet. Static, so a
 ## pony asks without a path to the ranch (and a test pony with no ranch simply gets nothing).
 static var _map := RID()
@@ -70,6 +79,15 @@ var last_bake_ms := 0.0
 var last_dynamic_parse_ms := 0.0
 var bakes := 0
 signal baked
+## Bodies that were parsed at boot, by instance id.
+var _known := {}
+var _todo: Array = []
+var _rest := LOOK_AGAIN
+var _since_late := LATE_APART
+## {id: where, on} of this walk, of the last, and of what is on the mesh.
+var _seen := {}
+var _seen_last := {}
+var _late := {}
 
 
 ## True once a mesh is on the map and the map has synced it.
@@ -110,8 +128,11 @@ func setup(root: Node3D) -> void:
 	_static_src = NavigationMeshSourceGeometryData3D.new()
 	_tag_roots()
 	NavigationServer3D.parse_source_geometry_data(_settings(STATIC_GROUP), _static_src, _root)
+	for b: Node in _root.find_children("*", "StaticBody3D", true, false):
+		_known[b.get_instance_id()] = true
 	last_parse_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_bake()
+	set_physics_process(true)
 
 
 func _exit_tree() -> void:
@@ -139,6 +160,62 @@ func request_rebake() -> void:
 
 func _ready() -> void:
 	set_process(_task >= 0 or _rebake_in >= 0.0)
+	set_physics_process(_static_src != null)
+
+
+func _physics_process(delta: float) -> void:
+	_since_late += delta
+	if _todo.is_empty():
+		_rest -= delta
+		if _rest > 0.0 or _root == null or not _root.is_inside_tree():
+			return
+		_rest = LOOK_AGAIN
+		_seen = {}
+		_todo = _root.get_children()
+	look(LOOKS)
+
+
+## So many nodes of the walk; at its end, what has stood through two of them goes on the mesh.
+func look(nodes: int) -> void:
+	for i in nodes:
+		if _todo.is_empty():
+			break
+		# (Untyped: freed since it was put on the list, it may not even be held in a typed name.)
+		var n: Variant = _todo.pop_back()
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree() or n is CharacterBody3D or (n as Node).is_in_group(DYNAMIC_GROUP):
+			continue
+		if n is StaticBody3D and not _known.has((n as Node).get_instance_id()):
+			_note(n as StaticBody3D)
+		if (n as Node).get_child_count() > 0:
+			_todo.append_array((n as Node).get_children())
+	if _todo.is_empty():
+		_walked()
+
+
+func _note(b: StaticBody3D) -> void:
+	if b.collision_layer & OBSTACLES == 0 or not BAKE_BOUNDS.has_point(b.global_position) \
+			or b.get_shape_owners().size() == 0 or (b.get_shape_owners() as Array).all(func(o: int) -> bool: return b.is_shape_owner_disabled(o)):
+		return
+	_seen[b.get_instance_id()] = b.global_position.snappedf(0.5)
+
+
+func _walked() -> void:
+	var lasting := {}
+	for id: int in _seen:
+		if _seen_last.get(id, Vector3.INF) == _seen[id]:
+			lasting[id] = _seen[id]
+	_seen_last = _seen
+	if lasting == _late or _since_late < LATE_APART:
+		return
+	_since_late = 0.0
+	for id: int in _late:
+		if not lasting.has(id) and is_instance_id_valid(id):
+			(instance_from_id(id) as Node).remove_from_group(LATE_GROUP)
+	for id: int in lasting:
+		if is_instance_id_valid(id):
+			(instance_from_id(id) as Node).add_to_group(LATE_GROUP)
+	_late = lasting
+	request_rebake()
 
 
 ## Polls a running bake (the worker never touches the scene; the mesh goes on the map here,
@@ -207,6 +284,9 @@ func _bake() -> void:
 	_tag_roots()
 	var dyn := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(_settings(DYNAMIC_GROUP), dyn, _root)
+	var late := NavigationMeshSourceGeometryData3D.new()
+	if not _late.is_empty():
+		NavigationServer3D.parse_source_geometry_data(_settings(LATE_GROUP), late, _root)
 	last_dynamic_parse_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	var stat := _static_src
 	var nm := _settings(STATIC_GROUP)
@@ -217,6 +297,7 @@ func _bake() -> void:
 		var src := NavigationMeshSourceGeometryData3D.new()
 		src.merge(stat)
 		src.merge(dyn)
+		src.merge(late)
 		NavigationServer3D.bake_from_source_geometry_data(nm, src)
 		out["mesh"] = nm
 		out["ms"] = (Time.get_ticks_usec() - b0) / 1000.0, false, "pony_nav bake")

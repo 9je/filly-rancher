@@ -1959,3 +1959,8 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The owner wants the rest of the week's usage used, up to 99 % and not over. Three helpers at once: ranch life (wt-home), bugs in the new places (wt-holes), lag by reading (wt-pace). No films while the owner is at the PC.
 - **Ponies come over after dark too, two a night** (world/coming_over.gd). Day 2 had 165 s from nightfall on with a pony 34 m off and her game waiting. It was a rule of ours, not a need: their games are open at night.
 - **Nothing opens on the owner's screen and nothing takes the mouse** (owner, 2026-12-29). The wiki is read with scratchpad/wiki.cjs, which has no window. If a window can't be avoided: the top monitor only (DisplayPort-0, 2560x1440 at +1920+0), never the main one.
+- **Ponies in one pen live together** (world/pen_moments.gd): six pairs out of the show, three any two can do, and small answers to you (home again, a new one led in, a gallop past, standing still). One at a time in all pens, 22 to 34 s apart, never the same twice running, no camera, no UI. "Yay", "Mm-hmm" and the Applejack and Dash race are left out: used already.
+- After you SEND one, her pen is quiet till nightfall and at the next dawn; the one closest to her keeps a place for her. No words. Not for those the Collectors took.
+- E at the fence ends whatever she was in the middle of.
+- **A story's things are on the walking map** (world/pony_nav.gd): what stands up after loading and stays through two looks, 12 s apart, is walked round. Found by the test player: four ponies in four days caught between the recital's chairs.
+- The late cart is a story's ground while you follow it: nopony's show begins by itself there.

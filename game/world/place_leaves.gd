@@ -15,7 +15,7 @@ const GALLOP := 4.6
 const COLORS: Array[Color] = [Color(0.93, 0.42, 0.10), Color(0.82, 0.18, 0.14), Color(0.95, 0.72, 0.18)]
 const KINDS: Array[StringName] = [&"vp_fall_a", &"vp_fall_b", &"vp_fall_c"]
 ## Who was down to run, and what the board says when she is out.
-const RUNNERS := [[&"applejack", "Applejack"], [&"rainbowdash", "Rainbow Dash"], [&"twilight", "Twilight"], [&"pinkiepie", "Pinkie Pie"], [&"derpy", "Derpy"]]
+const RUNNERS := [[&"applejack", "Applejack"], [&"rainbowdash", "Rainbow Dash"], [&"twilight", "Twilight"], [&"pinkiepie", "Pinkie Pie"], [&"derpyhooves", "Derpy"]]
 const BOARD := Vector2(-63.8, 85.0)
 const PAY := 20
 ## The time to beat, and what it is worth, once a day.

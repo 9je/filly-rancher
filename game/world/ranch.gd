@@ -3009,6 +3009,21 @@ func pen_habits() -> Node3D:
 	return _pen_habits
 
 
+## WHAT GOES ON BETWEEN THEM, AND BETWEEN THEM AND YOU (world/pen_moments.gd).
+const PenMomentsScript := preload("res://world/pen_moments.gd")
+var _pen_moments: Node3D = null
+
+
+func pen_moments() -> Node3D:
+	if _pen_moments == null and player != null and _game_state != null:
+		_pen_moments = PenMomentsScript.new()
+		add_child(_pen_moments)
+		_pen_moments.call("setup", self, player)
+		if _world != null:
+			_pen_moments.call("tick", _world.phase(), _world.cycle_index())
+	return _pen_moments
+
+
 func in_the_balloon() -> bool:
 	return _balloon != null and bool(_balloon.call("riding"))
 
@@ -4505,6 +4520,14 @@ func _on_pause_save() -> void:
 func unstick() -> void:
 	if _in_palace:
 		exit_palace(true)
+	# In a place of its own the valley is folded away: put by the fingerpost she stood in nothing, with Las Pegasus still
+	# round her by its own word, and no way out but a load. There it is where that place last set her down.
+	var there := place_inside()
+	if there != null:
+		_note_place(there)
+		_place_player(_set_down_at, _set_down_yaw)
+		_toast("Back on solid ground.")
+		return
 	var at := RnlLayout.home(SIGNPOST_AT) + Vector3(-2.5, 0.0, 2.5)
 	at.y = float(terrain.call("height_at", at.x, at.z)) + 0.2 if terrain != null else 0.2
 	_place_player(at, 0.0)
@@ -5309,6 +5332,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not body.leave_toward(crate_position()):
 		_toast("Put her down first!")
 		return refused
+
+	# Those she lived with: they will look for her this evening (world/pen_moments.gd).
+	if pen_moments() != null:
+		_pen_moments.call("note_sent", pen, uid)
 
 	# From here down the delivery HAS happened. release_body() cannot fail on a pony this
 	# function has already found a live body and a live record for (see pen.gd), and it is
@@ -9700,6 +9727,8 @@ func _place_player(at: Vector3, yaw: float) -> void:
 	if player.has_method("let_go"):
 		player.call("let_go")
 	player.global_position = at
+	_set_down_at = at
+	_set_down_yaw = yaw
 	player.velocity = Vector3.ZERO
 	if player.has_method("face"):
 		player.call("face", yaw)
@@ -13017,7 +13046,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"rematch", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
@@ -15547,10 +15576,30 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 
 ## Off the farm's own ground, in one of the places that lie by themselves.
 func in_another_place() -> bool:
+	return place_inside() != null
+
+
+## The one she is in, or null in the valley.
+func place_inside() -> Node3D:
 	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
-			return true
-	return false
+			return p
+	return null
+
+
+## Where she was last set down, and in which place: for unstick(). (Walked into, it is just inside its door.)
+var _set_down_at := Vector3.ZERO
+var _set_down_yaw := 0.0
+var _set_down_in: Node3D = null
+
+
+func _note_place(there: Node3D) -> void:
+	if there == _set_down_in:
+		return
+	_set_down_in = there
+	if there != null and player != null:
+		_set_down_at = player.global_position
+		_set_down_yaw = (player.get("visuals") as Node3D).rotation.y if player.get("visuals") is Node3D else 0.0
 
 
 func _update_guide(delta: float) -> void:
@@ -15564,7 +15613,9 @@ func _update_guide(delta: float) -> void:
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
 	# Nor in any place of its own: home is nowhere you can walk from there, and it ran off through the floor of the
 	# deep Everfree (owner 2026-12-24).
-	var away := in_another_place()
+	var there := place_inside()
+	_note_place(there)
+	var away := there != null
 	_guide_trail.visible = not Cinematic.is_playing() and not away
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta

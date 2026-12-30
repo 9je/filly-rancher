@@ -732,6 +732,18 @@ func _fall() -> void:
 	_air(0.2)
 	var c := Vector2(-3.0, 243.0)
 	ranch.call("_place_player", g(c.x, c.y, 0.05), gorge.call("yaw_to", c, PINNED))
+	var pinned := func() -> void:
+		_her_at(PINNED.x, PINNED.y, g(-6.0, 249.0))
+		her.clip(&"lie" if her.anim.has_animation(&"lie") else &"sit", 0.0)
+		PonyWings.set_spread(her.body, true)
+		_wings.set("swing", 0.0)
+		_wings.set("lift", -0.25)
+		_wings.influence = 1.0
+		_rock.visible = true
+		_rock.position = rest
+		gorge.call("_solid", _rock, LayersScript.PROPS)
+	var perch := Vector3(PODIUM.x, float(gorge.call("h", PODIUM.x, PODIUM.y)) + 0.55, PODIUM.y)
+	var flew := [false]
 	await _scene([
 		{"from": g(-3.4, 247.4, 1.4), "to": g(-3.8, 248.0, 1.5), "look": g(-9.0, 253.0, 4.4), "time": 3.0, "fov": 46.0,
 			"call": func() -> void:
@@ -756,34 +768,36 @@ func _fall() -> void:
 					tw.parallel().tween_property(b, "rotation", Vector3(5, i, 3), 0.75)},
 		{"from": g(-4.6, 250.6, 1.5), "to": g(-5.2, 251.2, 1.35), "look": g(PINNED.x, PINNED.y, 0.7), "time": 3.4, "fov": 44.0, "shake": 0.22, "cuts": true,
 			"call": func() -> void:
-				_her_at(PINNED.x, PINNED.y, g(-6.0, 249.0))
-				her.clip(&"lie" if her.anim.has_animation(&"lie") else &"sit", 0.0)
-				PonyWings.set_spread(her.body, true)
-				_wings.set("swing", 0.0)
-				_wings.set("lift", -0.25)
-				_wings.influence = 1.0
+				pinned.call()
 				her.express(&"wince", 0.05)
-				_rock.visible = true
 				_rock.position = rest + Vector3(0, 5.0, 0)
 				var tw := _rock.create_tween()
 				tw.tween_property(_rock, "position", rest, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				tw.tween_callback(func() -> void: _snd("crack_1", _rock.global_position, 6.0))
-				gorge.call("_solid", _rock, LayersScript.PROPS)
 				_after(1.5, func() -> void: _say("I'm fine! Go! I'm FINE!"))},
 		{"from": g(-7.4, 257.5, 1.7), "to": g(-7.8, 258.4, 2.2), "look": gorge.call("place", Vector3(-10.0, floor_y + 2.6, 268.0)), "look_to": g(-8.0, 290.0, 3.0), "time": 2.8, "fov": 50.0,
 			"call": func() -> void:
 				if is_instance_valid(falcon):
+					flew[0] = true
 					falcon.visible = true
 					falcon.position = Vector3(-9.6, float(gorge.call("h", -9.6, 258.0)) + 2.6, 259.0)
 					falcon.rotation = Vector3.ZERO
 					var tw := falcon.create_tween()
-					tw.tween_property(falcon, "position", Vector3(PODIUM.x, float(gorge.call("h", PODIUM.x, PODIUM.y)) + 0.55, PODIUM.y), 3.4)},
+					tw.tween_property(falcon, "position", perch, 3.4)},
 		_face(0.6, 2.2, 32.0, 3.0, func() -> void:
 			her.express(&"worried", 0.2)
 			_after(0.7, func() -> void: _say("...I'm not fine."))),
 	])
 	if _set == null:
 		return
+	# (Skipped, what the shots after that would have done was never done: she hung in the air over no rock at all.)
+	if not _rock.visible:
+		pinned.call()
+		her.express(&"worried", 0.0)
+	if not flew[0] and is_instance_valid(falcon):
+		falcon.visible = true
+		falcon.position = perch
+		falcon.rotation = Vector3.ZERO
 	_tank_m = 0.0
 	_tank.position = Vector3(-4.6, gorge.call("h", -4.6, 243.5), 243.5)
 
@@ -851,6 +865,7 @@ func _run_for_it() -> void:
 	var span: Node3D = gorge.get("span")
 	var mid := span.find_child("Span1", true, false) as Node3D
 	var mid_at := mid.position
+	var drops := [null]
 	await _scene([
 		{"from": g(-5.4, 251.6, 1.4), "to": g(-5.8, 251.9, 1.3), "look": g(-8.8, 254.6, 0.8), "time": 2.6, "fov": 44.0,
 			"call": func() -> void:
@@ -889,6 +904,7 @@ func _run_for_it() -> void:
 				_her_at(-8.6, 257.8, g(-10.0, 290.0))
 				_snd("crack_2", g(-9, 258, 0.0), 6.0)
 				var tw := mid.create_tween()
+				drops[0] = tw
 				tw.tween_interval(0.5)
 				tw.tween_property(mid, "position:y", mid_at.y - 26.0, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				tw.parallel().tween_property(mid, "rotation:x", 0.7, 1.3)
@@ -906,6 +922,9 @@ func _run_for_it() -> void:
 			her.express(&"determined", 0.05)
 			_say("Over her! Go, go, GO!")),
 	])
+	# (Skipped, the bridge would go on falling by itself, and at the end of it take her out of the gap again.)
+	if drops[0] != null:
+		(drops[0] as Tween).kill()
 	_bridge_is(true)
 	mid.position = mid_at
 	mid.rotation.x = 0.0
@@ -913,6 +932,11 @@ func _run_for_it() -> void:
 	if _set == null:
 		_bridge_is(flag("gorge_done"))
 		return
+	_eel(_mother, _mother.out, 0.12)
+	for e: Node3D in race.get("upper"):
+		_eel(e, EelScript.GONE, 0.2)
+	_wings.influence = 0.0
+	PonyWings.set_spread(her.body, false)
 	_her_at(-8.4, 259.0, g(-10.0, 290.0))
 	_dash_m = gorge.call("along", Vector2(-9.0, 260.5))
 	_tank_on = true
@@ -1054,6 +1078,11 @@ func _win() -> void:
 		{"from": g(ex + 1.1, ez - 4.4, 1.3), "to": g(ex + 1.6, ez - 3.6, 1.2), "look": g(ex + 1.75, ez, 0.85), "time": 4.4, "fov": 40.0,
 			"call": func() -> void: _after(1.4, func() -> void: _say("They sent six."))},
 	])
+	if _set != null:
+		# (Skipped, the wrong one stood on it.)
+		falcon.position = Vector3(PODIUM.x + 2.0, gorge.call("h", PODIUM.x + 2.0, PODIUM.y + 0.6), PODIUM.y + 0.6)
+		_tank.position = Vector3(PODIUM.x, float(gorge.call("h", PODIUM.x, PODIUM.y)) + 0.5, PODIUM.y)
+		_tank.rotation.y = PI
 	ranch.get("_economy").call("grant", PAY)
 	ranch.call("_toast", "+%d bits" % PAY)
 	state = IDLE

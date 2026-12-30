@@ -473,3 +473,18 @@ func test_who_is_yours_has_no_game_waiting() -> void:
 	enc.call("sweep_gone")
 	assert_true(games.has(lyra.get_instance_id()), "one that has begun ends by itself")
 	(games[lyra.get_instance_id()] as WavingGame).queue_free()
+
+
+func test_a_stranger_is_called_by_her_own_name() -> void:
+	var inst := PonyInstance.create(&"stock_shy", 7001)
+	inst.stock = {"seed": 7001}
+	var b := Stranger.new()
+	b.inst = inst
+	autofree(b)
+	assert_eq(load("res://actors/player/encounters.gd").call("_called", b), PonyGenerator.make_name(7001))
+
+
+class Stranger extends Node3D:
+	var inst: PonyInstance
+	func get_instance() -> PonyInstance: return inst
+	func get_data() -> PonyData: return inst.data()

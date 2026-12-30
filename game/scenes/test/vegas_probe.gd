@@ -88,6 +88,7 @@ func _run() -> void:
 		mark("BEGIN")
 		await call("_" + p)
 		mark("END")
+		await _film_left(p)
 		if p == "home":
 			await create_timer(5.0).timeout
 			_what_is_left()
@@ -111,6 +112,27 @@ func _who_paused() -> void:
 			up.append(String(root.get_path_to(n)))
 	var menu: Object = ranch.get("pause_menu")
 	print("VEGAS PAUSED %s at %d ms, menu open %s, focus %s, layers %s" % [paused, Time.get_ticks_msec(), menu != null and bool(menu.call("is_open")), root.has_focus(), up])
+
+
+## A FILM THAT WAS SKIPPED LEAVES WHAT A FILM THAT WAS SEEN LEAVES. Prints VEGAS SKIPPED <part> ok / BAD.
+func _film_left(p: String) -> void:
+	await create_timer(1.5).timeout
+	var bad: Array[String] = []
+	match p:
+		"show":
+			if (tale.get("show") as Node).get_child_count() > 0:
+				bad.append("the act is still up: %d" % (tale.get("show") as Node).get_child_count())
+		"office":
+			if tale.has_node(^"Ropes"):
+				bad.append("the ropes are still up")
+			if (tale.get("statue") as Node3D).visible:
+				bad.append("the statue stands")
+		"back":
+			if tale.call("flag", "vegas_dark"):
+				for j: MultiMeshInstance3D in place.get("jars"):
+					if j.multimesh.visible_instance_count != 0:
+						bad.append("%d in the jars" % j.multimesh.visible_instance_count)
+	print("VEGAS SKIPPED %s %s" % [p, "ok" if bad.is_empty() else "BAD " + "; ".join(bad)])
 
 
 ## WHAT IT LEFT BEHIND: the valley before you climbed in, against the valley you came home to.

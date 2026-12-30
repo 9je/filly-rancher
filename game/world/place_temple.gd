@@ -83,7 +83,7 @@ func _path() -> void:
 
 
 func offer(p: Vector3) -> String:
-	if _t >= 0.0 or _took == day or _idol == null:
+	if _t >= 0.0 or _took == day or int(story("temple_day", -1)) == day or _idol == null:
 		return ""
 	var h := here(p)
 	return "take it" if Vector2(h.x, h.z + 1.7).length() < 1.7 and absf(h.y) < 1.5 else ""
@@ -99,6 +99,12 @@ func use() -> bool:
 	snd("gorge/rumble", _all.global_position, 2.0)
 	say(player, "It clicked. Why did it click?", 2.0)
 	return true
+
+
+## Had today already, and the save loaded since: its stand is empty.
+func hours() -> void:
+	if _idol != null and int(story("temple_day", -1)) == day:
+		_idol.hide()
 
 
 func new_day() -> void:
@@ -157,6 +163,7 @@ func _process(delta: float) -> void:
 
 
 func _got_it() -> void:
+	keep("temple_day", day)
 	ranch.call("_pay_winnings", PAY)
 	ranch.call("_toast", "The Sapphire Statue! +%d bits" % PAY)
 	get_tree().create_timer(1.4, false).timeout.connect(func() -> void:

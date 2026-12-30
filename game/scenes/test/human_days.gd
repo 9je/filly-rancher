@@ -532,6 +532,10 @@ func _at_late(dt: float) -> bool:
 ## (Nor by a press she meant for a game: Day 9, 2026-12-27, out of Aloe Blossom's and up to Cloudsdale for the rest of the day.)
 func _rides() -> bool:
 	var p := _prompt().to_lower()
+	# (Asked of the cloud itself: the card is a frame behind her, and on Day 10 she was up before it said so.)
+	var up: Variant = ranch.call("cloudsdale")
+	if up is Node3D and (up as Node3D).get("shift") != null and String((up as Node3D).get("shift").call("offer", player.global_position)) == "climb on":
+		return true
 	return ["go in", "ride", "ticket", "aboard", "climb down", "climb on", "climb in", "go up"].any(func(w: String) -> bool: return p.contains(w))
 
 
