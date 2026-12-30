@@ -13121,7 +13121,7 @@ func valley_next() -> Array:
 			add_child(_valley_mark)
 		_valley_mark.global_position = at
 		var words := String((call(id) as Object).call("card")) if id in [&"strays", &"recital"] else ""
-		return [_valley_mark, words if words != "" else String(CalendarScript.of(id).card)]
+		return [_valley_mark, words if words != "" else CalendarScript.card(id, func(her: StringName) -> bool: return StageActor.is_gone(self, her))]
 	# Nothing new: one of the two later visits to the caves, if it is the day for it (world/caves_again.gd).
 	var more := String(_caves.get("story").get("again").call("words")) if _caves != null else ""
 	# The gray pony in the Everfree, and what she wants (world/gray_pony.gd).

@@ -17,31 +17,38 @@ const PLENTY_PLACES := 2
 const NEW_IN_A_DAY := 2
 
 ## In order. `day` from 0, the first it may open on; `begun` any flag says it was; `done` it is over;
-## `after` a flag it needs; `place` somewhere of its own; `card` who, and where.
+## `after` a flag it needs; `place` somewhere of its own; `card` who, and where; `alone` what, if `her` has been sent.
 const ORDER: Array[Dictionary] = [
-	{"id": &"strays", "day": 1, "begun": ["stray_met", "stray_told"], "done": "stray_down", "card": "Fluttershy, by the barn"},
+	{"id": &"strays", "day": 1, "begun": ["stray_met", "stray_told"], "done": "stray_down", "card": "Fluttershy, by the barn", "her": &"fluttershy", "alone": "Bunnies, by the barn"},
 	{"id": &"tide_beach", "day": 1, "begun": ["beach_open", "beach_met"], "done": "beach_done", "place": true, "card": "The beach, over the river"},
 	{"id": &"vanishing_cabinet", "day": 2, "begun": ["cab_intro"], "done": "cab_broken", "card": "Trixie, by your house"},
 	{"id": &"appleloosa", "day": 2, "begun": ["apple_ticket", "apple_met"], "done": "apple_done", "place": true, "card": "The train, old station"},
-	{"id": &"want_it", "day": 3, "begun": ["lz_met"], "done": "lz_done", "card": "Twilight, west field"},
-	{"id": &"rainbow_run", "day": 4, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house"},
+	{"id": &"want_it", "day": 3, "begun": ["lz_met"], "done": "lz_done", "card": "Twilight, west field", "her": &"twilight", "alone": "A doll, west field"},
+	{"id": &"rainbow_run", "day": 4, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house", "her": &"rainbowdash", "alone": "A cloud, behind your house"},
 	{"id": &"deep_everfree", "day": 4, "begun": ["wood_met"], "done": "wood_found", "after": "stray_down", "place": true, "card": "Angel, to the Everfree"},
-	{"id": &"recital", "day": 5, "begun": ["rec_met"], "done": "rec_done", "card": "Octavia, by Sunny Acres"},
-	{"id": &"ghastly_gorge", "day": 5, "begun": ["gorge_met"], "done": "gorge_done", "place": true, "card": "Dash, in Ghastly Gorge"},
+	{"id": &"recital", "day": 5, "begun": ["rec_met"], "done": "rec_done", "card": "Octavia, by Sunny Acres", "her": &"octavia", "alone": "A cello, by Sunny Acres"},
+	{"id": &"ghastly_gorge", "day": 5, "begun": ["gorge_met"], "done": "gorge_done", "place": true, "card": "Dash, in Ghastly Gorge", "her": &"rainbowdash", "alone": "Ghastly Gorge"},
 	{"id": &"see_saw", "day": 6, "begun": ["saw_met"], "done": "saw_done", "card": "Applejack, up a tower"},
-	{"id": &"crystal_caves", "day": 6, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves"},
-	{"id": &"mail_round", "day": 7, "begun": ["mail_met"], "done": "mail_done", "card": "Derpy, on the town road"},
+	{"id": &"crystal_caves", "day": 6, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves", "her": &"maudpie", "alone": "The caves, up north"},
+	{"id": &"mail_round", "day": 7, "begun": ["mail_met"], "done": "mail_done", "card": "Derpy, on the town road", "her": &"derpyhooves", "alone": "A sack, on the town road"},
 	{"id": &"cloudsdale", "day": 7, "begun": ["cloud_met"], "done": "cloud_done", "after": "dash_done", "place": true, "card": "A cloud, in the west field"},
 	{"id": &"spike_hoard", "day": 8, "begun": ["burp_met", "burp_caught"], "done": "burp_done", "card": "Spike, on the lawn"},
-	{"id": &"ursa_night", "day": 9, "begun": ["ursa_boast"], "done": "ursa_done", "card": "Trixie, on her stage"},
-	{"id": &"las_pegasus", "day": 9, "begun": ["vegas_met"], "done": "vegas_done", "place": true, "card": "Dash, by her balloon"},
-	{"id": &"swarm_day", "day": 10, "begun": ["swarm_met"], "done": "swarm_done", "card": "Pinkie, on the town road"},
-	{"id": &"hurricane", "day": 11, "begun": ["wind_met"], "done": "wind_done", "card": "Dash, at the lake"},
+	{"id": &"ursa_night", "day": 9, "begun": ["ursa_boast"], "done": "ursa_done", "card": "Trixie, on her stage", "her": &"trixie", "alone": "A poster, on the stage"},
+	{"id": &"las_pegasus", "day": 9, "begun": ["vegas_met"], "done": "vegas_done", "place": true, "card": "Dash, by her balloon", "her": &"rainbowdash", "alone": "A balloon, by the road"},
+	{"id": &"swarm_day", "day": 10, "begun": ["swarm_met"], "done": "swarm_done", "card": "Pinkie, on the town road", "her": &"pinkiepie", "alone": "A drum, on the town road"},
+	{"id": &"hurricane", "day": 11, "begun": ["wind_met"], "done": "wind_done", "card": "Dash, at the lake", "her": &"rainbowdash", "alone": "Pegasi, at the lake"},
 	{"id": &"canterlot", "day": 11, "begun": ["gala_met"], "done": "gala_done", "place": true, "card": "The gala, on the mail road"},
-	{"id": &"rainboom_day", "day": 12, "begun": ["boom_met"], "done": "boom_done", "after": "dash_done", "card": "Dash, behind your house"},
+	{"id": &"rainboom_day", "day": 12, "begun": ["boom_met"], "done": "boom_done", "after": "dash_done", "card": "Dash, behind your house", "her": &"rainbowdash", "alone": "A rainbow, behind your house"},
 	{"id": &"pinkie_day", "day": 13, "begun": ["pk_met"], "done": "pk_done", "card": "Pinkie. All of her."},
 	{"id": &"cider_race", "day": 14, "begun": ["cider_met"], "done": "cider_done", "card": "Cider, by Sunny Acres"},
 ]
+
+
+## What the card says of it, `gone(her)`: she is not here any more, and it is what stands there without her. (It said
+## "Dash, behind your house" of a pony who had been sent, and "Derpy, on the town road" of her sack.)
+static func card(id: StringName, gone: Callable) -> String:
+	var s := of(id)
+	return String(s.alone if s.has("her") and bool(gone.call(s.her)) else s.card)
 
 
 static func key(id: StringName) -> String:
