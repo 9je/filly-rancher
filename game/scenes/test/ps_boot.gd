@@ -40,7 +40,7 @@ static func mouse_to_corner() -> void:
 ## FILLY_FILM=1: whatever probe it is films itself for scratchpad/look.sh (frames.gd reads its --frames and --every).
 ## FILLY_LIVE=1: with no screen the valley keeps its own clock and answers the keys all the same (ranch.gd _interactive).
 ## FILLY_MAYOR=kept|all: whatever probe it is, you sat down to tea four days before its first morning, every job of the
-## Mayor's is done and the town has its straight road. kept: two sent. all: every pony there is.
+## Mayor's is done and the town has its straight road. kept: two sent. all: every pony there is, and Spike is next (his own story waits).
 static func boot(tree: SceneTree) -> Node:
 	if OS.get_environment("FILLY_FILM") != "":
 		(load("res://scenes/test/frames.gd") as Script).call("on", tree)
@@ -66,7 +66,7 @@ static func mayors(ranch: Node, all: bool) -> void:
 		ids = Array(DirAccess.get_files_at("res://data/ponies")).filter(func(f: String) -> bool: return f.ends_with(".tres")).map(func(f: String) -> String: return f.get_basename())
 	for id: String in ids:
 		story.call("set_flag", "cine_" + id)
-	var vars := {"reveal_route": "steward", "fs_her": "lyra", "imp_from": 7, "imp_day": 9, "road_day": 9, "road_walk": 9, "gray_sent": ids.size() + 7, "pump_sent": 99,
+	var vars := {"reveal_route": "steward", "fs_her": "lyra", "imp_from": 7, "imp_day": 9, "road_day": 9, "road_walk": 9, "gray_sent": ids.size() + (7 if all else 3), "pump_sent": 99,
 		"pump_day": 5, "tumble_off": 99, ranch.get("DELIVERED_IDS_VAR"): ids}
 	for k: String in vars:
 		story.call("set_var", k, vars[k])
@@ -78,7 +78,13 @@ static func mayors(ranch: Node, all: bool) -> void:
 ## What keeps a story from beginning here and now, in one line.
 static func why(ranch: Node) -> String:
 	var hap: Object = ranch.get("happenings")
-	return "WHY free %s for a story %s room %s (%.1f) nothing on %s mid %s game %s talking %s film %s out %s you %s" % [ranch.call("scene_free"), ranch.call("_free_for_the_end"),
+	var you := ranch.get("player") as CharacterBody3D
+	var against := []
+	for i in you.get_slide_collision_count():
+		var c := you.get_slide_collision(i)
+		if c.get_normal().y < 0.5 and c.get_collider() != null:
+			against.append("%s at %s" % [(c.get_collider() as Node).get_path(), c.get_position()])
+	return "WHY against %s free %s for a story %s room %s (%.1f) nothing on %s mid %s game %s talking %s film %s out %s you %s" % [against, ranch.call("scene_free"), ranch.call("_free_for_the_end"),
 		ranch.call("room_since"), ranch.get("_room"), ranch.call("_nothing_on"), ranch.call("mid_story"), ranch.call("at_a_game"),
 		(ranch.get("people") as Object).call("is_talking"), Cinematic.is_playing(), hap != null and bool(hap.call("out_and_free")), (ranch.get("player") as Node3D).global_position]
 

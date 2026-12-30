@@ -352,6 +352,7 @@ func late(id: String, day: int) -> void:
 		print("LATE due %s scene_free %s place %s" % [l.call("due", day, 3), ranch.call("scene_free"), l.call("place", p.get("SPOTS"), p)])
 		for q: Array in p.get("SPOTS"):
 			print("LATE   %s far %.0f bare %s lived %s" % [q[0], l.call("far", q[0]), ranch.call("crusaders").call("_bare", q[0]), ranch.call("crusaders").call("_lived_in", q[0])])
+		print((load("res://scenes/test/ps_boot.gd") as GDScript).call("why", ranch))
 		print("LATE   player %s, camp state %s" % [player.global_position, ranch.call("crusader_camp").get("state")])
 		bad("%s: does not come" % id)
 		return

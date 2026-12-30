@@ -103,7 +103,9 @@ func _bad(why: String) -> void:
 			print("WHY game of ", p.get_data().id, " ", st["phase"], " ", (p as Node3D).global_position, " meta ", p.get_meta_list(), " open ", CalendarScript.is_open(story, &"mail_round"), " ground ", ranch.call("_story_ground"))
 	print("WHY you ", player.global_position, " passing ", (ranch.get("_passing") as Object).get("now") if ranch.get("_passing") != null else "-", " talking ", (ranch.get("people") as Object).call("is_talking"))
 	_say(why)
+	print(Boot.why(ranch))
 	print("WHY day %s phase %s alone %s open %s laid %s" % [it.get("_day"), it.get("_phase"), it.get("_alone"), it.call("_open"), it.get("_laid")])
+	print("WHY from the slot ", it.call("_w", Vector3(0, 0, 1.0)) - player.global_position)
 	print("MAIL_FAIL ", why)
 	quit(1)
 
@@ -168,7 +170,8 @@ func _run() -> void:
 	if part in ["hello", "round", "none", "see", "cost"]:
 		_put(Vector2(-65, -22), it.call("spot_at"))
 	else:
-		_put(Vector2(-88.0, -16.0), it.call("wall_at"))
+		# (Clear of the pump, which stands north of that wall.)
+		_put(Vector2(-81.0, -13.0), it.call("wall_at"))
 	t0 = Engine.get_process_frames()
 	await call("_" + ({"none": "hello", "alone_last": "last", "alone_after": "after", "alone": "sack"}.get(part, part)))
 

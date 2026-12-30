@@ -83,6 +83,7 @@ func _say(what: String) -> void:
 
 func _bad(why: String) -> void:
 	_say(why)
+	print(Boot.why(ranch), " day ", it.get("_day"), " phase ", it.get("_phase"))
 	print("HOARD_FAIL ", why)
 	quit(1)
 
