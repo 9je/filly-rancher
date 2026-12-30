@@ -816,6 +816,8 @@ func _bow() -> void:
 				after(0.9, func() -> void: say(star, "nopony", "...Nopony ever checked."))),
 		])
 	await film(shots)
+	# (Skipped before the second of them, the act hung there still, over everything after.)
+	show.call("end")
 	if star != null:
 		set_flag("vegas_flitter")
 		hint("Flitter would come home with you")
