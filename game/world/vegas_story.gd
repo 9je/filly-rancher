@@ -103,6 +103,10 @@ func tick(phase: int, day: int) -> void:
 	if due and not stands and far > 12.0:
 		if StageActor.may_stand(guide_id()):
 			_wait_there()
+	elif due and stands and far > 24.0 and (guide == null or guide.id != guide_id()):
+		# (She was sent while it stood there waiting for you.)
+		if StageActor.may_stand(guide_id()):
+			_guide_out()
 	elif stands and not due and far > 24.0:
 		b.visible = false
 		place.call("solid", false)
