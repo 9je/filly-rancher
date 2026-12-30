@@ -609,7 +609,7 @@ func _coach_goes() -> void:
 
 
 func _roll(secs_: float, to: float) -> void:
-	create_tween().tween_property(place, "speed", to, secs_).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Cinematic.cue(self).tween_property(place, "speed", to, secs_).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## A shot that rides with the coach, both ends in its own measure.
@@ -983,7 +983,7 @@ func _into_ball() -> void:
 	_busy = true
 	await film([
 		{"from": place.call("at", 0.6, 8.0, 2.8), "to": place.call("at", 0.3, 6.0, 2.6), "look": place.call("at", 0.0, -4.0, 2.2), "time": 1.8, "fov": 50.0, "call": func() -> void:
-			var tw := create_tween()
+			var tw := Cinematic.cue(self)
 			tw.tween_method(func(k: float) -> void: place.call("open_door", "hall_ball", k), 0.0, 0.35, 1.8)
 			_you(0.3, 1.2, 0.0, -8.0)
 			_put(guide, -1.1, 0.8, 0.0, -8.0)},

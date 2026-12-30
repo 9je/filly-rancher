@@ -1777,8 +1777,8 @@ func _lowest() -> void:
 			"call": func() -> void:
 				tide.call("go", LOWEST_AT, 13.0)
 				_snd("ride", _w(Vector2(-6, 60)), 2.0)
-				create_tween().tween_property(tide, "quiet", 0.86, 9.0)
-				create_tween().tween_property(beach, "chill", 0.55, 9.0)},
+				Cinematic.cue(self).tween_property(tide, "quiet", 0.86, 9.0)
+				Cinematic.cue(self).tween_property(beach, "chill", 0.55, 9.0)},
 		_close(0.75, 2.6, 34.0, 3.6, func() -> void:
 			her.express(&"oh", 0.2)
 			_after(0.4, func() -> void: say("never", "It's never gone out that far."))),
@@ -1836,7 +1836,7 @@ func _pull() -> void:
 				tide.set("wall_h", 3.2)
 				tide.set("wall_z", 420.0)
 				tide.set("quiet", 0.0)
-				create_tween().tween_property(tide, "wall_z", 330.0, 3.6)
+				Cinematic.cue(self).tween_property(tide, "wall_z", 330.0, 3.6)
 				_after(0.6, func() -> void: _snd("bell", _w(Vector2(-2.0, 200.0), 2.0), 8.0))},
 		{"from": _w(Vector2(8.6, 240.5), 1.5), "look": _w(Vector2(3.8, 251.0), 1.3), "time": 1.6, "fov": 38.0, "shake": 0.10,
 			"call": func() -> void: _snd("burst", _w(Vector2(6.0, 250.0), 2.0), 6.0)},

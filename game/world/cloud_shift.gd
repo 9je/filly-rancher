@@ -532,7 +532,7 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float,
 
 
 func _roll(secs_: float, to: float) -> void:
-	create_tween().tween_property(self, "_ride_v", to, secs_).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Cinematic.cue(self).tween_property(self, "_ride_v", to, secs_).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _your_yaw(yaw: float) -> void:
@@ -575,7 +575,7 @@ func _ride_up() -> void:
 		{"time": 4.4, "setup": func() -> Dictionary:
 			_streaks = true
 			return _aboard(Vector3(2.6, 0.6, 6.0), Vector3(1.8, 0.2, 5.2), Vector3(0, 3.6, -1.0), 4.4, 62.0), "call": func() -> void:
-				create_tween().tween_method(_fog, 0.0, 1.0, 3.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+				Cinematic.cue(self).tween_method(_fog, 0.0, 1.0, 3.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 				if guide != null and first:
 					say(guide, "white", "Eyes open. This is the good bit.")},
 		# In the white, the one place for the other.
@@ -583,7 +583,7 @@ func _ride_up() -> void:
 			_over_there()
 			return _aboard(Vector3(1.6, 1.5, -3.6), Vector3(1.2, 1.4, -3.2), Vector3(0.6, 1.15, 0), 3.0, 46.0)},
 		{"time": 8.5, "setup": func() -> Dictionary:
-			create_tween().tween_method(_fog, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE)
+			Cinematic.cue(self).tween_method(_fog, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE)
 			_streaks = false
 			return _aboard(Vector3(-3.0, 3.0, 7.5), Vector3(-2.2, 3.4, 8.5), Vector3(0, 3.0, -10.0), 8.5, 68.0), "call": func() -> void:
 				snd("pearl", seat.global_position, -4.0, 30.0)
@@ -1074,7 +1074,7 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 		# The lid goes up, and it has an inside.
 		{"from": hatch + Vector3(-1.9, 3.3, 3.5), "to": hatch + Vector3(-1.5, 3.0, 3.1), "look": hatch + Vector3(0, 3.1, 0), "time": 3.0, "fov": 48.0, "call": func() -> void:
 			snd("lid", hatch, 0.0)
-			create_tween().tween_method(_lid_to, 0.0, 1.0, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)},
+			Cinematic.cue(self).tween_method(_lid_to, 0.0, 1.0, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)},
 		{"from": hatch + Vector3(-0.35, 3.75, 2.0), "to": hatch + Vector3(-0.2, 3.85, 1.55), "look": hatch + Vector3(0, 3.95, -1.35), "time": 4.4, "fov": 40.0},
 	])
 	if winder != null:
@@ -1118,7 +1118,7 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 				if dashing:
 					winder.global_position = hatch + Vector3(3.3, 0.02, -0.4)
 				winder.face(hatch)
-				create_tween().tween_method(_lid_to, 1.0, 0.0, 1.8).set_trans(Tween.TRANS_SINE)
+				Cinematic.cue(self).tween_method(_lid_to, 1.0, 0.0, 1.8).set_trans(Tween.TRANS_SINE)
 				after(1.6, func() -> void: snd("lid", hatch, -6.0, 9.0, 0.7))},
 			face_shot(winder, 0.35, 1.9, 3.2, func() -> void:
 				winder.global_position = hatch + Vector3(2.5, 0.02, 2.3)
@@ -1139,7 +1139,7 @@ func _free_shots(hatch_: Vector3, winder: StageActor, _kind: StringName) -> Arra
 	var out: Array = [
 		{"from": hatch + Vector3(-1.9, 4.4, 3.0), "to": hatch + Vector3(-0.8, 5.2, 1.4), "look": hatch + Vector3(0, 2.8, 0), "look_to": hatch + Vector3(0, 1.6, 0), "time": 4.0, "fov": 48.0, "call": func() -> void:
 			snd("lid", hatch, 0.0)
-			create_tween().tween_method(_lid_to, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)},
+			Cinematic.cue(self).tween_method(_lid_to, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)},
 		face_shot(guide, 0.4, 2.0, 3.2, func() -> void:
 			guide.global_position = hatch + Vector3(-2.7, 0.7, 1.3)
 			guide.face(hatch + Vector3(1.0, 0, 2.6))
@@ -1356,20 +1356,20 @@ func _ride_down() -> void:
 		{"time": 3.4, "setup": func() -> Dictionary:
 			_streaks = true
 			return _aboard(Vector3(1.8, 2.2, 5.0), Vector3(1.4, 2.0, 4.4), Vector3(0.4, 0.6, -1.0), 3.4, 58.0), "call": func() -> void:
-				create_tween().tween_method(_fog, 0.0, 1.0, 2.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)},
+				Cinematic.cue(self).tween_method(_fog, 0.0, 1.0, 2.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)},
 		{"time": 7.0, "setup": func() -> Dictionary:
 			_home_again(after_shift)
 			_seat_node.global_position = g + Vector3(-16.0, 74.0, 0)
 			_ride_way = (g + Vector3(0, 1.35, 0) - _seat_node.global_position).normalized()
 			_ride_v = 10.0
 			_streaks = false
-			create_tween().tween_method(_fog, 1.0, 0.0, 2.2)
+			Cinematic.cue(self).tween_method(_fog, 1.0, 0.0, 2.2)
 			return _aboard(Vector3(-4.8, 4.0, 2.6), Vector3(-4.2, 3.4, 2.4), Vector3(8.0, -2.6, -2.0), 7.0, 66.0)},
 		{"from": g + Vector3(9.0, 3.4, 6.4), "to": g + Vector3(7.4, 2.8, 5.6), "look": g + Vector3(0, 2.0, 0), "look_node": seat, "look_height": 1.2, "time": 3.2, "fov": 54.0, "dof_amount": 0.0, "setup": func() -> Dictionary:
 			_seat_node.global_position = g + Vector3(-2.0, 9.0, 0)
 			_ride_way = Vector3(2.0, -7.65, 0).normalized()
 			_ride_v = 4.6
-			create_tween().tween_property(self, "_ride_v", 0.6, 2.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			Cinematic.cue(self).tween_property(self, "_ride_v", 0.6, 2.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			return {}},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})

@@ -718,7 +718,7 @@ func _first_prize(near: bool) -> void:
 					judge.set_yaw(-90.0)
 					var a := judge.global_position
 					judge.clip(&"walk")
-					judge.create_tween().tween_method(func(k: float) -> void:
+					Cinematic.cue(judge).tween_method(func(k: float) -> void:
 						judge.global_position = a.lerp(steps, 1.0 - pow(1.0 - k, 2.2)) + Vector3(0, 0.7 * sin(PI * minf(1.0, k * 2.4)), 0), 0.0, 1.0, 1.5).finished.connect(func() -> void:
 							judge.clip(&"idle")
 							judge.face(him)))},

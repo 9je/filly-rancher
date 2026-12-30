@@ -1051,7 +1051,7 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, secs: float, fov: float,
 
 func _roll(secs: float, from_v: float, to_v: float) -> void:
 	_v = from_v
-	create_tween().tween_property(self, "_v", to_v, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	Cinematic.cue(self).tween_property(self, "_v", to_v, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 ## One frame of the ride: the train goes, or the desert does, and she sits in it.
@@ -1132,12 +1132,12 @@ func _to_line(way: float) -> void:
 	train.rotation.y = 0.0 if way > 0.0 else PI
 	line.call("in_tunnel", way)
 	_dark(1.0)
-	create_tween().tween_method(_dark, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	Cinematic.cue(self).tween_method(_dark, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 ## Coming in: the brakes, not hard; the platform's bell; and steam let go. On the ride's own clock: skipped with it.
 func _stopping(at: Vector3, after: float, bell: Vector3) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	for c: Array in [[after, "brakes", at, -4.0], [0.9, "station_bell", bell, -4.0], [0.7, "hiss", at, -11.0]]:
 		tw.tween_interval(c[0])
 		tw.tween_callback(func() -> void:
@@ -1188,7 +1188,7 @@ func _ride_out() -> void:
 				train.global_position = O + Vector3(-52.0, 0, SIDE_Z)
 				train.rotation.y = 0.0
 				_v = 14.0
-				create_tween().tween_property(self, "_v", 1.0, 6.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				Cinematic.cue(self).tween_property(self, "_v", 1.0, 6.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 				story.call("snd", "whistle", O + Vector3(-30, 4, -33), -7.0, 11.0, 1.0)
 				_stopping(O + Vector3(-12.0, 1.5, SIDE_Z), 3.2, O + Vector3(-3.0, 3.0, -30.6))
 				return {}},
@@ -1244,7 +1244,7 @@ func _ride_home() -> void:
 			return _aboard(Vector3(-1.95, 2.95, -0.75), Vector3(-1.75, 2.9, -0.6), Vector3(4.0, 2.4, 6.0), 9.0, 68.0),
 			"call": func() -> void:
 				story.call("ride_talk")
-				var tw := create_tween()
+				var tw := Cinematic.cue(self)
 				tw.tween_interval(6.6)
 				tw.tween_callback(func() -> void: line.call("tunnel_comes", -1.0))
 				tw.tween_method(_dark, 0.0, 1.0, 1.6)},
@@ -1253,8 +1253,8 @@ func _ride_home() -> void:
 				_home_again()
 				train.global_position = Vector3(PORTAL_X - 22.0, RAIL_Y, RAIL_Z)
 				_v = 13.0
-				create_tween().tween_property(self, "_v", 5.0, 5.0)
-				create_tween().tween_method(_dark, 1.0, 0.0, 1.2)
+				Cinematic.cue(self).tween_property(self, "_v", 5.0, 5.0)
+				Cinematic.cue(self).tween_method(_dark, 1.0, 0.0, 1.2)
 				story.call("snd", "whistle", Vector3(PORTAL_X, 6, RAIL_Z), -7.0, 24.0, 1.0)
 				_stopping(home + Vector3(-8.0, 1.5, 0), 3.0, DECK + Vector3(0, 2.5, 0))
 				return {}},

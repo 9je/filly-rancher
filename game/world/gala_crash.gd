@@ -577,7 +577,7 @@ func _then_the_doors() -> void:
 					_drop(c, _at(-1.5, -8.8), 0.5))},
 		# The other doors.
 		{"time": 1.6, "fov": 50.0, "ease": "hold", "setup": func() -> Dictionary:
-			var tw := create_tween()
+			var tw := Cinematic.cue(self)
 			tw.tween_interval(0.5)
 			tw.tween_callback(func() -> void:
 				_snd("improve/crash.wav", back, 4.0, 24.0, 1.2)

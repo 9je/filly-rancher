@@ -708,7 +708,7 @@ func _walk_out() -> void:
 	await cin.play([
 		{"from": _w(6.1, 9.95, 82.4), "to": _w(6.05, 9.9, 82.1), "look": _w(5.0, 9.45, 76.0), "time": 4.0, "fov": 40.0, "with_you": true,
 			"call": func() -> void:
-				create_tween().tween_property(player, "global_position", _w(4.6, 8.25, 79.0), 3.5)
+				Cinematic.cue(self).tween_property(player, "global_position", _w(4.6, 8.25, 79.0), 3.5)
 				var legs := player.call("get_animation_player") as AnimationPlayer
 				if legs != null and legs.has_animation(&"walk"):
 					legs.process_mode = Node.PROCESS_MODE_ALWAYS
