@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# IS THE OWNER AWAY? (2026-12-30: "optimize GPU heavy work while im away while still staying productive while i game")
+#   tools/away.sh            prints "away" or "here: why"; exit 0 when away
+#   tools/away.sh watch      keeps scratchpad/OWNER_PLAYING true to it, and works through scratchpad/gpu_queue/*.job (bash files,
+#                            in name order) while away. Back at the desk, the film under way is stopped within seconds and goes
+#                            back in the queue, and what quiet.sh had started at full speed is put on two cores.
+# scratchpad/STAY_QUIET: here, whatever the clock says. scratchpad/AWAY_STOP: the watcher ends.
+R=/home/admin/Documents/filly-rancher; S=$R/scratchpad; Q=$S/gpu_queue
+AFTER=${AWAY_AFTER:-420}   # seconds with no key and no mouse
+
+idle_s() {
+	local ms; ms=$(timeout 5 gdbus call --session --dest org.gnome.Mutter.IdleMonitor --object-path /org/gnome/Mutter/IdleMonitor/Core \
+		--method org.gnome.Mutter.IdleMonitor.GetIdletime 2>/dev/null | grep -oE '[0-9]+,' | tr -d ,)
+	echo $(( ${ms:-0} / 1000 ))   # (No answer counts as here.)
+}
+
+why_here() {   # empty when away
+	[ -e "$S/STAY_QUIET" ] && { echo "STAY_QUIET"; return; }
+	local i; i=$(idle_s); [ "$i" -lt "$AFTER" ] && { echo "a key or the mouse ${i} s ago"; return; }
+	# (Three hours of nothing: whatever is still open was left open.)
+	[ "$i" -gt 10800 ] && return
+	# A game with a gamepad touches neither.
+	ps -eo comm= | grep -qiE '^(sober|roblox|gamescope)' && { echo "Roblox is open"; return; }
+	# (431960 is Wallpaper Engine: the desktop's own picture, up for days.)
+	ps -eo args= | grep '[S]teamLaunch AppId' | grep -qv 'AppId=431960 ' && { echo "a Steam game is open"; return; }
+	# A film or a call that keeps the screen awake.
+	timeout 5 gdbus call --session --dest org.gnome.SessionManager --object-path /org/gnome/SessionManager \
+		--method org.gnome.SessionManager.IsInhibited 8 2>/dev/null | grep -q true && { echo "something keeps the screen awake"; return; }
+}
+
+family() { local c; echo "$1"; for c in $(pgrep -P "$1"); do family "$c"; done; }
+
+if [ "$1" != watch ]; then
+	w=$(why_here); [ -z "$w" ] && { echo away; exit 0; }; echo "here: $w"; exit 1
+fi
+
+exec 7>"$S/away.lock"; flock -n 7 || { echo "a watcher is already up"; exit 1; }
+mkdir -p "$Q/done" "$Q/failed" "$S/loud"
+job=; name=; was=
+say() { echo "$(date '+%m-%d %T') $*" | tee -a "$S/away.log"; }
+halt() {   # the film under way, and all it started
+	[ -n "$job" ] || return
+	local all; all=$(family "$job"); kill $all 2>/dev/null; sleep 1; kill -9 $all 2>/dev/null; wait "$job" 2>/dev/null
+	say "STOPPED $name, back in the queue"; job=
+}
+trap 'halt; touch "$S/OWNER_PLAYING"; exit 0' TERM INT
+while [ ! -e "$S/AWAY_STOP" ]; do
+	w=$(why_here)
+	if [ -n "$w" ]; then
+		if [ "$was" != here ]; then
+			touch "$S/OWNER_PLAYING"; halt; was=here; say "HERE: $w"
+			for f in "$S"/loud/*; do
+				[ -e "$f" ] || continue
+				p=${f##*/}
+				[ "$(stat -c %Y "/proc/$p" 2>/dev/null || echo 0)" != 0 ] && for c in $(family "$p"); do taskset -apc 6,7 "$c"; chrt -i -a -p 0 "$c"; done >/dev/null 2>&1
+				rm -f "$f"
+			done
+		fi
+	else
+		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; say "AWAY"; }
+		if [ -n "$job" ] && ! kill -0 "$job" 2>/dev/null; then
+			wait "$job"; c=$?; [ $c = 0 ] && mv "$Q/$name" "$Q/done/" || mv "$Q/$name" "$Q/failed/"
+			say "DONE $name exit $c"; job=
+		fi
+		if [ -z "$job" ]; then
+			next=$(ls "$Q" | grep '\.job$' | head -1)
+			if [ -n "$next" ]; then name=$next; bash "$Q/$name" > "$Q/$name.log" 2>&1 7>&- & job=$!; say "START $name"; fi
+		fi
+	fi
+	sleep 3
+done
+halt; touch "$S/OWNER_PLAYING"; rm -f "$S/AWAY_STOP"; say "ended"

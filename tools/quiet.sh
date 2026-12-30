@@ -4,7 +4,8 @@
 # long timeout)
 d=/home/admin/Documents/filly-rancher/scratchpad
 # (Only while scratchpad/OWNER_PLAYING is there. Else it just runs, politely.)
-[ -e "$d/OWNER_PLAYING" ] || exec nice -n 10 "$@"
+# (It leaves its number in scratchpad/loud: tools/away.sh puts it on two cores when the owner comes back.)
+[ -e "$d/OWNER_PLAYING" ] || { mkdir -p "$d/loud"; : > "$d/loud/$$"; exec nice -n 10 "$@"; }
 while true; do
 	for slot in quiet quiet2; do
 		exec 8>"$d/$slot.lock"
