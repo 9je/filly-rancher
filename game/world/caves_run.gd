@@ -122,6 +122,8 @@ var _roof := 0.0
 var _said := {}
 var _rng := RandomNumberGenerator.new()
 var _from := 0
+## The day it was begun: what it pays is that day's, though the sun comes up on the way down.
+var _day_of := 0
 var _roll: AudioStreamPlayer
 var _wave := 0.0
 
@@ -610,6 +612,7 @@ func go() -> void:
 	on = false
 	over = false
 	twist = today_is()
+	_day_of = _today()
 	if int(_val("caves_run_day", -1)) != _today():
 		_keep("caves_run_n", int(_val("caves_run_n", 0)) + 1)
 		_keep("caves_run_day", _today())
@@ -697,6 +700,9 @@ func _ready_up() -> void:
 	_seat()
 
 
+## What the slope and the gems on the good line are worth to a pony who misses none of them, less the few seconds she leaves you.
+## (She went 1.6 slower than FAST, and a first clean ride beat her by 13 s: there was nopony to race.)
+const HER_EDGE := 0.6
 ## Her own run, for whoever has none yet: the good line, a little slower than a good pony.
 static func par(long: float, rails: float, seed_: int) -> Array:
 	var out: Array = []
@@ -704,7 +710,7 @@ static func par(long: float, rails: float, seed_: int) -> Array:
 	var v := 4.0
 	while m < long - 1.0:
 		out.append([roundi(m * 10.0), roundi((good_line(m, seed_) if m > rails + 20.0 else 0.0) * 100.0)])
-		v = move_toward(v, (ON_RAILS if m < rails else FAST - 1.6), 6.0 * EVERY)
+		v = move_toward(v, (ON_RAILS if m < rails else FAST + HER_EDGE), 6.0 * EVERY)
 		m += v * EVERY
 	return out
 
@@ -1096,8 +1102,8 @@ func _result() -> void:
 		_keep("caves_run_line", _line.duplicate(true))
 		_keep("caves_run_kind", twist)
 		_keep("caves_run_line_t", now)
-	var first := int(_val("caves_run_paid", -1)) != _today()
-	_keep("caves_run_paid", _today())
+	var first := int(_val("caves_run_paid", -1)) < _day_of
+	_keep("caves_run_paid", _day_of)
 	var bits := worth(gems, beat, first)
 	if bits > 0:
 		ranch.get("_economy").call("grant", bits)

@@ -352,6 +352,7 @@ func go() -> void:
 	over = false
 	tale.set("_busy", true)
 	twist = today_is()
+	_day_of = _today()
 	if int(_val("boat_day", -1)) != _today():
 		tale.call("set_v", "boat_n", int(_val("boat_n", 0)) + 1)
 		tale.call("set_v", "boat_day", _today())
@@ -819,6 +820,8 @@ static func wants(kind_: int, n: int) -> StringName:
 	return [&"tea", &"fish", &"chest", [&"tea", &"fish", &"chest"][posmod(n, 3)]][kind_]
 
 
+## The day it was begun: what it pays is that day's, though the sun comes up at sea.
+var _day_of := 0
 var _made := 0
 func _supply(dt: float) -> void:
 	_new_t -= dt
@@ -1584,8 +1587,8 @@ func _result(dry: int) -> void:
 		words += "  Your best!"
 	elif best > 0:
 		words += "  Best %d" % best
-	var first := int(_val("boat_paid", -1)) != _today()
-	tale.call("set_v", "boat_paid", _today())
+	var first := int(_val("boat_paid", -1)) < _day_of
+	tale.call("set_v", "boat_paid", _day_of)
 	var bits := worth(got, dry, first)
 	if bits > 0:
 		ranch.get("_economy").call("grant", bits)

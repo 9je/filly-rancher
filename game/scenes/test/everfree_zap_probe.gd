@@ -1,6 +1,7 @@
 extends SceneTree
 ## ZAP APPLES played with real keys (world/everfree_zap.gd).
-##   -- --people [--as=good|bad|leave|sold] [--twist=0..3] [--out=<abs>] [--every=0.5]    ZAP_PROBE_DONE
+##   -- --people [--as=good|wary|bad|leave|sold] [--twist=0..3] [--out=<abs>] [--every=0.5]    ZAP_PROBE_DONE
+## wary: as good, and when the big one growls she turns and runs back toward the basket till it is well behind her.
 ## good: the nearest rainbow, back when four are on her, the pot when one is up. bad: wanders at a run, looks the wrong way,
 ## bucks late, forgets the pot. leave: walks out of the wood half way with apples on her back. sold: the wood is empty.
 var ranch: Node
@@ -70,6 +71,7 @@ func _film() -> void:
 func _run() -> void:
 	var how := "good"
 	var twist := 0
+	wary = "--as=wary" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--as="):
 			how = a.substr(5)
@@ -140,7 +142,7 @@ func _run() -> void:
 		_check(not bool(deep.get("inside")), "out of the wood")
 		_check(int(zap.get("state")) == 0 and zap.get("_pack") == null and tale.get("tune") == &"", "over, basket and pot off her (had %d in)" % before)
 	else:
-		await _play(how == "good" or how == "sold", 125.0)
+		await _play(how in ["good", "wary", "sold"], 125.0)
 		hold(&"move_forward", false)
 		await _wait(1.0)
 		_check(int(zap.get("state")) == 0, "it ended by itself")
@@ -192,6 +194,8 @@ func _go(to: Vector3, near: float, limit: float) -> bool:
 	return t < limit
 
 
+var wary := false
+var _off := false
 var _stuck := 0.0
 var _side := 1.0
 var _last := Vector3.ZERO
@@ -252,6 +256,16 @@ func _play(well: bool, limit: float) -> void:
 				to = (zap.get("basket") as Node3D).global_position
 			elif best == INF and st == null:
 				to = deep.call("at", -3.0, 30.0)
+			var g: Node3D = zap.get("giant")
+			if wary and g != null:
+				# (What a player goes by: the growl, and how near it is.)
+				if float(zap.get("_big_growl")) > 0.0:
+					_off = true
+				elif _flat(g.global_position) > 14.0 or float(zap.get("_big_deaf")) > 0.0:
+					_off = false
+				if _off:
+					var clear_of := player.global_position - g.global_position
+					to = basket_or(clear_of)
 			if int(zap.get("twist")) == 1 and player.is_on_floor():
 				await _press(&"jump")
 				t += 0.16
@@ -282,3 +296,9 @@ func _play(well: bool, limit: float) -> void:
 	hold(&"move_forward", false)
 	player.set("sprint_on", false)
 	print("ZAP played %.0f s: bucks %d, caught %d, in the basket %d" % [t, bucks, caught, zap.get("count")])
+
+
+## Back to the light if it is not standing in the way; else on past it, away.
+func basket_or(away: Vector3) -> Vector3:
+	var b := (zap.get("basket") as Node3D).global_position
+	return b if (b - player.global_position).dot(away) > 0.0 or player.global_position.z - (deep.get("o") as Vector3).z > 60.0 else player.global_position + away.normalized() * 12.0
