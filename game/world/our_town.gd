@@ -510,7 +510,9 @@ func quiet() -> bool:
 		var n: Variant = ranch.get(a[0])
 		if is_instance_valid(n) and n.get("state") != null and int(n.get("state")) >= a[1] and int(n.get("state")) <= a[2]:
 			return false
-	return true
+	# (She holds the door at Sunny Acres that morning, and there is one of her.)
+	var last: Variant = ranch.get(&"_last_one")
+	return not (is_instance_valid(last) and int(last.get("state")) == 4)
 
 
 static func comes(route: String, done: bool, jobs: int, sent: int, last_job: int, day_: int, phase_: int) -> bool:
