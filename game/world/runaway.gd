@@ -253,6 +253,12 @@ func _tracks(from: Vector3, to: Vector3, secs := 0.0) -> void:
 					_print_at(p, way))
 
 
+## You are after her: nothing else begins meanwhile (ranch.gd mid_story()).
+const AFTER_HER := 45.0
+func chased() -> bool:
+	return state != OFF and is_instance_valid(her) and _flat(her.global_position) < AFTER_HER
+
+
 ## Off to the next place, or the first.
 func _to_bush(from: Vector3, k: int, first := false) -> void:
 	state = RUNS
@@ -313,7 +319,8 @@ func _physics_process(delta: float) -> void:
 		elif _seen > 0.0 and _flat(her.global_position) > LETS_GO:
 			_gone()
 		return
-	if state != HIDES or not bool(ranch.call("scene_free")):
+	# (She minds a film and a menu, not the quiet ranch.gd leaves after one: for those 20 s she stood there, deaf and blind.)
+	if state != HIDES or Cinematic.is_playing() or not bool(ranch.call("_no_other_menu_open")):
 		return
 	_t += delta
 	var into := fposmod(_t, LOOKS_EVERY + LOOKS)
