@@ -261,11 +261,13 @@ func arrived(is_in: bool) -> void:
 	_asked = false
 	_said_near = false
 	if not is_in or not open():
-		if _boat_there != null:
-			_boat_there.visible = false
+		# (Gone, not hidden: a hull nopony sees is still a hull to walk into.)
+		if is_instance_valid(_boat_there):
+			_boat_there.queue_free()
+		_boat_there = null
 		return
 	if _boat_there == null:
-		_boat_there = beach.call("put", &"bt_boat", LIES.x, LIES.y, LIES_YAW, 1.0, false, 0.5)
+		_boat_there = beach.call("put", &"bt_boat", LIES.x, LIES.y, LIES_YAW, 1.0, true, 0.5)
 		if _boat_there != null:
 			_boat_there.rotation.z = 0.16
 	if _boat_there != null:
