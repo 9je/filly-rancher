@@ -170,7 +170,8 @@ func tick(phase: int, day: int) -> void:
 	turn.call("tick", day)
 	if bool(city.get("inside")) or _riding:
 		return
-	var here := bool(city.call("is_open")) and phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] and int(val("cloud_day", -1)) != day
+	var here := bool(city.call("is_open")) and phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] \
+			and (int(val("cloud_day", -1)) != day or not flag("cloud_done"))
 	if here and _wait == null and Vector2(player.global_position.x, player.global_position.z).distance_to(city.get("FIELD")) > 12.0:
 		var id := guide_id()
 		if id == &"" or guide != null and guide.id == id or StageActor.at_hand(id):
@@ -217,9 +218,10 @@ func _actor(was: StageActor, id: StringName) -> StageActor:
 	return StageActor.spawn(self, id, Vector3.ZERO)
 
 
-## Where the story wants her, until she has been up once (ranch.gd _story_lead).
+## Where the story wants her, (ranch.gd _story_lead).
 func lead() -> Node3D:
-	return _wait if _wait != null and not flag("cloud_met") else null
+	# (Until the first shift is over, not begun: closed in the middle of it, no card ever named it again.)
+	return _wait if _wait != null and not flag("cloud_done") else null
 
 
 func offer(from: Vector3) -> String:

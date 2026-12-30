@@ -156,7 +156,8 @@ func _guide_out() -> void:
 
 
 func lead() -> Node3D:
-	if mode != "" or flag("vegas_met"):
+	# (Until it is over, not begun: closed in the middle of the night there, no card ever named it again.)
+	if mode != "" or flag("vegas_done"):
 		return null
 	var b: Node3D = place.get("balloon")
 	return b if b != null and b.visible and not bool(place.get("inside")) else null

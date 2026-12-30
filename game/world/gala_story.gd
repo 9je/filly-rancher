@@ -188,7 +188,7 @@ func tick(phase: int, day: int) -> void:
 	elif stands and not here and far > 20.0:
 		_drive_off()
 	elif not stands and not here:
-		_tells(early(day, phase, flag("gala_met")) and not _taken(), far)
+		_tells(early(day, phase, again()) and not _taken(), far)
 	if flag("gala_done") and not flag("gala_hers") and not Cinematic.is_playing():
 		_give_her()
 	_two_of_them()
@@ -339,11 +339,11 @@ func _back() -> void:
 	_doubles.clear()
 
 
-## Where the story wants her, until she has been once.
+## Where the story wants her, until it is over (not begun: closed halfway through the ball, no card ever named it again).
 func lead() -> Node3D:
 	if sunset != null and not _busy and flag("gala_done"):
 		return sunset
-	if flag("gala_met") or mode != "":
+	if again() or mode != "":
 		return null
 	var coach: Node3D = place.get("coach")
 	if coach != null and coach.visible and not _leaving:
