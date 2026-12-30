@@ -1027,9 +1027,16 @@ func tick_stock(delta: float) -> int:
 		return 0
 	var arrived := 0
 	var slot := _next_slot
+	# (One walk over the herd for all the markers, not one each.)
+	var here := {}
+	for pony in get_spawned():
+		if pony.is_stock() and not pony.is_leaving():
+			var at: Variant = _marker_by_pony.get(pony.get_instance_id())
+			if at != null and is_instance_valid(at):
+				here[(at as Node).get_instance_id()] = int(here.get((at as Node).get_instance_id(), 0)) + 1
 	for marker: ZoneMarker in get_markers():
 		var key := marker.get_instance_id()
-		if stock_budget(marker) - _stock_at(marker) <= 0:
+		if stock_budget(marker) - int(here.get(key, 0)) <= 0:
 			_stock_wait[key] = 0.0
 			continue
 		var waited: float = float(_stock_wait.get(key, 0.0)) + delta
@@ -1093,6 +1100,12 @@ func forget(pony: Node3D) -> void:
 
 
 func get_spawned() -> Array[CharacterBody3D]:
+	# (Asked ten times a frame, and hardly ever is one of them gone.)
+	var gone := _marker_by_pony.size() > _spawned.size()
+	for i in _spawned.size():
+		gone = gone or not is_instance_valid(_spawned[i])
+	if not gone:
+		return _spawned.duplicate()
 	var live: Array[CharacterBody3D] = []
 	var live_markers := {}
 	for pony in _spawned:
