@@ -163,3 +163,21 @@ func test_a_target_behind_her_does_not_flip_her_head_side_to_side() -> void:
 		yaws.append(face._look_yaw)
 	for y in yaws:
 		assert_almost_eq(y, 0.0, 0.001, "behind her, she looks ahead")
+
+
+## A face that is asked for by name exists: "startled" was none, and three friends sat there with nothing on theirs (2026-12-30).
+func test_every_face_asked_for_exists() -> void:
+	var faces: Dictionary = (load("res://actors/pony/pony_acting.gd") as Script).get_script_constant_map()["FACES"]
+	var ask := RegEx.create_from_string("express\\(&\"([a-z_]+)\"(?: if [^,)]*? else &\"([a-z_]+)\")?")
+	var asked := 0
+	for dir: String in ["res://world", "res://char_games", "res://encounters", "res://actors/player"]:
+		for f in DirAccess.get_files_at(dir):
+			# (Spike has faces of his own: spike_actor.gd.)
+			if not f.ends_with(".gd") or f.begins_with("spike_"):
+				continue
+			for m in ask.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+				for i in [1, 2]:
+					if m.get_string(i) != "":
+						asked += 1
+						assert_true(faces.has(StringName(m.get_string(i))), "%s: no face %s" % [f, m.get_string(i)])
+	assert_gt(asked, 100)

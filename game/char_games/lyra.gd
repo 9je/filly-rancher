@@ -571,7 +571,7 @@ func _come_hands() -> void:
 		h.create_tween().tween_property(h, "scale", Vector3.ONE * 1.25, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	burst(_seat_at(-1.0) + Vector3(0, 1.8, 0), LIGHT, 16, 0.1)
 	if bon != null:
-		bon.express(&"startled")
+		bon.express(&"oh")
 	say("HANDS! I've got HANDS!")
 	_hand_run = false
 	_hand_did = 0
@@ -742,7 +742,7 @@ func _come_case() -> void:
 	_alarms([1, 2, 1, 2, 1])
 	_wrong = 0
 	if bon != null:
-		bon.express(&"startled")
+		bon.express(&"oh")
 		BarkScript.pop(bon, "My CANDY! Quietly!")
 	_to(&"there")
 

@@ -578,7 +578,7 @@ func _comes_big() -> void:
 	jolt(0.25)
 	show_mood(&"gasp", 2.0)
 	if aloe != null:
-		aloe.express(&"startled")
+		aloe.express(&"oh")
 	pony_to(_g(2.0, -1.0), 6.0)
 	say("What is THAT?")
 	(holes[0].cue as Node3D).global_position = on_ground(bends[1])
@@ -687,7 +687,7 @@ func _too_much_starts() -> void:
 	show_mood(&"gasp", 2.0)
 	say("Too MUCH! Let it OUT!")
 	if aloe != null:
-		aloe.express(&"startled")
+		aloe.express(&"oh")
 	pony_to(_g(2.4, -1.0), 6.0)
 
 

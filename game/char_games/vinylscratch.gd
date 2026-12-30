@@ -870,7 +870,7 @@ func _rolling(delta: float) -> void:
 		_said = 2
 		_bark("Vinyl? The BRAKE! VINYL!")
 		if tavi != null:
-			tavi.express(&"startled")
+			tavi.express(&"oh")
 	if _said == 2 and st_t > 2.1:
 		_said = 3
 		scene_cue(&"party_horn", -8.0)

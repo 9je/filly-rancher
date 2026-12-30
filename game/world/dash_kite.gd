@@ -286,7 +286,7 @@ func _fly(delta: float) -> void:
 		spins += 1
 		_v = Vector2(_dir * 9.0, -9.0)
 		SceneSound.play(ranch, &"boing", -4.0, 0.8)
-		her.express(&"dizzy" if spins % 2 == 0 else &"gasp", 0.05)
+		her.express(&"dazed_goofy" if spins % 2 == 0 else &"gasp", 0.05)
 	elif _spin > 0.0:
 		_spin -= delta
 		if _spin <= 0.0:
