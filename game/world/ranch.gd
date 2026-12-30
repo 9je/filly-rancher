@@ -3009,6 +3009,21 @@ func pen_habits() -> Node3D:
 	return _pen_habits
 
 
+## WHAT GOES ON BETWEEN THEM, AND BETWEEN THEM AND YOU (world/pen_moments.gd).
+const PenMomentsScript := preload("res://world/pen_moments.gd")
+var _pen_moments: Node3D = null
+
+
+func pen_moments() -> Node3D:
+	if _pen_moments == null and player != null and _game_state != null:
+		_pen_moments = PenMomentsScript.new()
+		add_child(_pen_moments)
+		_pen_moments.call("setup", self, player)
+		if _world != null:
+			_pen_moments.call("tick", _world.phase(), _world.cycle_index())
+	return _pen_moments
+
+
 func in_the_balloon() -> bool:
 	return _balloon != null and bool(_balloon.call("riding"))
 
@@ -5305,6 +5320,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not body.leave_toward(crate_position()):
 		_toast("Put her down first!")
 		return refused
+
+	# Those she lived with: they will look for her this evening (world/pen_moments.gd).
+	if pen_moments() != null:
+		_pen_moments.call("note_sent", pen, uid)
 
 	# From here down the delivery HAS happened. release_body() cannot fail on a pony this
 	# function has already found a live body and a live record for (see pen.gd), and it is
@@ -13013,7 +13032,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"rematch", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

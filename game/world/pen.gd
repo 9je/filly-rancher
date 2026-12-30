@@ -740,6 +740,9 @@ func say_hi(at: Vector3) -> bool:
 	var body := body_for(inst.uid)
 	if body == null:
 		return false
+	# (Whatever she was in the middle of, it is you she turns to: pen_habits.gd, pen_moments.gd.)
+	if is_inside_tree():
+		get_tree().call_group(&"pen_moments", &"let_go", body)
 	_hop(body, 0.0)
 	if body.has_method("heed"):
 		body.call("heed", at, 3.4)
