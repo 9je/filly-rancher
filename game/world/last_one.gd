@@ -123,7 +123,7 @@ func tick(phase: int, day: int) -> void:
 	# (Ponies with a name. The color stock can stay in its pens: owner 2026-12-24.)
 	var left: int = (ranch.call("_owned_named_ids") as Array).size()
 	var run := int((ranch.call("runaway") as Node).get("state")) != 0
-	if state == OFF and phase < 2 and not run and due(str(_var("reveal_route", "")), int(_var("gray_sent", 0)), left, _tumble()) and bool(ranch.call("scene_free")):
+	if state == OFF and phase < 2 and not run and not _digging() and due(str(_var("reveal_route", "")), int(_var("gray_sent", 0)), left, _tumble()) and bool(ranch.call("scene_free")):
 		_on_the_step()
 	elif state in [STEP, WALK] and (phase >= 2 or left > 0):
 		_home_again()
