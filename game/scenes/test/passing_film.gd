@@ -178,7 +178,7 @@ func _want(p: Node3D, player: Node3D) -> Vector3:
 			return s.at if not s.has("got") and float(p.get("_t")) > 1.0 else Vector3.INF
 		&"apples":
 			var best := Vector3.INF
-			for a: Dictionary in s.apples:
+			for a: Dictionary in s.get("apples", []):
 				var q: Vector3 = Vector3(a.p) + Vector3(s.way) * 1.2
 				if best == Vector3.INF or q.distance_to(you) < best.distance_to(you):
 					best = q

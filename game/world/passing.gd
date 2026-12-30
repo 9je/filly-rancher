@@ -623,12 +623,6 @@ func _go_muffin(_delta: float) -> void:
 func _on_apples() -> void:
 	var from: Vector3 = s.from
 	var w: Vector3 = s.way
-	var side := w.cross(Vector3.UP)
-	s.apples = []
-	for i in 10:
-		var n := _add(&"apple", g(from - w * (i * 1.15) + side * ((i * 4) % 7 - 3.0) * 0.55, 0.22), 1.35)
-		GameProps.tint(n, Color(0.9, 0.2, 0.22))
-		s.apples.append({"n": n, "p": n.global_position, "v": 4.0 + 0.45 * (i % 3), "side": side * sin(i * 2.1) * 0.35, "hop": i * 0.31})
 	var her := _actor(WHO[&"apples"], g(from - w * 13.0))
 	her.face(her.global_position + w * 5.0)
 	her.clip(&"gallop")
@@ -637,7 +631,21 @@ func _on_apples() -> void:
 	s.got = 0
 
 
+## (A frame after her: both in one were 25 ms.)
+func _roll_apples() -> void:
+	var from: Vector3 = s.from
+	var w: Vector3 = s.way
+	var side := w.cross(Vector3.UP)
+	s.apples = []
+	for i in 10:
+		var n := _add(&"apple", g(from - w * (i * 1.15) + side * ((i * 4) % 7 - 3.0) * 0.55, 0.22), 1.35)
+		GameProps.tint(n, Color(0.9, 0.2, 0.22))
+		s.apples.append({"n": n, "p": n.global_position, "v": 4.0 + 0.45 * (i % 3), "side": side * sin(i * 2.1) * 0.35, "hop": i * 0.31})
+
+
 func _go_apples(delta: float) -> void:
+	if not s.has("apples"):
+		_roll_apples()
 	var w: Vector3 = s.way
 	var her: StageActor = s.her
 	var you := player.global_position
@@ -993,6 +1001,9 @@ func _go_pops(_delta: float) -> void:
 			if _t > 14.0:
 				_leave(0.0)
 			return
+	# (Each time another body, put together while the last one stands there: the second and third were 100 to 120 ms.)
+	if not StageActor.may_stand(WHO[&"pops"]):
+		return
 	var her := _actor(WHO[&"pops"], g(at))
 	s.her = her
 	# The wrong way round, twice.
@@ -1010,6 +1021,8 @@ func _go_pops(_delta: float) -> void:
 			BarkScript.pop(her, words[1], 1.6))
 	s.i += 1
 	s.next = _t + 3.1
+	if int(s.i) < POPS.size():
+		StageActor.may_stand(WHO[&"pops"])
 
 
 func _flash(at: Vector3) -> void:
