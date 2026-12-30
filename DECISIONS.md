@@ -1964,3 +1964,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - E at the fence ends whatever she was in the middle of.
 - **A story's things are on the walking map** (world/pony_nav.gd): what stands up after loading and stays through two looks, 12 s apart, is walked round. Found by the test player: four ponies in four days caught between the recital's chairs.
 - The late cart is a story's ground while you follow it: nopony's show begins by itself there.
+- "Get unstuck" in a far place sets you down where you came into it, not in the valley.
+- A sent pony has no part in another pony's game: somepony else takes it, or it is played without her (test_sent_guests.gd). What pays once a day in the valley places is kept in the save.
+- **A reason to come back** (the six older places scored: Canterlot 9, Cloudsdale 8, Appleloosa 6, beach 5, caves 3, Everfree 2). The two weakest got a game each:
+  - Deep Everfree, zap apples (world/everfree_zap.gd; "Family Appreciation Day", "Spike at Your Service"), from the day after you find who you came for. 5 bits an apple, 100 at most, once a day; then 1 each, 20 at most.
+  - Crystal caves, the long way down (world/caves_run.gd; "A Canterlot Wedding - Part 2"), from the day after Marble is found. 1 bit per 3 gems, 90 at most, and 30 for beating her, once a day; then a fifth. It can't be failed: hits cost speed and gems.
+  - Four kinds of day in each, by days visited, not by the calendar.
+- The beach is next (wt-beach2). Zecora would be a good one to meet on the road at night ("Bridle Gossip"): there is no model of her; one for the PonySFM list.
