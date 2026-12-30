@@ -6127,7 +6127,7 @@ func _fill_race_stands() -> void:
 	if race_track == null or _game_state == null or not race_track.has_method("seat_crowd"):
 		return
 	var away: Array = _owned_named_ids()
-	away.append_array(_delivered_named_ids())
+	away.append_array(_gone_named_ids())
 	race_track.call("seat_crowd", away)
 
 
@@ -14265,7 +14265,18 @@ func _delivered_named_ids() -> Array:
 func _not_in_the_wild() -> Array:
 	if _game_state == null:
 		return []
-	return _delivered_named_ids() + (_game_state.story.get_var(LedOutScript.TAKEN, []) as Array) + (_game_state.story.get_var("heist_out", []) as Array)
+	return _gone_named_ids() + (_game_state.story.get_var("heist_out", []) as Array)
+
+
+## She is nowhere any more: sent, taken by the Collectors, or left in there on the big night. Nor does she have a part in
+## anypony's story (StageActor.gone). Those you brought out live here again. (Whoever went into the presses that night, or
+## whom the Mayor took at her tea, stood in the grass again the next morning.)
+func _gone_named_ids() -> Array:
+	if _game_state == null:
+		return []
+	var out: Array = _game_state.story.get_var("heist_out", [])
+	return _delivered_named_ids() + ((_game_state.story.get_var(LedOutScript.TAKEN, []) as Array) + (_game_state.story.get_var("heist_gone", []) as Array)) \
+		.filter(func(id: Variant) -> bool: return not out.has(id))
 
 
 func _owned_named_ids() -> Array:

@@ -647,9 +647,10 @@ func _newsletter() -> void:
 
 ## HER OWN FIRST SCENE COMES FIRST (owner 2026-12-26: "Derpys game happened with no cutscene did we lose it"). She crash
 ## lands at the Market when you go by there; whoever had not been there by the 57th minute had her at the mailbox, game and
-## all, out of nowhere. The same for the others who drop in. (canon_spots.gd: the flag of the scene she is met in.)
+## all, out of nowhere. The same for the others who drop in. (canon_spots.gd: the flag of the scene she is met in.
+## And not once she has been sent: "a grey pegasus with a mail bag" crash-landed by the mailbox all the same.)
 func _introduced(id: StringName) -> bool:
-	return not RnlLayout.active or _story().has_flag(CanonSpots.flag(id))
+	return not StageActor.is_gone(ranch, id) and (not RnlLayout.active or _story().has_flag(CanonSpots.flag(id)))
 
 
 ## A canon pony by id, standing at `at`, unless the player has already caught or delivered

@@ -106,7 +106,7 @@ func _sent() -> Array:
 
 
 func _is_sent(id: StringName) -> bool:
-	return _sent().any(func(s: Variant) -> bool: return StringName(str(s)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 func _is_yours(id: StringName) -> bool:

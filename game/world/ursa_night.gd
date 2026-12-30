@@ -116,8 +116,7 @@ func _var(id: String, d := 0) -> int:
 
 
 func _sent(id: StringName) -> bool:
-	var all: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return all.any(func(x: Variant) -> bool: return StringName(str(x)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 func _g(p: Vector2, up := 0.0) -> Vector3:

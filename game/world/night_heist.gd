@@ -22,6 +22,8 @@ const MOST := 12
 ## Nopony came out? Once more (then the last night comes either way: tea_morning.gd, last_night.gd).
 const TRIES := 2
 ## Who could be in there tonight: ponies you would know from the road, best known first.
+## (These four have a place of their own in the world till they are yours, and are nowhere else: in there only if they were taken.)
+const ELSEWHERE: Array[StringName] = [&"flitter", &"lightningdust", &"braeburn", &"marblepie"]
 const WHO: Array[StringName] = [&"lyra", &"bonbon", &"carrottop", &"berrypunch", &"minuette", &"cheerilee", &"lotusblossom",
 	&"aloeblossom", &"cloudchaser", &"flitter", &"caramel", &"redheart", &"milkyway", &"cocopommel", &"braeburn", &"marblepie",
 	&"limestonepie", &"pokeypierce", &"soarin", &"vinylscratch", &"drwhooves", &"nightlight", &"lightningdust", &"shiningarmor"]
@@ -88,7 +90,7 @@ func _in_there() -> Array[StringName]:
 static func who(sent: Array, owned: Array, taken: Array = []) -> Array[StringName]:
 	var got: Array[StringName] = []
 	var line: Array[StringName] = WHO.filter(func(i: StringName) -> bool: return taken.has(String(i)))
-	line.append_array(WHO.filter(func(i: StringName) -> bool: return not taken.has(String(i))))
+	line.append_array(WHO.filter(func(i: StringName) -> bool: return not taken.has(String(i)) and not ELSEWHERE.has(i)))
 	for id in line:
 		if got.size() < MOST and not sent.has(String(id)) and not sent.has(id) and not owned.has(String(id)) and not owned.has(id):
 			got.append(id)
@@ -218,6 +220,9 @@ func _home() -> void:
 	s.call("set_var", "heist_out", out.map(func(i: StringName) -> String: return String(i)))
 	s.call("set_var", "heist_gone", (s.call("get_var", "heist_gone", []) as Array) + gone.map(func(i: StringName) -> String: return String(i)))
 	s.call("set_var", "heist_tries", int(s.call("get_var", "heist_tries", 0)) + 1)
+	var wild: Variant = ranch.get("spawner")
+	if wild is Object and is_instance_valid(wild):
+		(wild as Object).call("strike_gone")
 	await _she_sees()
 	works.call("leave")
 	if not out.is_empty():

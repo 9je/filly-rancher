@@ -39,6 +39,19 @@ static func may_stand(pony_id: StringName) -> bool:
 	return DisplayServer.get_name() == "headless" or at_hand(pony_id)
 
 
+## THOSE WHO ARE NOT COMING BACK: sent, taken by the Collectors and not brought out, or lost on the big night (ranch.gd).
+## A story asks this before anypony has a part in it. (The Collectors' own were on the shore and in the crowd next day.)
+static func gone(ranch: Object) -> Array:
+	for m: StringName in [&"_gone_named_ids", &"_delivered_named_ids"]:
+		if ranch != null and ranch.has_method(m):
+			return ranch.call(m)
+	return []
+
+
+static func is_gone(ranch: Object, pony_id: StringName) -> bool:
+	return gone(ranch).any(func(s: Variant) -> bool: return StringName(str(s)) == pony_id)
+
+
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0,
 		body_path := "") -> StageActor:
 	var a := StageActor.new()

@@ -86,7 +86,13 @@ static func _eaten(s: VisitSet, t: float) -> void:
 
 
 static func asks(world: Node) -> StringName:
-	return &"twilight" if world.has_method("_owned_named_ids") and &"twilight" in (world.call("_owned_named_ids") as Array) else &"carrottop"
+	if world.has_method("_owned_named_ids") and &"twilight" in (world.call("_owned_named_ids") as Array):
+		return &"twilight"
+	# (Nopony who was sent puts her head in at a gate again: Carrot Top did.)
+	for id: StringName in [&"carrottop", &"lyra", &"bonbon", &"cheerilee", &"berrypunch", &"minuette", &"redheart", &"caramel"]:
+		if not StageActor.is_gone(world, id):
+			return id
+	return &"twilight"
 
 
 static func dress(s: VisitSet) -> void:

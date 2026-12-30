@@ -91,7 +91,7 @@ func done() -> bool:
 
 
 func _gone() -> Array:
-	return ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
+	return StageActor.gone(ranch)
 
 
 func _left(of: Array[StringName]) -> Array[StringName]:

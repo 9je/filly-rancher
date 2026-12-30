@@ -126,7 +126,7 @@ func set_val(id: String, v: Variant) -> void:
 
 
 func _is_sent(id: StringName) -> bool:
-	return (ranch.call("_delivered_named_ids") as Array).any(func(s: Variant) -> bool: return StringName(str(s)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 func _is_yours(id: StringName) -> bool:

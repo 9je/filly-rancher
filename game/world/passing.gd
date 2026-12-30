@@ -944,8 +944,7 @@ func _go_sprite(delta: float) -> void:
 
 
 func _sent(id: StringName) -> bool:
-	var ids: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return ids.any(func(x: Variant) -> bool: return StringName(str(x)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 # --- not the library --------------------------------------------------------------------------------------------------

@@ -211,7 +211,7 @@ func _ahead() -> bool:
 func _who_cheers() -> Array[StringName]:
 	var out: Array[StringName] = []
 	var taken := {String(fs.who): true}
-	for id: Variant in (ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []):
+	for id: Variant in StageActor.gone(ranch):
 		taken[str(id)] = true
 	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
 		var data: Resource = n.call("get_data") if n.has_method("get_data") else null

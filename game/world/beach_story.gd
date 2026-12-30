@@ -123,7 +123,7 @@ func who() -> StringName:
 		return met
 	if flag("beach_hers"):
 		return HER
-	var had := sent()
+	var had := StageActor.gone(ranch).map(func(id: Variant) -> StringName: return StringName(str(id)))
 	if ranch.has_method("_owned_named_ids"):
 		had.append_array((ranch.call("_owned_named_ids") as Array).map(func(id: Variant) -> StringName: return StringName(String(id))))
 	for id: StringName in [HER, OTHER] + MORE:
@@ -141,7 +141,7 @@ func sent() -> Array:
 
 ## Whoever it was, you sent her: nothing of her is here again but her name.
 func gone() -> bool:
-	return flag("beach_met") and sent().has(who())
+	return flag("beach_met") and StageActor.is_gone(ranch, who())
 
 
 ## The names on the tags: those you sent first.

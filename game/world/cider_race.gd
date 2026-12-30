@@ -165,8 +165,7 @@ func done() -> bool:
 
 
 func _is_sent(id: StringName) -> bool:
-	var ids: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return ids.any(func(s: Variant) -> bool: return StringName(str(s)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 ## Who turns the press: "" is nopony.
