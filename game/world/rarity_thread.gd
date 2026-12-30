@@ -122,12 +122,16 @@ func _keep() -> void:
 		# Its back to the house: the letters are the wrong way round from there.
 		var c := _sheet(_home, 2, 0.4)
 		c.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.35) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.4, 1.0, 0.4)), _g(at, 1.42))
+		var stitches: Array[Transform3D] = []
 		for line: PackedVector2Array in pattern(2):
 			var s := 0.0
 			while s < length(line):
 				var p := point(line, s)
-				_stitch_on(c, Vector3(p.x, 0.04, p.y), point(line, s + 0.05) - point(line, s), 1.0)
+				var way := point(line, s + 0.05) - p
+				for side: float in [1.0, -1.0]:
+					stitches.append(Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.y)), Vector3(p.x, 0.04 * side, p.y)))
 				s += STEP
+		_stitch_on(c, stitches)
 	elif not want_it and _home != null:
 		_home.queue_free()
 		_home = null
@@ -139,16 +143,20 @@ func _sheet(on: Node3D, day: int, size := 1.0) -> Node3D:
 	return c
 
 
-func _stitch_on(c: Node3D, at: Vector3, way: Vector2, size: float) -> void:
-	for side: float in [1.0, -1.0]:
-		var m := MeshInstance3D.new()
-		m.mesh = _dash(size)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = THREADS[2]
-		m.material_override = mat
-		c.add_child(m)
-		m.position = Vector3(at.x, at.y * side, at.z)
-		m.rotation.y = atan2(-way.x, -way.y)
+## (All of them one thing to draw: two hundred nodes, each with a mesh and a material of its own, were 12 to 19 ms.)
+func _stitch_on(c: Node3D, at: Array[Transform3D]) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _dash()
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var m := MultiMeshInstance3D.new()
+	m.multimesh = mm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = THREADS[2]
+	m.material_override = mat
+	c.add_child(m)
 
 
 static func _dash(size := 1.0) -> CapsuleMesh:
