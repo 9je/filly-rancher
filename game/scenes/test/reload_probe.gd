@@ -28,7 +28,7 @@ const HALF := {
 }
 ## The call that begins the last film, and what it pays.
 const LAST := {"strays": ["_knock", [], 60], "vanishing_cabinet": ["_break", [], 80], "recital": ["_recital", [], 80], "mail_round": ["_last_letter", [], 90],
-	"pinkie_day": ["_let_go", [false], 120], "cider_race": ["_choose", [false], 170], "ghastly_gorge": ["_win", [], 150], "appleloosa": ["_finish", [&"hats", []], 60]}
+	"pinkie_day": ["_let_go", [false], 120], "cider_race": ["_choose", [false], 170], "ghastly_gorge": ["_win", [], 150], "appleloosa": ["_finish", [&"weeds", []], 60]}
 const WALKED := {"reveal_route": "heist", "heist_day": 9}
 const JOBS: Array[String] = ["heist_seen", "heist_jar", "heist_key", "heist_hole", "heist_lantern", "heist_cake", "heist_cello", "heist_cloud", "heist_night"]
 
@@ -294,6 +294,7 @@ func _live(id: String, st: String) -> int:
 		ranch.call("in_the_wood", true)
 		ranch.call("_place_player", n.call("at", 0.0, 2.0, 0.2), PI)
 		await _frames(60)
+		return 0
 	elif st == "in":
 		n.call("show_for_probe") if n.has_method("show_for_probe") else n.call("step_in", true)
 		await _frames(60)
@@ -311,7 +312,7 @@ func _live(id: String, st: String) -> int:
 		if id == "appleloosa":
 			tale = tale.get("fun")
 	await _settle(4)
-	(tale as Object).callv(LAST[id][0], LAST[id][1])
+	(tale as Object).callv(LAST[id][0], LAST[id][1].duplicate(true))
 	for i in 60:
 		await process_frame
 	if not Cinematic.is_playing():
