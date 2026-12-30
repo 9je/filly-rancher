@@ -41,7 +41,8 @@ func _run() -> void:
 	_ok(int(story.call("get_var", "tumble_word", -1)) == 9 and int(l.get("state")) == 0, "she says something, no tag yet")
 	story.call("set_var", "gray_sent", 6)
 	ranch.get("_world").call("set_elapsed", 10.0 * 1200.0 + 100.0)
-	await _till(func() -> bool: return int(l.get("state")) == 1, 6.0)
+	# (Room is left between two things since 2026-12-24: ranch.gd room_since().)
+	await _till(func() -> bool: return int(l.get("state")) == 1, 60.0)
 	_ok(int(l.get("state")) == 1, "a tag on her")
 	if int(l.get("state")) != 1:
 		print("TTP_DONE bad=%d" % bad)
@@ -66,7 +67,7 @@ func _run() -> void:
 		await _wait(2.0)
 		_ok(int(l.get("state")) == 0, "not the next morning")
 		ranch.get("_world").call("set_elapsed", 12.0 * 1200.0 + 100.0)
-		await _till(func() -> bool: return int(l.get("state")) == 1, 4.0)
+		await _till(func() -> bool: return int(l.get("state")) == 1, 60.0)
 		_ok(int(l.get("state")) == 1, "another tag")
 		# You never come: at dusk she goes by herself.
 		ranch.get("_world").call("set_elapsed", 12.0 * 1200.0 + 700.0)

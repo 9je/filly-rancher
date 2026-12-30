@@ -36,6 +36,7 @@ func _run() -> void:
 	story.call("set_var", "gray_sent", 5)
 	# (The pump's own first scene is behind her: it took the night, and nopony ran.)
 	story.call("set_flag", (load("res://world/pump.gd") as Script).get_script_constant_map()["PRIMED"])
+	story.call("set_var", "pump_sent", 5)
 	var pen: Node = null
 	for s: Node3D in ranch.call("_plot_slots"):
 		if s.call("get_built") != null:
@@ -79,6 +80,15 @@ func _run() -> void:
 			was = int(r.get("stage"))
 			print("RWP  %3.0f s: off to %d" % [t, was])
 		var d := _flat(her.global_position)
+		if Cinematic.is_playing() and not _film:
+			_ok(false, "a film over the chase, at %.0f s" % t)
+			for n: Node in ranch.get_children():
+				if n.get("state") is int and int(n.get("state")) != 0 or n.get("busy") == true or n.get("_busy") == true:
+					print("RWP   %s state %s busy %s" % [n.name, n.get("state"), n.get("busy")])
+		_film = Cinematic.is_playing()
+		if int(t) / 5 != int(t - 1.0 / 60.0) / 5:
+			print("RWP  %3.0f s: %.1f m, state %s, room %.1f, nothing on %s, at a game %s, passing %s, film %s, you %s" % [t, d, r.get("state"), ranch.get("_room"), ranch.call("_nothing_on"),
+				ranch.call("at_a_game"), (ranch.get("_passing") as Object).get("now") if ranch.get("_passing") != null else "", Cinematic.is_playing(), player.global_position])
 		Input.action_release(&"sneak")
 		var into := fposmod(float(r.get("_t")), 5.9)
 		if how == "creep" and int(r.get("state")) == 1:
@@ -119,6 +129,9 @@ func _run() -> void:
 	print("RWP bits %+d, sent %s, free %s" % [int(ranch.call("_current_bits")) - bits, story.call("get_var", "gray_sent", 0), story.call("get_var", "ran_free", [])])
 	print("RWP_DONE bad=%d" % bad)
 	quit()
+
+
+var _film := false
 
 
 func _flat(to: Vector3) -> float:

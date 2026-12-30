@@ -129,8 +129,80 @@ def run(strategy, r, rng):
                 given_loved=given_loved, herd=len(herd), named=sum(1 for p in herd if p.kind != "drifter"), bits=bits)
 
 
+# --- THE WHOLE GAME, 2026-12-30 (docs/ECONOMY.md) ------------------------------------------------------------------
+# Three players by minutes of play, Days 1 to 15:  python3 tools/econ_sim_v2.py --players
+# Bits, days and limits are from the code. MINUTES, ponies won a day and how well a game goes are GUESSES.
+GEM = (2, 3, 4, 7)                    # economy.gd GEM_VALUE_BY_RARITY
+RATE, HAPPY, FOOD = 30, 0.9, 10       # gems a day at level 0; mean happiness; bits of food a pony a day
+POOL = (0, 1, 2, 0, 1, 2, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 3, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 2, 0, 3, 1, 2, 0, 1, 2, 3, 0, 2)
+SHOW_TOPS_OUT = 9                     # pony_show.gd RIVALS_PEAK
+# name, bits, minutes, first day, every n days (0: once)
+STORIES = [("first favours", 150, 1, 1, 0), ("strays", 60, 4, 2, 0), ("want it", 150, 4, 4, 0), ("gorge race", 150, 5, 3, 0),
+    ("recital", 80, 3, 4, 0), ("mail", 90, 3, 5, 0), ("dash", 120, 4, 5, 0), ("caves", 120, 6, 5, 0), ("spike", 90, 3, 6, 0),
+    ("see-saw", 80, 3, 7, 0), ("lost foal", 150, 3, 3, 0), ("tea", 250, 4, 9, 0), ("swarm", 140, 4, 11, 0), ("hurricane", 160, 3, 12, 0),
+    ("gala", 400, 12, 12, 0), ("rainboom", 210, 4, 13, 0), ("pinkie", 200, 4, 14, 0), ("cider", 170, 5, 15, 0), ("vegas", 460, 12, 8, 0),
+    ("appleloosa", 730, 12, 4, 0)] + [("kept pony story", 100, 2.5, d, 0) for d in range(3, 16)] \
+    + [("crusader job", 68, 2, d, 0) for d in range(2, 11)]
+DAILY = [("leaves", 45, 1, 1, 1), ("clouds shift", 150, 4, 7, 1), ("rematch", 50, 2, 3, 1), ("rematch 2", 50, 2, 3, 1), ("cart", 80, 2, 6, 1),
+    ("zap apples", 75, 2.5, 5, 1), ("boat", 75, 3, 4, 1), ("gorge clock", 60, 2, 4, 1), ("balloon", 100, 3, 3, 1), ("temple", 40, 1.5, 1, 1),
+    ("catapult", 25, 1, 1, 1), ("beach finds", 50, 2, 2, 1), ("ice", 25, 1, 1, 1), ("late shift", 70, 4, 8, 1), ("night small", 37, 2, 2, 1),
+    ("gala again", 400, 10, 15, 3), ("a new secret", 25, 1.5, 1, 1)]
+USEFUL = [("orchard", 175), ("big pen", 175), ("saddlebag", 140), ("shoes", 160), ("plot 3", 115), ("big pen", 175), ("plot 4", 290),
+    ("lake", 345), ("whistle", 205), ("beam", 230), ("ticket", 600), ("big pen", 175), ("big pen", 175), ("grand", 375), ("nightmeadow", 805),
+    ("gem chute", 345), ("grand", 375), ("grand", 375), ("grand", 375), ("scoop", 275), ("cart", 370), ("monocle", 125)]
+ROOM = {"big pen": 3, "plot 3": 3, "plot 4": 3, "grand": 2}
+NICE = sorted([230, 345, 520, 920, 1380, 1725, 2875, 4025, 6900, 10350, 13800, 23000, 300, 800, 1500, 2500, 4000, 6500, 20000])
+# minutes awake, minutes on ponies, new ponies a day, what the rest goes on
+PLAYERS = {"only ponies": (15, 15, 5, "none"), "a bit of all": (15, 7, 3, "stories first"), "hunts bits": (19, 7, 3.5, "best per minute")}
+
+
+def players():
+    for who, (awake, pony_min, a_day, taste) in PLAYERS.items():
+        herd, bits, won, room, todo, nice = [], 0.0, 0.0, 6, list(USEFUL), list(NICE)
+        left, ready, spent = list(STORIES), None, 0
+        print(f"{who}\n  day  ponies   gems  other | in hand  bought so far")
+        for day in range(1, 16):
+            won = min(len(POOL), won + a_day)
+            while len(herd) < min(int(won), room):
+                herd.append([POOL[len(herd)], 0])
+            gems = sum(RATE * HAPPY * (1 + 0.2 * lv) * GEM[r] - FOOD for r, lv in herd) * (0.5 if day == 1 else 1)
+            other, t = 0.0, awake - pony_min - 1.0           # (a minute for the Market)
+            if taste != "none":
+                # The show: she wins when one of hers is good enough (coat 40 + 10 a level is the hardest).
+                other += 40 + 20 * min(day, SHOW_TOPS_OUT) if day <= 2 or max(lv for _, lv in herd) >= min(5, day // 2) else 0
+                t -= 1
+                offer = [x for x in left if x[3] <= day]
+                again = [x for x in DAILY if x[3] <= day and (day - x[3]) % x[4] == 0]
+                best = sorted(offer + again, key=lambda x: -x[1] / x[2]) if taste == "best per minute" else \
+                    offer + sorted(again, key=lambda x: (hash_of(x[0]) + day * 7) % 17)
+                for x in best:
+                    if x[2] <= t and not (x[0] == "appleloosa" and ("ticket", 600) in todo):
+                        t -= x[2]; other += x[1]
+                        if x[4] == 0:
+                            left.remove(x)
+            bits += gems + other
+            while todo and bits >= todo[0][1]:
+                name, cost = todo.pop(0); bits -= cost; spent += cost; room += ROOM.get(name, 0)
+            if not todo:
+                ready = ready or day
+                while nice and bits >= nice[0]:
+                    spent += nice[0]; bits -= nice.pop(0)
+            for p in herd:
+                p[1] = min(5, p[1] + 1)
+            print(f"  {day:3d}  {len(herd):6d}  {gems:5.0f}  {other:5.0f} | {bits:7.0f}  {spent:7d}  "
+                  f"useful {len(USEFUL) - len(todo)}/{len(USEFUL)}, nice {len(NICE) - len(nice)}/{len(NICE)}")
+        print(f"  everything useful by day {ready}")
+    print(f"all useful {sum(c for _, c in USEFUL)}, all nice {sum(NICE)}")
+
+
+def hash_of(s):
+    return sum(ord(c) * (i + 1) for i, c in enumerate(s))
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--runs", type=int, default=2000); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--runs", type=int, default=2000); ap.add_argument("--players", action="store_true"); a = ap.parse_args()
+    if a.players:
+        players(); return 0
     rng = random.Random(1)
     print(f"ECON_V2 quota {RULES['quota']}")
     for s in STRATS:

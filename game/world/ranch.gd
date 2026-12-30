@@ -3214,6 +3214,8 @@ func mid_story() -> bool:
 		return true
 	if _heist != null and bool(_heist.call("at_a_job")):
 		return true
+	if _runaway != null and bool(_runaway.call("chased")):
+		return true
 	# (Nor between the films of the end: the pump would have its own swallow in the middle of it.)
 	if _last_one != null and int(_last_one.get("state")) in [2, 3, 5, 6]:
 		return true
@@ -7971,7 +7973,8 @@ func interaction_candidates() -> Array[Dictionary]:
 	if is_near_mailbox():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.MAILBOX, _flat_gap_to(^"Buildings/Mailbox"), str(_unread_count())))
-	if spike != null and player != null:
+	# (Hidden, he is somewhere else, or he went up himself: his empty spot still answered "Ask Spike".)
+	if spike != null and spike.visible and player != null:
 		var sg := Vector2(player.global_position.x - spike.global_position.x,
 			player.global_position.z - spike.global_position.z).length()
 		if sg <= SPIKE_RADIUS:
@@ -13117,6 +13120,9 @@ func _may_begin(id: StringName) -> bool:
 
 ## It can not be finished any more: she went to Sunny Acres.
 func _too_late(id: StringName) -> bool:
+	# (Nor without Spike, once he has gone up himself: "Spike, on the lawn" stayed on the card for good.)
+	if id == &"spike_hoard" or id == &"crystal_caves" and not get_story().has_flag("caves_met"):
+		return spike_gone()
 	if id in [&"want_it", &"see_saw"] and call(id) != null:
 		return bool((call(id) as Object).call("sent_off"))
 	return id == &"vanishing_cabinet" and vanishing_cabinet() != null and bool(vanishing_cabinet().call("sent_off"))
@@ -14281,11 +14287,17 @@ func _delivered_named_ids() -> Array:
 	return _game_state.story.get_var(DELIVERED_IDS_VAR, [])
 
 
+## You sent him too (world/last_one.gd): no story that has a part for him begins any more.
+func spike_gone() -> bool:
+	return _game_state != null and int(_game_state.story.get_var("last_spike", -1)) >= 0
+
+
 ## Sent, taken by the Collectors, or brought out of there by you: she does not stand in the grass again.
 func _not_in_the_wild() -> Array:
 	if _game_state == null:
 		return []
-	return _gone_named_ids() + (_game_state.story.get_var("heist_out", []) as Array)
+	# (Rarity's game is Spike digging for her: without him she does not come.)
+	return _gone_named_ids() + (_game_state.story.get_var("heist_out", []) as Array) + (["rarity"] if spike_gone() else [])
 
 
 ## She is nowhere any more: sent, taken by the Collectors, or left in there on the big night. Nor does she have a part in

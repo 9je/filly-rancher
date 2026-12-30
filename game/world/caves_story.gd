@@ -128,7 +128,7 @@ func is_open() -> bool:
 
 ## May it begin today? Not while somepony else is already leading you somewhere.
 func due() -> bool:
-	if met() or _day < FIRST_DAY:
+	if met() or _day < FIRST_DAY or _no_spike():
 		return false
 	if _phase == WorldStateScript.Phase.NIGHT:
 		return false
@@ -136,6 +136,11 @@ func due() -> bool:
 	if ranch.has_method("main_lead") and ranch.call("main_lead") != null:
 		return false
 	return true
+
+
+## He leads you there. Once he has gone up himself (world/last_one.gd) nopony does.
+func _no_spike() -> bool:
+	return ranch.has_method("spike_gone") and bool(ranch.call("spike_gone"))
 
 
 func sent(id: StringName) -> bool:
@@ -290,7 +295,7 @@ func _send_home() -> void:
 	_double(false)
 	var home := ranch.get("spike") as Node3D
 	if home != null:
-		home.visible = true
+		home.visible = not _no_spike()
 
 
 func _spike_at(p: Vector3) -> void:
@@ -1427,7 +1432,7 @@ func clear_nook() -> void:
 	spike = null
 	var home := ranch.get("spike") as Node3D
 	if home != null:
-		home.visible = true
+		home.visible = not _no_spike()
 	_double(false)
 
 

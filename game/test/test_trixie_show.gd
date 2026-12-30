@@ -11,6 +11,11 @@ func test_one_an_evening() -> void:
 	assert_false(Show.due(2, 6, 5, true), "nopony sits in a gray field")
 
 
+## The Pony Show keeps its own day under another name: entering a pony there cost you Trixie's evening.
+func test_her_day_is_not_the_pony_shows() -> void:
+	assert_ne(Show.DAY_VAR, (load("res://world/ranch.gd") as GDScript).get_script_constant_map()["SHOW_DAY_VAR"])
+
+
 func test_never_the_same_rope_twice_running_and_every_rope_once() -> void:
 	for seed_ in 40:
 		for many: int in Show.CUES:

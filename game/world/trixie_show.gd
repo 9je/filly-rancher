@@ -17,7 +17,7 @@ extends Node3D
 ## (When the machine is dead it is only a hat.) After that she plays every dusk, for bits.
 ## If you send her: the stage, as vanishing_cabinet.gd has it.
 ##
-## In the story: var show_n (played well), show_day (the last of them); flags show_met, show_done.
+## In the story: var show_n (played well), trixie_day (the last of them; not show_day: that is the Pony Show's); flags show_met, show_done.
 
 const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
@@ -51,6 +51,9 @@ const WAITS: Array[float] = [4.2, 3.9, 3.7]
 const ENOUGH: Array[int] = [4, 5, 5]
 const BREATH := 1.9
 const PER_CUE := 12
+## Her own. She used to write "show_day", which is the Pony Show's (ranch.gd SHOW_DAY_VAR, and a day ahead of hers): whoever
+## entered a pony there had no Trixie that evening or the next.
+const DAY_VAR := "trixie_day"
 
 const SAID: Array = [
 	[["Thunder!"], ["Smoke!"], ["Doves!"], ["Stars!"]],
@@ -149,7 +152,7 @@ func _key_tonight() -> bool:
 func _due() -> bool:
 	if ranch.has_method("ursa_night") and ranch.call("ursa_night") != null and bool((ranch.call("ursa_night") as Node3D).call("has_the_stage", _day)):
 		return false
-	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var("show_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and not _key_tonight() and Turns.may(_story(), "show", _day)
+	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var(DAY_VAR, -1)), String(_var("reveal_route", "")) == "steward") and _penned() and not _key_tonight() and Turns.may(_story(), "show", _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -575,7 +578,7 @@ func _over() -> void:
 	for s in _crowd:
 		cab.call("_act", s, &"sit")
 	var was := n
-	_story().call("set_var", "show_day", _day)
+	_story().call("set_var", DAY_VAR, _day)
 	_story().call("set_var", "show_n", mini(n + 1, COUNT))
 	if was < COUNT:
 		await [_a_bow, _ribbons, _goes_in][was].call()

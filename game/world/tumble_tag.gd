@@ -116,6 +116,14 @@ func tick(phase: int, day: int) -> void:
 		BarkScript.pop(_her(), WORDS[(sent - WORDS_FROM) % WORDS.size()], 3.6, WHO)
 
 
+## The sheet came off Spike's plan (heist_board.gd): nopony goes up again, and she had not gone yet.
+func leave_off() -> void:
+	if state in [STEP, GOES, DOOR]:
+		state = NONE
+		_off_with_it()
+		_her().set_mode_follow(player)
+
+
 func lead() -> Node3D:
 	if not state in [STEP, GOES, DOOR] or _her() == null:
 		return null

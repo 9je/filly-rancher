@@ -45,25 +45,27 @@ const PonyInstanceScript := preload("res://systems/pony_instance.gd")
 ## push back on, not handed-down constants.
 
 ## Real seconds for a FULLY happy (happiness == 1.0), unhungry pony to produce one gem.
-## 20s: long enough that production reads as "the ranch is working for you" rather than a
+## 40 s SINCE 2026-12-30 (it was 20, and half again a level where it is a fifth now): nine bits in ten came out of the pens,
+## everything useful was bought by Day 4 and everything there is by Day 13 (docs/ECONOMY.md). The owner, 2026-11-08: "far too fast".
+## Long enough that production reads as "the ranch is working for you" rather than a
 ## number ticking every frame, short enough that a player who parks at a pen for under a
 ## minute already sees a gem or two land -- the loop needs to visibly close inside one
 ## short play session, not just in principle.
-const PRODUCTION_PERIOD_SECONDS := 20.0
+const PRODUCTION_PERIOD_SECONDS := 40.0
 
 ## Real seconds for a MINIMALLY happy (happiness == 0.0, but not starving) pony to produce
-## one gem. Ten times PRODUCTION_PERIOD_SECONDS: an unhappy pony is not a dead pony (the
+## one gem. Five times PRODUCTION_PERIOD_SECONDS: an unhappy pony is not a dead pony (the
 ## project-wide rule), so she still trickles gems, but slowly enough that "keep them happy"
 ## is a real, felt incentive rather than a purely cosmetic stat. Only STARVING (see below)
 ## actually zeroes production; happiness alone only ever throttles it.
-const NEGLECTED_PERIOD_SECONDS := PRODUCTION_PERIOD_SECONDS * 10.0
+const NEGLECTED_PERIOD_SECONDS := PRODUCTION_PERIOD_SECONDS * 5.0
 
 ## Gems per real second at happiness == 1.0 / happiness == 0.0, derived from the periods
 ## above so the tuning knobs stay expressed in the human-legible unit (seconds per gem)
 ## and the rate math lives in one place.
 const MAX_RATE_PER_SECOND := 1.0 / PRODUCTION_PERIOD_SECONDS
 ## Gem rate per level (PonyInstance.level), on top of happiness.
-const LEVEL_GEM_MULT := 0.5
+const LEVEL_GEM_MULT := 0.2
 const MIN_RATE_PER_SECOND := 1.0 / NEGLECTED_PERIOD_SECONDS
 
 ## Hunger at or above this fraction of PonyInstance.STATE_MAX counts as STARVING: zero
@@ -102,7 +104,7 @@ static func tick(inst: PonyInstance, delta: float) -> int:
 	if inst.hunger >= STARVING_HUNGER_THRESHOLD:
 		return 0
 
-	# A KEPT PONY EARNS MORE (OVERHAUL M3 rule 4): each level, half again her gem rate.
+	# A KEPT PONY EARNS MORE (OVERHAUL M3 rule 4): each level, a fifth more gems.
 	var rate := _rate_for_happiness(inst.happiness) * (1.0 + LEVEL_GEM_MULT * float(inst.level))
 	var progress: float = _progress.get(inst.uid, 0.0) + rate * delta
 	var gems := int(floor(progress))

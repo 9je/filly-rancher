@@ -74,6 +74,14 @@ func test_rivals_rise_with_the_day_and_are_new_each_day() -> void:
 			assert_false(name in PonyShowScript.rival_names(d - 1), "%s twice in a row" % name)
 
 
+## However late it is, a pony kept as well as can be wins, and one not kept does not.
+func test_the_best_pony_can_always_win() -> void:
+	for d in range(6, 61):
+		assert_eq(int(PonyShowScript.judge(_drifter(true, PonyYield.MAX_LEVEL, 1.0), d)["place"]), 1, "day %d" % d)
+		assert_gt(int(PonyShowScript.judge(_drifter(true, 0, 0.5), d)["place"]), 1, "day %d" % d)
+	assert_eq(PonyShowScript.purse(1, 40), PonyShowScript.purse(1, PonyShowScript.RIVALS_PEAK), "it stops when they do")
+
+
 func test_placing_and_ties() -> void:
 	var r: Array[int] = PonyShowScript.rival_scores(2)
 	assert_eq(PonyShowScript.place_for(r[0], 2), 1, "a tie goes to her")
