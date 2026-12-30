@@ -145,12 +145,15 @@ func new_day(day: int) -> void:
 	if day < FIRST_DAY or _story() == null:
 		return
 	_steps.assign([_lay_row, jar_changed] if whole() else [_lay_trail, _lay_row, jar_changed])
+	_hold = 25
 	while preload("res://systems/reader.gd").no_picture and not _steps.is_empty():
 		_steps.pop_front().call()
 
 
 ## A piece a frame (_process): all of it in the frame the day turned was 10 ms on top of everything else that turns.
 var _steps: Array[Callable] = []
+## Frames till the first: every story's own morning comes right after the day turns, and the cabinet's fell in with the row.
+var _hold := 0
 
 
 # --- the place ----------------------------------------------------------------------------
@@ -343,7 +346,9 @@ func _face(p: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	if not _steps.is_empty():
-		_steps.pop_front().call()
+		_hold -= 1
+		if _hold < 0:
+			_steps.pop_front().call()
 		return
 	if _busy or player == null or _day < FIRST_DAY or not is_instance_valid(player):
 		return
