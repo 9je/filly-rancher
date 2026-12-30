@@ -135,6 +135,7 @@ func new_day(day: int) -> void:
 	if day == _day or _busy:
 		return
 	_day = day
+	_steps.clear()
 	for c in get_children():
 		c.queue_free()
 	row.clear()
@@ -143,10 +144,13 @@ func new_day(day: int) -> void:
 	state = AWAY
 	if day < FIRST_DAY or _story() == null:
 		return
-	if not whole():
-		_lay_trail()
-	_lay_row()
-	jar_changed()
+	_steps.assign([_lay_row, jar_changed] if whole() else [_lay_trail, _lay_row, jar_changed])
+	while preload("res://systems/reader.gd").no_picture and not _steps.is_empty():
+		_steps.pop_front().call()
+
+
+## A piece a frame (_process): all of it in the frame the day turned was 10 ms on top of everything else that turns.
+var _steps: Array[Callable] = []
 
 
 # --- the place ----------------------------------------------------------------------------
@@ -338,6 +342,9 @@ func _face(p: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _steps.is_empty():
+		_steps.pop_front().call()
+		return
 	if _busy or player == null or _day < FIRST_DAY or not is_instance_valid(player):
 		return
 	_think -= delta
