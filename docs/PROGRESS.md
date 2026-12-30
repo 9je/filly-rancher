@@ -565,3 +565,6 @@ Probes: yard_probe.gd, human_days.gd --pace (PACE_STUCK, PACE_LEFT). Not seen on
 
 **2026-12-30, 03:15.** Merged since: the boat trip (beach_boat.gd), quit and load inside every story (reload_probe.gd), fresh eyes on the new games, day_pay.gd, slower pens (docs/ECONOMY.md), the Mayor's side played through, ponies from afar and more rematches late on. Suite tw38 at ba09ad9e: 429 of 432, nothing failed; tw39 runs on all of it. One save lived days 4 to 14 (scratchpad/long_life.sh): no error, nothing lost over a load, nodes steady at about 8,000 after each load.
 Left: every film (night_films.sh), lag on the GPU (night_lag.sh), the calendar stories and the late cart on the Mayor's side, both endings at full length.
+
+**2026-12-30, 06:40.** Suite tw40 at 0fe6e2d2: 430 of 433, nothing failed. Since: the Mayor's side from Day 8 to both endings, the ground of ten more stories kept from ponies' games, faces that were none, the boat says what to fish out, and scenes/test/starts_probe.gd: every story walked up to from 35 m off, on two or three sides, with the ponies standing about. All of it headless.
+Left besides the films: Last One and Spike's hoard not walked up to; the Everfree's mouth can wait 16 s after a film.
