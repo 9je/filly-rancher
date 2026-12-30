@@ -3341,6 +3341,10 @@ func _story_ground() -> Array:
 				var at: Vector3 = tale.call(ask)
 				if at.is_finite():
 					out.append(Vector2(at.x, at.z))
+	if _late_cart != null and is_instance_valid(_late_cart):
+		var cart: Vector3 = _late_cart.call("here")
+		if cart.is_finite():
+			out.append(Vector2(cart.x, cart.z))
 	return out
 
 
