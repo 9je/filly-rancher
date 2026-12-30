@@ -512,8 +512,8 @@ func _end_seat() -> void:
 	quiet(false)
 
 
-## A shot that rides with the cloud, both ends in its own measure.
-func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float, call := Callable()) -> Dictionary:
+## A shot that rides with the cloud, both ends in its own measure. (No "call" in it: it took the shot's own away, appleloosa.gd _aboard.)
+func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float) -> Dictionary:
 	var eye := Node3D.new()
 	_seat_node.add_child(eye)
 	eye.position = from
@@ -528,7 +528,7 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float,
 		if is_instance_valid(at):
 			at.queue_free())
 	# (You are on the cloud it rides with: never "in the way", 2026-12-26. Over the city it went up empty.)
-	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": at, "look_height": 0.0, "time": time, "fov": fov, "dof_amount": 0.0, "call": call, "with_you": true}
+	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": at, "look_height": 0.0, "time": time, "fov": fov, "dof_amount": 0.0, "with_you": true}
 
 
 func _roll(secs_: float, to: float) -> void:

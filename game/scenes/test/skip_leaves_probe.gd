@@ -26,6 +26,19 @@ func _skip() -> void:
 	Cinematic.shared(self).skip()
 
 
+## Till the film of `who` (the script that plays it) is on. Any other is skipped: a film waits for the one before it.
+func _till_on(who: String) -> void:
+	for i in 60 * 120:
+		if Cinematic.is_playing():
+			var by := String(Cinematic.shared(self).get("now_from"))
+			if by.begins_with(who):
+				return
+			print("SLP      (first: %s)" % by)
+			_skip()
+			await _wait(0.5)
+		await process_frame
+
+
 func _run() -> void:
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
@@ -33,6 +46,7 @@ func _run() -> void:
 		await process_frame
 	_skip()
 	player = ranch.get("player")
+	Cinematic.shared(self).set("name_callers", true)
 	await _wait(1.0)
 	await _train()
 	await _works()
@@ -50,12 +64,10 @@ func _train() -> void:
 	for f: String in ["apple_ticket", "apple_met", "apple_duel", "apple_tags", "apple_done"]:
 		tale.call("set_flag", f)
 	town.call("_ride_home")
-	for i in 1800:
-		await process_frame
-		if bool(town.get("_on_line")):
-			break
-	await _wait(1.0)
-	_ok(Cinematic.is_playing(), "the train is on the line, and its film is on")
+	await _till_on("appleloosa")
+	# (Four seconds of the platform, nine on the line; the dark of the hill comes at its end.)
+	await _wait(8.0)
+	_ok(Cinematic.is_playing() and bool(town.get("_on_line")), "the train is on the line, and its film is on")
 	_skip()
 	await _wait(12.0)
 	var rig: Object = ranch.get("sky_rig")
@@ -72,6 +84,7 @@ func _works() -> void:
 	fs.set("mayor", m)
 	fs.set("step", 5)
 	fs.call("_walk_out")
+	await _till_on("first_sight")
 	await _wait(0.5)
 	_ok(Cinematic.is_playing(), "you walk out of the works, and its film is on")
 	_skip()

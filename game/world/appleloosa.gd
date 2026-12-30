@@ -1041,12 +1041,14 @@ func _marker(p: Vector3) -> Node3D:
 
 ## A shot riding with the train, both ends given in its own measure. You are in every one: it looks past you at what you look at
 ## (2026-12-26: taken for in the way, and the carriage went empty).
-func _aboard(from: Vector3, to: Vector3, look: Vector3, secs: float, fov: float, call := Callable()) -> Dictionary:
+## (No "call" in what it gives: a shot takes all of it for its own, and an empty one took the shot's away. She never said
+## how many bows she had counted, and the hill never came.)
+func _aboard(from: Vector3, to: Vector3, look: Vector3, secs: float, fov: float) -> Dictionary:
 	var eye := _marker(from)
 	if from != to:
 		eye.create_tween().tween_property(eye, "position", to, secs + 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": _marker(look), "look_height": 0.0,
-		"time": secs, "fov": fov, "dof_amount": 0.0, "call": call, "with_you": true}
+		"time": secs, "fov": fov, "dof_amount": 0.0, "with_you": true}
 
 
 func _roll(secs: float, from_v: float, to_v: float) -> void:
@@ -1231,7 +1233,8 @@ func _ride_home() -> void:
 				story.call("snd", "station_bell", O + Vector3(-3.0, 3.0, -30.6), -3.0, 14.0, 1.0)
 				story.call("snd", "whistle", train.global_position, -5.0, 30.0, 1.0)
 				story.call("snd", "hiss", train.global_position, -6.0, 16.0, 1.0)
-				_roll(4.4, 2.0, 11.0)},
+				# (Done before the cut: it held the train at 11 on the line, and the hill's dark was there before the hill.)
+				_roll(3.9, 2.0, 11.0)},
 		{"time": 9.0, "setup": func() -> Dictionary:
 			_seat_side = 1.0
 			on_line(true)

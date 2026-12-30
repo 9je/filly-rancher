@@ -29,3 +29,13 @@ func test_no_shot_starts_something_on_the_story_that_outlives_it() -> void:
 			if deep >= 0 and bare.search(line) != null and not KEPT.any(func(k: String) -> bool: return line.contains(k)):
 				bad.append("%s:%d" % [file, n])
 	assert_eq(bad, [] as Array[String])
+
+
+## What a shot's `setup` gives back is laid over the shot (cinematic.gd _shot). The rides to Appleloosa and Cloudsdale gave an
+## empty "call" back with it, and nothing of what those shots had to say or do ever happened.
+func test_a_ride_does_not_take_the_shots_own_call_away() -> void:
+	for file: String in ["appleloosa", "cloud_shift", "gala_story"]:
+		var s := FileAccess.get_file_as_string("res://world/%s.gd" % file)
+		var from := s.find("\nfunc _aboard(")
+		assert_gt(from, 0, file)
+		assert_false(s.substr(from, s.find("\n\n\n", from) - from).contains("\"call\""), file)
