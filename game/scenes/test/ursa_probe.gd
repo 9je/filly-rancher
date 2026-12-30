@@ -91,6 +91,8 @@ func _run() -> void:
 			"stray_down", "rec_done", "lz_done", "saw_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", (load("res://world/first_sight.gd") as Script).get("DONE")]:
 		story.call("set_flag", f)
 	story.call("set_var", "cal_rainbow_run", 11)
+	# (Day 13 has had its story: with all the others over, hers would come that very morning.)
+	story.call("set_var", "cal_day", 12)
 	story.call("set_var", "show_n", 3)
 	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)
 	n = ranch.call("ursa_night")
@@ -140,6 +142,20 @@ func _boast(sent: bool) -> void:
 	_ok(n.call("lead") != null and ranch.call("_story_lead") == n.call("lead"), "the way leads there: %s" % ranch.call("_story_lead_kind"))
 	_stand(-58.0, -25.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 3, 20.0), "she boasts")
+	if int(n.get("state")) != 3:
+		var live: Array = []
+		for g: Variant in (ranch.get("hunt").get("encounters").get("_games") as Dictionary).values():
+			if is_instance_valid(g):
+				var by := (g as Node).get(&"pony") as Node3D
+				live.append("%s %.1f m won %s left %s here %.0f s" % [by.name, by.global_position.distance_to(player.global_position), g.get(&"won"), g.get_meta(&"left_t", 0.0), g.get(&"elapsed") if g.get(&"elapsed") != null else -1.0])
+		live.append(ranch.get("_story_at"))
+		live.append(ranch.get("_guide_goal"))
+		print("URSA HOLD room %s came %s sleeping %s game %s menus_ok %s talk %s mid %s on_ground %s palace %s factory %s live %s" % [ranch.call("room_since"), ranch.call("_came_for_it"),
+				ranch.get("_sleeping"), ranch.call("at_a_game"), ranch.call("_no_other_menu_open"), ranch.get("people").call("is_talking"), ranch.call("mid_story"),
+				ranch.call("on_a_storys_ground", 6.0), ranch.get("_in_palace"), ranch.call("in_factory"), live])
+		print("URSA WHY state %s far %.1f phase %s film %s floor %s free %s end %s menu '%s' foals %d ready %s at %s" % [n.get("state"), n.call("_far", n.get("STAGE")),
+				n.get("_phase"), Cinematic.is_playing(), player.is_on_floor(), n.call("_free"), ranch.call("_free_for_the_end"), ranch.call("blocking_menu"),
+				(n.get("_foals") as Array).size(), n.call("_boast_ready"), player.global_position])
 	_ok((n.get("trixie") == null) == sent, "Trixie herself: %s" % (n.get("trixie") != null))
 	_ok(await _till(func() -> bool: return not Cinematic.is_playing() and int(n.get("state")) == 0, 40.0), "and it is over")
 	_ok(bool(story.call("has_flag", "ursa_boast")), "ursa_boast")

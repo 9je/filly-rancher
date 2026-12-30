@@ -388,7 +388,11 @@ func go() -> void:
 				on = true
 				if her != null:
 					say(her, ["It was to be an elegant cruise.", "It was a boat PARTY!", "It was a treasure hunt, see.", "All right. What did we see?"][twist], 2.8)},
-		{"from": Vector3.ZERO, "follow": _eye, "look_node": _aim, "look_height": 0.0, "time": 600.0, "fov": 62.0, "until": func() -> bool: return over, "call": func() -> void: _see = 1.0},
+		{"from": Vector3.ZERO, "follow": _eye, "look_node": _aim, "look_height": 0.0, "time": 600.0, "fov": 62.0, "until": func() -> bool: return over, "call": func() -> void:
+				_see = 1.0
+				# (Ten seconds went by before anything said what you are out here for.)
+				if her != null:
+					say(her, ["My tea things! Fish them out!", "Catch the fish! Jump for them!", "Chests! Before they sink!", "Fish it out. All of it."][twist], 3.4)},
 	], {"freeze": [player], "host": ranch})
 	var whole := over
 	on = false

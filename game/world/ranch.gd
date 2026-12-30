@@ -3360,6 +3360,13 @@ func _story_ground() -> Array:
 				var at: Vector3 = tale.call(ask)
 				if at.is_finite():
 					out.append(Vector2(at.x, at.z))
+	# Nor on the spot of one that begins as you walk up to it: Redheart stood 4 m from the poster on Trixie's stage, her game began,
+	# and the night of the bear never did (ursa_probe.gd --sent, six times of six, 2026-12-30). Those of an evening or a day only:
+	# what waits for days (the easel, the roller) would keep the ponies round it from you.
+	for n: Node3D in [_ursa, _show, _sour, _dead, _twitchy, _sick_barn, _open_house, _last_one, _first_sight]:
+		var lead: Node3D = n.call("lead") if n != null else null
+		if lead != null:
+			out.append(Vector2(lead.global_position.x, lead.global_position.z))
 	if _late_cart != null and is_instance_valid(_late_cart):
 		var cart: Vector3 = _late_cart.call("here")
 		if cart.is_finite():
@@ -3368,7 +3375,7 @@ func _story_ground() -> Array:
 
 
 const WAITS_AT: Array[StringName] = [&"vanishing_cabinet", &"recital", &"mail_round", &"spike_hoard", &"see_saw", &"rainbow_run", &"rainboom_day",
-	&"cider_race", &"hurricane", &"pinkie_day"]
+	&"cider_race", &"hurricane", &"pinkie_day", &"swarm_day"]
 
 
 ## WANT IT, NEED IT (world/want_it.gd): Day 4, the field behind Sunny Acres.

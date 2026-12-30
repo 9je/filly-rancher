@@ -16,3 +16,19 @@ func test_only_a_game_you_are_in_holds_a_story_back() -> void:
 func test_no_game_starts_itself_on_a_storys_ground() -> void:
 	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
 	assert_true(src.contains("hunt.encounters.room_fn = room_for_a_game"))
+
+
+## Every one that begins as you walk up has its ground kept: by `here()` in WAITS_AT, or by its lead (the night of the bear had neither,
+## and Redheart's game began on Trixie's stage in its place, 2026-12-30).
+func test_every_story_that_begins_by_itself_keeps_its_ground() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var ground := src.substr(src.find("func _story_ground"))
+	ground = ground.substr(0, ground.find("\n\n\n"))
+	for n in ["_ursa", "_show", "_sour", "_dead", "_twitchy", "_sick_barn", "_open_house", "_last_one", "_first_sight"]:
+		assert_true(ground.contains(n + ",") or ground.contains(n + "]"), n)
+	var waits := src.substr(src.find("const WAITS_AT"))
+	waits = waits.substr(0, waits.find("]\n"))
+	for s: Dictionary in (load("res://systems/story_calendar.gd") as Script).get("ORDER"):
+		if s.has("place") or s.id in [&"strays", &"want_it", &"ursa_night"]:
+			continue
+		assert_true(waits.contains('&"%s"' % s.id), "%s keeps no ground" % s.id)
