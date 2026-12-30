@@ -32,6 +32,11 @@ const LAST := {"strays": ["_knock", [], 60], "vanishing_cabinet": ["_break", [],
 const WALKED := {"reveal_route": "heist", "heist_day": 9}
 const JOBS: Array[String] = ["heist_seen", "heist_jar", "heist_key", "heist_hole", "heist_lantern", "heist_cake", "heist_cello", "heist_cloud", "heist_night"]
 
+## THE MAYOR'S SIDE: closed in the middle of each step of it (what is half done is not done, and not paid), the sheet pulled
+## off with somepony already on her way up there, and what is still asked of you once Spike has gone up.
+const MAYOR: Array[String] = ["easel", "job", "road", "tumble", "tumble_film", "runaway", "step", "walk", "knock", "gone", "door", "in", "after_you",
+	"sheet_step", "sheet_tumble", "sheet_runaway"]
+
 var ranch: Node
 var gs: Node
 var story: Object
@@ -53,7 +58,7 @@ func _cases() -> Array:
 				continue
 			out.append("%s:%s" % [s.id, st])
 	return out + ["first_sight:none", "first_sight:board", "first_sight:steward", "late_cart:none", "last_night:tea", "last_night:due", "last_night:fall", "last_night:morning", "last_night:done",
-		"catapult:done"]
+		"catapult:done"] + MAYOR.map(func(m: String) -> String: return "mayor:" + m)
 
 
 func _run() -> void:
@@ -222,6 +227,9 @@ func _one(c: String) -> void:
 	var id := c.get_slice(":", 0)
 	var st := c.get_slice(":", 1)
 	print("RLP LOAD ", c)
+	if id == "mayor":
+		await _mayor(st)
+		return
 	_write(id, st)
 	var had: int = gs.get("bits")
 	_caught = 0
@@ -393,3 +401,191 @@ func _bad(s: String) -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
+
+
+# --- the Mayor's side ---------------------------------------------------------------------------------------------
+
+func _mayor(st: String) -> void:
+	var alone := st in ["step", "walk", "knock", "gone", "door", "in", "after_you", "sheet_step"]
+	var d := base.duplicate(true)
+	if alone:
+		d["ponies"] = []
+	gs.call("from_dict", d)
+	story = gs.get("story")
+	# (The bill of a morning is not what this is about: the Collectors' visit held the step for a minute.)
+	gs.get("ledger").call("shut", 40)
+	var gone := st in ["gone", "door", "in", "after_you"]
+	var vars := {"reveal_route": "steward", "imp_from": 9, "gray_sent": 5, "pump_sent": 99, "tumble_off": 13}
+	for f: String in ["first_sight", "imp_seen", "gold_seen", "pump_primed", "pump_tumble", "tumble_joined"] + TrueSave.MET.filter(func(m: String) -> bool: return not m.begins_with("burp")):
+		story.call("set_flag", f)
+	if alone:
+		story.call("set_flag", "tumble_gone")
+		vars.gray_sent = 12
+		story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), KEPT.slice(0, 2) + SENT)
+	if st in ["tumble", "tumble_film", "sheet_tumble"]:
+		vars.merge({"gray_sent": 7, "tumble_off": -1}, true)
+	if gone:
+		vars.last_spike = 12 if st == "gone" else 11
+		# (His hiccups had their turn and were not over, and the caves had not.)
+		vars.cal_spike_hoard = 9
+	for k: String in vars:
+		story.call("set_var", k, vars[k])
+	var night := st in ["runaway", "sheet_runaway"]
+	gs.set("world_time", 12.0 * 1200.0 + (880.0 if night else 720.0 if st == "gone" else 100.0))
+	_file()
+	await _load()
+	var had := _bits()
+	var sent := int(story.call("get_var", "gray_sent", 0))
+	var ends: Dictionary = {"tumble": 1, "step": 1, "door": 4}
+	_tale = ranch.call({"easel": "improvements", "job": "improvements", "road": "our_town", "tumble": "tumble_tag", "tumble_film": "tumble_tag",
+		"sheet_tumble": "tumble_tag", "runaway": "runaway", "sheet_runaway": "runaway"}.get(st, "last_one"))
+	var up := func() -> bool:
+		match st:
+			"easel", "job": return _tale.get("_easel") != null
+			"road": return _tale.get("_machine") != null
+			"runaway", "sheet_runaway": return int(_tale.get("state")) == 1
+			"gone": return true
+			"door", "in", "after_you": return int(_tale.get("state")) == 4
+		return int(_tale.get("state")) == 1
+	if st == "road":
+		for f in ["imp_ball", "imp_press"]:
+			story.call("set_flag", f)
+	if not await _until(up):
+		_bad("it is not there: state %s, card '%s', free %s, menus shut %s, film %s, inside %s" % [_tale.get("state"), _words(), ranch.call("scene_free"), ranch.call("_no_other_menu_open"),
+			Cinematic.is_playing(), ranch.call("place_inside")])
+		print("RLP   asleep %s, at a game %s, mid story %s, talking %s, room %s" % [ranch.get("_sleeping"), ranch.call("at_a_game"), ranch.call("mid_story"),
+			(ranch.get("people") as Node).call("is_talking"), ranch.get("_room")])
+		return
+	print("RLP %s card '%s' goal %s to %s" % [what, _words(), ranch.call("guide_goal"), ranch.call("guide_target")])
+	await _act(st, _tale)
+	ranch.call("_sync_game_state")
+	if not st.begins_with("sheet_") and st != "gone":
+		_file()
+		var file: Dictionary = gs.call("to_dict").duplicate(true)
+		for i in 5:
+			if not Cinematic.is_playing():
+				break
+			await _settle(2)
+		(load("res://systems/save_io.gd") as GDScript).call("save", 0, file)
+		await _load()
+		_tale = ranch.call({"LastOne": "last_one", "TumbleTag": "tumble_tag", "Runaway": "runaway", "OurTown": "our_town"}.get(String(_tale.name) if is_instance_valid(_tale) else _name, "improvements"))
+		if not await _until(up):
+			_bad("closed in the middle of it, it does not come again: state %s, card '%s'" % [_tale.get("state"), _words()])
+	if _bits() != had or int(story.call("get_var", "gray_sent", 0)) != sent:
+		_bad("%+d bits, %+d gone for a thing that is not done" % [_bits() - had, int(story.call("get_var", "gray_sent", 0)) - sent])
+	if st.begins_with("sheet_"):
+		await _settle(4)
+		await _until(func() -> bool: return int(_tale.get("state")) == 0)
+		if int(_tale.get("state")) != 0 or str(_tale.call("offer", player.global_position)) != "":
+			_bad("still on the way up there")
+		var spike := ranch.get("spike") as Node3D
+		if not spike.visible or bool(spike.get("staged")) or spike.find_child("WornTag*", true, false) != null:
+			_bad("Spike is not home: %s staged %s" % [spike.global_position, spike.get("staged")])
+	if gone:
+		await _without_spike()
+	await _settle(8)
+	await _yours()
+	print("RLP %s card '%s' goal %s bits %+d state %s" % [what, _words(), ranch.call("guide_goal"), _bits() - had, _tale.get("state")])
+
+
+var _name := ""
+var _tale: Node3D
+
+
+func _words() -> String:
+	return str((ranch.call("current_objective") as Dictionary).get("words", ""))
+
+
+func _until(f: Callable, secs := 45.0) -> bool:
+	for i in int(secs * 30.0):
+		if bool(f.call()):
+			return true
+		ranch.set("_room", 0.0)
+		if i % 150 == 60 and bool(ranch.call("at_a_game")):
+			# (Somepony waves, and every story waits for her: off, then, to where there is nopony.)
+			var off := [Vector3(-60, 0, 60), Vector3(-20, 0, 70), Vector3(-140, 0, 40), Vector3(20, 0, -60)][(i / 150) % 4] as Vector3
+			ranch.call("_place_player", ranch.call("_ground_point", off) + Vector3(0, 0.1, 0), 0.0)
+		if Cinematic.is_playing() and i % 30 == 29:
+			Cinematic.shared(self).skip()
+		await process_frame
+	return bool(f.call())
+
+
+## E, on the keys, when it says so; then on to the middle of it.
+func _press(tale: Node, at: Vector3, want: String) -> bool:
+	ranch.call("_place_player", ranch.call("_ground_point", at) + Vector3(0, 0.1, 0) if at.y < 900.0 else at - Vector3(0, 1000, 0), 0.0)
+	await _frames(12)
+	var says := str(tale.call("offer", player.global_position))
+	if says != want:
+		_bad("E says '%s', not '%s'" % [says, want])
+		return false
+	Input.action_press(&"interact")
+	await _frames(3)
+	Input.action_release(&"interact")
+	await _frames(3)
+	return true
+
+
+func _act(st: String, tale: Node3D) -> void:
+	_name = String(tale.name)
+	match st:
+		"job":
+			await _press(tale, (tale.get("_spot") as Node3D).global_position, "look closer")
+			await _frames(20)
+			Cinematic.shared(self).skip()
+			await _frames(20)
+			for i in 2:
+				Input.action_press(&"interact")
+				await _frames(3)
+				Input.action_release(&"interact")
+				await _frames(30)
+		"road":
+			await _press(tale, (tale.get("_spot") as Node3D).global_position, "climb up")
+			await _frames(90)
+		"tumble_film":
+			tale.call("_in_she_goes")
+			await _frames(60)
+		"walk", "knock":
+			await _press(tale, (tale.get("spike") as Node3D).global_position + Vector3(1.2, 0, 0.5), "come on, then")
+			if st == "knock":
+				tale.call("_knock")
+			await _frames(60)
+		"in":
+			var d: Transform3D = tale.call("_door")
+			await _press(tale, d * Vector3(-0.4, 0, 3.0), "go in")
+			await _frames(90)
+		"after_you":
+			await _press(tale, (tale.get("mayor") as Node3D).global_position + (tale.call("_door") as Transform3D).basis.z * 1.3, "after you")
+			await _frames(120)
+		"sheet_step", "sheet_tumble", "sheet_runaway":
+			var board: Node3D = ranch.call("heist_board")
+			if not await _until(func() -> bool: return bool(board.call("covered"))):
+				_bad("no sheet")
+			if st == "sheet_step" and int(board.call("_cover_call")) >= 0:
+				_bad("he hammers in the barn while he is on the step")
+			await _press(board, (board.call("_b", board.get("STAND")) as Vector3) + Vector3(0, 1000.05, 0), "pull the sheet off")
+			if story.call("get_var", "reveal_route", "") != "heist":
+				_bad("the sheet is still on")
+
+
+## He went up himself. Nothing asks for him, and nothing brings him back.
+func _without_spike() -> void:
+	var spike := ranch.get("spike") as Node3D
+	ranch.call("_place_player", spike.global_position + Vector3(0.8, 0.1, 0.5), 0.0)
+	await _frames(20)
+	if (ranch.call("interaction_candidates") as Array).any(func(k: Dictionary) -> bool: return int(k.kind) == Interaction.Kind.SPIKE):
+		_bad("his empty spot answers")
+	for part: float in [300.0, 720.0]:
+		ranch.get("_world").call("set_elapsed", 12.0 * 1200.0 + part)
+		await _settle(3)
+		var next: Array = ranch.call("valley_next")
+		if spike.visible:
+			_bad("he is back")
+		if not next.is_empty() and "Spike" in str(next[1]):
+			_bad("the card: %s" % next[1])
+		print("RLP %s at %d: card '%s' to %s" % [what, int(part), _words(), ranch.call("guide_target")])
+	if bool(ranch.call("crystal_caves").get("story").call("due")):
+		_bad("he leads you to the caves")
+	var town: Node3D = ranch.call("our_town")
+	if int((ranch.call("last_one") as Node).get("state")) == 4 and town.get("_mayor") != null:
+		_bad("two Mayors")
