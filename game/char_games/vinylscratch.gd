@@ -92,7 +92,7 @@ func begin() -> void:
 	show_seconds = 5.2
 	shot_fades = false
 	_last_turn = 1 - _last_turn if _last_turn >= 0 else 0
-	turn_kind = [&"bow", &"scratch"][_last_turn]
+	turn_kind = [&"bow", &"scratch"][_last_turn] if not is_gone(TAVI) else &"scratch"
 	StageActor.may_stand(TAVI)
 
 
@@ -697,7 +697,7 @@ func _again() -> void:
 
 ## Up on the speaker, behind her cello, and not pleased.
 func _tavi_comes() -> void:
-	if tavi != null or not StageActor.may_stand(TAVI):
+	if tavi != null or is_gone(TAVI) or not StageActor.may_stand(TAVI):
 		return
 	var at := rig_.global_transform * Vector3(-1.55, 2.62, 0.1)
 	tavi = StageActor.spawn(self, TAVI, at, rad_to_deg(atan2(-dir.x, -dir.z)))

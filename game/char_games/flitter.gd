@@ -94,7 +94,25 @@ func stands_back() -> float:
 
 
 func _who() -> StringName:
-	return &"derpyhooves" if turn_kind == &"stays" else &"cloudchaser"
+	if _guest_id == &"":
+		var first: Array[StringName] = [&"derpyhooves", &"cloudchaser"]
+		if turn_kind != &"stays":
+			first.reverse()
+		_guest_id = whoever(first + ([&"lyra", &"bonbon", &"berrypunch", &"carrottop", &"rarity", &"cheerilee"] as Array[StringName]))
+	return _guest_id
+
+
+var _guest_id: StringName = &""
+
+
+## What is said of whoever it is, and by her.
+const GUEST_SAYS := {
+	&"derpyhooves": ["Derpy?! GRAB her!", "Hi, Flitter! Bye, Flitter!", "AGAIN!"],
+	&"cloudchaser": ["Cloudchaser?! GRAB her!", "This is NOT the spa!", "...Do me next. The spa."]}
+
+
+func _guest_says(i: int) -> String:
+	return (GUEST_SAYS.get(_who(), ["Who is THAT?! GRAB her!", "This is NOT the spa!", "AGAIN!"]) as Array)[i]
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -499,9 +517,9 @@ func _guest(delta: float) -> void:
 			guest.only_one()
 		guest.express(&"happy" if turn_kind == &"stays" else &"dazed", 0.0)
 		guest.clip(&"gallop")
-		say("Derpy?! GRAB her!" if turn_kind == &"stays" else "Cloudchaser?! GRAB her!")
+		say(_guest_says(0))
 		show_mood(&"gasp", 2.0)
-		BarkScript.pop(guest, "Hi, Flitter! Bye, Flitter!" if turn_kind == &"stays" else "This is NOT the spa!")
+		BarkScript.pop(guest, _guest_says(1))
 	var low := smoothstep(0.2, 1.4, st_t)
 	guest_a -= delta * GUEST_TURN * (0.72 if eased else 1.0)
 	var r := lerpf(1.6, 2.9, low)
@@ -578,7 +596,7 @@ func _carry(delta: float) -> void:
 			_told = 10
 			guest.clip(&"sit")
 			guest.express(&"dazed_goofy")
-			BarkScript.pop(guest, "AGAIN!" if turn_kind == &"stays" else "...Do me next. The spa.")
+			BarkScript.pop(guest, _guest_says(2))
 		if _told == 10 and st_t > DOWN_SECS + 1.1:
 			_told = 11
 			say("800 wing power! By HOOF!")
