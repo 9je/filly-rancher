@@ -1971,3 +1971,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
   - Crystal caves, the long way down (world/caves_run.gd; "A Canterlot Wedding - Part 2"), from the day after Marble is found. 1 bit per 3 gems, 90 at most, and 30 for beating her, once a day; then a fifth. It can't be failed: hits cost speed and gems.
   - Four kinds of day in each, by days visited, not by the calendar.
 - The beach is next (wt-beach2). Zecora would be a good one to meet on the road at night ("Bridle Gossip"): there is no model of her; one for the PonySFM list.
+- A pony the Collectors took, or lost on the big night, counts as gone everywhere, like a sent one, unless you freed her (`StageActor.gone()` is the one place to ask).
+- A skipped film takes with it whatever its shots had started (`Cinematic.cue`; test_skipped_films.gd reads the sources for bare tweens in shots). What a shot's `setup` returns must not hold an empty "call": it wiped the ride home from Appleloosa and the ride up to Cloudsdale of their words and fog.
+- The bear never comes on a night with a break-in at Sunny Acres or a runaway. Each night job pays once a night, over a load too.
