@@ -837,6 +837,10 @@ func _sell() -> void:
 	set_process(false)
 	_set_flag("pk_sold")
 	_over()
+	var bits := EACH * 23
+	_story().call("owe", "pinkie", bits)
+	if str(_story().call("get_var", "reveal_route", "")) == "steward":
+		_story().call("set_var", "gray_sent", int(_story().call("get_var", "gray_sent", 0)) + 1)
 	var c := _g(CART)
 	var rail := _g(RAIL)
 	var tied := Vector3(rail.x, rail.y, rail.z)
@@ -876,11 +880,9 @@ func _sell() -> void:
 				play.hall("pops", -5.0)},
 	]
 	await _film(shots, here(), 40.0)
-	var bits := EACH * 23
 	if pay.is_valid():
 		pay.call(bits)
-	if str(_story().call("get_var", "reveal_route", "")) == "steward":
-		_story().call("set_var", "gray_sent", int(_story().call("get_var", "gray_sent", 0)) + 1)
+	_story().call("owe", "pinkie", 0)
 	_send_home()
 
 
@@ -910,6 +912,8 @@ func _let_go(quiet: bool) -> void:
 	set_process(false)
 	_over()
 	if not quiet:
+		var kept := PAY + STALL * int(_story().call("get_var", "pk_stalls", 0))
+		_story().call("owe", "pinkie", kept)
 		var at := _g(LET_GO)
 		var popped := {}
 		var shots: Array = [
@@ -934,7 +938,8 @@ func _let_go(quiet: bool) -> void:
 					say(her, "bye", "Bye, me!")})
 		await _film(shots, here(), 40.0, true)
 		if pay.is_valid():
-			pay.call(PAY + STALL * int(_story().call("get_var", "pk_stalls", 0)))
+			pay.call(kept)
+		_story().call("owe", "pinkie", 0)
 	_send_home()
 
 

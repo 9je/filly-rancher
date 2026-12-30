@@ -1032,6 +1032,7 @@ func _win() -> void:
 		_slide_hum.queue_free()
 		_slide_hum = null
 	set_flag("gorge_done")
+	_story().call("owe", "gorge", PAY)
 	set_v("gorge_done_day", day())
 	var pod := func(up: float) -> Vector3: return g(PODIUM.x, PODIUM.y, up)
 	var falcon: Node3D = _pets.get("falcon")
@@ -1084,6 +1085,7 @@ func _win() -> void:
 		_tank.position = Vector3(PODIUM.x, float(gorge.call("h", PODIUM.x, PODIUM.y)) + 0.5, PODIUM.y)
 		_tank.rotation.y = PI
 	ranch.get("_economy").call("grant", PAY)
+	_story().call("owe", "gorge", 0)
 	ranch.call("_toast", "+%d bits" % PAY)
 	state = IDLE
 	_said.clear()

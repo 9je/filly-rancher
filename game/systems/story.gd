@@ -214,6 +214,27 @@ func add_var(key: String, amount: int = 1) -> int:
 	return n
 
 
+## WHAT YOU HAVE EARNED AND NOT BEEN HANDED YET. A story is over from the moment its last film begins, and pays when
+## that film is: close the window in between, and it was over and never paid. Written down here with the flag, struck
+## out (0) with the pay, and handed over on the next load if it still stands (ranch.gd _pay_owed).
+func owe(key: String, bits: int) -> void:
+	var book: Dictionary = vars.get("owed", {})
+	if bits > 0:
+		book[key] = bits
+	else:
+		book.erase(key)
+	vars["owed"] = book
+
+
+## All of it at once, and the book is empty.
+func take_owed() -> int:
+	var n := 0
+	for k: Variant in vars.get("owed", {}):
+		n += int(vars["owed"][k])
+	vars.erase("owed")
+	return n
+
+
 func has_flag(key: String) -> bool:
 	return bool(flags.get(key, false))
 

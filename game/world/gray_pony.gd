@@ -462,6 +462,7 @@ func give(inv: Object, pay: Callable) -> bool:
 	var i: int = want()[0]
 	var n := gifts()
 	_story().call("set_var", "gray_gifts", n + 1)
+	_story().call("owe", "gray", PAY)
 	_story().call("set_var", "gray_day", _day)
 	row[i].queue_free()
 	row[i] = _thing(i, false)
@@ -526,6 +527,7 @@ func _thank(i: int, n: int, pay: Callable) -> void:
 	_busy = false
 	if pay.is_valid():
 		pay.call(PAY)
+	_story().call("owe", "gray", 0)
 
 
 ## THE JAR IS HERS. You set it down in the middle of her row. She comes all the way, puts her
@@ -535,6 +537,7 @@ func _restore(pay: Callable) -> void:
 	_busy = true
 	state = GIFT
 	_story().call("set_flag", "gray_whole")
+	_story().call("owe", "gray", PAY * 5)
 	var h := hollow()
 	var way := (_at(TRAIL[-1]) - h)
 	way.y = 0.0
@@ -595,6 +598,7 @@ func _restore(pay: Callable) -> void:
 	_busy = false
 	if pay.is_valid():
 		pay.call(PAY * 5)
+	_story().call("owe", "gray", 0)
 
 
 ## From then on she is about, in all her color, and glad of you.

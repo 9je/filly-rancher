@@ -493,12 +493,14 @@ func _finish(job: StringName, shots: Array) -> void:
 				mark.create_tween().tween_property(mark, "scale", Vector3.ONE, 0.16).from(Vector3(1.0, 1.0, 9.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				story.call("snd", "thud", mark.global_position + b * Vector3(0, 1.3, 0), 4.0, 14.0, 1.4))})
 		story.call("set_flag", "apple_%s" % job)
+		story.call("owe", "apple_%s" % job, PAY)
 	if not shots.is_empty():
 		await story.call("film", shots)
 	if first:
 		var eco: Object = ranch.get("_economy")
 		if eco != null:
 			eco.call("grant", PAY)
+		story.call("owe", "apple_%s" % job, 0)
 		story.call("_hint", "+%d bits" % PAY)
 		if not flag("apple_duel"):
 			town.create_tween().tween_property(town, "clock_at", clock(), 1.5)

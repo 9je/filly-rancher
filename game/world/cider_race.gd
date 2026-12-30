@@ -1745,6 +1745,7 @@ func _choose(bad: bool) -> void:
 	if bad:
 		_set_flag("cider_bad")
 	_set_flag("cider_done")
+	_story().call("owe", "cider", BAD_PAY if bad else PAY)
 	snd("improve/glug" if bad else "ursa/cups", player.global_position, 2.0)
 	var shots: Array = []
 	if her != null:
@@ -1762,6 +1763,7 @@ func _choose(bad: bool) -> void:
 		await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	if pay.is_valid():
 		pay.call(BAD_PAY if bad else PAY)
+	_story().call("owe", "cider", 0)
 	if _root == null or not is_instance_valid(_root):
 		state = CLOSED
 		return

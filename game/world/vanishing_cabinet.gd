@@ -1410,6 +1410,7 @@ func _break() -> void:
 	state = BUSY
 	BarkScript.hush(_cab)
 	_story().call("set_flag", "cab_broken")
+	_story().call("owe", "cabinet", SAVED)
 	_hum_off(0.1)
 	if _ring != null:
 		_ring.queue_free()
@@ -1471,6 +1472,7 @@ func _break() -> void:
 	_crowd(&"sit")
 	if pay.is_valid():
 		pay.call(SAVED)
+	_story().call("owe", "cabinet", 0)
 	state = REST if her != null else CLOSED
 
 
