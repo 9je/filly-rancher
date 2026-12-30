@@ -101,6 +101,11 @@ func begin() -> void:
 	if turn_kind == &"storm":
 		need -= 3
 		who = [&"rarity", &"pinkiepie", DUST] as Array[StringName]
+	for i in who.size():
+		if is_gone(who[i]):
+			# (Nor in this one twice.)
+			who[i] = whoever(([&"cheerilee", &"berrypunch", &"carrottop", &"lyra", &"bonbon", &"redheart", &"applejack", &"twilight"] as Array[StringName])
+				.filter(func(o: StringName) -> bool: return not who.has(o)))
 	for id in who + [TWIN]:
 		StageActor.may_stand(id)
 
@@ -536,7 +541,7 @@ func _big_enough() -> void:
 	_live = 0.0
 	# (No more crackling: caught in the middle of it, the lamp went on flickering to the end.)
 	_charge = 99.0
-	if StageActor.may_stand(TWIN):
+	if not is_gone(TWIN) and StageActor.may_stand(TWIN):
 		_to(&"twin")
 	else:
 		_to(&"burst")
@@ -672,7 +677,7 @@ func _falls(delta: float) -> void:
 		_hiss = 1
 		scene_cue(&"fall_whistle", -5.0, 1.0 + 0.12 * caught)
 		if misses == 0:
-			BarkScript.pop(faller, {&"pinkiepie": "Wheeeeeee!", &"rarity": "Not the MANE!", SHY: "Oh no oh no oh no", DUST: "Did you SEE that?!"}[who[caught]])
+			BarkScript.pop(faller, {&"pinkiepie": "Wheeeeeee!", &"rarity": "Not the MANE!", SHY: "Oh no oh no oh no", DUST: "Did you SEE that?!"}.get(who[caught], "Heeeeelp!"))
 	if who[caught] == SHY and k > 0.86 and _under():
 		cue.queue_free()
 		cue = null

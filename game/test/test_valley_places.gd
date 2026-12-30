@@ -123,6 +123,32 @@ func test_the_games_keep_their_open_ground() -> void:
 			assert_gt(Vector2(t.x, t.y).distance_to(f) - t.z, 6.0, "%s stands in the open spot at %s" % [t, f])
 
 
+## (Loaded again, the wish, the idol and the figure eight all paid once more: the day was only in the place's own head.)
+func test_what_paid_today_does_not_pay_again_after_a_load() -> void:
+	_place("ice").call("_bow")
+	_place("temple").call("_got_it")
+	_at(-69.0, -85.4)
+	v.call("tick", 3, 0)
+	assert_eq(String(v.call("offer", you.global_position)), "make a wish")
+	v.call("use")
+	var paid := ranch.paid
+	assert_gt(paid, 60)
+	v.free()
+	v = Valley.new()
+	ranch.add_child(v)
+	v.call("setup", ranch, you, func(_x: float, _z: float) -> float: return 0.0)
+	while not bool(v.call("ready_all")):
+		await get_tree().process_frame
+	_place("ice").call("_bow")
+	v.call("tick", 3, 0)
+	assert_ne(String(v.call("offer", you.global_position)), "make a wish")
+	_at(-115.3, 109.5, 0.3)
+	assert_ne(String(v.call("offer", you.global_position)), "take it")
+	assert_eq(ranch.paid, paid)
+	v.call("tick", 1, 1)
+	assert_eq(String(v.call("offer", you.global_position)), "take it", "and in the morning it is there again")
+
+
 func test_he_gets_his_mustache_and_the_river_a_crossing() -> void:
 	_at(5.5, 53.5)
 	var p := _place("river")
@@ -180,7 +206,7 @@ func test_the_race_is_timed_and_pays_once_a_day() -> void:
 
 
 func test_those_who_were_sent_are_withdrawn() -> void:
-	ranch.gone = [&"derpy"]
+	ranch.gone = [&"derpyhooves"]
 	_place("leaves").call("_write")
 	var t: String = (_place("leaves").get("_list") as Label3D).text
 	assert_string_contains(t, "Derpy  withdrawn")

@@ -30,7 +30,6 @@ var _turned := 0.0
 var _least := 0.0
 var _most := 0.0
 var _first_loop := 0
-var _eight_day := -1
 var _flag: Node3D
 var _t := 0.0
 
@@ -385,8 +384,8 @@ func _eight(d: float) -> void:
 func _bow() -> void:
 	burst(&"star", _pos + Vector3(0, 1.4, 0), Color(1.0, 0.86, 0.35), 12, 2.0, 1.6, 1.2, 0.7)
 	snd("gala/fanfare", _pos, -5.0)
-	if _eight_day != day:
-		_eight_day = day
+	if int(story("eight_day", -1)) != day:
+		keep("eight_day", day)
 		ranch.call("_pay_winnings", 25)
 		ranch.call("_toast", "A figure eight! +25 bits")
 

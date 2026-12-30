@@ -327,6 +327,10 @@ func play(id: String, db := -6.0) -> void:
 		_music = AudioStreamPlayer.new()
 		_music.bus = &"Music" if AudioServer.get_bus_index(&"Music") >= 0 else &"Master"
 		add_child(_music)
+	# (What is going quiet for the last one would take this one down with it.)
+	if _hushing != null:
+		_hushing.kill()
+		_hushing = null
 	if _music.playing and _music.has_meta(&"id") and _music.get_meta(&"id") == id:
 		_music.volume_db = db
 		return
@@ -339,11 +343,14 @@ func play(id: String, db := -6.0) -> void:
 	_music.play()
 
 
+var _hushing: Tween
 func hush(secs_ := 1.2) -> void:
 	if _music != null and _music.playing:
-		var tw := _music.create_tween()
-		tw.tween_property(_music, "volume_db", -40.0, secs_)
-		tw.tween_callback(_music.stop)
+		if _hushing != null:
+			_hushing.kill()
+		_hushing = _music.create_tween()
+		_hushing.tween_property(_music, "volume_db", -40.0, secs_)
+		_hushing.tween_callback(_music.stop)
 
 
 func snd(id: String, at_: Vector3, db := 0.0, reach := 9.0, pitch := 1.0) -> AudioStreamPlayer3D:

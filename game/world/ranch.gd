@@ -4520,6 +4520,14 @@ func _on_pause_save() -> void:
 func unstick() -> void:
 	if _in_palace:
 		exit_palace(true)
+	# In a place of its own the valley is folded away: put by the fingerpost she stood in nothing, with Las Pegasus still
+	# round her by its own word, and no way out but a load. There it is where that place last set her down.
+	var there := place_inside()
+	if there != null:
+		_note_place(there)
+		_place_player(_set_down_at, _set_down_yaw)
+		_toast("Back on solid ground.")
+		return
 	var at := RnlLayout.home(SIGNPOST_AT) + Vector3(-2.5, 0.0, 2.5)
 	at.y = float(terrain.call("height_at", at.x, at.z)) + 0.2 if terrain != null else 0.2
 	_place_player(at, 0.0)
@@ -9719,6 +9727,8 @@ func _place_player(at: Vector3, yaw: float) -> void:
 	if player.has_method("let_go"):
 		player.call("let_go")
 	player.global_position = at
+	_set_down_at = at
+	_set_down_yaw = yaw
 	player.velocity = Vector3.ZERO
 	if player.has_method("face"):
 		player.call("face", yaw)
@@ -15566,10 +15576,30 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 
 ## Off the farm's own ground, in one of the places that lie by themselves.
 func in_another_place() -> bool:
+	return place_inside() != null
+
+
+## The one she is in, or null in the valley.
+func place_inside() -> Node3D:
 	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
-			return true
-	return false
+			return p
+	return null
+
+
+## Where she was last set down, and in which place: for unstick(). (Walked into, it is just inside its door.)
+var _set_down_at := Vector3.ZERO
+var _set_down_yaw := 0.0
+var _set_down_in: Node3D = null
+
+
+func _note_place(there: Node3D) -> void:
+	if there == _set_down_in:
+		return
+	_set_down_in = there
+	if there != null and player != null:
+		_set_down_at = player.global_position
+		_set_down_yaw = (player.get("visuals") as Node3D).rotation.y if player.get("visuals") is Node3D else 0.0
 
 
 func _update_guide(delta: float) -> void:
@@ -15583,7 +15613,9 @@ func _update_guide(delta: float) -> void:
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
 	# Nor in any place of its own: home is nowhere you can walk from there, and it ran off through the floor of the
 	# deep Everfree (owner 2026-12-24).
-	var away := in_another_place()
+	var there := place_inside()
+	_note_place(there)
+	var away := there != null
 	_guide_trail.visible = not Cinematic.is_playing() and not away
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta

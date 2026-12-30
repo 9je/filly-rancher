@@ -311,6 +311,10 @@ func _flee() -> void:
 		tale.call("_fall")
 		await create_timer(0.5).timeout
 		await until(free_, 40.0)
+	var rock := tale.get("_rock") as Node3D
+	var her := tale.get("her") as Node3D
+	var up := her.global_position.y - (gorge.call("at", -8.8, 254.6) as Vector3).y
+	left("the fall", rock.visible and rock.position.z > 200.0 and up < 1.5 and not rock.find_children("*", "StaticBody3D", true, false).is_empty())
 	await walk(Vector2(-6.6, 253.4), 0.5, func() -> bool: return bool(tale.call("_near_rock")))
 	var k := 0
 	while int(tale.get("state")) == 2 and k < 40:
@@ -320,11 +324,18 @@ func _flee() -> void:
 	mark("%d pushes" % k)
 	await until(func() -> bool: return int(tale.get("state")) == 3 and free_(), 40.0)
 	mark("run!")
+	await create_timer(2.0).timeout
+	left("the bridge", float((tale.get("_mother") as Node3D).get("out")) > 10.0 and float((tale.get("_wings") as Node).get("influence")) == 0.0)
 	for q: Vector2 in [Vector2(-10.4, 262.0), Vector2(-10.0, 274.0), Vector2(-8.6, 283.0), Vector2(-6.4, 293.0)]:
 		await walk(q, 1.2, func() -> bool: return int(tale.get("state")) != 3, 12.0, true)
 	await until(func() -> bool: return int(tale.get("state")) == 0 and free_(), 60.0)
 	mark("won: done=%s bits=%s" % [tale.call("flag", "gorge_done"), (ranch.get("_economy") as Object).get("bits")])
 	await create_timer(1.5).timeout
+
+
+## Skipped or seen, a film leaves the same behind it.
+func left(what: String, ok: bool) -> void:
+	print("GORGE_FILM %s %s" % [what, "ok" if ok else "BAD"])
 
 
 func _nest() -> void:
