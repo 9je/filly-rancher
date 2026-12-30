@@ -720,7 +720,7 @@ func _begin() -> void:
 	for i in SOLIDS:
 		_steps.append(_build_solid.bind(i))
 	_steps.append_array([_build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees, _bluff_end,
-		_many_of.bind(&"bch_grass", 130, 0), _many_of.bind(&"bch_shell", 50, 1), _many_of.bind(&"bch_frond", 40, 2), _rocks, _stacks, _umbrellas,
+		_many_of.bind(&"bch_grass", 130, 0), _many_of.bind(&"bch_shell", 50, 1), _many_of.bind(&"bch_frond", 40, 2), _rocks.bind(0), _rocks.bind(1), _logs, _stacks, _umbrellas, _ribs,
 		_wreck, _whale, _pipe, _the_stacks_by_it, _color])
 	_steps.append_array(tide.call("pieces"))
 	_steps.append_array(story.call("pieces"))
@@ -1079,10 +1079,17 @@ func _many_of(id: StringName, n: int, kind: int) -> void:
 	src.free()
 
 
-func _rocks() -> void:
+func _rocks(part: int) -> void:
+	var n := 0
 	for r: Array in [[-38, 52, 0.4, 1.1], [27, 58, 2.0, 0.9], [44, 74, 1.2, 1.2], [-44, 78, 3.0, 1.2], [-6, 88, 0.9, 0.7], [12, 100, 2.4, 0.9], [-42, 116, 1.7, 1.1],
 			[18, 134, 0.2, 1.0], [-34, 134, 2.8, 0.8], [46, 114, 0.8, 1.2], [-52, 34, 0.2, 1.0], [40, 30, 2.2, 0.9], [22, 184, 1.0, 1.0], [-24, 192, 2.0, 1.2], [20, 226, 0.3, 1.2], [-18, 236, 1.3, 1.0]]:
+		n += 1
+		if n % 2 != part:
+			continue
 		put(&"bch_rock_b" if int(r[0]) % 4 == 0 else &"bch_rock_a", r[0], r[1], r[2], r[3], true, -0.2)
+
+
+func _logs() -> void:
 	for r: Array in [[-30, 27, 0.5], [31, 24, 2.0], [14, 33, 1.2], [-44, 14, 0.8]]:
 		put(&"bch_log", r[0], r[1], r[2], 1.0)
 
@@ -1102,6 +1109,9 @@ func _umbrellas() -> void:
 		n.rotation.x = 0.10
 		n.rotation.z = -0.13 + 0.06 * i
 		GameProps.tint(n, STRIPES[i])
+
+
+func _ribs() -> void:
 	for r: Array in [[-24, 180, 0.2], [14, 192, 1.4], [30, 204, 2.0], [-12, 224, 3.0], [22, 238, 0.7], [-28, 214, 4.0], [10, 214, 5.0]]:
 		put(&"bch_brolly_ribs", r[0], r[1], r[2], 1.15, false)
 

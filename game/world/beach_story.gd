@@ -459,13 +459,17 @@ var _hole: Node3D
 
 
 func pieces() -> Array[Callable]:
-	return [func() -> void:
+	var out: Array[Callable] = [func() -> void:
 		PonyVisuals.order(load("res://data/ponies/%s.tres" % who()) as PonyData)
 		for id: String in ["bch_tag", "bch_moon_tag", "bch_hat", "bch_crab", "bch_bank", "bch_case", "bch_castle"]:
 			GameProps.make(StringName(id)).free(),
-		_lay_camp, _lay_rows, _lay_prints, _lay_names, _stand_her, func() -> void:
-			_laid = true
-			lay()]
+		_lay_camp, _lay_things, _lay_rows]
+	for i in ROW_N.x * 2:
+		out.append(_write_card)
+	out.append_array([_lay_hole, _lay_prints, _lay_names, _stand_her, func() -> void:
+		_laid = true
+		lay()])
+	return out
 
 
 func may_step(next: Callable) -> bool:
@@ -494,6 +498,9 @@ func _lay_camp() -> void:
 	_put(&"bch_castle", Vector2(-9.4, 19.0), 0.6, 1.0)
 	_put(&"bch_castle", Vector2(-7.4, 20.6), 2.0, 0.6)
 	_put(&"bch_log", Vector2(-13.0, 20.4), 0.2, 0.9)
+
+
+func _lay_things() -> void:
 	# What else has come in, sorted.
 	for i in 7:
 		hats.append(_put(&"bch_hat", Vector2(-22.2 - 0.62 * (i % 4), 18.6 + 0.62 * (i / 4)), i * 0.8, 0.95))
@@ -593,10 +600,7 @@ func _lay_rows() -> void:
 			xfs.append(Transform3D(b.scaled(Vector3.ONE * 1.9), Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.09, at.y)))
 			if r == EMPTY.y or r == EMPTY.y + 1:
 				if k < all.size():
-					var l := _writing(all[k], 0.10)
-					_card_names.append({"n": l, "row": r, "name": all[k], "at": at})
-					tags.add_child(l)
-					l.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.06, at.y - 0.54)
+					_to_write.append({"row": r, "name": all[k], "at": at})
 				k += 1
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -611,6 +615,25 @@ func _lay_rows() -> void:
 	mmi.material_override = mi.get_surface_override_material(0)
 	tags.add_child(mmi)
 	src.free()
+
+
+## The next of the names in front of the cards. (One a frame: the letters are drawn the first time they are used, and all
+## of them in one were 20 ms.)
+var _to_write: Array[Dictionary] = []
+
+
+func _write_card() -> void:
+	if _to_write.is_empty():
+		return
+	var c: Dictionary = _to_write.pop_front()
+	var l := _writing(c.name, 0.10)
+	c["n"] = l
+	_card_names.append(c)
+	tags.add_child(l)
+	l.position = Vector3(c.at.x, float(beach.call("h", c.at.x, c.at.y)) + 0.06, c.at.y - 0.54)
+
+
+func _lay_hole() -> void:
 	# The one place kept clear: swept, with a ring of small shells.
 	_hole = Node3D.new()
 	tags.add_child(_hole)
