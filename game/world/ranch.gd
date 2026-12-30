@@ -5103,7 +5103,7 @@ func _reveal_eye(gate: Vector3, centre: Vector3, out: Vector3) -> Array[Vector3]
 			var a := gate + (o * 14.0 + side * 6.0) * far + Vector3.UP * 9.0
 			var b := gate + (o * 12.0 + side * 4.0) * far + Vector3.UP * 21.0
 			var hits := 0.0
-			for i in 5:
+			for i in 40:
 				var k := i / 4.0
 				var eye := a.lerp(b, k)
 				var at := (gate + Vector3.UP).lerp(centre + Vector3.UP * 2.0, k)
@@ -6445,9 +6445,10 @@ func _refresh_sunny() -> void:
 	var on := act_one()
 	if int(on) != _sunny_shown:
 		_sunny_shown = int(on)
-		# (In the frames after the one the day turned in: that one has enough.)
+		# (Later than the day turns: the frames right after it are the gray pony's and every story's own morning.)
 		if boot_done and not preload("res://systems/reader.gd").no_picture:
-			await get_tree().process_frame
+			for i in 40:
+				await get_tree().process_frame
 		_stand_depot_sign(on)
 		_dress_depot(on)
 
