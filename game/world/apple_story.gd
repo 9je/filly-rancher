@@ -127,6 +127,7 @@ func pieces() -> Array[Callable]:
 		out.append(_car.bind(i))
 	for i in FOLK.size():
 		out.append(_stand_folk.bind(i))
+		out.append(_dress_folk.bind(i))
 	out.append(_shelf)
 	out.append_array(fun.call("pieces"))
 	out.append_array(salt.call("pieces"))
@@ -180,6 +181,14 @@ func _hard(n: Node3D, on: bool) -> void:
 func _stand_folk(i: int) -> void:
 	var row: Array = FOLK[i]
 	var n := StageActor.spawn(self, StringName(row[1]), on_ground(row[2].x, row[2].y), float(row[3]) + 180.0)
+	_folk.append({"n": n, "t": 0.0, "k": 0, "says": row[6]})
+	_awake(n, false)
+
+
+## (In a frame of their own: a body, its colors and its hat in one were 25 ms.)
+func _dress_folk(i: int) -> void:
+	var row: Array = FOLK[i]
+	var n: StageActor = _folk[i].n
 	PonyPaint.apply(n.body, PonyLook.from_stock(row[0]))
 	_hat(n.body, row[5])
 	fun.call("pack", i, n.body)
@@ -187,8 +196,6 @@ func _stand_folk(i: int) -> void:
 	if n.anim != null:
 		n.anim.seek(i * 0.7, true)
 	town.draw_to(n, 62.0)
-	_folk.append({"n": n, "t": 0.0, "k": 0, "says": row[6]})
-	_awake(n, false)
 
 
 ## Nopony in a town you are not in has anything to think about.
