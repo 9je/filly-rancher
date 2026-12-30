@@ -119,7 +119,7 @@ func tick(night: bool, day: int) -> void:
 			and player.global_position.distance_to(_on(0.0)) > 14.0:
 		if HappeningsScript.collector_at_hand():
 			_stand()
-	elif state == PARKED and not _busy and _free() \
+	elif state == PARKED and not _busy and _free() and _room() \
 			and player.global_position.distance_to(_on(0.0)) < (ABOUT if _flag("late_cart_seen") else WALKED_UP):
 		_set_off()
 
@@ -144,6 +144,11 @@ func _free() -> bool:
 	if ranch.has_method("mid_story") and bool(ranch.call("mid_story")):
 		return false
 	return not Cinematic.shared(get_tree()).playing and player != null and player.is_on_floor()
+
+
+## Time to yourself since the last thing (ranch.gd scene_free): it set off 7 s after Derpy's first night at the wall (day 9, 2026-12-29).
+func _room() -> bool:
+	return not ranch.has_method("scene_free") or bool(ranch.call("scene_free"))
 
 
 func length() -> float:
