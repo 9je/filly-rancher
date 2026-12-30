@@ -72,7 +72,25 @@ func far(p: Vector2) -> float:
 
 ## Those who are not coming back, by name.
 func sent() -> Array:
-	return ranch.call("_not_in_the_wild")
+	# (Not those you got out of there: they sleep in your barn.)
+	return ranch.call("_gone_named_ids" if ranch.has_method("_gone_named_ids") else "_not_in_the_wild")
+
+
+## A NIGHT'S WORK IS DONE ONCE. [day, those that are]: after a load, or a walk round the hill, each paid again.
+const KEPT := "late_done"
+
+
+func finished(part: Node) -> void:
+	var was: Array = value(KEPT, [])
+	var now: Array = was.duplicate() if not was.is_empty() and int(was[0]) == _day else [_day]
+	if not now.has(String(part.name)):
+		now.append(String(part.name))
+	story().call("set_var", KEPT, now)
+
+
+func is_finished(part: Node) -> bool:
+	var was: Array = value(KEPT, [])
+	return not was.is_empty() and int(was[0]) == _day and was.has(String(part.name))
 
 
 func pay(bits: int, what := "") -> void:
@@ -127,6 +145,9 @@ func tick(phase: int, day: int) -> void:
 		for p in parts:
 			if is_instance_valid(p):
 				p.call("new_day", day)
+				# (The sign stands by day as well: it asks for itself, late_sign.gd tick.)
+				if p != parts[2]:
+					p.set("done", is_finished(p))
 	_i = (_i + 1) % parts.size()
 	var p := parts[_i]
 	var on: bool = due(day, phase) if _i < 2 else open(day)
