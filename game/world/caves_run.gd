@@ -21,6 +21,7 @@ extends "res://world/valley_place.gd"
 ## In the story: caves_run_n (days you have been), caves_run_day, caves_run_paid, caves_run_best (tenths of a second), caves_run_gems,
 ## caves_run_line (where you were in it, a quarter second at a time).
 
+const DayPay := preload("res://systems/day_pay.gd")
 const TrackScript := preload("res://world/vegas_track.gd")
 const KeysScript := preload("res://world/vegas_keys.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
@@ -1102,9 +1103,7 @@ func _result() -> void:
 		_keep("caves_run_line", _line.duplicate(true))
 		_keep("caves_run_kind", twist)
 		_keep("caves_run_line_t", now)
-	var first := int(_val("caves_run_paid", -1)) < _day_of
-	_keep("caves_run_paid", _day_of)
-	var bits := worth(gems, beat, first)
+	var bits := DayPay.take(_val, _keep, "caves_run", _day_of, worth(gems, beat, true), worth(gems, beat, false))
 	if bits > 0:
 		ranch.get("_economy").call("grant", bits)
 		words += "  +%d bits" % bits
