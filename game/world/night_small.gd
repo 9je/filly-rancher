@@ -83,6 +83,21 @@ func _spots() -> Dictionary:
 	return s
 
 
+func _story() -> Object:
+	return ranch.call("get_story") if ranch.has_method("get_story") else null
+
+
+## Done with for tonight, a load in between or not: the raccoon and the jar paid again after one.
+const KEPT := "night_small"
+
+
+func _done_with(id: StringName) -> void:
+	_done[id] = true
+	var story := _story()
+	if story != null:
+		story.call("set_var", KEPT, [_day] + _done.keys().map(func(i: StringName) -> String: return String(i)))
+
+
 ## One of them a turn, and none while a story has the night.
 func tick(phase: int, day: int) -> void:
 	if player == null or not player.is_inside_tree():
@@ -90,6 +105,11 @@ func tick(phase: int, day: int) -> void:
 	if day != _day:
 		_day = day
 		_done.clear()
+		var story := _story()
+		var kept: Array = story.call("get_var", KEPT, []) if story != null else []
+		if not kept.is_empty() and int(kept[0]) == day:
+			for id: Variant in kept.slice(1):
+				_done[StringName(str(id))] = true
 	var night := phase == WorldStateScript.Phase.NIGHT and day >= FIRST_DAY
 	var spots := _spots()
 	for id: StringName in spots:
@@ -198,7 +218,7 @@ func _who() -> void:
 
 
 func _coon() -> void:
-	_done[&"bin"] = true
+	_done_with(&"bin")
 	var n: Node3D = up[&"bin"]
 	var lid := n.find_child("Lid*", true, false) as Node3D
 	var give: Array = GIVES[_day % GIVES.size()]
@@ -301,7 +321,7 @@ func _fly(delta: float) -> void:
 
 
 func _jarred() -> void:
-	_done[&"flies"] = true
+	_done_with(&"flies")
 	var lid := (up[&"flies"] as Node3D).find_child("Lid*", true, false) as Node3D
 	lid.create_tween().tween_property(lid, "transform", _lid_on, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_snd("camp/bin_1.wav", lid.global_position, -6.0, 1.6)
@@ -342,7 +362,7 @@ func _show(delta: float) -> void:
 	if _far(Vector2(WINDOW.x, WINDOW.z)) < 3.6:
 		# It has noticed you.
 		_blind = true
-		_done[&"window"] = true
+		_done_with(&"window")
 		m.set_shader_parameter(&"show", Vector4.ZERO)
 		_snd("camp/light.wav", WINDOW)
 		_glow.create_tween().tween_method(func(v: float) -> void: 

@@ -291,7 +291,7 @@ func _set_off() -> void:
 	await Cinematic.shared(get_tree()).play([
 		{"from": back, "to": back - off * 0.5, "look": at + Vector3(0, 0.9, 0), "time": 2.6, "fov": 32.0,
 			"call": func() -> void:
-				var tw := create_tween()
+				var tw := Cinematic.cue(self)
 				tw.tween_interval(0.7)
 				tw.tween_callback(func() -> void: _sound(&"gate_latch", _puller.global_position))
 				tw.tween_property(self, "_beam_yaw", turn, 0.55).set_trans(Tween.TRANS_SINE)
@@ -301,15 +301,17 @@ func _set_off() -> void:
 		{"call": func() -> void:
 			_step_aside()
 			state = ROLLING
-			create_tween().tween_property(self, "_beam_yaw", 0.0, 0.5),
+			Cinematic.cue(self).tween_property(self, "_beam_yaw", 0.0, 0.5),
 			"from": from, "to": from - way * 0.5, "look": at + way * 1.2 + Vector3(0, 0.9, 0), "look_to": at + way * 8.0 + Vector3(0, 0.9, 0),
 			"time": 3.8, "fov": 42.0}], {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	_dip(false)
 	_busy = false
+	# Skipped, the lantern was still on its way round, and you stood where it drives.
+	_beam_yaw = 0.0
 	if state == PARKED:
+		_step_aside()
 		state = ROLLING
-		_beam_yaw = 0.0
 
 
 ## It does not drive through you: stood in its way, you are at the side of it.

@@ -98,8 +98,7 @@ func done() -> bool:
 
 
 func _is_sent(id: StringName) -> bool:
-	var ids: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return ids.any(func(s: Variant) -> bool: return StringName(str(s)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 func sent_off() -> bool:
@@ -462,12 +461,12 @@ func _before() -> Array:
 				dash.express(&"grin", 0.0)
 			_fly(Transform3D(Basis.looking_at(Vector3(-0.95, 0, 0.3), Vector3.UP), h), Transform3D(west, h + Vector3(-15, 17, 5)), 2.4)
 			hall("whoosh", -2.0)
-			create_tween().tween_method(whiten, 0.0, 1.0, 0.7).set_delay(1.6)},
+			Cinematic.cue(self).tween_method(whiten, 0.0, 1.0, 0.7).set_delay(1.6)},
 		# THE CLOUDISEUM, and Cloudsdale under it.
 		{"from": _bowl(17.0) - PlayScript.HEAD * 55.0 + side * 9.0, "to": _bowl(12.0) - PlayScript.HEAD * 47.0 + side * 4.0, "look": _bowl(1.0) + PlayScript.HEAD * 12.0, "time": 3.4, "fov": 62.0, "with_you": true, "dof_amount": 0.0, "call": func() -> void:
 			_go_up()
 			_fly(Transform3D(ahead, edge), Transform3D(ahead, edge), 0.1)
-			create_tween().tween_method(whiten, 1.0, 0.0, 0.8)
+			Cinematic.cue(self).tween_method(whiten, 1.0, 0.0, 0.8)
 			hall("cheer", -2.0)},
 	] + ([] if _shy == null else [
 		{"time": 2.4, "fov": 34.0, "dof_amount": 0.0, "setup": func() -> Dictionary:
@@ -494,7 +493,7 @@ func _before() -> Array:
 					say(faller, "look", "Look at me! I'm just like Rarity!")
 			hall("gossamer", -3.0)},
 		{"holds": true, "from": high - s.rotated(Vector3.UP, 0.7) * 3.6 + Vector3(0, 1.2, 0), "to": high - s.rotated(Vector3.UP, 0.7) * 3.1 + Vector3(0, 1.3, 0), "look": high + Vector3(0, 1.45, 0), "time": 2.2, "fov": 48.0, "dof_amount": 0.0, "sets": false, "call": func() -> void:
-			create_tween().tween_method(func(k: float) -> void: play.call("burn", k), 0.0, 0.62, 2.0)
+			Cinematic.cue(self).tween_method(func(k: float) -> void: play.call("burn", k), 0.0, 0.62, 2.0)
 			if faller != null:
 				faller.clip(&"idle")
 				faller.express(&"gasp", 0.5)

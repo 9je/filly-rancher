@@ -139,8 +139,7 @@ func due() -> bool:
 
 
 func sent(id: StringName) -> bool:
-	var all: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return all.any(func(x: Variant) -> bool: return str(x) == String(id))
+	return StageActor.is_gone(ranch, id)
 
 
 ## Coats and manes of those you sent, or strangers'.

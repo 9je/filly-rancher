@@ -177,10 +177,7 @@ func _hang_covered() -> void:
 
 ## The ones who can not help, because of you.
 func sent(id: StringName) -> bool:
-	for s: Variant in ranch.call("_delivered_named_ids"):
-		if StringName(str(s)) == id:
-			return true
-	return false
+	return StageActor.is_gone(ranch, id)
 
 
 func done(job: StringName) -> bool:

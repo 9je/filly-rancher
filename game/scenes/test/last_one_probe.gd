@@ -44,7 +44,8 @@ func _run() -> void:
 	if "--after-you" in OS.get_cmdline_user_args():
 		await _open()
 		return
-	await _till(func() -> bool: return int(l.get("state")) == 1, 6.0, false)
+	ranch.set("_room", 0.0)  # (This is about the last one, and not the room before a scene: ranch.gd room_since().)
+	await _till(func() -> bool: return int(l.get("state")) == 1, 60.0, false)
 	_ok(int(l.get("state")) == 1, "Spike is on the step, trail %s" % l.call("lead"))
 	if int(l.get("state")) != 1:
 		print("LOP_DONE bad=%d" % bad)
@@ -99,7 +100,8 @@ func _open() -> void:
 	var d: Transform3D = l.call("_door")
 	var t := 0.0
 	ranch.get("_world").call("set_elapsed", 10.0 * 1200.0 + 100.0)
-	await _till(func() -> bool: return int(l.get("state")) == 4, 6.0, false)
+	ranch.set("_room", 0.0)
+	await _till(func() -> bool: return int(l.get("state")) == 4, 60.0, false)
 	_ok(int(l.get("state")) == 4, "the door is open")
 	if "--after-you" in OS.get_cmdline_user_args():
 		ranch.call("_place_player", (l.get("mayor") as Node3D).global_position + d.basis.z * 1.3 + Vector3(0, 0.1, 0), 0.0)

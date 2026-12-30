@@ -116,8 +116,7 @@ func _var(id: String, d := 0) -> int:
 
 
 func _sent(id: StringName) -> bool:
-	var all: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return all.any(func(x: Variant) -> bool: return StringName(str(x)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 func _g(p: Vector2, up := 0.0) -> Vector3:
@@ -146,6 +145,8 @@ func _mine(day: int) -> bool:
 	for id: StringName in [&"first_sight", &"heist_board", &"runaway"]:
 		var n: Node = ranch.call(id) if ranch.has_method(id) else null
 		if n != null and n.has_method("calls_tonight") and bool(n.call("calls_tonight", day)):
+			return false
+		if n != null and n.has_method("has_the_night") and bool(n.call("has_the_night", day)):
 			return false
 	return true
 

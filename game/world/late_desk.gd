@@ -212,6 +212,7 @@ func _stamp() -> void:
 	_after(0.7, func() -> void: _say(AFTER[n % AFTER.size()], 1.9))
 	if _signed >= A_NIGHT:
 		done = true
+		shift.call("finished", self)
 		_after(2.2, func() -> void: _say("That's the lot. Yours isn't due yet.", 2.8))
 		_after(0.6, leave)
 	else:

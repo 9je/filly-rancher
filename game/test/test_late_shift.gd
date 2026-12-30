@@ -132,6 +132,22 @@ func test_he_never_gets_round_alone() -> void:
 	b.down()
 
 
+func test_a_night_pays_once_a_load_in_between_or_not() -> void:
+	l._day = 8
+	for p in l.parts:
+		l.finished(p)
+	var again := Late.new()
+	home.add_child(again)
+	again.setup(home, you, func(_x: float, _z: float) -> float: return 0.0)
+	_go(Vector3(900, 0, 900))
+	again.tick(NIGHT, 8)
+	assert_eq(again.parts.map(func(p: Node3D) -> bool: return p.get("done")), [true, true, false])
+	assert_true(again.is_finished(again.parts[2]), "the sign asks for itself")
+	again.tick(NIGHT, 9)
+	assert_false(again.parts[0].get("done"), "tomorrow is another")
+	assert_false(again.is_finished(again.parts[2]))
+
+
 func test_the_frog_is_not_a_flower() -> void:
 	var b: Beds = l.parts[1]
 	b.stand(0, 8)

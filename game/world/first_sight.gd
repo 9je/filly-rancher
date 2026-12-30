@@ -138,6 +138,7 @@ func begin_way(id: String) -> void:
 	if _story() != null:
 		_story().call("set_var", "fs_her", String(who))
 		_story().call("set_var", WAY, id)
+		_story().call("set_var", NIGHT_OF, _day)
 
 
 ## Whoever runs INVITED or BROKE IN, called when it is first wanted.
@@ -203,6 +204,15 @@ func tick(phase: int, day: int) -> void:
 func calls_tonight(day: int) -> bool:
 	_day = day
 	return not done() and step == WAIT and kind() in [Ways.FOLLOWED, Ways.BROKE_IN]
+
+
+## The night it begins, and the one you go in: somepony is kicking at that wall, and the bear came into town a minute later.
+## (Any other night the way in only stands open, and nothing waits for it.)
+const NIGHT_OF := "fs_night"
+
+
+func has_the_night(day: int) -> bool:
+	return step > AJAR and step != CHOSEN or kind() in [Ways.FOLLOWED, Ways.BROKE_IN] and int(_var(NIGHT_OF, -1)) == day
 
 
 func idle() -> bool:
@@ -708,7 +718,7 @@ func _walk_out() -> void:
 	await cin.play([
 		{"from": _w(6.1, 9.95, 82.4), "to": _w(6.05, 9.9, 82.1), "look": _w(5.0, 9.45, 76.0), "time": 4.0, "fov": 40.0, "with_you": true,
 			"call": func() -> void:
-				create_tween().tween_property(player, "global_position", _w(4.6, 8.25, 79.0), 3.5)
+				Cinematic.cue(self).tween_property(player, "global_position", _w(4.6, 8.25, 79.0), 3.5)
 				var legs := player.call("get_animation_player") as AnimationPlayer
 				if legs != null and legs.has_animation(&"walk"):
 					legs.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -728,4 +738,5 @@ func _done(route: String) -> void:
 	if _story() == null:
 		return
 	_story().call("set_flag", DONE)
+	_story().call("set_var", NIGHT_OF, _day)
 	_story().call("set_var", ROUTE, route)

@@ -798,10 +798,10 @@ func _ending() -> void:
 		# The front of it does not notice. The back of it looks back.
 		{"from": C + Vector3(2.6, 4.75, 1.25), "to": C + Vector3(3.6, 4.4, 1.15), "look": C + Vector3(6.4, 2.6, 0), "look_to": C + Vector3(17.0, 2.4, 0), "time": 5.2, "fov": 46.0, "fov_to": 28.0, "call": func() -> void:
 			_front_v = 0.35
-			var go := create_tween()
+			var go := Cinematic.cue(self)
 			go.tween_interval(1.4)
 			go.tween_property(self, "_front_v", 7.0, 4.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			line.create_tween().tween_property(line, "v", 0.0, 7.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			Cinematic.cue(line).tween_property(line, "v", 0.0, 7.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			for k in eyes.size():
 				story.call("after", 0.7 + 0.14 * k, func() -> void: eyes[k].visible = true)
 			story.call("after", 0.4, func() -> void: story.call("snd", "freight_whistle", C + Vector3(40, 3, 0), 4.0, 40.0))},
@@ -814,7 +814,7 @@ func _ending() -> void:
 			player.visible = false
 			story.call("after", 0.7, func() -> void:
 				story.call("snd", "door_slide", C, 6.0, 14.0)
-				door.create_tween().tween_property(door, "position:x", door.position.x + 2.25, 1.1).set_trans(Tween.TRANS_SINE))
+				Cinematic.cue(door).tween_property(door, "position:x", door.position.x + 2.25, 1.1).set_trans(Tween.TRANS_SINE))
 			her.clip(&"sit", 0.0)
 			story.call("after", 2.4, func() -> void: her.clip(&"idle", 0.3))},
 		story.call("face_shot", her, 0.35, 2.1, 3.4, func() -> void:

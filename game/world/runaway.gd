@@ -109,6 +109,11 @@ func calls_tonight(day: int) -> bool:
 	return not w.is_empty() and not _route((w[0] as Node3D).global_position).is_empty()
 
 
+## She is out there, or was tonight: the bear does not come as well (ursa_night.gd _mine).
+func has_the_night(day: int) -> bool:
+	return state != OFF or _story() != null and int(_var(DAY, -9)) == day
+
+
 func tick(phase: int, day: int) -> void:
 	if state != OFF:
 		if phase != 3 and state != BUSY:
