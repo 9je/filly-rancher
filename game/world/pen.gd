@@ -741,8 +741,7 @@ func say_hi(at: Vector3) -> bool:
 	if body == null:
 		return false
 	# (Whatever she was in the middle of, it is you she turns to: pen_habits.gd, pen_moments.gd.)
-	if is_inside_tree():
-		get_tree().call_group(&"pen_moments", &"let_go", body)
+	_wanted(body)
 	_hop(body, 0.0)
 	if body.has_method("heed"):
 		body.call("heed", at, 3.4)
@@ -754,6 +753,11 @@ func say_hi(at: Vector3) -> bool:
 
 
 ## A happy little double hop of her visuals (the body stays where physics has it).
+func _wanted(body: Node) -> void:
+	if is_inside_tree() and body != null and is_instance_valid(body):
+		get_tree().call_group(&"pen_moments", &"let_go", body)
+
+
 func _hop(body: Node, delay: float) -> void:
 	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
 		return
@@ -843,6 +847,7 @@ func bloom_now(inst: PonyInstance) -> void:
 		inst.nickname = PonyGeneratorScript.make_name(look.rng_seed)
 	var body: Node = _bodies.get(String(inst.uid), _bodies.get(inst.uid))
 	if body != null and is_instance_valid(body) and body.has_method("set_stock"):
+		_wanted(body)
 		body.call("set_stock", inst.stock)
 	bloomed.emit(inst)
 

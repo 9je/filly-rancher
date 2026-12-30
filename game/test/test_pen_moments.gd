@@ -152,7 +152,7 @@ func test_each_runs_to_its_end_inside_the_rails() -> void:
 ## Halfway through each of them, everything a player can do to it.
 func test_every_one_can_be_broken_off_halfway() -> void:
 	for kind: StringName in _kinds():
-		for how: String in ["lifted", "led", "sent", "hello", "gone", "night", "scene"]:
+		for how: String in ["lifted", "led", "sent", "hello", "bloom", "gone", "night", "scene"]:
 			var ps := _put(_who(kind))
 			m.set("_look", 1.0e9)
 			assert_true(_start(kind, ps), "%s begins" % kind)
@@ -173,6 +173,7 @@ func test_every_one_can_be_broken_off_halfway() -> void:
 					assert_true(pen.say_hi(you.global_position))
 					assert_true((m.get("now") as Dictionary).is_empty(), "%s: said hi to, she is yours at once" % kind)
 					you.global_position = was
+				"bloom": pen.call("_wanted", her)
 				"gone": you.global_position = Vector3(0, 0, 60)
 				"night": m.call("tick", 3, 3)
 				"scene":
