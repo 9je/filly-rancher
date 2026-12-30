@@ -106,6 +106,11 @@ func set_flag(id: String) -> void:
 		_story().call("set_flag", id)
 
 
+func owe(key: String, bits: int) -> void:
+	if _story() != null:
+		_story().call("owe", key, bits)
+
+
 func tick(_phase: int, day: int) -> void:
 	_day = day
 	if flag("apple_done") and not flag("apple_hers") and not bool(town.get("inside")) and not Cinematic.is_playing():

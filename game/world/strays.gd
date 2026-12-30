@@ -1643,6 +1643,7 @@ func use() -> bool:
 func _knock() -> void:
 	state = BUSY
 	_set_flag("stray_down")
+	_story().call("owe", "strays", PAY)
 	_story().call("set_var", "stray_day", _day)
 	_new_cues()
 	if _ring != null:
@@ -1859,6 +1860,7 @@ func _settle() -> void:
 	_stand_player(_h(Vector3(0.6, 0, 8.4)), house_at())
 	if pay.is_valid():
 		pay.call(PAY)
+	_story().call("owe", "strays", 0)
 	if not _alone:
 		_build_her_after()
 		state = HOME

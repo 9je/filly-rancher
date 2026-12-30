@@ -340,11 +340,13 @@ func _he_goes() -> void:
 	await _secs(0.7, false)
 	if not bool(story.call("flag", "apple_salt")):
 		story.call("set_flag", "apple_salt")
+		story.call("owe", "apple_salt", PRIZE)
 		_from_below("Till's open. I can't see it.")
 		await _secs(0.9, false)
 		var eco: Object = (story.get("ranch") as Node3D).get("_economy")
 		if eco != null:
 			eco.call("grant", PRIZE)
+		story.call("owe", "apple_salt", 0)
 		story.call("snd", "jingle", player.global_position, 3.0, 16.0)
 		story.call("_hint", "+%d bits" % PRIZE)
 	else:

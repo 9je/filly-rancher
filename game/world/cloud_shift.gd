@@ -916,6 +916,8 @@ func loaded(kind: StringName) -> void:
 	mode = "loaded"
 	_busy = true
 	order(kind)
+	if daily:
+		_story().call("owe", "cloud", PAY)
 	if not Cinematic.is_playing():
 		(ranch.get("_rig") as Object).call("frame_point", city.call("at", city.get("CHUTE")), 2.2)
 	var line: Array = {&"snow": ["load_snow", "Snow! Oh, they'll LOVE it."], &"rain": ["load_rain", "Rain. The carrots owe you one."],
@@ -924,6 +926,7 @@ func loaded(kind: StringName) -> void:
 	await secs(3.0)
 	if daily:
 		(ranch.get("_economy") as Object).call("grant", PAY)
+		_story().call("owe", "cloud", 0)
 		_hint("+%d bits" % PAY)
 		if turn.call("wants"):
 			mode = "vat"

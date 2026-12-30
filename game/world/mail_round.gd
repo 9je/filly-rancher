@@ -1425,6 +1425,7 @@ func _answer(i: int) -> void:
 func _last_letter() -> void:
 	state = BUSY
 	_set_flag("mail_done")
+	_story().call("owe", "mail", PAY)
 	_story().call("set_var", "mail_pin_day", _day)
 	if not _alone:
 		_story().call("set_var", "mail_pins", 0)
@@ -1569,6 +1570,7 @@ func _last_letter() -> void:
 	_stand_player(_w(YOUR_MARK), _w(SLOT))
 	if pay.is_valid():
 		pay.call(PAY)
+	_story().call("owe", "mail", 0)
 	_call_cast()
 
 

@@ -1240,6 +1240,7 @@ func use() -> bool:
 func _recital() -> void:
 	state = BUSY
 	_set_flag("rec_done")
+	_story().call("owe", "recital", PAY)
 	_new_cues()
 	if _ring != null:
 		_ring.queue_free()
@@ -1363,6 +1364,7 @@ func _settle() -> void:
 	_stand_player(_s(Vector3(0.0, 0, 4.3)), stage_at())
 	if pay.is_valid():
 		pay.call(PAY)
+	_story().call("owe", "recital", 0)
 	# She stays, with her cello, until you go.
 	_call_cast()
 	if cellist != null and cellist.her != null:

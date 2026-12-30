@@ -1397,6 +1397,8 @@ func _ready() -> void:
 	BootClock.lap("end shader tour", c)
 	ValleyBake.let_go(ValleyBake.BIG_FILES)
 	BootClock.report()
+	if _save_loaded:
+		_pay_owed()
 	boot_done = true
 	LoadingScreenScript.release()
 
@@ -4691,6 +4693,14 @@ func _music_dip(on: bool) -> void:
 	var score := get_tree().root.get_node_or_null(^"Music")
 	if score != null and score.has_method("scene_dip"):
 		score.call("scene_dip", on)
+
+
+## The window was closed in a story's last film, after it was over and before it had paid (systems/story.gd owe).
+func _pay_owed() -> void:
+	var n := get_story().take_owed()
+	if n > 0:
+		_economy.grant(n)
+		_toast("+%d bits" % n)
 
 
 func _on_pause_quit() -> void:

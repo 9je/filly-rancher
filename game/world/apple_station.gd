@@ -528,6 +528,8 @@ func _ten_past() -> void:
 	story.call("set_flag", "apple_lever")
 	story.call("set_flag", "apple_dust" if thrown else "apple_shine")
 	note_day("apple_lever_day")
+	if not thrown:
+		story.call("owe", "apple_first", PAID)
 	var host := _host()
 	var near := (story.call("here") as Vector2).distance_to(LEVER) < 16.0
 	if near:
@@ -774,6 +776,7 @@ func _first_prize(near: bool) -> void:
 	var eco: Object = ranch.get("_economy")
 	if eco != null:
 		eco.call("grant", PAID)
+	story.call("owe", "apple_first", 0)
 	story.call("_hint", "+%d bits" % PAID)
 	bag.queue_free()
 	if _judge.get_parent() != self:
