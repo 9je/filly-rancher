@@ -9,7 +9,7 @@ What was done then: gems worth 2 / 3 / 4 / 7 (were 4 / 10 / 26 / 85), a color qu
 
 | source | bits | how often | from day | minutes (guess) |
 |---|---|---|---|---|
-| **a pony in a pen** | 120 / 180 / 240 / 420 a day by rarity at level 0, +50% a level: **420 / 630 / 840 / 1,470 at level 5**, and she gains a level each fed night. Asleep or awake | always | 1 | 1 for all of them |
+| **a pony in a pen** | 60 / 90 / 120 / 210 a day by rarity at level 0, a fifth more a level: **120 / 180 / 240 / 420 at level 5**, and she gains a level each fed night. Asleep or awake | always | 1 | 1 for all of them |
 | sending a pony | a quarter of her credit: 50 / 120 / 300 / 1,000; all of it once the debt is paid | once a pony | 1 | 0.5 |
 | Pony Show | 60 rising to 220 (Day 9 on) | daily | 1 | 1 |
 | favours on the board | 80, or 51 to 132 for gems, and 3 apples | 3 stand at a time; "bring me" ones soon hold all three places | 1 | 0 to 3 |
