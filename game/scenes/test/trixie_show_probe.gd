@@ -168,7 +168,7 @@ func _run() -> void:
 				await _till(func() -> bool: return int(s.get("cue")) < 0, 6.0)
 			t0 += 1.0
 		_ok(int(s.get("right")) >= int((s.get("CUES") as Array)[mini(night, 2)]) - int(sloppy), "night %d: %d right, %d wrong, the closest %.1f s to spare" % [night, s.get("right"), s.get("wrong"), fast])
-		await _till(func() -> bool: return int(s.get("state")) != 3 or night >= 3 and int(story.call("get_var", "show_day", -1)) == 6 + night, 60.0)
+		await _till(func() -> bool: return int(s.get("state")) != 3 or night >= 3 and int(story.call("get_var", "trixie_day", -1)) == 6 + night, 60.0)
 		await _wait(1.0)
 		_ok(int(story.call("get_var", "show_n", 0)) == mini(night + 1, 3), "played: %s" % story.call("get_var", "show_n", 0))
 		_ok(root.get_viewport().get_camera_3d().name != &"ShowCam", "the camera is yours again")
