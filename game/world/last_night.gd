@@ -22,6 +22,9 @@ const RecitalScript := preload("res://world/recital.gd")
 
 const FLAG := "heist_end"
 const DAY := "heist_end_day"
+## How far the end of it has been seen: 1 the house is going, 2 it is morning and the names are up, 0 all of it (or an
+## older save). Closed in the middle, it is played from there on the next load.
+const SEEN := "heist_fall"
 const LETTER := &"luna_order"
 const BEIGE := Color(0.80, 0.70, 0.55)
 ## What she says from her window as they go, one after another.
@@ -380,6 +383,7 @@ func comes_down() -> void:
 	# (No dread, no stares, no thuds, no carts: ranch.gd and systems/story_v1.gd ask for this one.)
 	_story().call("set_flag", "ending_free")
 	_story().call("set_var", DAY, int(board.get("day")))
+	_story().call("set_var", SEEN, 1)
 	_keep()
 	_bow.visible = false
 	_mat.visible = false
@@ -390,11 +394,29 @@ func comes_down() -> void:
 	_mat.visible = true
 	if player.has_method("reset_tick_blend"):
 		player.call("reset_tick_blend")
+	_story().call("set_var", SEEN, 2)
 	ranch.call("sleep_till_dawn")
+	await _morning()
+
+
+func _morning() -> void:
 	state = DONE
 	await _fall.call("morning", home_names(), lost_names())
+	_story().call("set_var", SEEN, 0)
 	ranch.call("save_game")
 	await _dark(false, 0.8)
+
+
+## The window was closed in the middle of the end: from where it was.
+func _go_on() -> void:
+	state = BUSY
+	await _dark(true, 0.3)
+	if int(_story().call("get_var", SEEN, 0)) == 1:
+		await comes_down()
+		return
+	_keep()
+	await _fall.call("again")
+	await _morning()
 
 
 ## It is night until it is over: begun near morning, the sun was up halfway down (and you slept a day too long).
@@ -533,6 +555,10 @@ func _put_jar() -> void:
 
 func tick(day: int) -> void:
 	if not _has(FLAG):
+		return
+	if state == OFF and int(_story().call("get_var", SEEN, 0)) > 0:
+		if bool(ranch.get("boot_done")) and bool(ranch.call("_nothing_on")):
+			_go_on()
 		return
 	if state == OFF:
 		state = DONE

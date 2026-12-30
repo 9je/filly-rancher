@@ -731,6 +731,14 @@ func _shot_sun_falls() -> Dictionary:
 
 # --- in the morning --------------------------------------------------------------------------------------------------
 
+## Its morning, come back to: everypony who stood there, and the house as it is by then.
+func again() -> void:
+	_set = Node3D.new()
+	add_child(_set)
+	stay()
+	await _stand_pals()
+
+
 ## Those you still have, in front of a door with the sky in its windows. Then who made it.
 func morning(home: Array, gone: Array) -> void:
 	var you := _at(0.4, 0.05, 9.4)
