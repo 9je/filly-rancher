@@ -1485,7 +1485,13 @@ func _field_near(centre: Vector3, zone: StringName, need: float, within := FIELD
 ## Room for this one's game within so far of `centre`, by the same rules (world/coming_over.gd); Vector3.INF if there is none.
 func ground_for(pony: Node3D, centre: Vector3, within: float) -> Vector3:
 	var m := marker_of(pony)
-	return _field_near(centre, m.zone_id, _need_of(pony.call("get_data")), within) if m != null else Vector3.INF
+	# (A guest has no field of her own: anywhere you can walk to.)
+	return _field_near(centre, m.zone_id if m != null else &"ranch", _need_of(pony.call("get_data")), within)
+
+
+## Dry level ground to set off from, no more (world/coming_over.gd unseen_for).
+func footing_near(centre: Vector3, within: float) -> Vector3:
+	return _field_near(centre, &"ranch", 1.4, within)
 
 
 func _cramped(pony: Node3D, data: PonyData) -> bool:

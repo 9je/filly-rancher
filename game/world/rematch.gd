@@ -17,6 +17,15 @@ const MISSES := &"plays_again_misses"
 const FROM_DAY := 2
 const PAYS: Array[int] = [0, 20, 40, 80]
 const IN_A_DAY := 2
+## FEW LEFT TO WIN, MORE OF YOURS COME OUT (days 12 to 14 on one save, 2026-12-30: fifteen in the pens, four about, none or one
+## pony's game in a whole day): with fewer than this on ground you can walk to, one more a day for each that is missing.
+const PLENTY := 5
+const AT_MOST := 5
+## YOU WENT PAST HER: so long out and nowhere near, and she goes home for somepony else to come (Bon Bon stood by the road from
+## 117 s till dusk, day 13, and kept every other in).
+const PASSED_BY := 150.0
+const NOT_NEAR := 40.0
+var _alone := 0.0
 const REST_DAYS := 3
 ## Not seen to come: this far from you at least, and no farther from home than this.
 const FAR := 32.0
@@ -74,10 +83,10 @@ func tick(phase: int, day: int) -> void:
 		today = day
 		out_today = 0
 	if pony != null and is_instance_valid(pony):
-		if (phase >= 3 or _in_pen(id).is_empty()) and not _playing():
+		if (phase >= 3 or _in_pen(id).is_empty() or passed_by()) and not _playing():
 			_go_home()
 		return
-	if phase == 0 or phase >= 3 or day < FROM_DAY or out_today >= IN_A_DAY or not _look.is_empty() or _wait > 0.0:
+	if phase == 0 or phase >= 3 or day < FROM_DAY or out_today >= in_a_day(_left_to_win()) or not _look.is_empty() or _wait > 0.0:
 		return
 	_wait = 9.0
 	# (She asks nothing of you by being there, so she waits for no pause in things: only not in the middle of a story.)
@@ -86,6 +95,30 @@ func tick(phase: int, day: int) -> void:
 	var who := pick(day)
 	if who != &"":
 		_set_out(who)
+
+
+## Only if another may still come today: the last one out waits for you.
+func passed_by() -> bool:
+	return _alone > PASSED_BY and out_today < in_a_day(_left_to_win())
+
+
+static func in_a_day(left: int) -> int:
+	return mini(IN_A_DAY + maxi(PLENTY - left, 0), AT_MOST)
+
+
+## How many are out there whom you could walk up to and win.
+func _left_to_win() -> int:
+	var hunt: Variant = ranch.get("hunt")
+	if not (hunt is Object) or not is_instance_valid(hunt):
+		return PLENTY
+	var enc: Object = hunt.get("encounters")
+	return (hunt.call("winnable") as Array).filter(func(p: Variant) -> bool:
+		return is_instance_valid(p) and (p as Node3D).is_visible_in_tree() and not bool(enc.call("_fenced_off", p))).size()
+
+
+## She who is out and has not had her go: she may come over to you too (world/coming_over.gd).
+func waiting() -> Node3D:
+	return pony if pony != null and is_instance_valid(pony) and not _going and not pony.has_meta(HAD) and not _playing() else null
 
 
 ## Everypony of yours who has a game: {id: [instance, body, pen]}.
@@ -167,6 +200,7 @@ func _process(delta: float) -> void:
 	if _going or _playing() or player == null:
 		return
 	var far := _flat(pony.global_position, player.global_position)
+	_alone = _alone + delta if far > NOT_NEAR else minf(_alone, PASSED_BY - 40.0)
 	if far < 11.0 and not _greeted:
 		_greeted = true
 		pony.call("face", player.global_position - pony.global_position)
@@ -196,6 +230,7 @@ func stand(at: Vector3) -> void:
 	pony.set_meta(AGAIN, true)
 	StageActor.put_away(_kept)
 	out_today += 1
+	_alone = 0.0
 	_going = false
 	_greeted = false
 	_put("rm_day_" + String(id), today)

@@ -105,3 +105,19 @@ func test_one_you_sent_is_never_out_there() -> void:
 	for day in range(5, 12):
 		assert_ne(r.call("pick", day), &"berrypunch")
 	assert_eq((r.call("_in_pen", &"berrypunch") as Array).size(), 0)
+
+
+func test_with_few_left_to_win_more_of_yours_come_out() -> void:
+	assert_eq(Rematch.in_a_day(20), 2)
+	assert_eq(Rematch.in_a_day(5), 2)
+	assert_eq(Rematch.in_a_day(3), 4)
+	assert_eq(Rematch.in_a_day(0), 5)
+
+
+func test_one_you_went_past_makes_room_but_the_last_one_waits() -> void:
+	r.set("out_today", 1)
+	assert_false(r.call("passed_by"))
+	r.set("_alone", 200.0)
+	assert_true(r.call("passed_by"))
+	r.set("out_today", Rematch.AT_MOST)
+	assert_false(r.call("passed_by"))

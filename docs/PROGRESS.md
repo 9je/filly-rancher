@@ -562,3 +562,6 @@ Probes: yard_probe.gd, human_days.gd --pace (PACE_STUCK, PACE_LEFT). Not seen on
 - **Not seen on film: anything of this list.** scratchpad/night_films.sh and scratchpad/night_lag.sh are ready for when the PC is free. Rainbow Dash's rope slip (38 to 53 ms) is not script time: GPU.
 - Running: wt-beach2 (.worktrees/home, a reason to return to the beach), wt-reload (.worktrees/holes, a real quit and load inside every story).
 - Not done for v0.1.13: long gate, Windows with the small update, the owner's yes.
+
+**2026-12-30, 03:15.** Merged since: the boat trip (beach_boat.gd), quit and load inside every story (reload_probe.gd), fresh eyes on the new games, day_pay.gd, slower pens (docs/ECONOMY.md), the Mayor's side played through, ponies from afar and more rematches late on. Suite tw38 at ba09ad9e: 429 of 432, nothing failed; tw39 runs on all of it. One save lived days 4 to 14 (scratchpad/long_life.sh): no error, nothing lost over a load, nodes steady at about 8,000 after each load.
+Left: every film (night_films.sh), lag on the GPU (night_lag.sh), the calendar stories and the late cart on the Mayor's side, both endings at full length.

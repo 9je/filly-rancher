@@ -33,11 +33,17 @@ class FakeHunt extends Node:
 class FakeSpawner extends Node:
 	var room := true
 	func ground_for(_p: Node3D, at: Vector3, _w: float) -> Vector3: return at if room else Vector3.INF
+	func footing_near(at: Vector3, _w: float) -> Vector3: return at if room else Vector3.INF
 
 
 class Beam extends Node:
 	var room := true
 	func has_follow_room() -> bool: return room
+
+
+class Again extends Node:
+	var her: Node3D
+	func waiting() -> Node3D: return her
 
 
 class FakeRanch extends Node3D:
@@ -50,6 +56,9 @@ class FakeRanch extends Node3D:
 	func scene_free() -> bool: return free
 	func room_for_a_game() -> bool: return free
 	func blocking_menu() -> String: return ""
+	var more := Again.new()
+	func rematch() -> Node: return more
+	func _exit_tree() -> void: more.free()
 
 
 class You extends CharacterBody3D:
@@ -231,8 +240,19 @@ func test_with_nopony_round_here_one_from_afar_comes_out_of_your_sight() -> void
 	var behind := _her("bonbon", Vector3(20, 0, 110))
 	assert_eq(over.call("wanted"), [])
 	assert_eq(over.call("wanted", true), [behind], "not her you may be looking at")
-	var from: Vector3 = over.call("unseen_for", behind)
-	assert_ne(from, Vector3.INF)
-	assert_between(Vector2(from.x, from.z).length(), 30.0, 55.0)
-	assert_gt(from.z, 0.0, "behind you, or beside")
+	var set_out: Array = over.call("from_afar", behind)
+	assert_eq(set_out.size(), 2)
+	assert_lt(set_out[1].z, -20.0, "to where you are going")
+	assert_between(Vector2(set_out[0].x, set_out[0].z).length(), 26.0, 45.0)
+	assert_true(over.call("_seen", set_out[1]))
+	assert_false(over.call("_seen", set_out[0]), "and from where you are not looking")
 	assert_eq(ahead.global_position, Vector3(0, 0, -100), "she stays where she is")
+
+
+func test_one_of_yours_who_is_out_for_another_go_comes_too() -> void:
+	var h := _her("lyra", Vector3(30, 0, 0))
+	h.set_meta(&"plays_again", true)
+	assert_eq(over.call("wanted"), [], "she has had hers")
+	ranch.hunt.all.clear()
+	ranch.more.her = h
+	assert_eq(over.call("wanted"), [h])

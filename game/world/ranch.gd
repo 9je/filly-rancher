@@ -13684,8 +13684,8 @@ func _tick_shut_ponies(delta: float) -> void:
 			p.remove_meta(ASLEEP)
 			p.visible = true
 			p.process_mode = Node.PROCESS_MODE_INHERIT
-		# (Never one whose game you are at: her ground may lie across a corner of the fence.)
-		elif not out and p.visible and not p.has_meta(ASLEEP) and not StageActor.at_her_game(p):
+		# (Never one whose game you are at: her ground may lie across a corner of the fence. Nor one on her way over to you.)
+		elif not out and p.visible and not p.has_meta(ASLEEP) and not StageActor.at_her_game(p) and not p.has_meta(&"coming_over"):
 			p.set_meta(ASLEEP, true)
 			p.visible = false
 			p.process_mode = Node.PROCESS_MODE_DISABLED

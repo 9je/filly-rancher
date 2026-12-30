@@ -2888,6 +2888,9 @@ func dash_to(point: Vector3, speed: float) -> void:
 	_transition_to(State.DASH)
 	_state_timer = 12.0
 	_dash_from = global_position
+	_route = PackedVector3Array()
+	_route_goal = Vector3.INF
+	_route_wait = 0.0
 	_dash_look = DASH_LOOK
 	_dash_round = 0.0
 	_dash_stuck = 0
@@ -2934,7 +2937,12 @@ func _state_dash() -> Vector3:
 		return Vector3.ZERO
 	# Into the last two metres she eases off, so she pulls up rather than stopping dead.
 	var speed := _dash_speed if to.length() > 2.0 else maxf(_dash_speed * to.length() / 2.0, 2.0)
-	return to.normalized().rotated(Vector3.UP, _dash_round) * speed
+	# (Round what stands between: the straight line had her trotting at a wall for ten seconds, afar_probe.gd, 2026-12-30.)
+	var way := _nav_aim(_dash_point, get_physics_process_delta_time()) - global_position
+	way.y = 0.0
+	if way.length() < 0.05:
+		way = to
+	return way.normalized().rotated(Vector3.UP, _dash_round) * speed
 
 
 func _personality() -> int:
