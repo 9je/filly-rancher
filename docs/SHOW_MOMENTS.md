@@ -130,8 +130,9 @@ What the pictures show: Froggy Bottom Bog, gray-green, dead trees, bubbles as bi
 **Needs.** The hydra (script-built; body, four necks of five pieces each, heads with a jaw, a frill and lids; one material), a slope and a gorge wall with seven pillars (check with `solid_scan`), bubble, pipe. Files: `world/doozy.gd` (when, where, talk), `world/doozy_play.gd` (heads, pillars), after `rainboom_day.gd` / `rainboom_play.gd`. The heads are four state machines and one table of tells; nothing of it stands before its day. Probe with late keys, one that never jumps, one that stands still; `stage_watch.py skip` at each of the five steps.
 **Why it is not begun:** the hydra has to be good from the first second, and it and the seven pillars are a piece of work as big as the Rainboom.
 
-## 15 Two things to come back for (mlp.fandom.com, the galleries of the episodes named, looked at 2026-12-29)
+## 15 Three things to come back for (mlp.fandom.com, the galleries of the episodes named, looked at 2026-12-29)
 | Where | Episode | What it takes from there |
 |---|---|---|
 | The deep Everfree, zap apples (`everfree_zap.gd`) | "Family Appreciation Day", "Spike at Your Service" | plum trees with claws, near-black crowns, pale teal stars, teal lightning, rainbow bands from tree to tree, striped apples with a bolt stem; filly Granny Smith with a wolf at her tail; cooking pots; bunny suits; the pile of wolves that comes back as one |
 | The crystal caves, the long way down (`caves_run.gd`) | "A Canterlot Wedding - Part 2", "Maud Pie" | blue facets with pale edges, dark teeth from the roof, the plank cart, rails round and round one huge hole, the track that stops in the air, the jump; "Whee." |
+| The beach, the boat trip (`beach_boat.gd`) | "P.P.O.V. (Pony Point of View)" | the wine-red boat with a gold curl, the apple on the sail, tea on three plates, the lime green paper fish, the red knitted cap and the captain's cap, the map, the wall of water with a very small boat before it, "Oh, the boat sank. Obviously."; the bunyip under all three stories, who carries the boat |

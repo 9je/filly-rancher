@@ -42,6 +42,8 @@ var gentle := false
 var wall_z := 1000.0
 var wall_h := 0.0
 var wall_level := -0.45
+## How much longer its face is than the 3.6 m of the last run (world/beach_boat.gd rides on it).
+var wall_wide := 0.0
 var carrying := false
 ## Where it sets her down.
 var dry_z := 39.0
@@ -173,7 +175,7 @@ func _show() -> void:
 	for m: ShaderMaterial in beach.call("mats"):
 		m.set_shader_parameter(&"sea", level)
 		m.set_shader_parameter(&"wet_to", _wet)
-		m.set_shader_parameter(&"wall", Vector4(wall_z, wall_h, wall_level, 0.0))
+		m.set_shader_parameter(&"wall", Vector4(wall_z, wall_h, wall_level, wall_wide))
 	var who: Array[Vector4] = []
 	var all: Array[Node3D] = [player]
 	all.append_array(ringed)

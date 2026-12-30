@@ -23,6 +23,7 @@ const PonyNavScript := preload("res://world/pony_nav.gd")
 const Bark := preload("res://ui/bark.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const AfterScript := preload("res://world/beach_after.gd")
+const BoatScript := preload("res://world/beach_boat.gd")
 
 const TOLL := 25
 ## The third day (the first is 0).
@@ -75,6 +76,8 @@ var _day := 0
 var _tune: StringName = &"hush"
 ## The visits after (world/beach_after.gd).
 var after: Node3D
+## The boat trip, on any later day (world/beach_boat.gd).
+var boat: Node3D
 
 
 func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -88,6 +91,9 @@ func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	after = AfterScript.new()
 	add_child(after)
 	after.call("setup", self)
+	boat = BoatScript.new()
+	add_child(boat)
+	boat.call("setup", self)
 	_gate()
 
 
@@ -769,6 +775,7 @@ func arrived(on: bool) -> void:
 	if on and step == Step.HELLO:
 		_her_at(Vector2(-13.6, _names[1].at.y - 1.6), _names[1].at + Vector2(0, 8))
 	after.call("arrived", on)
+	boat.call("arrived", on)
 
 
 # --- every frame ------------------------------------------------------------------------------------
@@ -2313,7 +2320,7 @@ func offer(from: Vector3) -> String:
 				return "Show her the cord"
 			if q.y > 38.0 and float(tide.call("depth", q.x, q.y + 1.6)) > 0.0:
 				return "Give it to the sea"
-	return ""
+	return boat.call("offers", q)
 
 
 func use() -> bool:
@@ -2340,6 +2347,8 @@ func use() -> bool:
 			_show_cord()
 		"Give it to the sea":
 			_let_go()
+		"the boat trip":
+			boat.call("go")
 		_:
 			return pay()
 	return true
