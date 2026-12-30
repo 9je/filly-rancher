@@ -39,6 +39,9 @@ const SPEED_PER_RATING := 10.0
 const RIVAL_BASE := 28
 const RIVAL_STEP := 7
 const RIVAL_GAP := 6
+## The rivals are at their best on this day, and so is the purse. The best coat there is (kept five nights) scores 90;
+## the rivals rose 7 a day for ever, so from Day 10 nopony could win a Coat day and from Day 13 none could even place.
+const RIVALS_PEAK := 9
 
 ## 1st pays PURSE_BASE + PURSE_PER_DAY x day; 2nd half of it, 3rd a quarter.
 const PURSE_BASE := 40
@@ -94,7 +97,7 @@ static func score(inst: PonyInstance, category: int) -> int:
 
 ## The three rivals' scores for `day`, best first.
 static func rival_scores(day: int) -> Array[int]:
-	var top: int = RIVAL_BASE + RIVAL_STEP * (maxi(day, 1) - 1)
+	var top: int = RIVAL_BASE + RIVAL_STEP * (clampi(day, 1, RIVALS_PEAK) - 1)
 	return [top, top - RIVAL_GAP, top - 2 * RIVAL_GAP]
 
 
@@ -121,7 +124,7 @@ static func place_for(points: int, day: int) -> int:
 
 ## What `place` pays on `day`, in bits.
 static func purse(place: int, day: int) -> int:
-	var first: int = PURSE_BASE + PURSE_PER_DAY * maxi(day, 1)
+	var first: int = PURSE_BASE + PURSE_PER_DAY * clampi(day, 1, RIVALS_PEAK)
 	match place:
 		1:
 			return first
