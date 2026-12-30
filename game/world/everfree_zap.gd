@@ -45,6 +45,8 @@ const BEARS := 14.0
 const PICKED := 9.0
 const EACH := 4
 const REACH := 2.9
+## E at the basket ends it, and full pay is once a day: not for whoever comes running up with four and presses E to put them in.
+const MEANS_IT := 2.5
 const DROP := 3.0
 const POT := 10.0
 const POT_WAKES := 18.0
@@ -54,6 +56,8 @@ const MOST := 100
 const AGAIN := 1
 ## So far in and it is over: you have gone somewhere else.
 const FAR := 72.0
+## (For so long: whoever ran from the big one that way had her day ended for it.)
+const FAR_FOR := 6.0
 const HOSTS: Array[StringName] = [&"applebloom", &"applejack"]
 const BANDS: Array[Color] = [Color("e8433a"), Color("ff8a2a"), Color("ffd84a"), Color("63c94e"), Color("4aa8f0"), Color("9a62dc")]
 
@@ -89,6 +93,11 @@ var _bucking := 0.0
 var _rush := false
 var _said := {}
 var _tick := 0
+## The day it was begun: what it pays is that day's, though the sun comes up in the middle of it.
+var _day_of := 0
+## How long ago the last of them went in the basket.
+var _set_down := 0.0
+var _away := 0.0
 # The big one.
 var _big_at := Vector3.ZERO
 var _big_to := Vector3.ZERO
@@ -354,7 +363,7 @@ func offer(p: Vector3) -> String:
 		return "buck it"
 	if _pot_rest <= 0.0 and _wolf_up(p, POT + 2.0):
 		return "bang the pot"
-	if on_you == 0 and p.distance_to(basket.global_position) < 2.2 and left < SECS - 8.0:
+	if on_you == 0 and p.distance_to(basket.global_position) < 2.2 and left < SECS - 8.0 and _set_down > MEANS_IT:
 		return "call it a day"
 	return ""
 
@@ -404,6 +413,9 @@ func _heaps() -> Array[Node3D]:
 
 func begin() -> void:
 	twist = today_is()
+	_day_of = _today()
+	_set_down = 0.0
+	_away = 0.0
 	if int(_val("wood_zap_day", -1)) != _today():
 		_keep("wood_zap_n", int(_val("wood_zap_n", 0)) + 1)
 		_keep("wood_zap_day", _today())
@@ -493,8 +505,8 @@ func finish(here: bool) -> void:
 	elif best > 0:
 		words += "  Best %d" % best
 	if count > 0:
-		var first := int(_val("wood_zap_paid", -1)) != _today()
-		_keep("wood_zap_paid", _today())
+		var first := int(_val("wood_zap_paid", -1)) < _day_of
+		_keep("wood_zap_paid", _day_of)
 		var bits := worth(count, first)
 		ranch.get("_economy").call("grant", bits)
 		words += "  +%d bits" % bits
@@ -556,7 +568,8 @@ func _process(delta: float) -> void:
 			host.queue_free()
 		host = null
 		return
-	var on := open()
+	# (Not in the middle of it: the first night Angel comes for you again, and the basket went from under her apples.)
+	var on := state == ON or open()
 	for t in trees:
 		(t.stars as Node3D).visible = on
 	basket.visible = on
@@ -583,12 +596,14 @@ func _lift_heaps() -> void:
 
 func _run(delta: float) -> void:
 	var q := _q()
-	if q.y > FAR:
+	_away = _away + delta if q.y > FAR else 0.0
+	if _away > FAR_FOR:
 		finish(false)
 		return
 	left -= delta
 	_pot_rest = maxf(0.0, _pot_rest - delta)
 	_bucking = maxf(0.0, _bucking - delta)
+	_set_down += delta
 	_hop = 0.5 if not player.is_on_floor() else maxf(0.0, _hop - delta)
 	top_line("%d:%02d     %d%s" % [int(ceilf(left)) / 60, int(ceilf(left)) % 60, count, "  + %d" % on_you if on_you > 0 else ""])
 	if left <= 5.0 and int(ceilf(left)) != _tick and left > 0.0:
@@ -778,6 +793,10 @@ func _buck(i: int) -> void:
 	(t.band as Node3D).visible = false
 	t.s = BARE
 	_take(got)
+	if count == 0 and got > 0 and int(_val("wood_zap_best", 0)) == 0 and not _said.has("basket"):
+		# (The rainbow that pointed there has just gone out.)
+		_said["basket"] = true
+		big("TO THE BASKET!", 1.6)
 	# It is a loud thing to do.
 	for w in _heaps():
 		if w.global_position.distance_to(t.at) < 9.0:
@@ -828,6 +847,7 @@ func _deliver() -> void:
 	on_you = 0
 	_show_pack()
 	count += n
+	_set_down = 0.0
 	_pile(count)
 	snd("vegas/ding", basket_at() + Vector3(0, 1, 0), 3.0, 1.0 + minf(0.5, count * 0.02))
 	burst(&"star", basket_at() + Vector3(0, 1.1, 0), Color(1.0, 0.86, 0.4), 4 + n, 1.2, 1.4)
@@ -862,6 +882,11 @@ func _bang() -> void:
 # --- one big one ---------------------------------------------------------------------------------------------------
 
 var _big_deaf := 0.0
+## Near enough to have you: it stops, low, and growls, once each time it comes, as the small ones do before they run (WINDUP).
+const NEAR_YOU := 8.0
+const GROWLS := 0.7
+var _big_growl := 0.0
+var _big_told := false
 const BIG_SIZE := 2.3
 const BIG_FROM := 88.0
 const BIG_STAYS := 15.0
@@ -873,6 +898,8 @@ func _big_one(delta: float) -> void:
 		_big_at = _p(Vector2(-4.6, 36.0)) if _q().y < 20.0 or _q().y > 50.0 else _p(Vector2(6.0, 58.0))
 		_big_to = _big_at
 		_big_deaf = 0.0
+		_big_growl = 0.0
+		_big_told = false
 		giant = WolfScript.new()
 		add_child(giant)
 		giant.call("setup", player, ground_fn, _big_at, 77)
@@ -912,6 +939,18 @@ func _big_one(delta: float) -> void:
 				# Nothing. It goes and leans on a tree.
 				_big_to = trees[randi() % trees.size()].at
 				_big_idle = 0.0
+	var close := far_from(_big_at)
+	_big_growl = maxf(0.0, _big_growl - delta)
+	if close > NEAR_YOU + 5.0:
+		_big_told = false
+	elif speed > 0.0 and close < NEAR_YOU and not _big_told and _big_deaf <= 0.0 and _big_stun <= 0.0:
+		_big_told = true
+		_big_growl = GROWLS
+		snd("strays/groan", _big_at + Vector3(0, 3, 0), 8.0, 0.5)
+		snd("everfree/rise", _big_at + Vector3(0, 2, 0), 3.0, 0.8)
+		_kick(0.22)
+	if _big_growl > 0.0:
+		speed = 0.0
 	if speed > 0.0:
 		var way := d.normalized()
 		_big_yaw = lerp_angle(_big_yaw, atan2(way.x, way.z), clampf(delta * 3.0, 0.0, 1.0))
