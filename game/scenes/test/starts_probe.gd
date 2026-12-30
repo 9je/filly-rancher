@@ -11,6 +11,7 @@ extends SceneTree
 const Cal := preload("res://systems/story_calendar.gd")
 const TrueSave := preload("res://scenes/test/true_save.gd")
 const Prompt := preload("res://world/interaction.gd")
+const Layout := preload("res://world/rnl_layout.gd")
 const Reload := preload("res://scenes/test/reload_probe.gd")
 const DT := 1.0 / 30.0
 const FAR := 35.0
@@ -269,7 +270,7 @@ func _start(at: Vector3, side: int, hills: bool) -> Vector3:
 		for q in 12:
 			var a: float = first + ceilf(q * 0.5) * (1.0 if q % 2 == 0 else -1.0) * 0.17
 			var p := at + Vector3(sin(a), 0, cos(a)) * ring
-			if Legs._room(p.x, p.z) < 1.2 or (load("res://world/wade.gd") as GDScript).call("wet_at", p.x, p.z):
+			if not Layout.BOUNDS.grow(-10.0).has_point(Vector2(p.x, p.z)) or Legs._room(p.x, p.z) < 1.2 or (load("res://world/wade.gd") as GDScript).call("wet_at", p.x, p.z):
 				continue
 			if legs._clear(p, at, 0.5) or legs._about(p, at) != Vector3.INF:
 				return ranch.call("_ground_point", p)
@@ -387,6 +388,8 @@ func _one(id: String, setup: String, side: int) -> void:
 	var d := _flat(player.global_position, at)
 	if how != "":
 		print("STP %s began after %.1f s (stood there %.1f), %s, at %.1f m, held %s, E %s, films %s" % [c, t, stood, how, d, held, asked, other.keys()])
+	elif stood == 0.0:
+		print("STP %s NEVER GOT THERE (the probe's legs): %.1f m off, you %s, bumps %s" % [c, d, player.global_position, legs.log.by])
 	else:
 		bad += 1
 		print("STP %s DID NOT BEGIN in %.1f s (stood there %.1f, %.1f m off) | state %s | held %s | E %s | films %s | bumps %s | %s" % [c, t, stood, d,

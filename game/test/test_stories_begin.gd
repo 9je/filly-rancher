@@ -41,5 +41,6 @@ func test_on_its_spot_a_story_waits_for_no_pause() -> void:
 	var came := src.substr(src.find("func _came_for_it"))
 	came = came.substr(0, came.find("\n\n\n"))
 	assert_true(came.contains("on_a_storys_ground(STORY_HERE)"))
+	assert_true(came.contains("_kept_at"), "nor one of a pony you keep")
 	var free := src.substr(src.find("func scene_free"))
 	assert_true(free.substr(0, free.find("\n\n\n")).contains("_came_for_it()"))

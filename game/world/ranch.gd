@@ -3166,14 +3166,31 @@ func on_a_storys_ground(within: float) -> bool:
 	if now - _story_asked > 1000:
 		_story_asked = now
 		_story_at = _story_ground()
+		_kept_at = _kept_ground()
 	var you := Vector2(player.global_position.x, player.global_position.z)
 	return _story_at.any(func(at: Vector2) -> bool: return at.distance_to(you) < within)
+
+
+## Where a pony you keep waits for you with a story of her own. It waits for days, and Aloe lives 2 m from Dash's kite: so the ponies there
+## may begin as they like, but nothing is held back from you once you stand on it.
+var _kept_at: Array = []
+
+
+func _kept_ground() -> Array:
+	var out: Array[Vector2] = []
+	for k in _kept_stories:
+		var lead: Node3D = k.call("lead") if is_instance_valid(k) else null
+		if lead != null:
+			out.append(Vector2(lead.global_position.x, lead.global_position.z))
+	return out
 
 
 func _came_for_it() -> bool:
 	# (Nor is it only what the card names: with "Hammering, in your barn" on it you stood on Octavia's stage, at the see-saw or among
 	# the Pinkies for up to 20 s before anything happened, for the game of somepony you had only gone past. starts_probe.gd, 2026-12-30.)
 	if on_a_storys_ground(STORY_HERE):
+		return true
+	if player != null and _kept_at.any(func(at: Vector2) -> bool: return at.distance_to(Vector2(player.global_position.x, player.global_position.z)) < STORY_HERE):
 		return true
 	# (Any story the card names, not the valley's alone: Spike's hammering in your barn waited out the pause with you stood
 	# at the board and nothing to do, 2026-12-27.)
