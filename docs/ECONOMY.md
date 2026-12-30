@@ -53,29 +53,31 @@ Income on the day / bought so far, in bits. A day is 20 minutes; two are awake f
 
 | end of day | only ponies (5 a day) | a bit of all (3 a day) | hunts bits (3.5 a day) |
 |---|---|---|---|
-| 1 | +353 / 350 | +573 / 490 | +598 / 490 |
-| 2 | +1,746 / 2,010 | +1,363 / 1,780 | +1,611 / 2,010 |
-| 3 | +3,333 / 5,235 | +2,372 / 4,140 | +2,752 / 4,860 |
-| 4 | +5,335 / 9,495 | +3,566 / 7,775 | +4,177 / 8,575 |
-| 5 | +7,877 / 16,600 | +4,939 / 12,375 | +5,777 / 14,100 |
-| 6 | +10,743 / 27,500 | +6,621 / 16,600 | +8,013 / 19,475 |
-| 7 | +13,234 / 40,900 | +8,487 / 27,500 | +10,062 / 27,500 |
-| 8 | +15,205 / 51,250 | +10,336 / 34,000 | +12,148 / 40,900 |
-| 9 | +16,717 / 65,050 | +12,161 / 40,900 | +14,290 / 51,250 |
-| 10 | +17,797 / 85,050 | +14,008 / 51,250 | +15,854 / 65,050 |
-| 11 | +18,391 / 108,050 | +15,579 / 65,050 | +17,177 / 85,050 |
-| 12 | +18,580 / 108,050 | +16,900 / 85,050 | +18,118 / 108,050 |
-| 13 | +18,580 / 108,050 | +17,809 / 108,050 | +18,776 / 108,050 |
-| 14 | +18,580 / 108,050 | +18,447 / 108,050 | +19,117 / 108,050 |
-| 15 | +18,580 / 108,050 | +18,806 / 108,050 | +19,175 / 108,050 |
-| has all that does something | Day 4 | Day 4 | Day 4 |
-| has all there is (108,050) | Day 11 | Day 13 | Day 12 |
+| 1 | +164 / 0 | +451 / 350 | +476 / 350 |
+| 2 | +502 / 650 | +683 / 940 | +877 / 1,230 |
+| 3 | +812 / 1,230 | +1,060 / 2,010 | +1,343 / 2,610 |
+| 4 | +1,570 / 2,960 | +1,455 / 3,335 | +1,790 / 4,485 |
+| 5 | +2,417 / 5,235 | +1,829 / 5,235 | +2,240 / 6,610 |
+| 6 | +3,226 / 8,575 | +2,317 / 7,775 | +2,942 / 9,495 |
+| 7 | +3,822 / 12,375 | +2,855 / 9,495 | +3,496 / 12,375 |
+| 8 | +4,265 / 16,600 | +3,402 / 12,375 | +4,075 / 16,600 |
+| 9 | +4,659 / 19,475 | +3,953 / 16,600 | +4,721 / 19,475 |
+| 10 | +4,913 / 23,475 | +4,499 / 19,475 | +5,011 / 23,475 |
+| 11 | +5,042 / 27,500 | +4,822 / 23,475 | +5,275 / 27,500 |
+| 12 | +5,080 / 34,000 | +5,128 / 27,500 | +5,504 / 34,000 |
+| 13 | +5,080 / 40,900 | +5,324 / 34,000 | +5,643 / 40,900 |
+| 14 | +5,080 / 40,900 | +5,444 / 40,900 | +5,703 / 40,900 |
+| 15 | +5,080 / 51,250 | +5,457 / 40,900 | +5,675 / 51,250 |
+| has all that does something | Day 6 | Day 6 | Day 5 |
+| has all there is (108,050) | not by Day 15 | not by Day 15 | not by Day 15 |
 
-With half the ponies (1.5 a day) "a bit of all" has everything useful on Day 5, earns 6,800 on Day 10 and has 65,000 worth on Day 15.
+**Changed 2026-12-30** (systems/production.gd): a happy pony's gem every 40 s, not 20, and a level adds a fifth, not half. Before it
+"a bit of all" earned 2,372 on Day 3, 8,487 on Day 7 and 18,806 on Day 15, had everything useful on Day 4 and everything there is on
+Day 13; nine bits in ten came out of the pens for no minutes at all, and made every game's pay pointless. To undo it, those two numbers.
 
-What it says: from Day 3 on **nine bits in ten come out of the pens**, for no minutes at all. Everything else put together is
-200 to 700 a day, on purpose about 25 to 60 a minute, so no single game makes the others pointless; the pens make all of them pointless.
-Nopony is ever stuck: the first pens are free, wild food is free, gems come from Day 1, and the fine goes on the debt if you can not pay it.
+Everything else put together is 200 to 700 a day, on purpose about 25 to 60 a minute. Nopony is ever stuck: the first pens are free,
+wild food is free, gems come from Day 1, and the fine goes on the debt if you can not pay it. Minutes a thing takes and ponies won a
+day are guesses; the amounts are from the code.
 
 ---
 

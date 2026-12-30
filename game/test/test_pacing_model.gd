@@ -42,8 +42,8 @@ func _first_hour_before() -> int:
 		+ NAMED_PER_CYCLE.size() * LedgerScript.delivery_credit(COMMON, false))
 
 
-func _trip_gems() -> int:
-	return int(RESIDENTS * TRIP_SECONDS / ProductionScript.PRODUCTION_PERIOD_SECONDS)
+func _trip_gems(period: float = ProductionScript.PRODUCTION_PERIOD_SECONDS) -> int:
+	return int(RESIDENTS * TRIP_SECONDS / period)
 
 
 func test_the_owners_first_hour_of_repeats_earns_well_under_two_thirds() -> void:
@@ -55,8 +55,9 @@ func test_the_owners_first_hour_of_repeats_earns_well_under_two_thirds() -> void
 
 
 func test_a_mid_game_market_trip_sells_for_fifteen_percent_less() -> void:
+	assert_between(_trip_gems(20.0), 700, 900, "the owner's ~800 gems, at a gem every 20 s")
 	var gems := _trip_gems()
-	assert_between(gems, 700, 900, "the owner's ~800 gems")
+	assert_between(gems, 350, 450, "half as many since 2026-12-30 (docs/ECONOMY.md)")
 	var e := EconomyScript.new()
 	var now := e.sell(COMMON, gems)
 	var before: int = gems * 5  # a common gem sold for 5 before PS9

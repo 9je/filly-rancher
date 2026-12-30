@@ -133,7 +133,7 @@ def run(strategy, r, rng):
 # Three players by minutes of play, Days 1 to 15:  python3 tools/econ_sim_v2.py --players
 # Bits, days and limits are from the code. MINUTES, ponies won a day and how well a game goes are GUESSES.
 GEM = (2, 3, 4, 7)                    # economy.gd GEM_VALUE_BY_RARITY
-RATE, HAPPY, FOOD = 60, 0.9, 10       # gems a day at level 0; mean happiness; bits of food a pony a day
+RATE, HAPPY, FOOD = 30, 0.9, 10       # gems a day at level 0; mean happiness; bits of food a pony a day
 POOL = (0, 1, 2, 0, 1, 2, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 3, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 2, 0, 3, 1, 2, 0, 1, 2, 3, 0, 2)
 SHOW_TOPS_OUT = 9                     # pony_show.gd RIVALS_PEAK
 # name, bits, minutes, first day, every n days (0: once)
@@ -165,7 +165,7 @@ def players():
             won = min(len(POOL), won + a_day)
             while len(herd) < min(int(won), room):
                 herd.append([POOL[len(herd)], 0])
-            gems = sum(RATE * HAPPY * (1 + 0.5 * lv) * GEM[r] - FOOD for r, lv in herd) * (0.5 if day == 1 else 1)
+            gems = sum(RATE * HAPPY * (1 + 0.2 * lv) * GEM[r] - FOOD for r, lv in herd) * (0.5 if day == 1 else 1)
             other, t = 0.0, awake - pony_min - 1.0           # (a minute for the Market)
             if taste != "none":
                 # The show: she wins when one of hers is good enough (coat 40 + 10 a level is the hardest).
