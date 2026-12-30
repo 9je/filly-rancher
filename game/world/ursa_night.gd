@@ -146,6 +146,8 @@ func _mine(day: int) -> bool:
 		var n: Node = ranch.call(id) if ranch.has_method(id) else null
 		if n != null and n.has_method("calls_tonight") and bool(n.call("calls_tonight", day)):
 			return false
+		if n != null and n.has_method("has_the_night") and bool(n.call("has_the_night", day)):
+			return false
 	return true
 
 

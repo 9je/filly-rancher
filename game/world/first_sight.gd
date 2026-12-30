@@ -138,6 +138,7 @@ func begin_way(id: String) -> void:
 	if _story() != null:
 		_story().call("set_var", "fs_her", String(who))
 		_story().call("set_var", WAY, id)
+		_story().call("set_var", NIGHT_OF, _day)
 
 
 ## Whoever runs INVITED or BROKE IN, called when it is first wanted.
@@ -203,6 +204,15 @@ func tick(phase: int, day: int) -> void:
 func calls_tonight(day: int) -> bool:
 	_day = day
 	return not done() and step == WAIT and kind() in [Ways.FOLLOWED, Ways.BROKE_IN]
+
+
+## The night it begins, and the one you go in: somepony is kicking at that wall, and the bear came into town a minute later.
+## (Any other night the way in only stands open, and nothing waits for it.)
+const NIGHT_OF := "fs_night"
+
+
+func has_the_night(day: int) -> bool:
+	return step > AJAR and step != CHOSEN or kind() in [Ways.FOLLOWED, Ways.BROKE_IN] and int(_var(NIGHT_OF, -1)) == day
 
 
 func idle() -> bool:
@@ -728,4 +738,5 @@ func _done(route: String) -> void:
 	if _story() == null:
 		return
 	_story().call("set_flag", DONE)
+	_story().call("set_var", NIGHT_OF, _day)
 	_story().call("set_var", ROUTE, route)
