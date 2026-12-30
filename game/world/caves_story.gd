@@ -21,6 +21,7 @@ const PonyPaintScript := preload("res://systems/pony_paint.gd")
 ## The one she gives you back, and the two later visits (docs/AREA_DEPTH.md 4).
 const CopyScript := preload("res://world/caves_copy.gd")
 const AgainScript := preload("res://world/caves_again.gd")
+const RunScript := preload("res://world/caves_run.gd")
 
 const MET := "caves_met"
 const FOUND := "caves_found"
@@ -72,6 +73,8 @@ var marble: StageActor
 var _doubles: Array = []
 var copy: Node3D
 var again: Node3D
+## The other cart, on any later day (world/caves_run.gd).
+var run: Node3D
 ## Ponies you sent, as she does them, by which of her faces (0, 2, 3).
 var _known := {}
 
@@ -94,6 +97,9 @@ func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	again = AgainScript.new()
 	add_child(again)
 	again.call("setup", self)
+	run = RunScript.new()
+	add_child(run)
+	run.call("setup", self)
 
 
 # --- the story ------------------------------------------------------------------------------
@@ -681,10 +687,11 @@ func _lay_nook() -> void:
 func _lay_rides() -> void:
 	for r: Vector2 in [RIDE, RIDE_IN]:
 		caves.call("put", &"cv_cart", r.x, r.y, 0.4)
+	run.call("lay")
 
 
 func _process(delta: float) -> void:
-	if player == null:
+	if player == null or bool(run.get("on")):
 		return
 	if spike != null and due() and not _busy and not Cinematic.is_playing():
 		_lead(delta)
@@ -1138,6 +1145,9 @@ func offer(from: Vector3) -> String:
 			return "ride out"
 		if Vector2(l.x, l.z).distance_to(RIDE_IN) < 3.0:
 			return "ride in"
+		var down: String = run.call("offer", l)
+		if down != "":
+			return down
 	return light.call("offer", from)
 
 
@@ -1151,6 +1161,8 @@ func use() -> bool:
 			_ride(false)
 		"ride in":
 			_ride(true)
+		"the long way down":
+			run.call("go")
 		_:
 			return bool(light.call("use"))
 	return true
