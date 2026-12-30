@@ -92,15 +92,26 @@ func stands_back() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
-		_set = true
-		_setup()
+		# (A glass a frame: all nine in one were 40 ms.)
+		_set = _setup()
+		super(delta, INF)
+		return
 	_always(delta)
 	super(delta, dist)
 
 
 # --- what stands there -------------------------------------------------------------------
 
-func _setup() -> void:
+## The next piece of it, and whether that was the last.
+func _setup() -> bool:
+	if machine != null:
+		if posts.size() < int(by_tier(7, 8, 9)):
+			_next_glass()
+			return false
+		_new_rec()
+		_dull()
+		pony_to(on_ground(c + dir * 1.9 - right * 1.3), 5.0)
+		return true
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	c = arena(arena_size())
@@ -117,16 +128,19 @@ func _setup() -> void:
 	lamp.light_energy = 0.0
 	add_child(lamp)
 	lamp.global_position = c + Vector3(0, 3.2, 0)
+	return false
+
+
+func _next_glass() -> void:
 	var many: int = by_tier(7, 8, 9)
-	for i in many:
-		var way := dir.rotated(Vector3.UP, TAU * (i + 0.5) / many)
-		var at := open_spot(c + way * 4.8, 0.8, 3.0, posts, 2.4)
-		posts.append(at)
-		model(&"pedestal", at, 0.7)
-		glasses.append(_glass(at, 1.05, 0.7, i))
-	_new_rec()
+	var i := posts.size()
+	var way := dir.rotated(Vector3.UP, TAU * (i + 0.5) / many)
+	var at := open_spot(c + way * 4.8, 0.8, 3.0, posts, 2.4)
+	posts.append(at)
+	model(&"pedestal", at, 0.7)
+	glasses.append(_glass(at, 1.05, 0.7, i))
+	# (Till she begins it is a dull one like the rest.)
 	_dull()
-	pony_to(on_ground(c + dir * 1.9 - right * 1.3), 5.0)
 
 
 func _glass(at: Vector3, size: float, up: float, i: int) -> Dictionary:
