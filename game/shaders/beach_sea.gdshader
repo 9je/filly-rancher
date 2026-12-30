@@ -19,12 +19,20 @@ uniform vec3 mid : source_color = vec3(0.12, 0.58, 0.68);
 uniform vec3 shallow : source_color = vec3(0.30, 0.76, 0.74);
 uniform vec3 river : source_color = vec3(0.302, 0.663, 0.863);
 uniform vec3 river_line : source_color = vec3(0.45, 0.78, 0.92);
+// The waves of the boat trip (world/beach_boat.gd): how high, and its own clock. 0: none, as it always was.
+uniform vec2 swell = vec2(0.0, 0.0);
 varying vec3 wp;
+varying float roll;
+
+// The same sum is in world/beach_boat.gd (swell): what is seen is what the boat stands on.
+float swell_at(vec2 p) {
+	return 0.72 * sin(p.y * 0.23 + swell.y * 1.35 + 0.9 * sin(p.x * 0.045)) + 0.28 * sin(p.y * 0.13 - p.x * 0.17 + swell.y * 0.9);
+}
 
 // How far past the foot of the wall of water. Its two ends are ahead of its middle: she sees it on
 // both sides of her.
 float past_wall(vec2 p) {
-	return p.y - wall.x + 24.0 * smoothstep(8.0, 34.0, abs(p.x - who[0].x)) + sin(p.x * 0.11) * 2.0 + sin(p.x * 0.31 + TIME) * 0.6;
+	return p.y - wall.x + 24.0 * smoothstep(8.0, 34.0, abs(p.x - who[0].x)) + sin(p.x * 0.11) * 2.0 + sin(p.x * 0.31 + TIME) * 0.6 * step(wall.w, 0.01);
 }
 
 void vertex() {
@@ -34,10 +42,11 @@ void vertex() {
 		float y = shore_o.y + sea;
 		float dz = past_wall(p);
 		y = mix(y, shore_o.y + wall.z, smoothstep(-1.5, 3.5, dz) * step(0.01, wall.y));
-		float hump = wall.y * smoothstep(-3.6, 0.0, dz) * (1.0 - smoothstep(0.0, 13.0, dz));
+		float hump = wall.y * smoothstep(-3.6 - wall.w, 0.0, dz) * (1.0 - smoothstep(0.0, 13.0, dz));
 		// Rollers a long way out; nothing of them left where it is shallow.
 		float far = smoothstep(0.7, 3.0, y - shore_o.y - bed_at(p)) + smoothstep(280.0, 330.0, p.y);
-		y += hump + clamp(far, 0.0, 1.0) * 0.16 * (sin(p.y * 0.42 + TIME * 1.1 + sin(p.x * 0.07) * 1.4) + 0.5 * sin(p.y * 0.19 - p.x * 0.11 + TIME * 0.7));
+		roll = swell.x * swell_at(p) * smoothstep(0.5, 2.6, sea - bed_at(p));
+		y += hump + roll + step(swell.x, 0.001) * clamp(far, 0.0, 1.0) * 0.16 * (sin(p.y * 0.42 + TIME * 1.1 + sin(p.x * 0.07) * 1.4) + 0.5 * sin(p.y * 0.19 - p.x * 0.11 + TIME * 0.7));
 		wp.y = y;
 		VERTEX.y += y - (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	}
@@ -65,6 +74,12 @@ void fragment() {
 	float w1 = 0.05 + fwidth(dd) * 0.7;
 	vec3 c = mix(shallow, mid, smoothstep(0.55 - w1, 0.55 + w1, dd));
 	c = mix(c, deep, smoothstep(1.9 - w1 * 3.0, 1.9 + w1 * 3.0, dd));
+	if (swell.x > 0.001) {
+		// Flat light shows no wave: a dark trough, a green back, white along the top of the high ones.
+		float r = roll / 1.25 + (n2.g - 0.5) * 0.25;
+		c = mix(c, deep * 0.78, smoothstep(0.05, -0.12, r) * 0.55);
+		c = mix(c, shallow, smoothstep(0.30, 0.40, r) * 0.45);
+	}
 	c = mix(c, river, rv);
 	// The cells: the valley's pattern.
 	float ln = smoothstep(0.38, 0.62, n1.r) * (1.0 - smoothstep(30.0, 90.0, dist));
@@ -98,6 +113,10 @@ void fragment() {
 	float line = smoothstep(0.5 - lw, 0.5, f) * (1.0 - smoothstep(0.5, 0.5 + lw, f));
 	line *= (1.0 - smoothstep(0.55, 1.15, d)) * smoothstep(0.30, 0.52, n2.g + n1.g * 0.35) * open_sea;
 	float foam = max(rim, line);
+	if (swell.x > 0.001) {
+		float r = roll / 1.25 + (n1.g - 0.5) * 0.30 + (n2.g - 0.5) * 0.2;
+		foam = max(foam, smoothstep(0.66, 0.70, r) * 0.85);
+	}
 	for (int i = 0; i < 4; i++) {
 		if (who[i].w > 0.5) {
 			vec2 q = p - who[i].xy;
@@ -112,16 +131,17 @@ void fragment() {
 		// The wall: a dark green face with the water running up it, a ragged white lip, and what it
 		// has churned up before it and left behind it.
 		float dz = past_wall(p);
-		float face = smoothstep(-3.7, -3.0, dz) * (1.0 - smoothstep(-0.5, 0.2, dz));
+		float fw = wall.w;
+		float face = smoothstep(-3.7 - fw, -3.0 - fw, dz) * (1.0 - smoothstep(-0.5, 0.2, dz));
 		float up = texture(cells, vec2(p.x * 0.16, wp.y * 0.10 - TIME * 0.22)).r;
 		float up2 = texture(cells, vec2(p.x * 0.045 + 0.3, wp.y * 0.05 - TIME * 0.12)).g;
-		vec3 fc = mix(deep * 0.80, mid, smoothstep(-3.4, 0.0, dz + (up2 - 0.5) * 2.4));
+		vec3 fc = mix(deep * 0.80, mid, smoothstep(-3.4 - fw, 0.0, dz + (up2 - 0.5) * 2.4));
 		fc = mix(fc, shallow * 1.1, smoothstep(0.42, 0.60, up) * 0.75);
 		c = mix(c, fc, face);
 		foam *= 1.0 - face;
 		float rough = (up - 0.5) * 0.35 + (up2 - 0.5) * 1.5 + (n1.g - 0.5) * 0.6 + 0.35 * sin(p.x * 1.3 + TIME * 2.6);
 		float lip = smoothstep(-0.95, -0.75, dz + rough) * (1.0 - smoothstep(1.3, 1.6, dz + rough));
-		float foot = smoothstep(-4.3, -4.1, dz + rough * 0.6) * (1.0 - smoothstep(-3.2, -3.0, dz + rough * 0.6));
+		float foot = smoothstep(-4.3, -4.1, dz + fw + rough * 0.6) * (1.0 - smoothstep(-3.2, -3.0, dz + fw + rough * 0.6));
 		float wake = smoothstep(0.50, 0.56, n1.g * 0.6 + n2.g * 0.5 - dz * 0.012) * smoothstep(1.0, 2.0, dz) * (1.0 - smoothstep(9.0, 20.0, dz));
 		foam = max(foam, max(max(lip, foot), wake * 0.8));
 	}

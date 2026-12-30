@@ -9,7 +9,7 @@ uniform sampler2D cells : filter_linear_mipmap_anisotropic, repeat_enable;
 // The sea: its height, how high it lately stood, and the wall of water of the last run.
 uniform float sea = -0.75;
 uniform float wet_to = -0.75;
-uniform vec4 wall = vec4(1000.0, 0.0, 0.0, 0.0); // where (z), how high, the sea's height behind it
+uniform vec4 wall = vec4(1000.0, 0.0, 0.0, 0.0); // where (z), how high, the sea's height behind it, how much longer than 3.6 its face is (world/beach_boat.gd)
 uniform vec3 sun_way = vec3(0.9, 0.2, 0.2);
 uniform vec3 sun_gold : source_color = vec3(1.0, 0.80, 0.42);
 uniform vec3 air : source_color = vec3(1.0, 0.68, 0.46);
