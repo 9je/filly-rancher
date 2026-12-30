@@ -43,6 +43,8 @@ var _clock := 0.0
 var _motes: MultiMeshInstance3D
 var _beacon: MeshInstance3D
 var _strength := 0.0
+## Pointed somewhere since it was last laid out.
+var _stale := false
 ## What _layout() last placed (the headless renderer keeps no MultiMesh transforms to read).
 var _placed: Array[Vector3] = []
 var _sizes: Array[float] = []
@@ -90,22 +92,31 @@ func _ready() -> void:
 func point(from: Vector3, to: Vector3) -> void:
 	_from = from
 	_to = to
-	_layout()
+	# (Laid out once a drawn frame, in _process, and not here as well: 26 looks at the ground each time.)
+	_stale = true
 
 
 ## Where the motes are drawn now, for the suite.
 func mote_positions() -> Array[Vector3]:
+	_fresh()
 	return _placed.duplicate()
 
 
 ## Each drawn mote's size, nearest first, for the suite (the headless renderer keeps no
 ## MultiMesh transforms to read back).
 func mote_sizes() -> Array[float]:
+	_fresh()
 	return _sizes.duplicate()
 
 
 func beacon_shown() -> bool:
+	_fresh()
 	return _beacon != null and _beacon.visible
+
+
+func _fresh() -> void:
+	if _stale:
+		_layout()
 
 
 func _process(delta: float) -> void:
@@ -122,6 +133,7 @@ func _ground(x: float, z: float, fallback: float) -> float:
 
 
 func _layout() -> void:
+	_stale = false
 	if _motes == null:
 		return
 	var mm := _motes.multimesh
