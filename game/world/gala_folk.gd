@@ -154,6 +154,34 @@ static func bare(who: String, on: Node3D) -> Node3D:
 
 
 static func clothe(body: Node3D, who: String) -> void:
+	for k in CLOTHE_IN:
+		clothe_step(body, who, k)
+
+
+## Her things on her; all of them one piece; her shadow and her coat one piece each. For whoever has a frame for each:
+## all three in one were 20 to 26 ms.
+const CLOTHE_IN := 3
+static func clothe_step(body: Node3D, who: String, k: int) -> void:
+	match k:
+		0:
+			_put_all_on(body, who)
+		1:
+			# Celestia's crown and mane, and Moondancer's things, come off or change by themselves.
+			if who.begins_with("tourist") or who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
+				one_cloth(body)
+			_spare(body)
+		2:
+			if ToonStyler.shading_enabled:
+				_lean(body)
+			var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
+			if a != null:
+				for gait: StringName in [&"idle", &"walk", &"trot"]:
+					if a.has_animation(gait):
+						a.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
+				a.play(&"idle")
+
+
+static func _put_all_on(body: Node3D, who: String) -> void:
 	var tourist := who.begins_with("tourist")
 	match who:
 		"celestia", "luna":
@@ -187,18 +215,6 @@ static func clothe(body: Node3D, who: String) -> void:
 					put_on(body, &"ga_gown", Color(row[1]))
 					put_on(body, &"ga_bodice", Color(row[1]))
 				put_on(body, row[2], Color(row[1]) if row[1] != "" else Color.WHITE)
-	# Celestia's crown and mane, and Moondancer's things, come off or change by themselves.
-	if tourist or who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
-		one_cloth(body)
-	_spare(body)
-	if ToonStyler.shading_enabled:
-		_lean(body)
-	var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
-	if a != null:
-		for gait: StringName in [&"idle", &"walk", &"trot"]:
-			if a.has_animation(gait):
-				a.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
-		a.play(&"idle")
 
 
 ## His great wave of hair, moved from how it sits on him: its own rotation is the head bone's, and written over it lay on his face.

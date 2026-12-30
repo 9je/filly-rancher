@@ -313,7 +313,7 @@ func begin() -> void:
 	add_child(_root)
 	_root.global_position = O
 	track = TrackScript.new(rows(), true)
-	_steps = [_port, _balloons, _bridge, _isle, _banks, _resort, _skyline, _wheel, _hall_walls, _hall_floor, _hall_middle, _hall_things, _office,
+	_steps = [_port, _balloons, _bridge, _isle, _banks, _resort, _skyline, _afloat, _wheel, _hall_walls, _hall_floor, _hall_middle, _hall_things, _office,
 		_arcade, _arcade_things, _stage, _stage_things, _yonder, _back_rooms, _back_things]
 	var s := 0.0
 	while s < track.length:
@@ -478,6 +478,9 @@ func _skyline() -> void:
 			[&"vg_sky_tower", 64.0, -104.0, 0.0, 1.35], [&"vg_sky_gem", -46.0, -122.0, 0.4, 1.35], [&"vg_sky_tower", -150.0, -60.0, 0.5, 1.7], [&"vg_sky_castle", 170.0, -80.0, -1.2, 1.7],
 			[&"vg_sky_gem", 156.0, 90.0, 1.0, 1.3], [&"vg_sky_pagoda", -160.0, 110.0, 1.9, 1.5], [&"vg_sky_fort", 20.0, -190.0, 0.2, 1.8]]:
 		put(&"sky", r[0], r[1], r[2], r[3], r[4], -10.0)
+
+
+func _afloat() -> void:
 	for r: Array in [[-38.0, 74.0, 17.0, 1.1], [40.0, 92.0, 12.0, 1.0], [84.0, 20.0, 40.0, 1.5], [-70.0, 6.0, 46.0, 1.4]]:
 		_bob.append([put(&"sky", &"vg_float", r[0], r[1], atan2(-r[0], 100.0 - r[1]), r[3], r[2]), r[2], r[0]])
 	# The rainbow over all of it (Cloudsdale's).

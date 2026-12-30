@@ -131,6 +131,11 @@ func _wait_there() -> void:
 	place.call("stand_balloon")
 	place.call("read_ahead")
 	place.call("begin")
+	# (A frame after the balloon: both in one were 25 to 29 ms.)
+	if not preload("res://systems/reader.gd").no_picture:
+		await get_tree().process_frame
+		if mode != "" or not is_instance_valid(place.get("balloon")) or not (place.get("balloon") as Node3D).visible:
+			return
 	_guide_out()
 
 
