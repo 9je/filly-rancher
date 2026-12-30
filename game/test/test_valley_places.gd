@@ -206,7 +206,7 @@ func test_the_race_is_timed_and_pays_once_a_day() -> void:
 
 
 func test_those_who_were_sent_are_withdrawn() -> void:
-	ranch.gone = [&"derpy"]
+	ranch.gone = [&"derpyhooves"]
 	_place("leaves").call("_write")
 	var t: String = (_place("leaves").get("_list") as Label3D).text
 	assert_string_contains(t, "Derpy  withdrawn")
