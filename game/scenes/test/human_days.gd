@@ -6,6 +6,8 @@ extends SceneTree
 ## on what offers it, looks into the shop and the Palace, walks off the path, and goes to bed.
 ##   godot --headless --fixed-fps 30 --path game -s res://scenes/test/human_days.gd -- --day=3 [--secs=1000] [--seed=1] [--skill=usual]
 ##     [--pace] (what begins, when, and how long after the last: PACE lines, and who stands where: HERD) [--trace] [--trail] [--frames=/abs/dir --every=2] [--from=40 (s into the day)]
+##     [--keep=/abs/file] ONE SAVE, DAY AFTER DAY: the first run lives --day and keeps it there; each run after it goes on from that
+##     file the way Continue does, whatever day it is by then. Each prints KEPT, the ranch as it stands (scratchpad/long_life.sh).
 ##   DAYEV {json}    one kind of trouble: k, what, n (times), s (seconds), at (where first), when
 ##   DAYSUM {json}   the day in one line       DAYS_DONE
 ## What it looks for is in _judge(): each has its own few lines there.
@@ -133,6 +135,9 @@ func _run() -> void:
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
+	var going_on := args.has("keep") and FileAccess.file_exists(String(args.keep))
+	if going_on:
+		await _go_on()
 	paused = false
 	Cinematic.shared(self).skip()
 	story = ranch.call("get_story")
@@ -143,8 +148,14 @@ func _run() -> void:
 	rig = enc.get("rig")
 	rng.seed = int(args.get("seed", "1")) * 977 + day * 31
 	seed(rng.seed)
-	world.call("set_elapsed", day * DAY_S + float(args.get("from", "40")))
-	_history()
+	if going_on:
+		day = int(float(world.call("elapsed")) / DAY_S)
+		rng.seed = int(args.get("seed", "1")) * 977 + day * 31
+		seed(rng.seed)
+		_kept("loaded")
+	else:
+		world.call("set_elapsed", day * DAY_S + float(args.get("from", "40")))
+		_history()
 	ranch.set("_interactive", true)
 	print("DAY_SEES %d things" % Human.stand_up_drawn(String(args.get("drawn", "/home/admin/Documents/filly-rancher/scratchpad/feel_ground2")), ranch))
 	# Out of the door.
@@ -167,8 +178,58 @@ func _run() -> void:
 	await _live(float(args.get("secs", "1000")))
 	h.let_go()
 	_report()
+	if args.has("keep"):
+		await _keep()
 	print("DAYS_DONE")
 	quit(0)
+
+
+## Another process lived up to here: its file into the slot, and in by the way Continue goes.
+func _go_on() -> void:
+	DirAccess.copy_absolute(String(args.keep), ProjectSettings.globalize_path(SaveIO.slot_path(0)))
+	var gs: Object = ranch.get("_game_state")
+	gs.set("autosave_enabled", false)
+	gs.set("world_sync", Callable())
+	paused = false
+	change_scene_to_file("res://world/ranch.tscn")
+	ranch = null
+	for i in 5:
+		await process_frame
+	while ranch == null or ranch.get("boot_done") != true:
+		await process_frame
+		ranch = current_scene
+
+
+## To bed, up in the morning, and saved the way the game saves.
+func _keep() -> void:
+	Cinematic.shared(self).skip()
+	paused = false
+	for tries in 8:
+		if int(float(world.call("elapsed")) / DAY_S) > day:
+			break
+		ranch.call("sleep_till_dawn")
+		for i in 240:
+			await physics_frame
+	for i in 600:
+		await physics_frame
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+	var ok := bool(ranch.call("save_game"))
+	print("KEEP saved %s" % ok)
+	_kept("saved")
+	if ok:
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(SaveIO.slot_path(0)), String(args.keep))
+
+
+func _kept(what: String) -> void:
+	var gs: Object = ranch.get("_game_state")
+	var over := Cal.ORDER.filter(func(o: Dictionary) -> bool: return bool(story.call("has_flag", o.done))).map(func(o: Dictionary) -> String: return String(o.id))
+	var on := Cal.ORDER.filter(func(o: Dictionary) -> bool: return not over.has(String(o.id)) and int(story.call("get_var", Cal.key(o.id), -1)) >= 0).map(func(o: Dictionary) -> String: return String(o.id))
+	print("KEPT %s day %.2f bits %s ponies %d penned %d nodes %d orphans %d over %s open %s card '%s'" % [what, float(world.call("elapsed")) / DAY_S + 1.0,
+		(ranch.get("_economy") as Object).get("bits"),
+		(gs.get("ponies") as Variant).size() if gs.get("ponies") != null else -1,
+		_pens().reduce(func(n: int, q: Object) -> int: return n + (q.call("ponies") as Array).size(), 0),
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), over, on, _card()])
 
 
 # --- living it ----------------------------------------------------------------------------------------------------------
