@@ -39,7 +39,7 @@ var _shown := 0
 var big: StringName = &""
 var big_t := 0.0
 var big_at := Vector3.ZERO
-var big_way := Vector3.BACK
+var big_way := Vector3.ZERO
 var giant: Node3D
 var vine: Node3D
 var bunnies: Array[Node3D] = []
@@ -61,6 +61,7 @@ const NEAR := 2.3
 const FAR := 5.2
 
 var _set_up := false
+var _mid := Vector3.ZERO
 
 
 func begin() -> void:
@@ -76,6 +77,9 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
 		_set_up = true
 		_setup()
+	elif big_way == Vector3.ZERO:
+		# (Its own frame: a hundred looks along the ground.)
+		_find_big(_mid)
 	super(delta, dist)
 
 
@@ -102,7 +106,7 @@ func _setup() -> void:
 	slack_len = by_tier(1.25, 1.1, 0.95)
 	yank_len = by_tier(0.95, 1.1, 1.25)
 	grace = by_tier(0.45, 0.36, 0.3)
-	_find_big(mid)
+	_mid = mid
 	ring = marker(spots[0], GOLD)
 	ring.visible = false
 	closing = ground_cue(spots[0], GOLD, 1.0, 0.9)
