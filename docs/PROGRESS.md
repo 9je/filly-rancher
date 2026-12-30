@@ -552,3 +552,13 @@ own game waiting, and as the nearest she kept every other's from beginning. (2) 
 yard they wait in. (3) Old Fennel stood in that yard and they ran into her for good. Replays of days 5, 7 and 11: 5, 5, 5 games
 before, 8, 8, 6 after; no LINE_STUCK left; one gap of 55 s, else less. First game of the morning 3 to 34 s after waking.
 Probes: yard_probe.gd, human_days.gd --pace (PACE_STUCK, PACE_LEFT). Not seen on film; not played by a person.
+
+## RESUME HERE (2026-12-30, 00:30)
+- A shift until the week's usage resets (Dec 30, 8 PM EST; stop at 99 % weekly by `claude -p "/usage"`). From about 5 PM nothing new: merge, suite, push, a short list to the owner. Plan: PLAN.md.
+- Owner may be at the desk: scratchpad/OWNER_PLAYING exists, so only tools/quiet.sh, no films, no windows, no sound.
+- **In wt-ground2 since 12-29:** ponies in the pens do things together (pen_moments.gd); they walk round what a story puts down (pony_nav.gd); ponies come over after dark; zap apples (everfree_zap.gd) and the cart run (caves_run.gd); two bug hunts (get unstuck, sent and taken ponies everywhere, skipped films, pay after a load, both big rides whole again); the lag pass.
+- **Suite tw37 at 72154d8a:** 426 of 431. Three are the old "nothing failed, some pending". test_pen_moments: the test paced by the PC's clock and was raced; now it walks. test_audio_audit ran into the 10 minute limit; it now remembers what it measured (tools/audio_audit.py, --fresh).
+- **Replays** (human_days --pace): days 2, 5, 7, 9, 10, 12 through; day 14 cut by the clock at 808 s without an error. Worst wait 40 to 61 s, one of 77 s (day 5). One LINE_STUCK left, day 10, by the recital chairs; the net caught her.
+- **Not seen on film: anything of this list.** scratchpad/night_films.sh and scratchpad/night_lag.sh are ready for when the PC is free. Rainbow Dash's rope slip (38 to 53 ms) is not script time: GPU.
+- Running: wt-beach2 (.worktrees/home, a reason to return to the beach), wt-reload (.worktrees/holes, a real quit and load inside every story).
+- Not done for v0.1.13: long gate, Windows with the small update, the owner's yes.

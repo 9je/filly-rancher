@@ -86,6 +86,15 @@ func _run(secs: float, each := Callable()) -> void:
 			each.call()
 
 
+## You, up and down at a walk, by the test's own clock. (By the PC's it was a jitter of up to 24 m/s: somepony could race it,
+## which is no turn of theirs, and the suite of 2026-12-30 called that "chase" twice running.)
+func _pace() -> Callable:
+	var t := [0.0]
+	return func() -> void:
+		t[0] += STEP
+		you.global_position.x = 0.4 * sin(2.5 * t[0])
+
+
 ## Her record of it, and what else it takes.
 func _start(kind: StringName, ps: Array[Node3D]) -> bool:
 	match kind:
@@ -199,7 +208,7 @@ func test_the_pair_is_waited_for_and_never_the_same_twice_running() -> void:
 	ranch.habits.call("begin", ps[0], pen)
 	m.set("_next", 0.0)
 	# (You pace about: whoever stands still is sat with.)
-	var step := func() -> void: you.global_position.x = 0.4 * sin(float(Time.get_ticks_usec()))
+	var step := _pace()
 	_run(3.0, step)
 	assert_true((m.get("now") as Dictionary).is_empty(), "she is at her own things")
 	assert_true((ranch.habits.get("quiet") as Array).has(pen), "and the pen is kept for them")
@@ -213,6 +222,7 @@ func test_the_pair_is_waited_for_and_never_the_same_twice_running() -> void:
 		m.set("_next", 0.0)
 		_run(5.0, step)
 		assert_false((m.get("now") as Dictionary).is_empty())
+		assert_eq((m.get("now") as Dictionary).get("kind"), m.get("last"), "a turn of theirs, not something to do with you")
 		assert_ne(m.get("last"), had[-1], str(had))
 		had.append(m.get("last"))
 
@@ -279,7 +289,7 @@ func test_that_evening_they_look_down_the_road_and_nothing_else_goes_on() -> voi
 	pen.remove_pony(uid)
 	_run(0.5)
 	assert_eq((m.get("now") as Dictionary).get("kind"), &"look_road")
-	var step := func() -> void: you.global_position.x = 0.4 * sin(float(Time.get_ticks_usec()))
+	var step := _pace()
 	var had := {}
 	_run(90.0, func() -> void:
 		step.call()

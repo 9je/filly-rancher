@@ -34,11 +34,13 @@ up) but never far hotter, which is the "ambience too loud" note in number form.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
 import subprocess
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -272,6 +274,43 @@ def measure(path: Path) -> dict:
     }
 
 
+class Known:
+    """WHAT WAS MEASURED BEFORE. A file is known by its place, its bytes, this script's bytes and ffmpeg's version: change
+    any of them and it is measured again. Only what passed is kept, and what a run cut short had measured is not lost
+    (2026-12-30: 1431 files took 7 to 10 minutes, every time, and the suite's limit is 10). --fresh forgets it all."""
+
+    def __init__(self, repo: Path, fresh: bool) -> None:
+        self.at = repo / "game" / ".godot" / "audio_audit.jsonl"
+        self.repo = repo
+        self.lock = threading.Lock()
+        ver = subprocess.run([FFMPEG, "-version"], capture_output=True).stdout.split(b"\n")[0]
+        self.salt = hashlib.sha256(Path(__file__).read_bytes() + ver).digest()
+        self.rows: dict[str, dict] = {}
+        self.hits = 0
+        if self.at.exists() and not fresh:
+            for line in self.at.read_text().splitlines():
+                try:
+                    key, row = json.loads(line)
+                    self.rows[key] = row
+                except ValueError:
+                    pass  # (the last line of a run that was stopped)
+
+    def measure(self, path: Path) -> dict:
+        full = path.resolve()
+        place = str(full.relative_to(self.repo)) if full.is_relative_to(self.repo) else str(full)
+        key = hashlib.sha256(self.salt + place.encode() + b"\0" + path.read_bytes()).hexdigest()
+        row = self.rows.get(key)
+        if row is not None:
+            with self.lock:
+                self.hits += 1
+            return {**row, "file": str(path)}
+        row = measure(path)
+        if row["verdict"] == "PASS" and self.at.parent.is_dir():
+            with self.lock, self.at.open("a") as out:
+                out.write(json.dumps([key, row]) + "\n")
+        return row
+
+
 def fmt(v) -> str:
     return "n/a" if v is None else f"{v:.1f}"
 
@@ -282,6 +321,7 @@ def main() -> int:
     ap.add_argument("--json", default=None)
     ap.add_argument("files", nargs="*")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--fresh", action="store_true", help="measure every file again")
     args = ap.parse_args()
     if args.selftest:
         rng = np.random.default_rng(1)
@@ -309,8 +349,9 @@ def main() -> int:
         files = sorted(p for p in root.rglob("*") if p.suffix.lower() in EXTS
                        and ".godot" not in p.parts and p.is_file())
     # (Four at once, ffmpeg does the work: one by one the 1200 took longer than the test may on a busy PC.)
+    known = Known(repo, args.fresh)
     with ThreadPoolExecutor(4) as pool:
-        rows = list(pool.map(measure, files))
+        rows = list(pool.map(known.measure, files))
     failed = 0
     print(f"{'verdict':7} {'file':48} {'kind':7} {'dur':>6} {'peak':>6} {'TP':>6} "
           f"{'clip':>5} {'flat':>5} {'floor':>7} {'crest':>6} {'LUFS':>6}")
@@ -326,6 +367,7 @@ def main() -> int:
               f"{r['loudness_lufs']:6.1f}"
               + (("  <- " + "; ".join(r["reasons"])) if r["reasons"] else ""))
         failed += r["verdict"] == "FAIL"
+    print(f"(measured now: {len(rows) - known.hits}, known unchanged: {known.hits})")
     print(f"AUDIO_AUDIT files={len(rows)} failed={failed}")
     if args.json:
         Path(args.json).write_text(json.dumps(rows, indent=1))
