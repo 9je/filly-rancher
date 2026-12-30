@@ -1122,6 +1122,9 @@ func hailed() -> Node3D:
 		return null
 	if not _by_staged and not handles(p) or not _by_staged and under_way(p):
 		return null
+	# (Won this very moment: "E Lotus" over a pony already yours, and nothing came of it. Day 10, 2026-12-29.)
+	if _is_yours(p):
+		return null
 	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show():
 		return null
 	return p

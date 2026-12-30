@@ -352,6 +352,9 @@ func test_stand_by_a_pony_and_e_begins_hers_whatever_else_is_on() -> void:
 		await get_tree().physics_frame
 	assert_eq(enc.offer("E"), "E Berry Punch")
 	assert_eq(enc.offer("E", true), "", "a door right here goes first")
+	her.add_to_group(&"penned")
+	assert_eq(enc.offer("E"), "", "won this very moment: she is yours, and there is nothing to press")
+	her.remove_from_group(&"penned")
 	enc.offer("E")
 	enc.hail(enc.hailed())
 	assert_false(enc.active(other), "the other's is over")
