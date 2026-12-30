@@ -1072,7 +1072,7 @@ func _ready() -> void:
 				push_error("ranch: --world-time=%s is not a number of seconds; ignored."
 					% seconds)
 
-	_interactive = (DisplayServer.get_name() != "headless" or BootIntentScript.bot) \
+	_interactive = (not preload("res://systems/reader.gd").no_picture or BootIntentScript.bot) \
 		and _screenshot_dir == ""
 	if _interactive:
 		_start_play_clock()
@@ -1385,7 +1385,7 @@ func _ready() -> void:
 	if _interactive and player != null:
 		if pause_menu != null and pause_menu.has_method("prepare_settings") and DisplayServer.get_name() != "headless":
 			await pause_menu.call("prepare_settings")
-		if DisplayServer.get_name() != "headless":
+		if not preload("res://systems/reader.gd").no_picture:
 			(preload("res://char_games/registry.gd")).keep_all()
 		await ShaderWarmupScript.tour(self, RnlLayout.BOUNDS, player.global_position,
 			Callable(rnl_world if rnl_world != null else terrain, "height_at"),
@@ -7209,7 +7209,7 @@ func _canon_drip() -> void:
 		if not is_inside_tree():
 			break
 		# (While it waited, another's turn may have come: hers is not the body put together, and on the spot that was 140 ms.)
-		if _canon_next != null and _canon_model_due() != _canon_next_model and DisplayServer.get_name() != "headless":
+		if _canon_next != null and _canon_model_due() != _canon_next_model and not preload("res://systems/reader.gd").no_picture:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)
 			await get_tree().create_timer(CANON_DRIP).timeout
 			continue

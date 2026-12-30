@@ -269,7 +269,7 @@ const TOUR_GRID := 3
 
 
 static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callable, beat: Callable) -> void:
-	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--no-shader-tour"):
+	if preload("res://systems/reader.gd").no_picture or OS.get_cmdline_user_args().has("--no-shader-tour"):
 		return
 	var tree := ranch.get_tree()
 	var vp := ranch.get_viewport()

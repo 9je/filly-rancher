@@ -146,7 +146,7 @@ static func ordered_ready(data: PonyData, model_path_override: String = "") -> b
 
 ## order(), and says when she is ready. (With no picture, at once, as plain_at_hand().)
 static func at_hand(data: PonyData, model_path_override: String = "") -> bool:
-	if DisplayServer.get_name() == "headless" or data == null:
+	if ReaderScript.no_picture or data == null:
 		return true
 	order(data, model_path_override)
 	return ordered_ready(data, model_path_override)
@@ -160,7 +160,7 @@ static func order_plain(model_path: String) -> void:
 
 ## Has it put together, and says when it is. (With no picture there is no stop to save anybody from: at once.)
 static func plain_at_hand(model_path: String) -> bool:
-	if DisplayServer.get_name() == "headless":
+	if ReaderScript.no_picture:
 		return true
 	order_plain(model_path)
 	var job: Variant = _orders.get("plain|" + model_path)

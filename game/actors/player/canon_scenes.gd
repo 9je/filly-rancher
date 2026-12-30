@@ -252,7 +252,7 @@ func _body_ahead(pony: Node3D, dist: float) -> void:
 		if dist > CanonSpots.TRIGGER_RADIUS + AHEAD + 4.0:
 			PonyVisuals.cancel_order(data)
 			_ahead_of = null
-	elif dist < CanonSpots.TRIGGER_RADIUS + AHEAD and DisplayServer.get_name() != "headless" \
+	elif dist < CanonSpots.TRIGGER_RADIUS + AHEAD and not preload("res://systems/reader.gd").no_picture \
 			and (_ahead_of == null or now - _ahead_at > 60 or dist < _ahead_dist - 1.0):
 		# (Two of them stand near each other in town: the nearer one's.)
 		if _ahead_of != null:

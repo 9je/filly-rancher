@@ -892,7 +892,7 @@ var _far_accum := 0.0
 
 
 func _update_far() -> void:
-	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+	if preload("res://systems/reader.gd").no_picture or not is_inside_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	var d := cam.global_position.distance_to(global_position) if cam != null else 0.0

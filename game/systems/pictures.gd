@@ -16,7 +16,7 @@ static var _done := {}
 
 static func ahead(jobs: Dictionary) -> void:
 	# (With one worker, or two, they have files to read.)
-	if OS.get_processor_count() < 4 or DisplayServer.get_name() == "headless":
+	if OS.get_processor_count() < 4 or preload("res://systems/reader.gd").no_picture:
 		return
 	var new := {}
 	for key: Variant in jobs:

@@ -112,7 +112,7 @@ static var outline_scale: float = 1.0
 ## are logic runs: every non-visual step (race parts, hidden accessories, marks) still
 ## happens, only the shader swap is skipped. Tests that check the materials themselves set
 ## this true for their own scope.
-static var shading_enabled: bool = DisplayServer.get_name() != "headless"
+static var shading_enabled: bool = not preload("res://systems/reader.gd").no_picture
 
 static var _shared: Dictionary = {}
 

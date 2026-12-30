@@ -130,7 +130,7 @@ var _fetched := {}
 
 
 func _fetch_ahead(id: StringName) -> void:
-	if _fetched.has(id) or DisplayServer.get_name() == "headless":
+	if _fetched.has(id) or preload("res://systems/reader.gd").no_picture:
 		return
 	_fetched[id] = true
 	var def := load("res://data/characters/%s.tres" % id) as CharacterDef

@@ -14,6 +14,11 @@ extends RefCounted
 
 const NEXT := ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
+## There is no picture (tests, most probes): nothing is made ahead, and everypony is there at once, whole and unpainted.
+## A probe that times the main thread without a screen says  --as-seen  and gets the ways of a game with a picture:
+## bodies and files on workers, painted, near and far (scenes/test/frame_book.gd).
+static var no_picture := DisplayServer.get_name() == "headless" and not OS.get_cmdline_user_args().has("--as-seen")
+
 ## In line: path -> how often it was asked for. (A Dictionary keeps its order.)
 static var _line := {}
 ## With a worker now.
@@ -31,7 +36,7 @@ static func room() -> int:
 	# Without a screen (tests, probes) nothing is read ahead: that renderer's own lists are not made for two threads at a
 	# time ("Attempting to initialize the wrong RID", test_crusaders five times in eight). The real one's are: RID_Owner
 	# <Mesh, true> in renderer_rd/storage_rd/mesh_storage.h against dummy/storage/mesh_storage.h, Godot 4.7.2.
-	if n <= 0 and DisplayServer.get_name() == "headless":
+	if n <= 0 and no_picture:
 		return 0
 	if n <= 0:
 		n = int(ProjectSettings.get_setting("threading/worker_pool/max_threads", -1))

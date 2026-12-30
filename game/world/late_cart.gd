@@ -167,7 +167,7 @@ func _stand() -> void:
 	_steps.assign([_stand_cart, _stand_lantern, _stand_puller])
 	for i in 3:
 		_steps.insert(1 + i, _stand_jar.bind(i))
-	while DisplayServer.get_name() == "headless" and not _steps.is_empty():
+	while preload("res://systems/reader.gd").no_picture and not _steps.is_empty():
 		(_steps.pop_front() as Callable).call()
 
 

@@ -35,7 +35,7 @@ const KEEP_FULL: Array[String] = ["eye", "iris", "pupil", "sclera", "lash", "lid
 static var _cache: Dictionary = {}
 ## Chains being built on a worker, by _key(): {task, mesh, arrays, keep, result, users}.
 static var _pending: Dictionary = {}
-static var enabled := DisplayServer.get_name() != "headless"
+static var enabled := not ReaderScript.no_picture
 static var _polling := false
 
 

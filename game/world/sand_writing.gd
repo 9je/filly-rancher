@@ -35,7 +35,7 @@ func write(text: String, h: float, at: Vector2, ground: Callable) -> void:
 		if not _cut.has(c) and not lines.has(c):
 			lines[c] = _outline(MenuStyleScript.title_font(), c)
 	_sum = _spread.bind(lines, _cut.duplicate(), _places(text), h / 60.0, at, ground, _out)
-	if ReaderScript.room() == 0 or DisplayServer.get_name() == "headless":
+	if ReaderScript.room() == 0 or ReaderScript.no_picture:
 		_sum.call()
 		_show()
 	else:

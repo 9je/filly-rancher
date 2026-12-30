@@ -158,7 +158,7 @@ var _plain_folk := {}
 func _process(delta: float) -> void:
 	_folk_in -= delta
 	var film: bool = Cinematic.is_playing()
-	if DisplayServer.get_name() == "headless" or (_folk_in > 0.0 and film == _was_film):
+	if preload("res://systems/reader.gd").no_picture or (_folk_in > 0.0 and film == _was_film):
 		return
 	_folk_in = FOLK_EVERY
 	_was_film = film

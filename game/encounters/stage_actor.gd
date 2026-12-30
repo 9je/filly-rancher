@@ -36,7 +36,7 @@ static func at_hand(pony_id: StringName) -> bool:
 
 ## The same, for a scene that is called by the clock: with no picture there is no stop to save her from.
 static func may_stand(pony_id: StringName) -> bool:
-	return DisplayServer.get_name() == "headless" or at_hand(pony_id)
+	return preload("res://systems/reader.gd").no_picture or at_hand(pony_id)
 
 
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0,

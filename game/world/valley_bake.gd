@@ -165,7 +165,7 @@ static var _held := {}
 
 
 static func fetch_ahead(paths: Array[String]) -> void:
-	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--no-read-ahead"):
+	if ReaderScript.no_picture or OS.get_cmdline_user_args().has("--no-read-ahead"):
 		return
 	for p in paths:
 		if _asked.has(p) or _held.has(p) or not ResourceLoader.exists(p):

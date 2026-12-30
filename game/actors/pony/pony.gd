@@ -1140,7 +1140,7 @@ func _physics_process(delta: float) -> void:
 
 func _update_detail() -> void:
 	if _headless < 0:
-		_headless = 1 if DisplayServer.get_name() == "headless" else 0
+		_headless = 1 if preload("res://systems/reader.gd").no_picture else 0
 	var want: int = Detail.FULL
 	var cam := get_viewport().get_camera_3d() if _headless == 0 and is_inside_tree() else null
 	# HER LINE AND HER SHADOW GO BY DISTANCE ALONE (2026-12-25). They went with the tier, and so with the screen's edge

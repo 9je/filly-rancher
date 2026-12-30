@@ -54,6 +54,12 @@ static func _boot(tree: SceneTree) -> Node:
 	tree.root.get_window().size = Vector2i(1600, 900)
 	BootIntentScript.driven = true
 	BootIntentScript.request_new_game()
+	# --as-seen without a screen (systems/reader.gd no_picture): the tour of the shaders reads every prop and keeps it, and
+	# it waits for pictures nobody draws.
+	var drawn := func() -> void: RenderingServer.frame_post_draw.emit()
+	var unseen: bool = DisplayServer.get_name() == "headless" and not preload("res://systems/reader.gd").no_picture
+	if unseen:
+		tree.process_frame.connect(drawn)
 	tree.change_scene_to_file("res://world/ranch.tscn")
 	var ranch: Node = null
 	for i in 900:
@@ -67,6 +73,8 @@ static func _boot(tree: SceneTree) -> Node:
 		if ranch == null or ranch.get("boot_done") != false:
 			break
 		await tree.process_frame
+	if unseen:
+		tree.process_frame.disconnect(drawn)
 	await frames(tree, 120)
 	mouse_to_corner()
 	# A probe looks at the world, not at the new game's valley flyover (idea F1), which would
