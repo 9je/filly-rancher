@@ -45,26 +45,61 @@ static func apply(pony: Node3D, model_path: String) -> void:
 	var lib := anim.get_animation_library(&"")
 	while not _mend_step(lib, sk, anim, model_path):
 		pass
+	while not _mix_step(pony, lib, sk, anim, model_path):
+		pass
+	var key := _mix_key(pony, model_path)
+	if key == "":
+		return
+	anim.remove_animation_library(&"")
+	anim.add_animation_library(&"", _mixed[key])
+
+
+## Whose hair she wears, if not her own.
+static func _donors(pony: Node3D) -> Array:
 	var donors := {}
 	for m: MeshInstance3D in pony.find_children("*", "MeshInstance3D", true, false):
 		if m.has_meta(&"grafted_from"):
 			donors[String(m.get_meta(&"grafted_from"))] = true
-	if donors.is_empty():
-		return
 	var ids := donors.keys()
 	ids.sort()
-	var key := "%s|%s" % [model_path, "|".join(ids)]
-	if not _mixed.has(key):
-		if _mixed.size() >= MIXED_KEPT:
-			_mixed.clear()
-		var own := AnimationLibrary.new()
-		for clip in lib.get_animation_list():
-			own.add_animation(clip, lib.get_animation(clip).duplicate())
-		for id: String in ids:
-			_hair(own, sk, _sk_path(anim, sk), DonorTable.part_path(StringName(id)), "@" + id)
-		_mixed[key] = own
-	anim.remove_animation_library(&"")
-	anim.add_animation_library(&"", _mixed[key])
+	return ids
+
+
+static func _mix_key(pony: Node3D, model_path: String) -> String:
+	var ids := _donors(pony)
+	return "" if ids.is_empty() else "%s|%s" % [model_path, "|".join(ids)]
+
+
+## Clips for another pony's hair, half made: key -> [her own clips' library, hers, [id, its joints] for each].
+static var _mixing := {}
+
+
+## One clip of them, and whether that was all. (Moon Dancer's, all at once, were 22 ms of the frame she came in.)
+static func _mix_step(pony: Node3D, lib: AnimationLibrary, sk: Skeleton3D, anim: AnimationPlayer, model_path: String) -> bool:
+	var key := _mix_key(pony, model_path)
+	if key == "" or _mixed.has(key):
+		_mixing.erase(key)
+		return true
+	if not _mixing.has(key) or not is_same(_mixing[key][0], lib):
+		var hair := []
+		for id: String in _donors(pony):
+			var from := DonorTable.part_path(StringName(id))
+			hair.append([from, "@" + id, _hair_bones(sk, _sk_path(anim, sk), from, "@" + id)])
+		_mixing[key] = [lib, AnimationLibrary.new(), hair]
+	var own: AnimationLibrary = _mixing[key][1]
+	for clip in lib.get_animation_list():
+		if own.has_animation(clip):
+			continue
+		var a: Animation = lib.get_animation(clip).duplicate()
+		for h: Array in _mixing[key][2]:
+			_hair_clip(a, clip, h[2], h[0], h[1])
+		own.add_animation(clip, a)
+		return false
+	if _mixed.size() >= MIXED_KEPT:
+		_mixed.clear()
+	_mixed[key] = own
+	_mixing.erase(key)
+	return true
 
 
 static func _sk_path(anim: AnimationPlayer, sk: Skeleton3D) -> String:
@@ -86,7 +121,8 @@ static func step(pony: Node3D, model_path: String) -> bool:
 	var found := pony.find_children("*", "Skeleton3D", true, false)
 	if not enabled or anim == null or found.is_empty() or not anim.has_animation_library(&""):
 		return true
-	return _mend_step(anim.get_animation_library(&""), found[0] as Skeleton3D, anim, model_path)
+	return _mend_step(anim.get_animation_library(&""), found[0] as Skeleton3D, anim, model_path) \
+		and _mix_step(pony, anim.get_animation_library(&""), found[0] as Skeleton3D, anim, model_path)
 
 
 static func _mend_step(lib: AnimationLibrary, sk: Skeleton3D, anim: AnimationPlayer, model_path: String) -> bool:
@@ -144,14 +180,6 @@ static func _lift(a: Animation, up: Vector3) -> void:
 				a.track_set_key_value(t, k, (a.track_get_key_value(t, k) as Vector3) + up)
 
 
-## Her tail and mane in the low clips, and back as they were in every other: a joint that only some
-## clips key stays where the last of those left it.
-static func _hair(lib: AnimationLibrary, sk: Skeleton3D, sk_path: String, from: String, tag := "") -> void:
-	var bones := _hair_bones(sk, sk_path, from, tag)
-	for clip in lib.get_animation_list():
-		_hair_clip(lib.get_animation(clip), clip, bones, from, tag)
-
-
 ## bone -> [the way to it, how it rests], for every joint of hers the low clips turn.
 static func _hair_bones(sk: Skeleton3D, sk_path: String, from: String, tag: String) -> Dictionary:
 	var clips: Dictionary = baked().get("hair", {}).get(from, {})
@@ -166,6 +194,8 @@ static func _hair_bones(sk: Skeleton3D, sk_path: String, from: String, tag: Stri
 	return bones
 
 
+## Her tail and mane in a low clip, and back as they were in any other: a joint that only some
+## clips key stays where the last of those left it.
 static func _hair_clip(a: Animation, clip: StringName, bones: Dictionary, from: String, tag: String) -> void:
 	var low: Dictionary = (baked().get("hair", {}).get(from, {}) as Dictionary).get(String(clip), {})
 	var there := {}
