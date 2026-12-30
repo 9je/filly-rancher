@@ -336,7 +336,7 @@ func tick(phase: int, day: int) -> void:
 	var want := "%s %s %d" % [done(), _alone, ribbons().size()]
 	if want != _laid or _root == null:
 		_send_home()
-		_lay()
+		_lay(true)
 		_laid = want
 	_mend()
 	# On your way here, or the night before: her body is put together ahead (she took 100 to 150 ms on the spot).
@@ -462,7 +462,8 @@ func _solid(at: Vector3, size: Vector3, yaw := YAW) -> void:
 	b.rotation.y = yaw
 
 
-func _lay() -> void:
+## `in_two`: the hens in the frame after (all of it in one was 25 ms and more, on the morning it is first there).
+func _lay(in_two := false) -> void:
 	if _root != null:
 		_root.queue_free()
 	seated.clear()
@@ -499,6 +500,11 @@ func _lay() -> void:
 	for n: Node3D in _root.find_children("*", "Node3D", true, false):
 		if n.visible and n != _glow and not String(_root.get_path_to(n)).contains("Leaf"):
 			_pieces.append(n)
+	if in_two and not preload("res://systems/reader.gd").no_picture:
+		var on := _root
+		await get_tree().process_frame
+		if not is_instance_valid(on) or _root != on:
+			return
 	for i in 3:
 		if hen_in(i):
 			_seat_hen(i)
