@@ -224,6 +224,16 @@ func _run() -> void:
 			print("BAD under the ground at %s" % player.global_position)
 			break
 	let_go()
+	if s.get("state") == s.CHOOSE:
+		# Held, or only a bot that walks straight at it?
+		print("CIDER ", (load("res://scenes/test/ps_boot.gd") as GDScript).call("why", ranch), " sell ", s.call("_sell_at"))
+		for a: StringName in [&"move_left", &"move_right", &"move_back"]:
+			var p0 := player.global_position
+			Input.action_press(a)
+			for i in 90:
+				await physics_frame
+			Input.action_release(a)
+			print("CIDER   %s: %.1f m" % [a, p0.distance_to(player.global_position)])
 	print("CIDER ends at %.1f s, state %s, done %s bad %s, carried %s, visuals %s" % [_t - began, s.get("state"), story.call("has_flag", "cider_done"), story.call("has_flag", "cider_bad"), player.get("carried"), player.get_node("Visuals").visible])
 	if arg("stop") == "" and arg("idle") == "" and not story.call("has_flag", "cider_done"):
 		print("BAD it never ended")

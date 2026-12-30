@@ -72,6 +72,12 @@ static func mayors(ranch: Node, all: bool) -> void:
 		story.call("set_var", k, vars[k])
 	# (Those sent go the moment they are: nopony waves at you who is up there.)
 	ranch.get("spawner").call("strike_gone")
+	# Who pays you, and what.
+	var purse: Object = ranch.get("_economy")
+	var had := [int(purse.get("bits"))]
+	purse.connect("bits_changed", func(n: int) -> void:
+		print("PURSE %+d by %s" % [n - had[0], get_stack().slice(1, 8).map(func(f: Dictionary) -> String: return String(f.source).get_file())])
+		had[0] = n)
 	print("MAYOR'S SIDE, %d sent" % ids.size())
 
 
