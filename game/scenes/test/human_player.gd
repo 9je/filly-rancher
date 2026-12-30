@@ -477,8 +477,12 @@ func _timed() -> bool:
 	return false
 
 
+## What E would do here, if it is not to be done (human_days.gd: a ride off the map).
+var veto := Callable()
+
+
 func _do_press() -> void:
-	if _tap > -0.12:
+	if _tap > -0.12 or veto.is_valid() and bool(veto.call()):
 		return
 	_key(&"interact", true)
 	_tap = 0.1
