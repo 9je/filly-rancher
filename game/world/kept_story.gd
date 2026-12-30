@@ -158,7 +158,7 @@ func tick(phase: int, day: int) -> void:
 	match state:
 		OFF:
 			n = int(_var(KEY + "_n", 0))
-			if far < 55.0 and due() and not _taken() and bool(ranch.call("scene_free")):
+			if far < 55.0 and due() and not _taken() and bool(ranch.call("scene_free")) and StageActor.may_stand(HER):
 				state = WAITS
 				_set = Node3D.new()
 				add_child(_set)

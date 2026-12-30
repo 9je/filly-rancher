@@ -183,12 +183,31 @@ func _lay() -> void:
 		h.rotation.y = atan2(hide_at(i).x, hide_at(i).y)
 		h.position.y += 0.45
 		_wall(h)
-	for i in mini(ids.size(), HIDES):
-		var a := StageActor.spawn(_set, StringName(str(ids[i])), Vector3.ZERO)
-		if not _housed(str(ids[i])):
-			Worn.put_on(a)
-		ponies.append({"id": StringName(str(ids[i])), "node": a, "hide": (i * 2 + i / 3) % HIDES, "where": HID, "on": 0.0, "cake": null, "side": 1.0 if i % 2 == 0 else -1.0})
-		_stand(ponies[i])
+	_to_come = ids.slice(0, HIDES)
+	_bring()
+
+
+## Behind their hedges one after the other, none before her body is ready: all of them on the spot stopped the morning.
+var _to_come: Array = []
+
+
+func _bring() -> void:
+	var on := _set
+	while _set == on and not _to_come.is_empty():
+		if StageActor.may_stand(StringName(str(_to_come[0]))):
+			_one_more()
+		else:
+			await get_tree().process_frame
+
+
+func _one_more() -> void:
+	var id := str(_to_come.pop_front())
+	var i := ponies.size()
+	var a := StageActor.spawn(_set, StringName(id), Vector3.ZERO)
+	if not _housed(id):
+		Worn.put_on(a)
+	ponies.append({"id": StringName(id), "node": a, "hide": (i * 2 + i / 3) % HIDES, "where": HID, "on": 0.0, "cake": null, "side": 1.0 if i % 2 == 0 else -1.0})
+	_stand(ponies[i])
 
 
 ## Her tag hangs over her own door by now (saved_homes.gd).
@@ -227,6 +246,7 @@ func _strike() -> void:
 	_cone = null
 	mayor = null
 	ponies = []
+	_to_come = []
 
 
 func _mayor_clip(clip: StringName) -> void:
@@ -359,6 +379,8 @@ func _sit_down() -> void:
 	state = BUSY
 	var m := mayor.global_position
 	var cin := Cinematic.shared(get_tree())
+	while not _to_come.is_empty():
+		_one_more()
 	if ponies.is_empty():
 		await _nopony(m, cin)
 		return

@@ -104,7 +104,8 @@ func tick(phase: int) -> void:
 		return
 	var far := _far(player.global_position, spot())
 	if state == OFF:
-		if due(phase) and far < CAST_FROM and bool(ranch.call("scene_free")):
+		if due(phase) and far < CAST_FROM and bool(ranch.call("scene_free")) \
+				and (bool(board.call("sent", HER)) or StageActor.may_stand(HER)):
 			_call()
 	elif far > LEFT or not due(phase):
 		strike()

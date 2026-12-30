@@ -163,7 +163,7 @@ func tick(phase: int, day: int) -> void:
 	n = int(_var("show_n", 0))
 	var far := _far(_p(Vector2.ZERO))
 	if state == OFF:
-		if _due() and far < 55.0 and int(cab.get("state")) in [0, 1, 6] and bool(ranch.call("scene_free")):
+		if _due() and far < 55.0 and int(cab.get("state")) in [0, 1, 6] and bool(ranch.call("scene_free")) and StageActor.may_stand(HER):
 			_house()
 	elif far > 72.0 or not _due():
 		_strike()

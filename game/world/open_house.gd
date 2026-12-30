@@ -138,7 +138,7 @@ func _door_pony(on: bool) -> void:
 	# (If you sent her, there is nopony at the door.)
 	if (_var("delivered_ids", []) as Array).has(String(DoorPony)):
 		on = false
-	if on and derpy == null:
+	if on and derpy == null and StageActor.may_stand(DoorPony):
 		var d: Transform3D = (ranch.call("first_sight") as Node3D).call("_door")
 		derpy = StageActor.spawn(self, DoorPony, _g(d * Vector3(-2.2, 0, 1.6)))
 		derpy.only_one(false)

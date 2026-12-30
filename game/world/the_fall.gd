@@ -261,6 +261,8 @@ func _stand_pals() -> void:
 	var ids := pals()
 	for i in ids.size():
 		var p := place(i)
+		while not StageActor.may_stand(ids[i]):
+			await get_tree().process_frame
 		var a := StageActor.spawn(_set, ids[i], _at(p.x, 0, p.y))
 		a.face(_at(0, 0, 0))
 		a.clip(&"idle")

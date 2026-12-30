@@ -87,6 +87,8 @@ func tick(phase: int) -> void:
 	if state == DIG or state == BUSY or state == DONE:
 		return
 	if state == OFF and due(phase):
+		if not bool(board.call("sent", MAUD)) and not StageActor.may_stand(MAUD):
+			return
 		alone = board.call("sent", MAUD)
 		_open_up()
 	elif state == WAIT and not due(phase):

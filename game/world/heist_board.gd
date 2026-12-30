@@ -455,7 +455,31 @@ func _face(photo: Node3D, id: StringName) -> void:
 	if baker.has_portrait(key):
 		_picture(id, baker.portrait(key, null))
 		return
-	# Somewhere nopony looks, just long enough to have her picture taken.
+	_sitters.append(id)
+	if _sitters.size() == 1:
+		_sit_down()
+
+
+## Who is still to have her picture taken: one a frame, and none before her body is ready (all of them on the spot, the
+## frame the board went up).
+var _sitters: Array[StringName] = []
+
+
+func _sit_down() -> void:
+	while not _sitters.is_empty():
+		while not StageActor.may_stand(_sitters[0]):
+			await get_tree().process_frame
+			if not is_inside_tree():
+				_sitters.clear()
+				return
+		_sit(_sitters[0])
+		_sitters.remove_at(0)
+
+
+## Somewhere nopony looks, just long enough to have it taken.
+func _sit(id: StringName) -> void:
+	var baker := PortraitBaker.shared(get_tree())
+	var key := "board_%s" % id
 	var sitter := StageActor.spawn(self, id, Vector3(0, -110, 0))
 	var number := sitter.get_instance_id()
 	baker.baked.connect(func(k: String) -> void: _sat(k, key, id, number))

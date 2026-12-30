@@ -179,6 +179,8 @@ func tick(phase: int, day: int) -> void:
 		# Still there from yesterday.
 		_she_goes()
 	if here and her == null:
+		if not StageActor.may_stand(HER):
+			return
 		_beds_full()
 		_she_comes(body)
 	elif not here and her != null and _clock > _stays:

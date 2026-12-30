@@ -93,7 +93,8 @@ func tick(phase: int) -> void:
 	var far := _far(player.global_position, spot())
 	if state == OFF:
 		# (3: something else is on up there. It came on over her own show, and there were two of her on one mark.)
-		if due(phase) and far < CAST_FROM and not int(cab.get("state")) in [3, 5] and bool(ranch.call("scene_free")):
+		if due(phase) and far < CAST_FROM and not int(cab.get("state")) in [3, 5] and bool(ranch.call("scene_free")) \
+				and (bool(board.call("sent", TRIXIE)) or StageActor.may_stand(TRIXIE)):
 			_call()
 	elif state != BUSY and (far > LEFT or state == WAIT and not due(phase)):
 		strike()
