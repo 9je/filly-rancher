@@ -154,6 +154,7 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	space = player.get_world_3d().direct_space_state
 	h = Human.new()
+	h.veto = _rides
 	h.tree = self
 	h.player = player
 	h.rig = rig
@@ -528,6 +529,12 @@ func _at_late(dt: float) -> bool:
 	return true
 
 
+## (Nor by a press she meant for a game: Day 9, 2026-12-27, out of Aloe Blossom's and up to Cloudsdale for the rest of the day.)
+func _rides() -> bool:
+	var p := _prompt().to_lower()
+	return ["go in", "ride", "ticket", "aboard", "climb down", "climb on", "climb in", "go up"].any(func(w: String) -> bool: return p.contains(w))
+
+
 ## What she is after now, and off it again.
 func _mind(dt: float) -> void:
 	var here := player.global_position
@@ -542,7 +549,7 @@ func _mind(dt: float) -> void:
 	# (Not into the works or under the hill to the beach: each is a visit of ten minutes with a story in it, which these hands cannot play.
 	# She got as far as the tunnel and leaned on its wall till dawn.)
 	# (Nor aboard the train: a night of 200 s in Appleloosa, with nothing there she could play.)
-	if ["go in", "ride", "ticket", "aboard", "climb down", "climb on", "climb in", "go up"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
+	if _rides():
 		pass
 	elif p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
 		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)

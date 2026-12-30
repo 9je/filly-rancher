@@ -150,6 +150,14 @@ func length() -> float:
 	return _curve.get_baked_length()
 
 
+## Where the story is while it is on: the cart on its way, or what fell off it. (ranch.gd _story_ground: you follow it past Twilight's
+## telescope, and her show began by itself over the spill, human_days.gd days 2 and 9, 2026-12-29.)
+func here() -> Vector3:
+	if jar != null and is_instance_valid(jar):
+		return jar_at
+	return _on(along) if state in [ROLLING, LOOKING, BOLTING] else Vector3.INF
+
+
 ## The ground `s` metres along the road.
 func _on(s: float) -> Vector3:
 	var p := _curve.sample_baked(clampf(s, 0.0, length()), true)
