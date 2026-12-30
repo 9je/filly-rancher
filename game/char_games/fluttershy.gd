@@ -135,8 +135,10 @@ func arena_size() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
-		_set = true
-		_setup()
+		# (A bunny a frame: all four in one were 30 ms.)
+		_set = _setup()
+		super(delta, INF)
+		return
 	if not _jobs.is_empty():
 		(_jobs.pop_front() as Callable).call()
 	super(delta, dist)
@@ -146,7 +148,14 @@ func _process_game(delta: float, dist: float) -> void:
 	_wear_hearts(delta)
 
 
-func _setup() -> void:
+## The next of it, and whether that was the last.
+func _setup() -> bool:
+	if not _homes.is_empty():
+		_bunny(open_spot(_homes.pop_front(), 0.8, 4.0, _places(), 2.5))
+		if _homes.is_empty():
+			_set_the_rest()
+			return true
+		return false
 	rng.seed = 41 + turn
 	var c := arena(arena_size())
 	dir = (player.global_position - c) * Vector3(1, 0, 1)
@@ -160,8 +169,17 @@ func _setup() -> void:
 	var side := dir.cross(Vector3.UP)
 	# Hers first, for the show, then your three: left, right, and round the back of her
 	# (none at your feet: it was yours before you knew what for).
-	for w: Vector3 in [home + side * 3.4 + dir * 1.4, c + side * 7.3 + dir * 1.0, c - side * 7.3 + dir * 1.5, c - dir * 7.0 - side * 3.3]:
-		_bunny(open_spot(w, 0.8, 4.0, _places(), 2.5))
+	_homes.assign([home + side * 3.4 + dir * 1.4, c + side * 7.3 + dir * 1.0, c - side * 7.3 + dir * 1.5, c - dir * 7.0 - side * 3.3])
+	return false
+
+
+## Where the bunnies still to come will sit.
+var _homes: Array[Vector3] = []
+
+
+func _set_the_rest() -> void:
+	var c := _arena_c
+	var side := dir.cross(Vector3.UP)
 	den_at = open_spot(c + dir * 6.3 + side * (1.6 if turn % 2 == 0 else -1.6), 1.2, 4.0, _places(), 2.4)
 	_jobs = [_angel.bind(bunnies[3]), _make_den, _make_beast, _make_fan, _rock.bind(0), _rock.bind(1), _rock.bind(2), _rock.bind(3)] as Array[Callable]
 	for id in HER_SOUNDS:
@@ -172,7 +190,6 @@ func _setup() -> void:
 		hearts_up.append(h)
 	_pool = ground_cue(home, HEART, HOME * 0.8, 1.2)
 	_pool.visible = false
-
 
 
 ## Every sound she will want, read one a frame at the start: the first of a kind used to stop the picture.

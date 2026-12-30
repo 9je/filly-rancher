@@ -52,30 +52,44 @@ func arena_size() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
-		_built = true
-		_build()
+		# (Two ways looked along a frame: all ten and the rock and the bunny in one were 24 to 30 ms.)
+		_built = _build()
+		super(delta, INF)
+		return
 	super(delta, dist)
 
 
-func _build() -> void:
-	pony.set(&"scene_hold", true)
-	var c := arena(arena_size())
-	var to_p := (player.global_position - c) * Vector3(1, 0, 1)
-	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
+const WAYS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]
+var _looked := -1
+var _first := Vector3.ZERO
+var _most := -1
+
+
+## The next of it, and whether that was the last.
+func _build() -> bool:
+	if _looked < 0:
+		pony.set(&"scene_hold", true)
+		var to_p := (player.global_position - arena(arena_size())) * Vector3(1, 0, 1)
+		_first = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
+		dir = _first
+		_looked = 0
+		return false
+	var c := _arena_c
 	# The way with the most open ground in front of her.
-	var most := -1
-	var first := dir
-	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]:
-		var d := first.rotated(Vector3.UP, turn)
+	for turn: float in WAYS.slice(_looked, _looked + 2):
+		var d := _first.rotated(Vector3.UP, turn)
 		var n := 0
 		for x: float in [-3.0, -1.5, 0.0, 1.5, 3.0]:
 			var h := c - d * 3.2
 			var p := h + d * REACH + d.cross(Vector3.UP) * x
 			n += 2 if is_open(p, 0.6) and open_line(h, p) else 0
 			n -= 1 if under_tree(p) else 0
-		if n > most:
-			most = n
+		if n > _most:
+			_most = n
 			dir = d
+	_looked += 2
+	if _looked < WAYS.size():
+		return false
 	right = dir.cross(Vector3.UP)
 	home = on_ground(c - dir * 3.2)
 	rock_at = on_ground(home + dir * 0.75 - right * 0.95)
@@ -85,6 +99,7 @@ func _build() -> void:
 	add_child(bunny)
 	bunny.global_position = on_ground(home + dir * 5.4 + right * 1.6)
 	bunny.look_at(home + Vector3(0, bunny.global_position.y - home.y, 0), Vector3.UP)
+	return true
 
 
 ## How far out from behind it she has come, 0 to 1: more with every stone.

@@ -334,6 +334,9 @@ func _squash(k: int) -> void:
 
 func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 	for i in n:
+		# (Seven a frame: the cake with its cherries, its puffs and all twenty of these in one was 38 ms.)
+		if i % 7 == 6:
+			await get_tree().process_frame
 		var c := Color.from_hsv(randf(), 0.7, 1.0)
 		var bit := model(&"confetti", p, 1.1)
 		tint(bit, c, 0.2)
