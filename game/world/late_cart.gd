@@ -119,7 +119,7 @@ func tick(night: bool, day: int) -> void:
 			and player.global_position.distance_to(_on(0.0)) > 14.0:
 		if HappeningsScript.collector_at_hand():
 			_stand()
-	elif state == PARKED and not _busy and _free() \
+	elif state == PARKED and not _busy and _free() and _room() \
 			and player.global_position.distance_to(_on(0.0)) < (ABOUT if _flag("late_cart_seen") else WALKED_UP):
 		_set_off()
 
@@ -146,8 +146,21 @@ func _free() -> bool:
 	return not Cinematic.shared(get_tree()).playing and player != null and player.is_on_floor()
 
 
+## Time to yourself since the last thing (ranch.gd scene_free): it set off 7 s after Derpy's first night at the wall (day 9, 2026-12-29).
+func _room() -> bool:
+	return not ranch.has_method("scene_free") or bool(ranch.call("scene_free"))
+
+
 func length() -> float:
 	return _curve.get_baked_length()
+
+
+## Where the story is while it is on: the cart on its way, or what fell off it. (ranch.gd _story_ground: you follow it past Twilight's
+## telescope, and her show began by itself over the spill, human_days.gd days 2 and 9, 2026-12-29.)
+func here() -> Vector3:
+	if jar != null and is_instance_valid(jar):
+		return jar_at
+	return _on(along) if state in [ROLLING, LOOKING, BOLTING] else Vector3.INF
 
 
 ## The ground `s` metres along the road.
@@ -278,7 +291,7 @@ func _set_off() -> void:
 	await Cinematic.shared(get_tree()).play([
 		{"from": back, "to": back - off * 0.5, "look": at + Vector3(0, 0.9, 0), "time": 2.6, "fov": 32.0,
 			"call": func() -> void:
-				var tw := create_tween()
+				var tw := Cinematic.cue(self)
 				tw.tween_interval(0.7)
 				tw.tween_callback(func() -> void: _sound(&"gate_latch", _puller.global_position))
 				tw.tween_property(self, "_beam_yaw", turn, 0.55).set_trans(Tween.TRANS_SINE)
@@ -288,15 +301,17 @@ func _set_off() -> void:
 		{"call": func() -> void:
 			_step_aside()
 			state = ROLLING
-			create_tween().tween_property(self, "_beam_yaw", 0.0, 0.5),
+			Cinematic.cue(self).tween_property(self, "_beam_yaw", 0.0, 0.5),
 			"from": from, "to": from - way * 0.5, "look": at + way * 1.2 + Vector3(0, 0.9, 0), "look_to": at + way * 8.0 + Vector3(0, 0.9, 0),
 			"time": 3.8, "fov": 42.0}], {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	_dip(false)
 	_busy = false
+	# Skipped, the lantern was still on its way round, and you stood where it drives.
+	_beam_yaw = 0.0
 	if state == PARKED:
+		_step_aside()
 		state = ROLLING
-		_beam_yaw = 0.0
 
 
 ## It does not drive through you: stood in its way, you are at the side of it.

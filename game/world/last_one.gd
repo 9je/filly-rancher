@@ -528,7 +528,7 @@ func _you() -> void:
 	await cin.play([
 		{"from": _w(2.6, 5.0, 27.6), "to": _w(2.4, 4.6, 28.4), "look": _w(0, 1.9, 31.4), "look_to": _w(0, 2.2, 34.0), "time": 4.4, "fov": 46.0,
 			"call": func() -> void:
-				var tw := player.create_tween()
+				var tw := Cinematic.cue(player)
 				tw.tween_property(player, "global_position", _w(0, 1.32, 32.9), 1.2).set_trans(Tween.TRANS_SINE).set_delay(0.7)
 				tw.tween_property(player, "global_position", under, 1.2).set_trans(Tween.TRANS_SINE).set_delay(0.5)},
 		# The balcony. There is nopony on it.

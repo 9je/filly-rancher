@@ -206,3 +206,18 @@ func test_the_first_of_a_day_comes_sooner() -> void:
 	assert_eq(over.get("why"), "standing", "in the morning it is: she was asked for")
 	assert_null(over.get("her"))
 	assert_eq(h.to, Vector3.INF)
+
+
+func test_two_come_by_night_and_no_more() -> void:
+	(over.get("player") as CharacterBody3D).velocity = Vector3(0, 0, -7)
+	over.call("tick", 3, 1)
+	for i in 3:
+		over.set("quiet", 200.0)
+		over.set("since", 200.0)
+		over.set("_ask", 0.0)
+		over.call("_physics_process", 0.1)
+		assert_eq(over.get("why"), "night" if i == 2 else "standing")
+		over.call("begin", _her("p%d" % i, Vector3(200, 0, 0)), Vector3(0, 0, -24))
+		over.set("her", null)
+	over.call("tick", 0, 2)
+	assert_eq(over.get("_tonight"), 0)

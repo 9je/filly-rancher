@@ -251,7 +251,7 @@ func _lights_out() -> void:
 				_film(0.4, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "Marble's game. Close your eyes.", cin))},
 		{"from": _at(-1.6, 138.9, 2.4), "look": _at(3.0, 150.0, 3.0), "time": 3.4, "fov": 56.0, "with_you": true,
 			"call": func() -> void:
-				create_tween().tween_method(func(k: float) -> void: light.call("set_dark", k), 0.0, 1.0, 1.9)
+				Cinematic.cue(self).tween_method(func(k: float) -> void: light.call("set_dark", k), 0.0, 1.0, 1.9)
 				_film(2.2, func() -> void:
 					_snd("caves/patter", here, 0.0)
 					she.visible = false)},
@@ -442,7 +442,7 @@ func _lights_up() -> void:
 		{"from": _at(you.x + side.x * 2.6, you.y + side.y * 2.6, 1.7), "to": _at(you.x + side.x * 3.2 + in_.x * 0.8, you.y + side.y * 3.2 + in_.y * 0.8, 2.0), "look": she.global_position + Vector3.UP * 0.9, "time": 3.4, "fov": 50.0, "with_you": true,
 			"call": func() -> void:
 				_snd("caves/heart", _at(0.0, 160.0, 4.0), -2.0)
-				create_tween().tween_method(func(k: float) -> void: light.call("set_dark", k), 1.0, 0.0, 2.2)
+				Cinematic.cue(self).tween_method(func(k: float) -> void: light.call("set_dark", k), 1.0, 0.0, 2.2)
 				if is_instance_valid(_lamp):
 					_lamp.create_tween().tween_property(_lamp, "light_energy", 0.0, 1.8)},
 		{"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look",

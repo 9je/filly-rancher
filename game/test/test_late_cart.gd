@@ -114,3 +114,15 @@ func test_it_goes_off_out_of_sight_and_never_stops_in_view() -> void:
 	cart._place()
 	cart._roll(LateCart.SPEED, 0.1)
 	assert_eq(cart.state, LateCart.AWAY, "past it, with nopony looking")
+
+
+## (Twilight's show began by itself over the spill: ranch.gd _story_ground asks where the cart is.)
+func test_the_story_is_where_the_cart_is() -> void:
+	assert_false((cart.here() as Vector3).is_finite(), "nothing out, no ground taken")
+	cart.tick(true, 1)
+	assert_false((cart.here() as Vector3).is_finite(), "parked, it asks for nothing yet")
+	cart.state = LateCart.ROLLING
+	cart.along = 12.0
+	assert_almost_eq((cart.here() as Vector3).distance_to(cart._on(12.0)), 0.0, 0.01)
+	cart.tick(false, 2)
+	assert_false((cart.here() as Vector3).is_finite())

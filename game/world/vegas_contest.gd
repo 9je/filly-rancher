@@ -74,11 +74,11 @@ func run() -> void:
 		var steps := figure(LONG[round_], randi())
 		var who: Node3D = in_it[round_]
 		_lens(who)
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.7, false).timeout
 		for id in steps:
 			Crowd.manner(who, id, 0.5)
 			s.call("snd", "ding", who.global_position, -4.0, 9.0, {"up": 1.33, "down": 0.75, "left": 0.9, "right": 1.12}[id])
-			await get_tree().create_timer(0.62).timeout
+			await get_tree().create_timer(0.62, false).timeout
 		_lens(s.call("visuals"))
 		keys.call("show_keys", [[&"move_forward", ""], [&"move_back", ""], [&"move_left", ""], [&"move_right", "the same again"]])
 		var ok := true
@@ -91,12 +91,12 @@ func run() -> void:
 			if got != id:
 				ok = false
 				break
-			await get_tree().create_timer(0.2).timeout
+			await get_tree().create_timer(0.2, false).timeout
 		keys.call("show_keys", [])
 		right += int(ok)
 		s.call("snd", "claps" if ok else "laugh", _p(0, 5.0), -3.0, 20.0)
 		s.call("bark", flam, ["Uh-huh!", "Uh-HUH-huh!", "That's him! That's HIM!"][round_] if ok else "They love it anyway!", 1.8)
-		await get_tree().create_timer(1.4).timeout
+		await get_tree().create_timer(1.4, false).timeout
 	keys.queue_free()
 	s.call("hold_you", false)
 	(s.get("player") as Node).set_physics_process(false)
@@ -125,6 +125,9 @@ func _key() -> String:
 	var t := 0.0
 	while t < 6.0:
 		await get_tree().process_frame
+		# (Six seconds went by behind the menu, and that was his step missed.)
+		if get_tree().paused:
+			continue
 		t += get_process_delta_time()
 		for id: String in KEYS:
 			if s.call("pressed", KEYS[id]):

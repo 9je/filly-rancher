@@ -115,9 +115,9 @@ func tick(phase: int, _day: int) -> void:
 		return
 	_root.add_to_group(&"small_thing")
 	_kicks = 0
-	_fixed = false
-	_turned = false
-	show_(steps()[0][0])
+	_fixed = bool(shift.call("is_finished", self))
+	_turned = _fixed
+	show_(SNARES if _fixed else steps()[0][0])
 	var p := _root.to_global(Vector3(4.3, 0, 1.3))
 	# (Past the end of it: what he says stands over his head, not over the letters.)
 	who = shift.call("pony", _root, shift.call("g", p.x, p.z), _root.to_global(Vector3(2.0, 0, 4.5)))
@@ -167,6 +167,7 @@ func use() -> void:
 
 func _right() -> void:
 	_fixed = true
+	shift.call("finished", self)
 	(shift.call("story") as Object).call("set_var", "late_signs", int(shift.call("value", "late_signs", 0)) + 1)
 	shift.call("snd", "improve/ding.wav", at + Vector3(0, 2.5, 0), 0.0)
 	shift.call("pay", PAYS)

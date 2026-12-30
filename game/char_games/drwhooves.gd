@@ -273,7 +273,9 @@ func _copy() -> Node3D:
 
 
 static func _anim_of(b: Node) -> AnimationPlayer:
-	var all := b.find_children("*", "AnimationPlayer", true, false) if b != null else []
+	if b == null:
+		return null
+	var all := b.find_children("*", "AnimationPlayer", true, false)
 	return all[0] as AnimationPlayer if not all.is_empty() else null
 
 

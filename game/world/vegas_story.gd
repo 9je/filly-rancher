@@ -103,6 +103,10 @@ func tick(phase: int, day: int) -> void:
 	if due and not stands and far > 12.0:
 		if StageActor.may_stand(guide_id()):
 			_wait_there()
+	elif due and stands and far > 24.0 and (guide == null or guide.id != guide_id()):
+		# (She was sent while it stood there waiting for you.)
+		if StageActor.may_stand(guide_id()):
+			_guide_out()
 	elif stands and not due and far > 24.0:
 		b.visible = false
 		place.call("solid", false)
@@ -604,6 +608,9 @@ func _fill(room: StringName) -> void:
 	nopony()
 	play("lounge", {&"hall": -8.0, &"arcade": -14.0, &"stage": -22.0}.get(room, -18.0))
 	match room:
+		&"back":
+			if flag("vegas_dark"):
+				_let_out_already()
 		&"port":
 			for r: Array in [[0, 6.6, 99.0, 0.0, 90.0], [1, 8.9, 95.4, 0.0, 88.0], [2, -7.6, 91.8, 0.0, 80.0], [3, -4.4, 31.2, 0.0, 26.0], [4, 5.4, 30.0, 4.0, 40.0], [5, 6.6, 31.4, 5.4, 30.0]]:
 				crowd.call("stand", r[0], r[1], r[2], Vector2(r[3], r[4]))
@@ -817,6 +824,8 @@ func _bow() -> void:
 				after(0.9, func() -> void: say(star, "nopony", "...Nopony ever checked."))),
 		])
 	await film(shots)
+	# (Skipped before the second of them, the act hung there still, over everything after.)
+	show.call("end")
 	if star != null:
 		set_flag("vegas_flitter")
 		hint("Flitter would come home with you")
@@ -1127,11 +1136,13 @@ func _down_it_comes() -> void:
 	hold_you(true)
 	var was := statue.transform
 	var ropes := _ropes()
+	var falls := [null]
 	await film([
 		{"from": at(-9.0, 13.6, 2.6), "to": at(-8.0, 13.0, 2.6), "look": at(0.0, 2.0, 4.2), "time": 5.0, "with_you": true, "fov": 60.0, "call": func() -> void:
 			after(0.2, func() -> void: say(flim, "all", "All together, brother?"))
 			after(1.9, func() -> void:
 				var tw := statue.create_tween()
+				falls[0] = tw
 				tw.tween_property(statue, "rotation:x", 0.16, 0.45)
 				tw.tween_property(statue, "rotation:x", 0.05, 0.3)
 				tw.tween_property(statue, "rotation:x", 1.65, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1162,6 +1173,11 @@ func _down_it_comes() -> void:
 			guide.express(&"worried", 0.0)
 			say(guide, "wall", "There was a light on. Behind that poster.")),
 	])
+	# (Skipped with him half over, he went on falling, and the ropes were there for good.)
+	if falls[0] != null:
+		(falls[0] as Tween).kill()
+	if is_instance_valid(ropes):
+		ropes.queue_free()
 	statue.transform = was
 	statue.visible = false
 	set_flag("vegas_box")
@@ -1174,6 +1190,7 @@ func _down_it_comes() -> void:
 
 func _ropes() -> Node3D:
 	var on := Node3D.new()
+	on.name = "Ropes"
 	add_child(on)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("d9b27a")
@@ -1238,7 +1255,16 @@ func _pull() -> void:
 		_trail = null
 	place.call("set_power", 0.0)
 	set_flag("vegas_dark")
+	_let_out_already()
 	_finish(_or("Everything's out! ...What did you DO?", "Everything's out. ...What did you do?"))
+
+
+## As the switch left it: skipped, or loaded since, they were all full again.
+func _let_out_already() -> void:
+	for mmi: MultiMeshInstance3D in place.get("jars"):
+		mmi.multimesh.visible_instance_count = 0
+	var box := (place.call("group", &"back") as Node).find_child("Breaker", true, false)
+	(box.find_child("Lever", true, false) as Node3D).rotation.x = 2.3
 
 
 ## Out of the jars, one after another, and up.

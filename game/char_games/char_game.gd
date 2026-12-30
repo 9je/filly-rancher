@@ -2484,6 +2484,24 @@ func way_of(who: Node3D) -> Vector3:
 	return f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
 
 
+## A PONY YOU HAVE SENT NEVER COMES BACK, nor for a part in somepony else's game (Pinkie Pie, two days gone, jumped
+## out of Minuette's camera). Then it is played without her, or another has her part.
+func is_gone(id: StringName) -> bool:
+	var ranch := get_node_or_null(^"/root/Ranch") if is_inside_tree() else null
+	if ranch == null or not ranch.has_method("_not_in_the_wild"):
+		return false
+	return (ranch.call("_not_in_the_wild") as Array).any(func(v: Variant) -> bool: return StringName(str(v)) == id)
+
+
+## The first of these who is still about, and is not her whose game it is.
+func whoever(ids: Array[StringName]) -> StringName:
+	var hers: Object = pony.call("get_data") if pony != null and pony.has_method("get_data") else null
+	for id in ids:
+		if not is_gone(id) and (hers == null or StringName(str(hers.get(&"id"))) != id):
+			return id
+	return &""
+
+
 ## How high a pony's back is (things she carries sit on it, never in the air by her).
 const BACK := 1.12
 

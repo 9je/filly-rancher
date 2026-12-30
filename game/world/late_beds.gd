@@ -166,6 +166,7 @@ func _paint(i: int, yours: bool) -> void:
 
 func _all() -> void:
 	done = true
+	shift.call("finished", self)
 	shift.call("snd", "improve/ding.wav", at, 0.0, 1.1)
 	for n in _f:
 		if not is_instance_valid(n):

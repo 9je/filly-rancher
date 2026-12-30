@@ -1954,3 +1954,23 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **"(line full)" stands on her card before you press E** (encounters.gd offer), as "(need more)" does at a price. "E Aloe" alone promised a game no full line can have; the press only said so afterwards.
 - Days 1, 2, 4 replayed with the yard moved: 7, 6 and 13 games, nopony stuck. Day 2's 165 s without a pony's game is nightfall after Rainbow Dash's; small things happened in it. Left.
 - **The project keeps itself small** (owner 2026-12-28: "clean up uneeded stuff, leverage github as needed, and create a process"): it was 275 GB, now 100, of which the voice tools are 51. tools/tidy.sh, once a day from parse_sweep.sh: merged and clean working copies, scratch older than 2 days, update packs older than the last 4, old builds. It warns over 130 GB. Unfinished work of cleared copies: GitHub branches kept/solid-valley-rim, kept/cutscene-polish, kept/voice-leftovers, kept/beach-leftovers; files and old scripts in _archive/cleanup_2026-12-28 (local).
+
+## 2026-12-29: the shift to the weekly reset (Wed Dec 30, 8 PM)
+- The owner wants the rest of the week's usage used, up to 99 % and not over. Three helpers at once: ranch life (wt-home), bugs in the new places (wt-holes), lag by reading (wt-pace). No films while the owner is at the PC.
+- **Ponies come over after dark too, two a night** (world/coming_over.gd). Day 2 had 165 s from nightfall on with a pony 34 m off and her game waiting. It was a rule of ours, not a need: their games are open at night.
+- **Nothing opens on the owner's screen and nothing takes the mouse** (owner, 2026-12-29). The wiki is read with scratchpad/wiki.cjs, which has no window. If a window can't be avoided: the top monitor only (DisplayPort-0, 2560x1440 at +1920+0), never the main one.
+- **Ponies in one pen live together** (world/pen_moments.gd): six pairs out of the show, three any two can do, and small answers to you (home again, a new one led in, a gallop past, standing still). One at a time in all pens, 22 to 34 s apart, never the same twice running, no camera, no UI. "Yay", "Mm-hmm" and the Applejack and Dash race are left out: used already.
+- After you SEND one, her pen is quiet till nightfall and at the next dawn; the one closest to her keeps a place for her. No words. Not for those the Collectors took.
+- E at the fence ends whatever she was in the middle of.
+- **A story's things are on the walking map** (world/pony_nav.gd): what stands up after loading and stays through two looks, 12 s apart, is walked round. Found by the test player: four ponies in four days caught between the recital's chairs.
+- The late cart is a story's ground while you follow it: nopony's show begins by itself there.
+- "Get unstuck" in a far place sets you down where you came into it, not in the valley.
+- A sent pony has no part in another pony's game: somepony else takes it, or it is played without her (test_sent_guests.gd). What pays once a day in the valley places is kept in the save.
+- **A reason to come back** (the six older places scored: Canterlot 9, Cloudsdale 8, Appleloosa 6, beach 5, caves 3, Everfree 2). The two weakest got a game each:
+  - Deep Everfree, zap apples (world/everfree_zap.gd; "Family Appreciation Day", "Spike at Your Service"), from the day after you find who you came for. 5 bits an apple, 100 at most, once a day; then 1 each, 20 at most.
+  - Crystal caves, the long way down (world/caves_run.gd; "A Canterlot Wedding - Part 2"), from the day after Marble is found. 1 bit per 3 gems, 90 at most, and 30 for beating her, once a day; then a fifth. It can't be failed: hits cost speed and gems.
+  - Four kinds of day in each, by days visited, not by the calendar.
+- The beach is next (wt-beach2). Zecora would be a good one to meet on the road at night ("Bridle Gossip"): there is no model of her; one for the PonySFM list.
+- A pony the Collectors took, or lost on the big night, counts as gone everywhere, like a sent one, unless you freed her (`StageActor.gone()` is the one place to ask).
+- A skipped film takes with it whatever its shots had started (`Cinematic.cue`; test_skipped_films.gd reads the sources for bare tweens in shots). What a shot's `setup` returns must not hold an empty "call": it wiped the ride home from Appleloosa and the ride up to Cloudsdale of their words and fog.
+- The bear never comes on a night with a break-in at Sunny Acres or a runaway. Each night job pays once a night, over a load too.

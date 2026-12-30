@@ -87,12 +87,28 @@ var _again := {}
 var _clock := 0.0
 var _look := 0.0
 var _phase := 0
+## Pens where nothing of this begins just now: somepony there has something with another, or with you (world/pen_moments.gd).
+var quiet: Array[Node3D] = []
 
 
 func setup(ranch_: Node3D, player_: Node3D) -> void:
 	name = "PenHabits"
 	ranch = ranch_
 	player = player_
+	if not is_in_group(&"pen_moments"):
+		add_to_group(&"pen_moments")
+
+
+## Is she at hers, or on her way to it?
+func busy(p: Node3D) -> bool:
+	return at_it.any(func(h: Dictionary) -> bool: return is_instance_valid(h.pony) and h.pony == p)
+
+
+## Somepony is wanted (you said hi to her, or she is sent): she stops.
+func let_go(p: Node3D) -> void:
+	for h: Dictionary in at_it.duplicate():
+		if is_instance_valid(h.pony) and h.pony == p:
+			_end(h)
 
 
 static func has(id: StringName) -> bool:
@@ -147,7 +163,7 @@ func _idle(p: Node3D) -> bool:
 
 
 func _somepony_in(pen: Node3D) -> void:
-	if _busy_in(pen) >= IN_ONE:
+	if _busy_in(pen) >= IN_ONE or quiet.has(pen):
 		return
 	var may: Array[Node3D] = []
 	for inst: Variant in pen.call("ponies"):

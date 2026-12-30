@@ -1110,6 +1110,28 @@ func forget(pony: Node3D) -> void:
 	_marker_by_pony.erase(pony.get_instance_id())
 
 
+## WHOEVER IS GONE IS NOT STANDING OUT HERE EITHER. Lyra grazed in the orchard the night you brought her out of Sunny
+## Acres, and there were two of her next morning; or you did not, and there was one. (No draw takes a gone pony, but one
+## who stood here already kept her place for as long as her hours went on.)
+func strike_gone() -> int:
+	var ids := {}
+	if gone_ids.is_valid():
+		for id: Variant in gone_ids.call():
+			ids[StringName(str(id))] = true
+	var n := 0
+	for pony in get_spawned():
+		var d: PonyData = pony.call("get_data")
+		if d != null and ids.has(d.id) and not (pony.has_method("is_stock") and bool(pony.call("is_stock"))):
+			forget(pony)
+			pony.queue_free()
+			n += 1
+	for q: Dictionary in _arrivals.duplicate():
+		if ids.has((q["data"] as PonyData).id):
+			PonyVisuals.cancel_order(q["data"])
+			_arrivals.erase(q)
+	return n
+
+
 func get_spawned() -> Array[CharacterBody3D]:
 	# (Asked ten times a frame, and hardly ever is one of them gone.)
 	var gone := _marker_by_pony.size() > _spawned.size()

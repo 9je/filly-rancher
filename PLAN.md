@@ -7,6 +7,9 @@ Conventions:
 - **Gates:** scenes under `game/scenes/test/` print `<NAME>_OK` / `<NAME>_FAILED`.
 - **Shots:** `tools/capture_shots.sh` (added in M0) renders the key-scene list into `build/shots/`.
 
+## This shift: Dec 29 evening to Wed Dec 30, 8 PM (owner said go; up to 99 % of the week's usage)
+Owner at the PC: ranch life in the pens, nightfall on Day 2, second half of Day 9, bugs and lag in the new places, no films. Owner away: films of what nobody has seen, lag on a quiet PC, open 12-24 notes. Wednesday: polish of Las Pegasus, the gorge and the valley places; from 5 PM merge, whole suite, push, a short list.
+
 ## Now: Dec 27 to the playtest around Jan 4-5 (owner said go 2026-12-27)
 Build ready Jan 3; v0.1.13 goes out only when the owner says yes. Three tracks at once; done = watched on film.
 1. **Bigger, better world:** places open from Day 2 (done, systems/story_calendar.gd); Las Pegasus and Ghastly Gorge (in); eight places between the places (in; second pass in .worktrees/gala, wt-valley).

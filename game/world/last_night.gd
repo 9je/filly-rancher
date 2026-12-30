@@ -408,17 +408,20 @@ static func _night_enough(clock: Object) -> void:
 
 ## [coat, mane] of everypony the machine had because of you: sent, or not brought out.
 func lost() -> Array:
-	var gone: Array = (ranch.call("_delivered_named_ids") as Array).duplicate()
-	gone.append_array(_story().call("get_var", "heist_gone", []) as Array)
-	return RecitalScript.sent_colors(_story(), gone)
+	return RecitalScript.sent_colors(_story(), _lost_ids())
+
+
+## (And whoever the Collectors led out and you never found: nopony said her name.)
+func _lost_ids() -> Array:
+	var ids: Array = []
+	for v: Variant in StageActor.gone(ranch) + (_story().call("get_var", "heist_gone", []) as Array):
+		if not ids.has(str(v)):
+			ids.append(str(v))
+	return ids
 
 
 func lost_names() -> Array:
-	var ids: Array = []
-	for v: Variant in (ranch.call("_delivered_named_ids") as Array) + (_story().call("get_var", "heist_gone", []) as Array):
-		if not ids.has(str(v)):
-			ids.append(str(v))
-	return names_of(ids)
+	return names_of(_lost_ids())
 
 
 func home_names() -> Array:

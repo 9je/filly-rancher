@@ -225,7 +225,7 @@ func _spill(guide: StageActor) -> void:
 		{"from": at + Vector3(8.0, 3.6, 2.6), "to": at + Vector3(7.6, 3.3, 3.0), "look": at + Vector3(0, 1.4, 1.4), "look_to": at + Vector3(0, 0.6, 3.4), "time": 4.0, "fov": 50.0, "call": func() -> void:
 			guide.global_position = at + Vector3(-2.6, 2.4, 6.4)
 			guide.face(at)
-			var tw := create_tween()
+			var tw := Cinematic.cue(self)
 			tw.tween_method(_lean, from, PI * 0.5, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 			tw.tween_callback(func() -> void:
 				shift.call("snd", "vat_down", at, 2.0, 30.0)

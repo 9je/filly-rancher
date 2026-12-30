@@ -165,8 +165,7 @@ func done() -> bool:
 
 
 func _is_sent(id: StringName) -> bool:
-	var ids: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
-	return ids.any(func(s: Variant) -> bool: return StringName(str(s)) == id)
+	return StageActor.is_gone(ranch, id)
 
 
 ## Who turns the press: "" is nopony.
@@ -1598,7 +1597,7 @@ func _blow() -> void:
 		{"from": c + ahead * 5.0 + side * 3.0 + Vector3(0, 1.0, 0), "to": c + ahead * 5.8 + side * 3.6 + Vector3(0, 1.4, 0), "look": c + Vector3(0, 1.8, 0), "time": 2.2, "fov": 52.0, "shake": 0.04, "call": func() -> void:
 			player.global_position = at(spot, 0.05)
 			_clear_view([c + ahead * 5.8 + side * 3.6, c + ahead * 9.5 + side * 4.8], true)
-			create_tween().tween_method(swell, 0.0, 1.0, 2.1)
+			Cinematic.cue(self).tween_method(swell, 0.0, 1.0, 2.1)
 			snd("improve/groan", c, 6.0, 1.3)
 			snd("improve/whistle", c, 0.0)},
 		{"from": c + ahead * 7.0 + side * 3.6 + Vector3(0, 1.2, 0), "to": c + ahead * 9.5 + side * 4.8 + Vector3(0, 2.0, 0), "look": c + Vector3(0, 2.4, 0), "look_to": c + Vector3(0, 3.2, 0), "time": 3.4, "ease": "out", "fov": 62.0, "shake": 0.05, "call": _boom.bind(c)},

@@ -55,6 +55,8 @@ var lamp: OmniLight3D
 var moon: StageActor
 var book: Node3D
 var pinkie: StageActor
+## Pinkie Pie, or whoever is left to be in there.
+var _pops_out: StringName = PINKIE
 ## ask (turn the glass), run (the sand runs), look (at the picture), scuttle (it moves), reveal, album
 var st: StringName = &"ask"
 var st_t := 0.0
@@ -86,7 +88,8 @@ func begin() -> void:
 	show_seconds = 4.4
 	shot_fades = false
 	_last_turn = 1 - _last_turn if _last_turn >= 0 else 0
-	turn_kind = [&"moon", &"jump"][_last_turn]
+	turn_kind = [&"moon", &"jump"][_last_turn] if not is_gone(MOON) else &"jump"
+	_pops_out = whoever([PINKIE, &"cheerilee", &"berrypunch", &"rarity", &"lyra", &"bonbon", &"carrottop", &"applejack"] as Array[StringName])
 	need = by_tier(2, 2, 3)
 	StageActor.may_stand(MOON)
 
@@ -301,7 +304,7 @@ func _moon_here() -> void:
 	if moon != null:
 		_moon_reads()
 		return
-	if not StageActor.may_stand(MOON):
+	if is_gone(MOON) or not StageActor.may_stand(MOON):
 		return
 	if StageActor.out_there(get_tree(), MOON):
 		moon = StageActor.spawn(self, MOON, _moon_at(_moon_k))
@@ -569,7 +572,7 @@ func step(delta: float, _dist: float) -> void:
 			if _shown == 0 and st_t > 1.8:
 				_shown = 1
 				hearts(3)
-				say("1,729 days for that smile!" if turn_kind == &"moon" else "She never even looked up.")
+				say("1,729 days for that smile!" if turn_kind == &"moon" else "She never even looked up." if moon != null else "That one goes on the wall.")
 			if st_t >= 3.0:
 				win()
 
@@ -780,11 +783,11 @@ func _chase_secs() -> float:
 # --- off comes the cloth -----------------------------------------------------------------
 
 func _reveal() -> void:
-	if _shown == 0 and StageActor.may_stand(PINKIE):
+	if _shown == 0 and StageActor.may_stand(_pops_out):
 		_shown = 1
 		var way := -facing
-		pinkie = StageActor.spawn(self, PINKIE, on_ground(cam.global_position - way * 0.75), rad_to_deg(atan2(-way.x, -way.z)))
-		if StageActor.out_there(get_tree(), PINKIE):
+		pinkie = StageActor.spawn(self, _pops_out, on_ground(cam.global_position - way * 0.75), rad_to_deg(atan2(-way.x, -way.z)))
+		if StageActor.out_there(get_tree(), _pops_out):
 			pinkie.twin = true
 		else:
 			pinkie.only_one()
@@ -801,7 +804,8 @@ func _reveal() -> void:
 		tw.tween_callback(cloth.hide)
 		_hop(pinkie)
 		scene_cue(&"party_pop", -3.0)
-		scene_cue(&"pinkie_tag", -5.0)
+		if _pops_out == PINKIE:
+			scene_cue(&"pinkie_tag", -5.0)
 		burst(pinkie.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.5, 0.75), 16, 0.18)
 		BarkScript.pop(pinkie, "Say CHEESECAKE!")
 		show_mood(&"laugh", 1.6)

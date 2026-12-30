@@ -21,6 +21,7 @@ const ListScript := preload("res://world/everfree_list.gd")
 const AfterScript := preload("res://world/everfree_after.gd")
 const HallScript := preload("res://world/everfree_hall.gd")
 const TurnScript := preload("res://world/everfree_turn.gd")
+const ZapScript := preload("res://world/everfree_zap.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const HER := &"fluttershy"
@@ -82,6 +83,8 @@ var _met_wolf := false
 var turn: Node3D
 var hall: Node3D
 var after: Node3D
+## Zap apples, on any later day (world/everfree_zap.gd).
+var zap: Node3D
 var _scrap: Control
 var _camp_s := 0.0
 var _len := 0.0
@@ -107,6 +110,9 @@ func setup(deep_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	after = AfterScript.new()
 	add_child(after)
 	after.call("setup", self)
+	zap = ZapScript.new()
+	add_child(zap)
+	zap.call("setup", self)
 	_shut()
 
 
@@ -784,6 +790,8 @@ func _listen(q: Vector2, y: float) -> void:
 			under = LOUD
 		elif q.distance_to(Vector2(10, 77)) < 9.0:
 			under = -1.0
+	if bool(zap.call("hushed")):
+		under = -1.0
 	WolfScript.underhoof = under
 	# In the bog her own steps splash. (They were a splash every 0.26 s, whatever her hooves did, over a step on dry ground.)
 	if under > 0.0 and q.y > 60.0:
@@ -903,6 +911,7 @@ func _caught(_w: Node3D) -> void:
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
 	_snd("strays/slam", player.global_position, -2.0)
+	zap.call("caught")
 	await ranch.call("_palace_fade_to", 1.0, 0.18)
 	for w in wolves + _pack:
 		w.call("reset")
@@ -1207,11 +1216,12 @@ func _snd(id: String, at: Vector3, db := 0.0) -> void:
 
 ## For the prompt, the trail and the goal card (ranch.gd).
 func offer(p: Vector3) -> String:
-	return after.call("offer", p)
+	var word: String = after.call("offer", p)
+	return word if word != "" else zap.call("offer", p)
 
 
 func use() -> bool:
-	return after.call("use")
+	return bool(after.call("use")) or bool(zap.call("use"))
 
 
 func lead() -> Node3D:

@@ -75,7 +75,7 @@ func begin() -> void:
 	show_seconds = 4.8
 	shot_fades = false
 	_last_turn = 1 - _last_turn if _last_turn >= 0 else 0
-	turn_kind = [&"hands", &"secret"][_last_turn]
+	turn_kind = [&"hands", &"secret"][_last_turn] if not is_gone(BON) else &"hands"
 	# (1 glows, 0 is dead.)
 	phrases = by_tier([[1, 1, 1, 1, 1], [1, 1, 0, 1, 1], [1, 0, 1, 1, 0]], [[1, 1, 1, 1, 1], [1, 0, 1, 1, 0], [1, 0, 1, 0, 1]],
 		[[1, 1, 1, 1, 1], [1, 0, 1, 0, 1], [0, 1, 0, 1, 1]])
@@ -96,7 +96,7 @@ func _process_game(delta: float, dist: float) -> void:
 		if not read_ahead(PROPS):
 			super(delta, INF)
 			return
-		if _step == 2 and not StageActor.may_stand(BON) and _wait < 3.0:
+		if _step == 2 and not is_gone(BON) and not StageActor.may_stand(BON) and _wait < 3.0:
 			# (She is being read.)
 			_wait += delta
 			super(delta, INF)
@@ -232,7 +232,7 @@ var _bon_seated := false
 
 
 func _bons() -> void:
-	if not StageActor.may_stand(BON):
+	if is_gone(BON) or not StageActor.may_stand(BON):
 		return
 	bon = StageActor.spawn(self, BON, _at(3.6, 0.6), rad_to_deg(atan2(right.x, right.z)))
 	if StageActor.out_there(get_tree(), BON):
@@ -704,13 +704,14 @@ func _what_hands() -> void:
 		_said = 1
 		# (One line at a time: they sit side by side, and the words lay over each other.)
 		BarkScript.hush(pony)
-		BarkScript.pop(bon if bon != null else pony, "Lyra. What are THOSE?")
+		if bon != null:
+			BarkScript.pop(bon, "Lyra. What are THOSE?")
 	if _said == 1 and st_t > 2.0:
 		_said = 2
 		pony.call("show_face", &"coy", 2.6)
 		if bon != null:
 			BarkScript.hush(bon)
-		say("What are what?")
+		say("What are what?" if bon != null else "You saw nothing.")
 	if _said == 2 and st_t > 2.9:
 		_said = 3
 		scene_cue(&"ly_snap", 0.0, 1.2)

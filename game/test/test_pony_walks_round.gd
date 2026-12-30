@@ -165,3 +165,44 @@ func test_near_her_spot_she_walks_straight() -> void:
 	var r := await _walk(pony, Vector3(0.0, 0.0, 3.0), 4.0)
 	assert_gt(float(r["arrived"]), 0.0, "she arrives")
 	assert_eq(int(pony.routes_planned), 0, "no route for a step at heel")
+
+
+## The recital's chairs and stage went up long after the world was parsed (LINE_STUCK, human_days.gd, 2026-12-29).
+func test_what_is_put_up_later_is_walked_round_too() -> void:
+	await _bake()
+	await wait_physics_frames(6)
+	assert_almost_eq(_long(), 16.0, 0.6, "nothing in the way yet")
+	_box(Vector3(0, 1.5, 0), Vector3(1.0, 3.0, 16.0), LayersScript.PROPS)
+	_nav.call("look", 9999)
+	_nav.set("_todo", _world.get_children())
+	assert_true((_nav.get("_late") as Dictionary).is_empty(), "seen once: it may be some game's own")
+	_nav.set("_seen", {})
+	_nav.call("look", 9999)
+	_nav.set("_seen", {})
+	_nav.set("_todo", _world.get_children())
+	_nav.call("look", 9999)
+	assert_eq((_nav.get("_late") as Dictionary).size(), 1)
+	await _nav.baked
+	await wait_physics_frames(4)
+	assert_gt(_long(), 20.0, "round it")
+	var wall: Node = null
+	for n in _world.get_children():
+		if n is StaticBody3D and n.is_in_group(PonyNavScript.LATE_GROUP):
+			wall = n
+	wall.free()
+	_nav.set("_since_late", 999.0)
+	_nav.set("_seen", {})
+	_nav.set("_todo", _world.get_children())
+	_nav.call("look", 9999)
+	await _nav.baked
+	await wait_physics_frames(4)
+	assert_almost_eq(_long(), 16.0, 0.6, "gone, and the way is open again")
+
+
+## The way across, in meters along the ground.
+func _long() -> float:
+	var way := PonyNavScript.route(Vector3(-8, 0, 0), Vector3(8, 0, 0))
+	var sum := 0.0
+	for i in range(1, way.size()):
+		sum += Vector2(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z).length()
+	return sum

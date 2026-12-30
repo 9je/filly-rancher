@@ -28,7 +28,6 @@ var _seen := -1
 var _cloth: Node3D
 var _next := 1.0
 var _up_t := 9.0
-var _wished := -1
 var _ate := 0
 
 
@@ -75,7 +74,7 @@ func offer(p: Vector3) -> String:
 		return "look"
 	if Vector2(p.x - CLOTH.x, p.z - CLOTH.y).length() < 2.3:
 		if phase == 3:
-			return "make a wish" if _wished != day else ""
+			return "make a wish" if int(story("wish_day", -1)) != day else ""
 		return "take a cookie"
 	return ""
 
@@ -99,7 +98,6 @@ func use() -> bool:
 
 
 func _wish() -> void:
-	_wished = day
 	keep("wish_day", day)
 	for i in 5:
 		_meteor(i * 0.25)

@@ -15,6 +15,9 @@ const QUIET := 75.0
 const MORNING := 35.0
 const MORNING_TILL := 150.0
 const BETWEEN := 60.0
+## After dark too, but fewer: the night has its own small things (owner Q44; day 2, 2026-12-27: 165 s from nightfall on and
+## nopony came, with Rarity 34 m off and her game waiting).
+const A_NIGHT := 2
 ## Whom: not one whose game you would walk into anyway, and not from the other end of the valley.
 const FROM := 11.0
 const WITHIN := 62.0
@@ -44,6 +47,7 @@ var since := BETWEEN
 var _day := -1
 var _day_t := 0.0
 var _phase := 0
+var _tonight := 0
 var _ask := 0.0
 var _t := 0.0
 var _to := Vector3.INF
@@ -63,6 +67,7 @@ func tick(phase: int, day: int) -> void:
 	if day != _day:
 		_day = day
 		_day_t = 0.0
+		_tonight = 0
 		had.clear()
 		_missed.clear()
 
@@ -83,7 +88,7 @@ func _physics_process(delta: float) -> void:
 	if _ask > 0.0 or quiet < (MORNING if had.is_empty() and _day_t < MORNING_TILL else QUIET) or since < BETWEEN:
 		return
 	_ask = ASK_EVERY
-	why = "night" if _phase >= 3 else "a scene or a talk" if not bool(ranch.call("scene_free")) else "a story's ground" if not bool(ranch.call("room_for_a_game")) \
+	why = "night" if _phase >= 3 and _tonight >= A_NIGHT else "a scene or a talk" if not bool(ranch.call("scene_free")) else "a story's ground" if not bool(ranch.call("room_for_a_game")) \
 			else "a full line" if not _room_in_line() else "a menu" if String(ranch.call("blocking_menu")) != "" else "standing" if not player.is_on_floor() or _way().length() < 2.5 else ""
 	if why != "":
 		return
@@ -165,6 +170,8 @@ func begin(p: Node3D, at: Vector3) -> void:
 	her = p
 	_t = 0.0
 	since = 0.0
+	if _phase >= 3:
+		_tonight += 1
 	had.append(StringName(p.call("get_data").id))
 	p.set_meta(COMING, true)
 	# (What she had set out where she stood is put away.)

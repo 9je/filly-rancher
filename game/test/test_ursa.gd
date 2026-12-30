@@ -62,6 +62,55 @@ func test_her_night_is_day_twelve_and_nopony_elses() -> void:
 	assert_false(n.calls_tonight(12), "once")
 
 
+class State extends RefCounted:
+	var story: Story
+
+
+class Town extends Yard:
+	var _game_state := State.new()
+	var fs: Node3D
+	var run: Node3D
+	func first_sight() -> Node3D:
+		return fs
+	func runaway() -> Node3D:
+		return run
+
+
+## Derpy was kicking at the wall of Sunny Acres, and a minute later the bear was in town.
+func test_not_the_night_somepony_breaks_in() -> void:
+	var r: Town = add_child_autofree(Town.new())
+	r._game_state.story = r.st
+	r.fs = autofree(preload("res://world/first_sight.gd").new())
+	r.fs.set("ranch", r)
+	var n: Night = autofree(Night.new())
+	n.set("ranch", r)
+	r.st.set_var(Cal.key(&"ursa_night"), 11)
+	r.st.set_var("reveal_way", "broke_in")
+	r.st.set_var("fs_night", 11)
+	r.fs.set("step", 1)
+	assert_false(n.calls_tonight(11), "tonight is Derpy's")
+	assert_true(n.calls_tonight(12), "the way in stands open: that alone keeps nopony waiting")
+	r.st.set_flag("first_sight")
+	assert_false(n.calls_tonight(11), "nor the night you have been in there")
+
+
+func test_nor_the_night_somepony_runs() -> void:
+	var r: Town = add_child_autofree(Town.new())
+	r._game_state.story = r.st
+	r.run = autofree(preload("res://world/runaway.gd").new())
+	r.run.set("ranch", r)
+	var n: Night = autofree(Night.new())
+	n.set("ranch", r)
+	r.st.set_var(Cal.key(&"ursa_night"), 11)
+	assert_true(n.calls_tonight(11))
+	r.run.set("state", 1)
+	assert_false(n.calls_tonight(11), "she is behind a bush")
+	r.run.set("state", 0)
+	r.st.set_var("run_day", 11)
+	assert_false(n.calls_tonight(11), "and has just been caught")
+	assert_true(n.calls_tonight(12))
+
+
 func test_she_does_not_get_you_out_of_bed_for_ever() -> void:
 	var a := _night()
 	var r: Yard = a[0]
