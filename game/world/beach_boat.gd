@@ -24,6 +24,7 @@ extends "res://world/valley_place.gd"
 ## One film from end to end (systems/cinematic.gd), as the coaster is: hold Esc and you are back beside the boat.
 ## In the story: boat_n (days you have been), boat_day, boat_paid, boat_best, flag boat_heart (what he had, in the whale).
 
+const DayPay := preload("res://systems/day_pay.gd")
 const Accessories := preload("res://systems/accessories.gd")
 const KeysScript := preload("res://world/vegas_keys.gd")
 const ReaderScript := preload("res://systems/reader.gd")
@@ -1587,9 +1588,7 @@ func _result(dry: int) -> void:
 		words += "  Your best!"
 	elif best > 0:
 		words += "  Best %d" % best
-	var first := int(_val("boat_paid", -1)) < _day_of
-	tale.call("set_v", "boat_paid", _day_of)
-	var bits := worth(got, dry, first)
+	var bits := DayPay.take(_val, Callable(tale, "set_v"), "boat", _day_of, worth(got, dry, true), worth(got, dry, false))
 	if bits > 0:
 		ranch.get("_economy").call("grant", bits)
 		words += "  +%d bits" % bits

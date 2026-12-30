@@ -23,6 +23,7 @@ extends "res://world/valley_place.gd"
 ## Ends by itself; or walk out; or E at the basket with nothing on your back.
 ## In the story: wood_zap_n (days you have been), wood_zap_day, wood_zap_paid, wood_zap_best, wood_zap_in (today's best), flag wood_zap_gray.
 
+const DayPay := preload("res://systems/day_pay.gd")
 const WolfScript := preload("res://world/timber_wolf.gd")
 const Accessories := preload("res://systems/accessories.gd")
 const FolkScript := preload("res://world/gala_folk.gd")
@@ -505,9 +506,7 @@ func finish(here: bool) -> void:
 	elif best > 0:
 		words += "  Best %d" % best
 	if count > 0:
-		var first := int(_val("wood_zap_paid", -1)) < _day_of
-		_keep("wood_zap_paid", _day_of)
-		var bits := worth(count, first)
+		var bits := DayPay.take(_val, _keep, "wood_zap", _day_of, worth(count, true), worth(count, false))
 		ranch.get("_economy").call("grant", bits)
 		words += "  +%d bits" % bits
 		snd("gorge/cheer", player.global_position, 1.0)
