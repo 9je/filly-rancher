@@ -4148,7 +4148,8 @@ func _bind_pause_menu() -> void:
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.
-	pause_menu.set("can_open", func() -> bool: return _no_menu_but(pause_menu, true))
+	# (Nor on a black screen, on the way into a film: it stood under the black, and the film began behind it with the world stopped.)
+	pause_menu.set("can_open", func() -> bool: return _no_menu_but(pause_menu, true) and not _black())
 	# WHAT THE COMPENDIUM AND REQUESTS PAGES DRAW (game/ui/pause_menu.gd). Pushed in rather
 	# than pulled by the menu, exactly like `settings` above: the menu is instantiated bare
 	# by its own tests and by the boot shutter, and a page that loaded the roster off disk
@@ -9657,6 +9658,10 @@ func _palace_walk(inside: bool) -> void:
 		await get_tree().process_frame
 	await _palace_fade_to(0.0, PALACE_FADE_IN)
 	_palace_moving = false
+
+
+func _black() -> bool:
+	return _palace_fade_rect != null and _palace_fade_rect.color.a > 0.9
 
 
 func _palace_fade_to(alpha: float, secs: float) -> void:
