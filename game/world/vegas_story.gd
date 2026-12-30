@@ -1128,11 +1128,13 @@ func _down_it_comes() -> void:
 	hold_you(true)
 	var was := statue.transform
 	var ropes := _ropes()
+	var falls := [null]
 	await film([
 		{"from": at(-9.0, 13.6, 2.6), "to": at(-8.0, 13.0, 2.6), "look": at(0.0, 2.0, 4.2), "time": 5.0, "with_you": true, "fov": 60.0, "call": func() -> void:
 			after(0.2, func() -> void: say(flim, "all", "All together, brother?"))
 			after(1.9, func() -> void:
 				var tw := statue.create_tween()
+				falls[0] = tw
 				tw.tween_property(statue, "rotation:x", 0.16, 0.45)
 				tw.tween_property(statue, "rotation:x", 0.05, 0.3)
 				tw.tween_property(statue, "rotation:x", 1.65, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1163,6 +1165,11 @@ func _down_it_comes() -> void:
 			guide.express(&"worried", 0.0)
 			say(guide, "wall", "There was a light on. Behind that poster.")),
 	])
+	# (Skipped with him half over, he went on falling, and the ropes were there for good.)
+	if falls[0] != null:
+		(falls[0] as Tween).kill()
+	if is_instance_valid(ropes):
+		ropes.queue_free()
 	statue.transform = was
 	statue.visible = false
 	set_flag("vegas_box")
@@ -1175,6 +1182,7 @@ func _down_it_comes() -> void:
 
 func _ropes() -> Node3D:
 	var on := Node3D.new()
+	on.name = "Ropes"
 	add_child(on)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("d9b27a")
