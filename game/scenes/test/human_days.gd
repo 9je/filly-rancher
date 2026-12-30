@@ -204,6 +204,11 @@ func _go_on() -> void:
 func _keep() -> void:
 	Cinematic.shared(self).skip()
 	paused = false
+	# (She may be on her way to bed already: a second sleep on top of it woke her at dusk.)
+	for i in 1200:
+		if not bool(ranch.get("_sleeping")):
+			break
+		await physics_frame
 	for tries in 8:
 		if int(float(world.call("elapsed")) / DAY_S) > day:
 			break

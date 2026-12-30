@@ -21,6 +21,11 @@ const A_NIGHT := 2
 ## Whom: not one whose game you would walk into anyway, and not from the other end of the valley.
 const FROM := 11.0
 const WITHIN := 62.0
+## NOPONY LEFT ROUND HERE (six days on one save, day 11, 2026-12-30: fourteen in the pens, the five still out 64 to 141 m off, and
+## two minutes with nothing). One from farther off set out a while ago: she comes from ground you can not see, this far to your side.
+const AFAR := 170.0
+const FROM_SIDE: Array[float] = [38.0, 46.0]
+const SIDES: Array[float] = [80.0, -80.0, 110.0, -110.0, 140.0, -140.0]
 ## Where to: this far ahead of you, and as near to that as there is room for her game. The first she can be at before you are
 ## past it (day 2, 2026-12-27: Aloe Blossom was still on her way when you had gone by).
 const AHEAD: Array[float] = [24.0, 36.0, 48.0]
@@ -98,6 +103,20 @@ func _physics_process(delta: float) -> void:
 		if at != Vector3.INF:
 			begin(p, at)
 			return
+	if who.is_empty():
+		# (One of them a second: the looking for ground is not to be felt.)
+		who = wanted(true)
+		var p: Node3D = null if who.is_empty() else who[Engine.get_physics_frames() / 60 % who.size()]
+		var from := Vector3.INF if p == null else unseen_for(p)
+		if from != Vector3.INF:
+			var was := p.global_position
+			p.global_position = from
+			var at := ground_for(p)
+			if at != Vector3.INF:
+				p.set(&"velocity", Vector3.ZERO)
+				begin(p, at)
+				return
+			p.global_position = was
 	why = "nopony within reach" if who.is_empty() else "no ground for %d" % who.size()
 
 
@@ -125,7 +144,7 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 
 
 ## Who could, the nearest first (three at most: each is asked for ground).
-func wanted() -> Array[Node3D]:
+func wanted(afar := false) -> Array[Node3D]:
 	var hunt: Variant = ranch.get("hunt")
 	if not (hunt is Object) or not is_instance_valid(hunt):
 		return []
@@ -136,7 +155,7 @@ func wanted() -> Array[Node3D]:
 		if p == null or not p.is_visible_in_tree() or not p.has_method("dash_to") or p.has_meta(AGAIN) or p.has_meta(&"pinned"):
 			continue
 		var far := _flat(p.global_position, player.global_position)
-		if far < FROM or far > WITHIN or had.has(StringName(p.call("get_data").id)):
+		if far < (WITHIN if afar else FROM) or far > (AFAR if afar else WITHIN) or afar and _seen(p.global_position) or had.has(StringName(p.call("get_data").id)):
 			continue
 		if not bool(enc.call("has_char_game", p)) or bool(enc.call("under_way", p)) or bool(enc.call("_fenced_off", p)):
 			continue
@@ -144,6 +163,25 @@ func wanted() -> Array[Node3D]:
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return _flat(a.global_position, player.global_position) < _flat(b.global_position, player.global_position))
 	return out.slice(0, 3)
+
+
+## Could you be looking at somepony who stands at `at`? (Whatever is in the way does not count.)
+func _seen(at: Vector3) -> bool:
+	var lens := player.get_viewport().get_camera_3d()
+	if lens == null:
+		return (at - player.global_position).dot(_way()) > 0.0
+	return lens.is_position_in_frustum(at + Vector3.UP * 0.2) or lens.is_position_in_frustum(at + Vector3.UP * 1.8)
+
+
+## Ground for `p` to come from, beside you or behind and out of the picture; Vector3.INF if there is none.
+func unseen_for(p: Node3D) -> Vector3:
+	var way := _way().normalized()
+	for off in FROM_SIDE:
+		for turn in SIDES:
+			var at: Vector3 = (ranch.get("spawner") as Object).call("ground_for", p, player.global_position + way.rotated(Vector3.UP, deg_to_rad(turn)) * off, 6.0)
+			if at != Vector3.INF and _flat(at, player.global_position) > 30.0 and not _seen(at):
+				return at
+	return Vector3.INF
 
 
 ## Open ground ahead of you with room for her game, where she is before you are past; Vector3.INF if there is none.

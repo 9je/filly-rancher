@@ -221,3 +221,18 @@ func test_two_come_by_night_and_no_more() -> void:
 		over.set("her", null)
 	over.call("tick", 0, 2)
 	assert_eq(over.get("_tonight"), 0)
+
+
+## Day 11 on one save, 2026-12-30: whoever was left stood 64 to 141 m off, and nopony came.
+func test_with_nopony_round_here_one_from_afar_comes_out_of_your_sight() -> void:
+	var you := over.get("player") as CharacterBody3D
+	you.velocity = Vector3(0, 0, -5)
+	var ahead := _her("lyra", Vector3(0, 0, -100))
+	var behind := _her("bonbon", Vector3(20, 0, 110))
+	assert_eq(over.call("wanted"), [])
+	assert_eq(over.call("wanted", true), [behind], "not her you may be looking at")
+	var from: Vector3 = over.call("unseen_for", behind)
+	assert_ne(from, Vector3.INF)
+	assert_between(Vector2(from.x, from.z).length(), 30.0, 55.0)
+	assert_gt(from.z, 0.0, "behind you, or beside")
+	assert_eq(ahead.global_position, Vector3(0, 0, -100), "she stays where she is")
