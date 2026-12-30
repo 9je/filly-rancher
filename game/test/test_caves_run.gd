@@ -81,6 +81,8 @@ func test_she_gets_there() -> void:
 		var line := Run.par(tr.length, Run.rails_long(), kind)
 		assert_between(line.size() * Run.EVERY, 85.0, 175.0)
 		assert_gt(float(line[-1][0]) * 0.1, tr.length - 12.0)
+		# (caves_run_probe.gd --as=good rides it clean in 106.3 s: close behind her, or close before.)
+		assert_between(line.size() * Run.EVERY, 107.5, 113.0, "a first clean ride beats her, and not by much")
 
 
 func test_another_kind_of_day_and_what_it_pays() -> void:

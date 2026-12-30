@@ -697,6 +697,9 @@ func _ready_up() -> void:
 	_seat()
 
 
+## What the slope and the gems on the good line are worth to a pony who misses none of them, less the few seconds she leaves you.
+## (She went 1.6 slower than FAST, and a first clean ride beat her by 13 s: there was nopony to race.)
+const HER_EDGE := 0.6
 ## Her own run, for whoever has none yet: the good line, a little slower than a good pony.
 static func par(long: float, rails: float, seed_: int) -> Array:
 	var out: Array = []
@@ -704,7 +707,7 @@ static func par(long: float, rails: float, seed_: int) -> Array:
 	var v := 4.0
 	while m < long - 1.0:
 		out.append([roundi(m * 10.0), roundi((good_line(m, seed_) if m > rails + 20.0 else 0.0) * 100.0)])
-		v = move_toward(v, (ON_RAILS if m < rails else FAST - 1.6), 6.0 * EVERY)
+		v = move_toward(v, (ON_RAILS if m < rails else FAST + HER_EDGE), 6.0 * EVERY)
 		m += v * EVERY
 	return out
 
