@@ -129,6 +129,12 @@ func tick(phase: int, day: int) -> void:
 var _night := -9
 
 
+## The sheet came off Spike's plan (heist_board.gd): she may come home.
+func leave_off() -> void:
+	if state in [HIDES, RUNS, SITS]:
+		_clean()
+
+
 func lead() -> Node3D:
 	return _lead if state == HIDES and stage == 0 else null
 

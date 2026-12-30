@@ -141,7 +141,8 @@ func covered() -> bool:
 
 ## Spike wants you to find it: which of the CALLS is open, or -1.
 func _cover_call() -> int:
-	if not covered() or _route() != "steward":
+	# (On the step with his bag, he is not hammering in the barn as well.)
+	if not covered() or _route() != "steward" or ranch.has_method("last_one") and int((ranch.call("last_one") as Node).get("state")) != 0:
 		return -1
 	var n := int(_story().call("get_var", "gray_sent", 0))
 	if day - int(_story().call("get_var", SAT, day)) >= CALL_ALWAYS:
@@ -599,6 +600,10 @@ func pull_the_sheet() -> void:
 	_story().call("set_var", ROUTE, "heist")
 	_story().call("set_var", FROM, day - 1)
 	_story().call("set_var", TURNED, day)
+	# Whoever was on her way up there turns round: the tag, the knock and "send her up" were all still offered.
+	for on_the_way: StringName in [&"last_one", &"tumble_tag", &"runaway"]:
+		if ranch.has_method(on_the_way):
+			(ranch.call(on_the_way) as Node).call("leave_off")
 	_hang()
 	await _meet(true)
 	ranch.call("_toast", "Nopony goes up again.")

@@ -129,6 +129,17 @@ func tick(phase: int, day: int) -> void:
 		_home_again()
 
 
+## The sheet came off his plan (heist_board.gd): he is not going anywhere.
+func leave_off() -> void:
+	if state in [STEP, WALK]:
+		_home_again()
+
+
+## He is in the middle of something with Maud: the wall is eaten, and Marble is still in there (caves_story.gd).
+func _digging() -> bool:
+	return bool(_story().call("has_flag", "caves_met")) and not bool(_story().call("has_flag", "caves_found"))
+
+
 ## Spike is on his way there, or he has been: no hiccups, no little films with him in them.
 func has_spike() -> bool:
 	return state != OFF or bool(_var("last_spike", false))
