@@ -1161,6 +1161,10 @@ func hail(pony: Node3D) -> void:
 
 
 static func _called(pony: Node3D) -> String:
+	# (A stranger's own name, as on every other card: "E Pony", 2026-12-29.)
+	var inst: Object = pony.call("get_instance") if pony.has_method("get_instance") else null
+	if inst != null and inst.has_method("display_name"):
+		return String(inst.call("display_name"))
 	var d: PonyData = pony.get_data() if pony.has_method("get_data") else null
 	return String(d.display_name) if d != null else ""
 
