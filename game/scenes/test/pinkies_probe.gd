@@ -384,7 +384,7 @@ func after() -> void:
 		await frame()
 		t += root.get_process_delta_time()
 	if not Cinematic.is_playing():
-		bad("the wall is not seen")
+		bad("the wall is not seen: " + str((load("res://scenes/test/ps_boot.gd") as GDScript).call("why", ranch)))
 	while Cinematic.is_playing():
 		await frame()
 	go_to(s.WALL, Vector2(4, 0.5))

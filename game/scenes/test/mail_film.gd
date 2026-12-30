@@ -103,6 +103,7 @@ func _bad(why: String) -> void:
 			print("WHY game of ", p.get_data().id, " ", st["phase"], " ", (p as Node3D).global_position, " meta ", p.get_meta_list(), " open ", CalendarScript.is_open(story, &"mail_round"), " ground ", ranch.call("_story_ground"))
 	print("WHY you ", player.global_position, " passing ", (ranch.get("_passing") as Object).get("now") if ranch.get("_passing") != null else "-", " talking ", (ranch.get("people") as Object).call("is_talking"))
 	_say(why)
+	print("WHY day %s phase %s alone %s open %s laid %s" % [it.get("_day"), it.get("_phase"), it.get("_alone"), it.call("_open"), it.get("_laid")])
 	print("MAIL_FAIL ", why)
 	quit(1)
 

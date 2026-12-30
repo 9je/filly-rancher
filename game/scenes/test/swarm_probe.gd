@@ -141,6 +141,8 @@ func _run() -> void:
 		await frame()
 		t += root.get_process_delta_time()
 	print("SWARM the film: %.1f s" % t)
+	if s.get("state") != s.MARCH:
+		print("BAD it does not begin: ", Boot.why(ranch))
 	var began := Time.get_ticks_msec()
 	var total := 0.0
 	for i in 4:

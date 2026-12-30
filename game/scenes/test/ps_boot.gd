@@ -38,6 +38,9 @@ static func mouse_to_corner() -> void:
 ## FILLY_OPEN=rainbow_run,cloudsdale: the calendar opens one story a day, in order (systems/story_calendar.gd); a probe that
 ## jumps to a day says whose turn it is, or nopony comes ("no hello", 2026-12-25).
 ## FILLY_FILM=1: whatever probe it is films itself for scratchpad/look.sh (frames.gd reads its --frames and --every).
+## FILLY_LIVE=1: with no screen the valley keeps its own clock and answers the keys all the same (ranch.gd _interactive).
+## FILLY_MAYOR=kept|all: whatever probe it is, you sat down to tea four days before its first morning, every job of the
+## Mayor's is done and the town has its straight road. kept: two sent. all: every pony there is.
 static func boot(tree: SceneTree) -> Node:
 	if OS.get_environment("FILLY_FILM") != "":
 		(load("res://scenes/test/frames.gd") as Script).call("on", tree)
@@ -47,7 +50,37 @@ static func boot(tree: SceneTree) -> Node:
 		var story: Object = ranch.call("get_story")
 		for id in ids.split(",", false):
 			story.call("set_var", preload("res://systems/story_calendar.gd").key(StringName(id)), 0)
+	if ranch != null and OS.get_environment("FILLY_LIVE") != "":
+		ranch.set("_interactive", true)
+	if ranch != null and OS.get_environment("FILLY_MAYOR") != "":
+		mayors(ranch, OS.get_environment("FILLY_MAYOR") == "all")
 	return ranch
+
+
+static func mayors(ranch: Node, all: bool) -> void:
+	var story: Object = ranch.call("get_story")
+	for f: String in ["first_sight", "gold_seen", "pump_primed", "pump_tumble", "imp_seen", "imp_ball", "imp_press", "imp_saw", "imp_water", "imp_carpet", "imp_stack", "road_done"]:
+		story.call("set_flag", f)
+	var ids := ["carrottop", "lyra"]
+	if all:
+		ids = Array(DirAccess.get_files_at("res://data/ponies")).filter(func(f: String) -> bool: return f.ends_with(".tres")).map(func(f: String) -> String: return f.get_basename())
+	for id: String in ids:
+		story.call("set_flag", "cine_" + id)
+	var vars := {"reveal_route": "steward", "fs_her": "lyra", "imp_from": 7, "imp_day": 9, "road_day": 9, "road_walk": 9, "gray_sent": ids.size() + 7, "pump_sent": 99,
+		"pump_day": 5, "tumble_off": 99, ranch.get("DELIVERED_IDS_VAR"): ids}
+	for k: String in vars:
+		story.call("set_var", k, vars[k])
+	# (Those sent go the moment they are: nopony waves at you who is up there.)
+	ranch.get("spawner").call("strike_gone")
+	print("MAYOR'S SIDE, %d sent" % ids.size())
+
+
+## What keeps a story from beginning here and now, in one line.
+static func why(ranch: Node) -> String:
+	var hap: Object = ranch.get("happenings")
+	return "WHY free %s for a story %s room %s (%.1f) nothing on %s mid %s game %s talking %s film %s out %s you %s" % [ranch.call("scene_free"), ranch.call("_free_for_the_end"),
+		ranch.call("room_since"), ranch.get("_room"), ranch.call("_nothing_on"), ranch.call("mid_story"), ranch.call("at_a_game"),
+		(ranch.get("people") as Object).call("is_talking"), Cinematic.is_playing(), hap != null and bool(hap.call("out_and_free")), (ranch.get("player") as Node3D).global_position]
 
 
 static func _boot(tree: SceneTree) -> Node:
