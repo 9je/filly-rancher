@@ -910,7 +910,6 @@ func _wall_solids(part: int) -> void:
 	body.name = "Walls%d" % part
 	body.collision_layer = LayersScript.TERRAIN
 	body.collision_mask = 0
-	root.add_child(body)
 	var n := 0
 	for id: StringName in walls:
 		var sh := SolidBook.trimesh(_only(id).mesh)
@@ -922,6 +921,8 @@ func _wall_solids(part: int) -> void:
 			cs.shape = sh
 			cs.transform = xf
 			body.add_child(cs)
+	# (Whole: one more shape on a body already out there has it looked at all over again.)
+	root.add_child(body)
 
 
 ## How far to the first slab from the middle of the way at `z`, toward the `side` wall, round a hole `y` up: what stands out most.
