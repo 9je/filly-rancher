@@ -13123,6 +13123,9 @@ func _too_late(id: StringName) -> bool:
 	# (Nor without Spike, once he has gone up himself: "Spike, on the lawn" stayed on the card for good.)
 	if id == &"spike_hoard" or id == &"crystal_caves" and not get_story().has_flag("caves_met"):
 		return spike_gone()
+	# (Nor with nopony left to take the second seat: open for good, it was one of the two the next new place waits for.)
+	if id == &"las_pegasus" and las_pegasus() != null:
+		return String((las_pegasus().get("story") as Object).call("guide_id")) == ""
 	if id in [&"want_it", &"see_saw"] and call(id) != null:
 		return bool((call(id) as Object).call("sent_off"))
 	return id == &"vanishing_cabinet" and vanishing_cabinet() != null and bool(vanishing_cabinet().call("sent_off"))

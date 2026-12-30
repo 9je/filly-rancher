@@ -77,6 +77,20 @@ func test_nothing_happens_by_somepony_who_is_gone() -> void:
 	assert_false(h.call("_introduced", &"derpyhooves"))
 
 
+## Rainbow Dash, lost on the big night, stood by her balloon the next day. With none of the three left nopony flies it.
+func test_whoever_was_lost_does_not_fly_you_to_las_pegasus() -> void:
+	var v := Valley.new()
+	add_child_autofree(v)
+	var s: Node3D = (load("res://world/vegas_story.gd") as GDScript).new()
+	autofree(s)
+	s.set("ranch", v)
+	assert_eq(s.call("guide_id"), &"rainbowdash")
+	v.gone = ["rainbowdash"]
+	assert_eq(s.call("guide_id"), &"applejack")
+	v.gone = ["rainbowdash", "applejack", "fluttershy"]
+	assert_eq(s.call("guide_id"), &"")
+
+
 func test_the_card_does_not_name_her() -> void:
 	var here := func(_id: StringName) -> bool: return false
 	var gone := func(_id: StringName) -> bool: return true

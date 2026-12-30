@@ -43,8 +43,9 @@ func set_val(id: String, v: Variant) -> void:
 		_story().call("set_var", id, v)
 
 
+## (Or lost on the big night: she stood by her balloon the next day.)
 func is_sent(id: StringName) -> bool:
-	return (ranch.call("_delivered_named_ids") as Array).any(func(s: Variant) -> bool: return StringName(str(s)) == id)
+	return preload("res://encounters/stage_actor.gd").is_gone(ranch, id)
 
 
 func is_yours(id: StringName) -> bool:
