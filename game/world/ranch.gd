@@ -6441,12 +6441,15 @@ func _refresh_sunny() -> void:
 	# The day's big finds come out (CanonSpots.DAYS).
 	if boot_done:
 		_canon_drip()
+	_refresh_yard()
 	var on := act_one()
 	if int(on) != _sunny_shown:
 		_sunny_shown = int(on)
+		# (In the frames after the one the day turned in: that one has enough.)
+		if boot_done and not preload("res://systems/reader.gd").no_picture:
+			await get_tree().process_frame
 		_stand_depot_sign(on)
 		_dress_depot(on)
-	_refresh_yard()
 
 
 ## THE BACK OF IT (world/sunny_back.gd): always there, for anypony who walks round.

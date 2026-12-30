@@ -316,6 +316,7 @@ func draw_herd(phase: int, weather: int) -> Array[Array]:
 		push_error("Spawner: no ZoneMarker found under '%s' -- nothing to populate" % zones_path)
 		return picks
 
+	_answers.clear()
 	var entries := _spawnable_entries()
 
 	var rng := RandomNumberGenerator.new()
@@ -513,6 +514,8 @@ func _tick_arrivals(delta: float) -> void:
 
 func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> Dictionary:
 	var left := 0
+	# (The ranch's word on each of them, asked once and not once for every field she is at home in.)
+	_answers.clear()
 	_kept_free = story_spots.call() if story_spots.is_valid() else []
 	for pony in get_spawned():
 		if pony.is_leaving():
@@ -822,7 +825,15 @@ func _visitor(marker: ZoneMarker, entries: Array[PonyData], phase: int, weather:
 
 
 func _gated_in(data: PonyData) -> bool:
-	return not gate.is_valid() or bool(gate.call(data))
+	if not gate.is_valid():
+		return true
+	if not _answers.has(data):
+		_answers[data] = bool(gate.call(data))
+	return _answers[data]
+
+
+## PonyData -> what the gate said, for the length of one refresh() or populate().
+var _answers := {}
 
 
 ## {marker instance id: how many of its ponies are ALREADY on their way out}. The eviction
