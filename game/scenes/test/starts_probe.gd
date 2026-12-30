@@ -10,7 +10,7 @@ extends SceneTree
 ## STP KEPT: ponies who never begin by themselves while it waits (7 m from her is inside the 20 m it keeps).
 const Cal := preload("res://systems/story_calendar.gd")
 const TrueSave := preload("res://scenes/test/true_save.gd")
-const RI := preload("res://test_input/real_input.gd")
+const Prompt := preload("res://world/interaction.gd")
 const Reload := preload("res://scenes/test/reload_probe.gd")
 const DT := 1.0 / 30.0
 const FAR := 35.0
@@ -30,13 +30,13 @@ const LED := {
 	"kept_4": {"her": "rainbowdash", "key": "kite", "waits": 1},
 	"open_house": {"her": "", "key": "", "waits": 2},
 	"late_cart": {"at": 870.0, "her": "", "key": "", "waits": 1},
-	"crusader_camp": {"at": 880.0, "her": "", "key": "", "waits": 1, "flags": ["first_sight", "late_cart_seen", "color_jar"]},
+	"crusader_camp": {"at": 880.0, "day": 14, "her": "", "key": "", "waits": 1, "flags": ["first_sight", "late_cart_seen", "color_jar"]},
 	"first_sight": {"at": 860.0, "her": "", "key": "", "waits": 1, "flags": ["color_jar", "late_cart_seen"]},
 	"runaway": {"at": 870.0, "her": "rarity", "key": "", "waits": 1, "flags": ["first_sight"], "vars": {"reveal_route": "steward", "gray_sent": 9, "run_day": 1}},
 }
 const KEYS: Array[String] = ["sick", "tune", "dead", "tail", "aj", "kite", "thread", "show", "set", "ink"]
 ## The hour a story of the calendar waits for, if it is not the day.
-const HOUR := {"ursa_night": 720.0, "canterlot": 300.0}
+const HOUR := {"ursa_night": 720.0, "canterlot": 720.0}
 
 var ranch: Node
 var gs: Node
@@ -132,6 +132,8 @@ func _take() -> void:
 	gs = root.get_node("GameState")
 	story = ranch.call("get_story")
 	player = ranch.get("player")
+	if not Cinematic.shared(self).started.is_connected(_began):
+		Cinematic.shared(self).started.connect(_began)
 
 
 func _frames(n: int) -> void:
@@ -145,7 +147,7 @@ func _write(id: String, setup: String) -> void:
 	gs.call("from_dict", (owned if led.get("her", "") != "" else clean).duplicate(true))
 	story = gs.get("story")
 	var s := Cal.of(StringName(id))
-	var day: int = int(s.day) + 1 if not s.is_empty() else 12
+	var day: int = int(s.day) + 1 if not s.is_empty() else int(led.get("day", 12))
 	for o: Dictionary in Cal.ORDER:
 		if o.id == StringName(id):
 			continue
@@ -153,8 +155,10 @@ func _write(id: String, setup: String) -> void:
 			for f: String in o.begun + [o.done]:
 				story.call("set_flag", f)
 			story.call("set_var", Cal.key(o.id), int(o.day))
-	for k: String in ["ursa_day", "stray_day", "wind_day", "gala_day", "burp_day", "cloud_day", "pk_day", "boom_day"]:
+	for k: String in ["ursa_day", "stray_day", "wind_day", "gala_day", "burp_day", "cloud_day", "vegas_day", "pk_day", "boom_day"]:
 		story.call("set_var", k, maxi(day - 1, 0))
+	if id == "canterlot":
+		story.call("set_var", "gala_day", -1)
 	for f: String in ["ursa_seen", "boom_drunk"]:
 		story.call("set_flag", f)
 	for k in KEYS:
@@ -252,7 +256,7 @@ func _begun(id: String) -> String:
 		if n.get("inside") == true:
 			return "inside"
 		var st: Variant = n.get("story") if n.get("story") != null else n.get("shift")
-		if st is Object and ((st as Object).get("_busy") == true or (st as Object).get("_riding") == true):
+		if st is Object and ((st as Object).get("mode") == "ride" or (st as Object).get("_busy") == true or (st as Object).get("_riding") == true):
 			return "busy"
 	return ""
 
@@ -286,17 +290,31 @@ func _one(id: String, setup: String, side: int) -> void:
 	# (You come out of your own door, or from 60 m off: far enough that nothing is stood up yet, near enough that it is asked for.)
 	var at := Vector3.INF
 	var t := 0.0
+	if id == "crusader_camp":
+		# (They sit where you are not far off.)
+		var fire: Vector2 = (_node(id).get("SPOTS") as Array)[0][0]
+		ranch.call("_place_player", _start(Vector3(fire.x, 0, fire.y), side, false) + Vector3(0, 0.2, 0), 0.0)
 	while t < 14.0 and (at == Vector3.INF or t < 4.0):
 		await process_frame
 		t += DT
 		_shut()
 		if Cinematic.is_playing():
 			Cinematic.shared(self).skip()
+		# (What stands up only when there is room waits for that at home: here there has been.)
+		if t > 5.0:
+			ranch.set("_room", 0.0)
 		if fmod(t, 1.0) < DT:
 			at = _spot(id)
 	if at == Vector3.INF:
 		bad += 1
 		print("STP %s NOWHERE: it does not wait | state %s | %s" % [c, _node(id).get("state") if _node(id) != null else "?", _why()])
+		if id.begins_with("kept_"):
+			print("STP   due %s taken %s penned %s; others %s doll %s" % [_node(id).call("due"), _node(id).call("_taken"), _node(id).call("penned"),
+				((ranch.get("_kept_stories") as Array) + [ranch.get("_twitchy")]).map(func(k: Node3D) -> String: return "%s %s" % [k.name, k.get("state")]), _node("want_it").get("state")])
+		if id == "crusader_camp":
+			var day: int = ranch.get("_world").call("cycle_index")
+			var phase: int = ranch.get("_world").call("phase")
+			print("STP   due %s others %s carts %s place %s" % [_node(id).call("due", day, phase), _node(id).call("somepony", day, phase), _node(id).call("_carts", day), _node(id).call("_place")])
 		return
 	var from := _start(at, side, Cal.of(StringName(id)).has("place"))
 	if from == Vector3.INF:
@@ -330,7 +348,7 @@ func _one(id: String, setup: String, side: int) -> void:
 			break
 		_shut()
 		if Cinematic.is_playing():
-			other[_film()] = true
+			other[_film] = true
 		var here := _spot(id)
 		at = here if here != Vector3.INF else at
 		# (Nothing at the mouth: you walk on in.)
@@ -353,7 +371,8 @@ func _one(id: String, setup: String, side: int) -> void:
 				print("STP GAME %s: %s's began %.1f m from the spot, you %.1f m from it, after %.0f s" % [c, _id(p), _flat(p.global_position, at), d, t])
 		next_e -= DT
 		var act: Dictionary = ranch.call("current_interaction")
-		if d < 7.0 and not act.is_empty() and next_e <= 0.0:
+		# (What a story asks, or a talk: not the board's or the market's own card, which would open over it.)
+		if d < 7.0 and int(act.get("kind", 0)) in [Prompt.Kind.KNOCK, Prompt.Kind.TALK] and next_e <= 0.0:
 			var said := "%s" % [act.get("text", act.get("label", act.get("kind")))]
 			var s: Variant = act.get("subject")
 			if s is Node:
@@ -399,9 +418,11 @@ func _id(p: Node) -> String:
 	return str((load("res://actors/player/encounters.gd") as GDScript).call("_pony_id", p))
 
 
-func _film() -> String:
-	var c := Cinematic.shared(self)
-	return str(c.get("id") if c.get("id") != null else c.get("title"))
+## Who began the film that is on.
+var _film := ""
+func _began() -> void:
+	_film = ", ".join(get_stack().slice(1, 7).map(func(f: Dictionary) -> String: return "%s:%s" % [String(f.source).get_file(), f.line]).filter(
+		func(w: String) -> bool: return not w.begins_with("cinematic")))
 
 
 func _why() -> String:
@@ -417,7 +438,7 @@ func _holds() -> Array:
 			who.append(_id(p))
 		out.append("a game: " + ", ".join(who))
 	if not bool(ranch.call("room_since")) and not bool(ranch.call("_came_for_it")):
-		out.append("no room yet")
+		out.append("no room yet (card %s: %s)" % [ranch.call("guide_goal"), (ranch.call("current_objective") as Dictionary).get("words", "")])
 	if (ranch.get("people") as Object).call("is_talking"):
 		out.append("a talk")
 	if not bool(ranch.call("_no_other_menu_open")):

@@ -3171,6 +3171,10 @@ func on_a_storys_ground(within: float) -> bool:
 
 
 func _came_for_it() -> bool:
+	# (Nor is it only what the card names: with "Hammering, in your barn" on it you stood on Octavia's stage, at the see-saw or among
+	# the Pinkies for up to 20 s before anything happened, for the game of somepony you had only gone past. starts_probe.gd, 2026-12-30.)
+	if on_a_storys_ground(STORY_HERE):
+		return true
 	# (Any story the card names, not the valley's alone: Spike's hammering in your barn waited out the pause with you stood
 	# at the board and nothing to do, 2026-12-27.)
 	var there := guide_target()

@@ -32,3 +32,14 @@ func test_every_story_that_begins_by_itself_keeps_its_ground() -> void:
 		if s.has("place") or s.id in [&"strays", &"want_it", &"ursa_night"]:
 			continue
 		assert_true(waits.contains('&"%s"' % s.id), "%s keeps no ground" % s.id)
+
+
+## Stood on the spot of one of them there is no pause to wait out, whatever the card names: with "Hammering, in your barn" on it
+## Octavia's stage, the see-saw and the Pinkies did nothing for up to 20 s (starts_probe.gd, 2026-12-30).
+func test_on_its_spot_a_story_waits_for_no_pause() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var came := src.substr(src.find("func _came_for_it"))
+	came = came.substr(0, came.find("\n\n\n"))
+	assert_true(came.contains("on_a_storys_ground(STORY_HERE)"))
+	var free := src.substr(src.find("func scene_free"))
+	assert_true(free.substr(0, free.find("\n\n\n")).contains("_came_for_it()"))
