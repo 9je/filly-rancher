@@ -367,7 +367,8 @@ var _last := 0
 # --- all the time ------------------------------------------------------------------------
 
 func _always(delta: float) -> void:
-	if deck == null or arm == null:
+	# (Her station has rolled over the hill, and its cones and lamp with it.)
+	if deck == null or arm == null or not is_instance_valid(rig_):
 		return
 	omega = move_toward(omega, want_omega, delta * (9.0 if _back_t > 0.0 else 1.6))
 	spin.rotation.y = wrapf(spin.rotation.y + omega * delta, -PI, PI)
