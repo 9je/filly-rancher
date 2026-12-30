@@ -36,6 +36,8 @@ var player: CharacterBody3D
 var pay := Callable()
 ## Today's number (ranch.gd), for the daily cap.
 var today := Callable()
+## Where the day's count is kept, so a load does not start it again (ranch.gd). None in a test.
+var story: Object
 
 var _arm: Node3D
 var _boulder: Node3D
@@ -287,11 +289,17 @@ func _landed() -> void:
 	_sparkle(target + Vector3(0, 0.6, 0), [Color(1.0, 0.85, 0.3), Color(1.0, 0.5, 0.75), Color(0.5, 0.85, 1.0)])
 	_sound(&"capture_success", at)
 	var day := int(today.call()) if today.is_valid() else 0
+	if story != null:
+		_paid_day = int(story.call("get_var", "catapult_day", -1))
+		_paid = int(story.call("get_var", "catapult_paid", 0))
 	if day != _paid_day:
 		_paid_day = day
 		_paid = 0
 	if _paid < PAID_A_DAY and pay.is_valid():
 		_paid += 1
+		if story != null:
+			story.call("set_var", "catapult_day", day)
+			story.call("set_var", "catapult_paid", _paid)
 		pay.call(BITS)
 	target = Vector3.INF
 	_lay_target()

@@ -3466,6 +3466,7 @@ func town_catapult() -> CatapultScript:
 		if _catapult != null:
 			_catapult.player = player as CharacterBody3D
 			_catapult.today = func() -> int: return int(_world.call("cycle_index")) if _world != null else 0
+			_catapult.story = get_story()
 			_catapult.pay = func(n: int) -> void:
 				_economy.grant(n)
 				_toast("Bullseye! +%d bits" % n)
