@@ -603,6 +603,9 @@ func _fill(room: StringName) -> void:
 	nopony()
 	play("lounge", {&"hall": -8.0, &"arcade": -14.0, &"stage": -22.0}.get(room, -18.0))
 	match room:
+		&"back":
+			if flag("vegas_dark"):
+				_let_out_already()
 		&"port":
 			for r: Array in [[0, 6.6, 99.0, 0.0, 90.0], [1, 8.9, 95.4, 0.0, 88.0], [2, -7.6, 91.8, 0.0, 80.0], [3, -4.4, 31.2, 0.0, 26.0], [4, 5.4, 30.0, 4.0, 40.0], [5, 6.6, 31.4, 5.4, 30.0]]:
 				crowd.call("stand", r[0], r[1], r[2], Vector2(r[3], r[4]))
@@ -1247,7 +1250,16 @@ func _pull() -> void:
 		_trail = null
 	place.call("set_power", 0.0)
 	set_flag("vegas_dark")
+	_let_out_already()
 	_finish(_or("Everything's out! ...What did you DO?", "Everything's out. ...What did you do?"))
+
+
+## As the switch left it: skipped, or loaded since, they were all full again.
+func _let_out_already() -> void:
+	for mmi: MultiMeshInstance3D in place.get("jars"):
+		mmi.multimesh.visible_instance_count = 0
+	var box := (place.call("group", &"back") as Node).find_child("Breaker", true, false)
+	(box.find_child("Lever", true, false) as Node3D).rotation.x = 2.3
 
 
 ## Out of the jars, one after another, and up.
