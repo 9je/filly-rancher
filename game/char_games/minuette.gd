@@ -387,6 +387,7 @@ func _moon_then(secs: float) -> float:
 
 func _always(delta: float) -> void:
 	_moon_here()
+	_next_hat()
 	_moon_walks(delta)
 	see_past(gate, 1.3, 1.9, delta)
 	_flash = maxf(_flash - delta * 4.0, 0.0)
@@ -846,11 +847,18 @@ func _hop(a: StageActor) -> void:
 var _hatted: Array[Node] = []
 
 
-## A paper hat each. You too.
+## A paper hat each. You too. (One a frame: how high it sits is worked out from her whole mane, and all four together
+## were 31 to 39 ms.)
+var _bare: Array = []
 func _hats() -> void:
-	var who: Array = [[pony.get(&"visuals"), Color(0.98, 0.8, 0.3)], [player.get(&"visuals"), Color(0.45, 0.75, 1.0)], [pinkie, Color(0.6, 0.85, 0.4)], [moon, Color(0.75, 0.55, 0.95)]]
-	for w: Array in who:
-		var on := w[0] as Node3D
+	_bare = [[pony.get(&"visuals"), Color(0.98, 0.8, 0.3)], [player.get(&"visuals"), Color(0.45, 0.75, 1.0)], [pinkie, Color(0.6, 0.85, 0.4)], [moon, Color(0.75, 0.55, 0.95)]]
+	sound(&"scoop_pop")
+
+
+func _next_hat() -> void:
+	while not _bare.is_empty():
+		var w: Array = _bare.pop_front()
+		var on := w[0] as Node3D if is_instance_valid(w[0]) else null
 		if on == null:
 			continue
 		var body := on.get(&"body") as Node3D if on is StageActor else (on.get_child(0) as Node3D if on.get_child_count() > 0 else null)
@@ -864,7 +872,7 @@ func _hats() -> void:
 		GameProps.dress(h)
 		tint(h, w[1])
 		_hatted.append(h.get_parent())
-	sound(&"scoop_pop")
+		return
 
 
 # --- the pictures ------------------------------------------------------------------------
