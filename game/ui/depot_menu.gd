@@ -283,7 +283,10 @@ func clerk_line() -> String:
 			return "A family is waiting for her. Shall I take her?"
 		if deliver_rows().is_empty():
 			return "Nopony in your pens yet! Bring me a lost pony and I'll find her a family."
-		return "Every pony deserves a family! One with her mark settles in best."
+		for r: Variant in deliver_rows():
+			if r is Dictionary and bool((r as Dictionary).get("blank", false)):
+				return "Every pony deserves a family! One with her mark settles in best."
+		return "Every pony deserves a family! Who's going home?"
 	match _tab:
 		Tab.DELIVER:
 			if is_confirming():
@@ -1144,7 +1147,7 @@ static func gift_text(pony: Dictionary) -> String:
 	if bool(pony.get("blank", false)):
 		return "+%d gift\n+%d with her mark" % [LedgerScript.BLANK_INTAKE_FEE, LedgerScript.handler_share(
 			LedgerScript.delivery_credit(int(pony.get("rarity", 0)), true, false))]
-	return "+%d gift" % paid_for(pony)
+	return "You get %d" % paid_for(pony)
 
 
 ## What her receipt card counts up to: the intake fee for a blank, the share otherwise.
