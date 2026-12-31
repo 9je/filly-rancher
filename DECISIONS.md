@@ -2010,3 +2010,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Wood, caves, beach, later visits:** each has one thing to do again from a scene in the show, a different kind of day each visit, bits once a day. The hydra throws you to its wrong side, so the way out is past it. The boulder follows your own top speed: sprinting does not outrun it. The hydra and the zap apples never run at once; the boat waits while turtles cross.
 - **Never explained in words:** the turtle with a sun on its shell; the organ that plays with Pinkie sent; the yellow drum's colors in the snowball.
 - **tools/away.sh** films only while the owner is away. One touch of the idle clock is nobody (it went back to 0 by itself after each film); three in half a minute are.
+- Pony games, round two: seven more have a second turn (captions only, no new voices). A pony hidden by her own game is shown again however it ends. A game is never saved: loading puts you at home.
+- Berry's tub fills from 1.0 m and stops at 1.5 m. Redheart's mattress swings under a faller once, within 2.1 m. Carrot Top's snapped vine costs 0.45, so holding on does not win.
+- What a Diamond Dog holds up comes out of the ground BESIDE you, on the right: straight ahead your own head hid it.
+- Winsome Falls: the edge of the old Everfree backdrop is cut out of the hill behind it, and the tree in front of the falls stands on the left bank.
