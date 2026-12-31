@@ -837,7 +837,7 @@ func start_fight() -> void:
 	if is_instance_valid(pal):
 		pal.visible = true
 		stand(pal, MID_X + 17.5, 11.6, 0, Vector2(-1, -0.4), &"sit")
-		pal.express(&"scared")
+		pal.express(&"worried")
 	# (One of the stones from the cave's floor: what she is behind.)
 	_cover[0].global_position = m(MID_X + 16.0, 9.6, 1.0)
 
@@ -983,7 +983,7 @@ func start_climb() -> void:
 	for i in others.size():
 		others[i].stop()
 		stand(others[i], MID_X - 4.0 + 1.7 * i, -52.0, 0, Vector2(0, 1), &"idle")
-		others[i].express(&"scared")
+		others[i].express(&"worried")
 	if is_instance_valid(pal):
 		pal.visible = false
 
