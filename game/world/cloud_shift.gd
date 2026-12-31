@@ -550,11 +550,8 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float)
 	var at := Node3D.new()
 	_seat_node.add_child(at)
 	at.position = look
-	get_tree().create_timer(time + 4.0, false).timeout.connect(func() -> void:
-		if is_instance_valid(eye):
-			eye.queue_free()
-		if is_instance_valid(at):
-			at.queue_free())
+	for n: Node3D in [eye, at]:
+		get_tree().create_timer(time + 4.0, false).timeout.connect(n.queue_free)
 	# (You are on the cloud it rides with: never "in the way", 2026-12-26. Over the city it went up empty.)
 	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": at, "look_height": 0.0, "time": time, "fov": fov, "dof_amount": 0.0, "with_you": true}
 

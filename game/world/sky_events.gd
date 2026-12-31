@@ -264,9 +264,9 @@ func _flop(derpy: Node3D, land: Vector3, facing: Vector3) -> void:
 	puff.emitting = true
 	get_tree().create_timer(1.6, false).timeout.connect(puff.queue_free)
 	# A second, smaller bounce as she settles, for the joke.
-	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
+	derpy.create_tween().tween_callback(func() -> void:
 		if is_instance_valid(derpy):
-			RumpBounce.kick_on(derpy, 1.0))
+			RumpBounce.kick_on(derpy, 1.0)).set_delay(0.7)
 
 
 func _fly_off(derpy: Node3D, land: Vector3, fwd: Vector3) -> void:

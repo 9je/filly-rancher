@@ -1237,12 +1237,12 @@ func _drop_hat(over: bool) -> void:
 	var tw := f.create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_callback(func() -> void: 
-		var r: Object = ranch.get("_rig")
+		var r: Node = ranch.get("_rig")
 		if r != null:
 			r.call("stand_back", 5.4)
-			get_tree().create_timer(4.5, false).timeout.connect(func() -> void:
+			r.create_tween().tween_callback(func() -> void:
 				if state == OFF and is_instance_valid(r):
-					r.call("stand_back", 0.0))
+					r.call("stand_back", 0.0)).set_delay(4.5)
 		BarkScript.game_line(player, "You can get off now.", 2.6))
 	tw.tween_interval(1.2)
 	var last := from
