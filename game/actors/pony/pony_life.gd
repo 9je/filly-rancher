@@ -270,6 +270,14 @@ func _feel(dt: float) -> void:
 	_stride(dt)
 
 
+## The gait her legs took of themselves, in place of the one she was told.
+var _took: StringName = &""
+
+
+func took(clip: StringName) -> bool:
+	return clip != &"" and clip == _took
+
+
 ## Her stride is the one that covers this ground; stopped, she stands.
 func _stride(dt: float) -> void:
 	if not gaits or anim == null:
@@ -300,6 +308,7 @@ func _stride(dt: float) -> void:
 				var better := GaitScript.clip_for_speed(flat / size, clip == &"gallop")
 				if better != clip and better in GAITS and anim.has_animation(better):
 					GaitBlend.step_into(anim, better)
+					_took = better
 					clip = better
 					_clip_was = better
 			anim.speed_scale = GaitScript.playback_scale_for_clip(clip, flat / size)

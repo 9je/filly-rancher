@@ -2,16 +2,21 @@ extends Node
 ## CLIPS CUT OFF. FILLY_CLIPS=1 on any probe that boots with ps_boot.gd: notes each time a clip that plays once (rear, hop, nod,
 ## startle ..) is replaced or begun anew before KEPT of it has been, and how far her bones jumped in that one frame.
 ##   CUT <metres> <who> <clip> at <how far through> -> <clip>  x<how often>  <distance to the lens>  <who called>
+##   POP ..  the same, for a clip that goes round, left in one frame.
+##   SHORT x4  the same clip cut short four times by the same hoof, however softly.
 ## A line comes again only when it got worse. Nothing is changed by it.
 
 const KEPT := 0.85
 ## Metres in one frame, more than her clip does by itself. Below it a blend took care of it.
-const JUMP := 0.10
+const JUMP := 0.16
+## The same for one that goes round (idle, sit, trot) and is left for another: a snap from one pose to the next.
+const POP := 0.25
 
 var _was := {}
 var _due: Array[Dictionary] = []
 var _worst := {}
 var _times := {}
+var _short := {}
 var _lens := Vector3.INF
 var _cut := false
 
@@ -57,7 +62,7 @@ func _pose(s: Skeleton3D) -> PackedVector3Array:
 
 func _began(to: StringName, id: int) -> void:
 	var was: Dictionary = _was.get(id, {})
-	if was.is_empty() or float(was.at) >= float(was.long) * KEPT:
+	if was.is_empty() or was.is == to and was.round or not was.round and float(was.at) >= float(was.long) * KEPT:
 		return
 	var a := instance_from_id(id) as AnimationPlayer
 	var s := _bones(a)
@@ -69,6 +74,12 @@ func _began(to: StringName, id: int) -> void:
 			var f := t.get_frame_file(i).get_file()
 			if f != "clip_watch.gd":
 				by += " %s:%d" % [f, t.get_frame_line(i)]
+	# (Blended or not: the same clip cut short over and over is never once seen whole.)
+	if not was.round and was.is != "halt":
+		var again := "%s %s%s" % [a.get_instance_id(), was.is, by]
+		_short[again] = int(_short.get(again, 0)) + 1
+		if _short[again] in [4, 12, 40]:
+			print("SHORT x%d %s %s at %.0f%% -> %s |%s" % [_short[again], a.owner.name if a.owner != null else a.get_path(), was.is, 100.0 * float(was.at) / float(was.long), to, by])
 	_due.append({"a": id, "s": s.get_instance_id(), "was": was, "to": to, "pose": _pose(s), "by": by, "t": 0})
 	_was[id] = {}
 
@@ -91,8 +102,8 @@ func _process(_d: float) -> void:
 		var now := {}
 		if a.is_playing() and a.current_animation != "":
 			var an := a.get_animation(a.current_animation)
-			if an.loop_mode == Animation.LOOP_NONE and an.length > 0.2 and a.get_playing_speed() > 0.0:
-				now = {"is": a.current_animation, "at": a.current_animation_position, "long": an.length}
+			if an.length > 0.2 and a.get_playing_speed() > 0.0:
+				now = {"is": a.current_animation, "at": a.current_animation_position, "long": an.length, "round": an.loop_mode != Animation.LOOP_NONE}
 		_was[id] = now
 
 
@@ -109,7 +120,7 @@ func _look(q: Dictionary) -> void:
 	var size := s.global_basis.get_scale().x
 	for i in mini(now.size(), (q.pose as PackedVector3Array).size()):
 		far = maxf(far, now[i].distance_to(q.pose[i]) * size)
-	if far < JUMP or _cut:
+	if far < (POP if q.was.round else JUMP) or _cut:
 		return
 	var who := ""
 	var p: Node = a
@@ -124,5 +135,5 @@ func _look(q: Dictionary) -> void:
 		return
 	_worst[key] = maxf(far, float(_worst.get(key, 0.0)))
 	var cam := get_viewport().get_camera_3d()
-	print("CUT %.2f %s %s at %.0f%% -> %s x%d  %.0f m %s |%s" % [far, who, q.was.is, 100.0 * float(q.was.at) / float(q.was.long), q.to, _times[key],
+	print(("POP" if q.was.round else "CUT") + " %.2f %s %s at %.0f%% -> %s x%d  %.0f m %s |%s" % [far, who, q.was.is, 100.0 * float(q.was.at) / float(q.was.long), q.to, _times[key],
 		cam.global_position.distance_to(s.global_position) if cam != null else -1.0, "film" if Cinematic.is_playing() else "", q.by])
