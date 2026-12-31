@@ -3,8 +3,9 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 
 uniform float drawn : hint_range(0.0, 1.0) = 1.0;
+uniform float faint : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	ALBEDO = COLOR.rgb;
-	ALPHA = COLOR.a * (1.0 - smoothstep(drawn * 1.05 - 0.05, drawn * 1.05, UV.x));
+	ALPHA = COLOR.a * (1.0 - faint) * (1.0 - smoothstep(drawn * 1.05 - 0.05, drawn * 1.05, UV.x));
 }

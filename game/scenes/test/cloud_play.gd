@@ -50,6 +50,8 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	# (Without a picture the ranch hears no keys unless told to.)
+	ranch.set("_interactive", true)
 	player = ranch.get("player")
 	rig = ranch.get("_rig")
 	city = ranch.call("cloudsdale")
@@ -442,7 +444,17 @@ func _load() -> void:
 	if not await until(func() -> bool: return tale.get("mode") != "load", 4.0):
 		mark("E did nothing")
 		city.call("use")
-	await until(func() -> bool: return tale.get("mode") == "home" and idle(), 150.0)
+	await until(func() -> bool: return tale.get("mode") in ["home", "vat"] and idle(), 150.0)
+	if tale.get("mode") == "vat":
+		# From the second shift on the vat is hers (world/cloud_vat.gd): up to the front of it, and the lid.
+		await create_timer(1.0).timeout
+		var vat: Vector3 = (tale.get("vat") as Node3D).global_position - (city.get("o") as Vector3)
+		await walk(Vector3(4.6, 8, vat.z + 5.0), 1.0, 14.0)
+		await walk(Vector3(vat.x, 8, vat.z + 2.2), 0.7, 10.0, false, func() -> bool: return city.call("offer", player.global_position) == "lift the lid")
+		mark("the vat: offer=%s at %s" % [city.call("offer", player.global_position), here()])
+		await tap(&"interact")
+		await until(func() -> bool: return tale.get("mode") == "home" and idle(), 90.0)
+		mark("poured %s times" % tale.call("val", "cloud_poured", 0))
 	mark("the evening is over")
 
 

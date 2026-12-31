@@ -17,6 +17,8 @@ const Accessories := preload("res://systems/accessories.gd")
 const RecitalScript := preload("res://world/recital.gd")
 const VatScript := preload("res://world/cloud_vat.gd")
 const StationsScript := preload("res://world/cloud_stations.gd")
+const ArenaScript := preload("res://world/cloud_arena.gd")
+const BallScript := preload("res://world/cloud_ball.gd")
 const SnowDayScript := preload("res://world/snow_day.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 
@@ -58,6 +60,10 @@ var _hushed := false
 var _snow_day: Node3D
 ## Whose turn it is to pour (cloud_vat.gd).
 var turn: Node3D
+## The snowball (cloud_ball.gd).
+var ball: Node3D
+## What stands off behind the city (cloud_arena.gd).
+var arena: Node3D
 
 
 func setup(city_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -71,6 +77,12 @@ func setup(city_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	turn = VatScript.new()
 	add_child(turn)
 	turn.call("setup", self)
+	ball = BallScript.new()
+	add_child(ball)
+	ball.call("setup", self)
+	arena = ArenaScript.new()
+	add_child(arena)
+	arena.call("setup", self)
 	_snow_day = SnowDayScript.new()
 	add_child(_snow_day)
 	_snow_day.call("setup", self, ranch, player)
@@ -168,6 +180,7 @@ func tick(phase: int, day: int) -> void:
 	_phase = phase
 	_snow_day.call("tick")
 	turn.call("tick", day)
+	ball.call("tick", day)
 	if bool(city.get("inside")) or _riding:
 		return
 	var here := bool(city.call("is_open")) and phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] \
@@ -235,6 +248,8 @@ func offer(from: Vector3) -> String:
 		return "ride home"
 	if mode == "vat":
 		return turn.call("offer", from)
+	if mode == "home" and str(ball.call("offer", from)) != "":
+		return ball.call("offer", from)
 	var l: Object = (city.get("feel") as Object).call("near")
 	return "buck" if l != null else ""
 
@@ -243,6 +258,8 @@ func use() -> bool:
 	if mode == "vat" and bool(turn.call("use")):
 		return true
 	match offer(player.global_position):
+		"kick the press":
+			return bool(ball.call("use"))
 		"climb on":
 			_ride_up()
 			return true
@@ -273,6 +290,8 @@ func pieces() -> Array[Callable]:
 		out.append(_stand_folk.bind(i))
 	out.append(_make_vat)
 	out.append_array(stations.call("pieces"))
+	out.append_array(arena.call("pieces"))
+	out.append(func() -> void: ball.call("files"))
 	return out
 
 
@@ -303,6 +322,7 @@ func _stand_folk(i: int) -> void:
 
 
 func _show_folk(on: bool) -> void:
+	arena.call("show_all", on)
 	for i in _folk.size():
 		var f := _folk[i]
 		f.a.visible = on
@@ -646,6 +666,11 @@ func _arrive(first: bool) -> void:
 	_wear_shoes(true)
 	daily = flag("cloud_done")
 	set_flag("cloud_met")
+	if daily and bool(ball.call("wants")):
+		_clear_ticks()
+		_said.clear()
+		ball.call("first")
+		return
 	if daily:
 		_begin_daily()
 		return
@@ -1322,7 +1347,11 @@ func _ribbon(pts: Array[Vector3], wide: float, colors: Array[Color], time: float
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		on.add_child(mi)
-		mi.create_tween().tween_method(func(k: float) -> void: m.set_shader_parameter(&"drawn", k), 0.0, 1.0, time)
+		var tw := mi.create_tween()
+		tw.tween_method(func(k: float) -> void: m.set_shader_parameter(&"drawn", k), 0.0, 1.0, time)
+		if life > time + 1.0:
+			tw.tween_interval(maxf(life - time - 1.6, 0.0))
+			tw.tween_method(func(k: float) -> void: m.set_shader_parameter(&"faint", k), 0.0, 1.0, minf(1.5, life - time - 0.1))
 	on.create_tween().tween_callback(on.queue_free).set_delay(life)
 
 
@@ -1410,6 +1439,7 @@ func _home_again(after_shift: bool) -> void:
 	city.call("be_inside", false)
 	(city.get("feel") as Node3D).set("held", false)
 	_wear_shoes(false)
+	ball.call("home")
 	_show_folk(false)
 	if guide != null and (_beside != guide):
 		guide.visible = false
