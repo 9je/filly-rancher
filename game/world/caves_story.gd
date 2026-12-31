@@ -22,6 +22,7 @@ const PonyPaintScript := preload("res://systems/pony_paint.gd")
 const CopyScript := preload("res://world/caves_copy.gd")
 const AgainScript := preload("res://world/caves_again.gd")
 const RunScript := preload("res://world/caves_run.gd")
+const RollScript := preload("res://world/caves_roll.gd")
 
 const MET := "caves_met"
 const FOUND := "caves_found"
@@ -75,6 +76,8 @@ var copy: Node3D
 var again: Node3D
 ## The other cart, on any later day (world/caves_run.gd).
 var run: Node3D
+## The round one behind the heart, on any later day (world/caves_roll.gd).
+var roll: Node3D
 ## Ponies you sent, as she does them, by which of her faces (0, 2, 3).
 var _known := {}
 
@@ -100,6 +103,9 @@ func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	run = RunScript.new()
 	add_child(run)
 	run.call("setup", self)
+	roll = RollScript.new()
+	add_child(roll)
+	roll.call("setup", self)
 
 
 # --- the story ------------------------------------------------------------------------------
@@ -1144,7 +1150,12 @@ func offer(from: Vector3) -> String:
 	if word != "" or not bool(caves.get("inside")) or int(again.get("state")) != 0:
 		return word
 	var l: Vector3 = caves.call("local", from)
+	if int(roll.get("state")) != 0:
+		return ""
 	if found() and _laid:
+		var push: String = roll.call("offer", l)
+		if push != "":
+			return push
 		if Vector2(l.x, l.z).distance_to(RIDE) < 3.0:
 			return "ride out"
 		if Vector2(l.x, l.z).distance_to(RIDE_IN) < 3.0:
@@ -1167,6 +1178,8 @@ func use() -> bool:
 			_ride(true)
 		"the long way down":
 			run.call("go")
+		"give it a push":
+			roll.call("go")
 		_:
 			return bool(light.call("use"))
 	return true
