@@ -17,8 +17,10 @@ idle_s() {
 why_here() {   # empty when away
 	[ -e "$S/STAY_QUIET" ] && { echo "STAY_QUIET"; return; }
 	local i; i=$(idle_s); [ "$i" -lt "$AFTER" ] && { echo "a key or the mouse ${i} s ago"; return; }
-	# (Three hours of nothing: whatever is still open was left open.)
+	# (Three hours of nothing: whatever is still open was left open. And when the owner has said good night: scratchpad/GOOD_NIGHT,
+	# good for ten hours. A video left open in a chat had the screen kept awake, 2026-12-31.)
 	[ "$i" -gt 10800 ] && return
+	[ -n "$(find "$S/GOOD_NIGHT" -mmin -600 2>/dev/null)" ] && return
 	# A game with a gamepad touches neither.
 	ps -eo comm= | grep -qiE '^(sober|roblox|gamescope)' && { echo "Roblox is open"; return; }
 	# (431960 is Wallpaper Engine: the desktop's own picture, up for days.)

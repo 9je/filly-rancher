@@ -7,6 +7,8 @@ d=/home/admin/Documents/filly-rancher/scratchpad
 # (It leaves its number in scratchpad/loud: tools/away.sh puts it on two cores when the owner comes back.)
 [ -e "$d/OWNER_PLAYING" ] || { mkdir -p "$d/loud"; : > "$d/loud/$$"; exec nice -n 10 "$@"; }
 while true; do
+	# (Gone while we waited: no more slots.)
+	[ -e "$d/OWNER_PLAYING" ] || exec "$0" "$@"
 	for slot in quiet quiet2; do
 		exec 8>"$d/$slot.lock"
 		if flock -n 8; then exec taskset -c 6,7 chrt --idle 0 ionice -c 3 nice -n 19 "$@"; fi
