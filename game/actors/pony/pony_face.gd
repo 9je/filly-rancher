@@ -76,12 +76,12 @@ var _mood_ears := 0.0
 var _mood_brow := 0.0
 var _mood_lid := 0.0
 var _look_yaw := 0.0
-var _last_usec := 0
 var _bones := {}
 var _closed := 0.0
 var _eyes: Array[ShaderMaterial] = []
 var _lid_written := -1.0
 var _delta_last := 0.016
+var _last_frame := -1
 
 
 func _ready() -> void:
@@ -153,13 +153,16 @@ func channels_found() -> Dictionary:
 		"ear_l": _find("LeftEar") >= 0, "ear_r": _find("RightEar") >= 0, "jaw": _find("Javv") >= 0}
 
 
+## (By the game's own time since her last pose, not by the clock on the wall: a head eased by that one came round later in a slow second than
+## the pony did, and in a run at a fixed step not as it does in play. The frames gone by, and not the time the skeleton hands over: posed by a
+## film her body is stopped, that time is 0, and her head stayed as it was turned.)
 func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
-	var now := Time.get_ticks_usec()
-	var delta := 0.016 if _last_usec == 0 else clampf((now - _last_usec) / 1_000_000.0, 0.0, 0.1)
-	_last_usec = now
+	var frame := Engine.get_process_frames()
+	var delta := 0.016 if _last_frame < 0 else clampf((frame - _last_frame) * get_process_delta_time(), 0.0, 0.1)
+	_last_frame = frame
 	_delta_last = delta
 	_tick(delta)
 	var lid := clampf(_mood_lid + _blink_amount(), 0.0, 1.0)
