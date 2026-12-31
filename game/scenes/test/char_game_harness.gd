@@ -73,6 +73,7 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	CharGames.keep_all()
 	var pid := StringName(_args.get("pony", ""))
 	_mode = String(_args.get("mode", "win"))
 	_limit = float(_args.get("limit", "130"))
@@ -221,7 +222,7 @@ func _process(delta: float) -> bool:
 		var us := Time.get_ticks_usec() - began
 		_us.append(us)
 		if us > 4000:
-			print("TICK %.2f s: %.1f ms %s %s" % [_t, us / 1000.0, _game.get("_mode"), _game.get("sub")])
+			print("TICK %.2f s: %.1f ms %s %s %s %s" % [_t, us / 1000.0, _game.get("_mode"), _game.get("sub"), _game.get("part_now"), _game.get("st")])
 	if _args.has("trace"):
 		var now := "%s %s misses %d" % [_game.get("_mode"), _game.get("sub"), _game.misses]
 		if now != _part:

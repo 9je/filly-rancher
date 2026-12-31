@@ -26,3 +26,15 @@ Owner: "All areas should be built out to be interesting and have some sort of st
 - If you sold the animals there is no wolf at all, and the apples go one by one before you get there.
 - One gray apple with a sun tag lies off the way. Once.
 - 5 bits an apple, 100 at most, once a day; 1 after that. Best basket kept. State: wood_zap_n, _day, _paid, _best, _in, flag wood_zap_gray. Models `tools/blender_props/props_zap.py`.
+
+**The hill in the bog** (2026-12-30, `world/everfree_hydra.gd`). "Feeling Pinkie Keen": a box of frogs, four orange heads, and columns of stone over the gorge. From the second day after you find her, if the animals are still yours, the box stands by the bog: E, "take the frogs home".
+- Eight frogs, seven leaves and a hill. She goes across the caps with the frogs on her back; the last likes the hill. The hill gets up.
+- Then you run, to the gorge. A shadow on the ground is where a head comes down; one that hits throws you on ahead, and costs. The small head has the bridge. The columns are the way over, and each falls once you have stood on it.
+- Days: **plain**; **cold** (it sneezes: mud in gobs, and it stops for each); **awake** (it has been waiting). 4 bits a frog, 48 for getting over, 8 off a hit. State wood_hydra_n, _day, _best, _paid.
+
+**What plays under the castle** (2026-12-30, `world/everfree_organ.gd`). "Castle Mane-ia": from the third day an organ is heard through the hall's floor. The trapdoor in the aisle opens under your hooves; down a long slide into cushions; wall lamps on ponies' legs light as you pass; half way up the carpet it stops. It is Pinkie. Sent, the cloak goes down with nopony in it, and by and by the organ goes on. Her tune, less the last note.
+- Then five keys in the floor: she plays, you run it after her, 3, 4, 5 and 6 notes, three slips. Days: **plain**; **round** (two keys change places between rounds). 5 bits a note. E at the cushions climbs out. State wood_organ_n, _day, _best, _paid, flag wood_organ_seen.
+
+**Poison joke** (2026-12-30, `world/everfree_joke.gd`). "Bridle Gossip": three beds of blue flowers where a pony cuts the corner. Nothing happens, and then she is a quarter of her size for forty seconds. Once a day.
+
+**Giggle at the ghosties** (2026-12-30, `world/everfree_faces.gd`). "Friendship is Magic - Part 2": five trees beside the way are trees until you are near; then they have eyes and claws. Go right up to one and it smiles, for the rest of the day. All five: 15 bits, once a day. From the day after she is found.

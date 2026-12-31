@@ -342,7 +342,8 @@ func _load_seats() -> void:
 
 ## MOVED, not felled: [trunk stood at, stands at]. The three on the river's west bank stood between the road and Steven Magnet
 ## (world/place_river.gd): of him and his face there was nothing to see (2026-12-27).
-const REPLANTED: Array[Array] = [[Vector2(-2.4, 52.1), Vector2(-6.4, 66.6)], [Vector2(-2.7, 55.1), Vector2(-6.2, 71.4)], [Vector2(-2.5, 58.3), Vector2(-2.2, 68.6)]]
+const REPLANTED: Array[Array] = [[Vector2(-2.4, 52.1), Vector2(-6.4, 66.6)], [Vector2(-2.7, 55.1), Vector2(-6.2, 71.4)], [Vector2(-2.5, 58.3), Vector2(-2.2, 68.6)],
+	[Vector2(-1.87, 48.69), Vector2(-6.3, 76.4)]]
 
 
 ## `raw` (in the map's own axes: x, -z, up) is written over. Where it stands now.
@@ -1207,8 +1208,9 @@ func _solid_hill(mi: MeshInstance3D) -> void:
 ## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the
 ## homestead stands there, so the triangles over a clearing are taken out. So are those over the
 ## river's south bank (docs/MAP_AUDIT.md M10): from there the lens looked up into the canopy's
-## black underside and its pale skirt.
-const CANOPY_CUTS := [Rect2(0.0, 95.0, 140.0, 30.0)]
+## black underside and its pale skirt. And the edge of it in the hill behind Winsome Falls: blue corners stuck out of the slope
+## (2026-12-31).
+const CANOPY_CUTS := [Rect2(0.0, 95.0, 140.0, 30.0), Rect2(122.0, 82.0, 46.0, 32.0)]
 
 
 static func _canopy_cut(x: float, z: float, canopy: bool) -> bool:

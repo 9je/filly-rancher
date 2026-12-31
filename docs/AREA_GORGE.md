@@ -30,3 +30,18 @@ Canon: "May the Best Pet Win!" (S2E7), "Maud Pie" (S4E18), "Rock Solid Friendshi
 **Budget.** One material for all rock and props (the props' palette), one for the ground, one for water. Walls in MultiMeshes by 40 m squares. No frame over 33 ms, entering or playing. Bakes that would want a rebuild: `data/solid_book.res` (the `gg_*` models), `data/open_ground.bytes` (the mouth, round (126, 30)).
 
 **Look at it.** `scenes/test/gorge_look.gd` (stills and the walk in), `scenes/test/gorge_play.gd` (played with keys), `test/test_gorge.gd`.
+
+## "What eel?" (2026-12-30, `game/world/gorge_maud.gd`)
+Canon: "Rock Solid Friendship" (S7E4): Maud mines in the gorge in a tan helmet, finds emerald jasper with an eel's mouth open over her, stands in the mouth and reads, and has seen no eel. Its gallery was looked at on 2026-12-30: green lean-to, kettle, table with a heap of rocks.
+
+When: every other day, by day, from the day after the pet race. Her camp stands by the +x wall at z 180, always.
+
+1. **Talk.** She wants five stones. She walks from one to the next with her eyes on the ground, past the eels' holes at z 184.5, 198.5, 211 and 226.
+2. **Shove.** She stoops, two eyes open in the wall: get to her and shove her on before it comes (2.4 s at the first, 1.6 at the last), and get out of its way yourself. Too late, and it has her: she stands in its open mouth, calm. Pull three times.
+3. **The fifth** lies at z 246. It is warm. Pick it up, and the mother comes up out of the gap.
+4. **Run.** All the way back to the nest in the burrow, the egg on your back, Maud cantering ahead. The small eels keep their time. The mother breaks out of a wall ahead of you four times (z 236, 215, 195, 172; 1.1 s of eyes and grit first). Stones come down where a ring lies. An eel that bites you puts you back the way you came from.
+5. "That eel almost ATE us!" "What eel?"
+
+Pay 120 the first time, 60 after that; 10 less for each time she was eaten or you were hit, never under 20. It cannot be lost. The jasper egg stays in the nest. Once Maud is sent, the camp stays and her helmet lies on the table.
+
+Look at it: `scenes/test/gorge_play.gd --from=maud [--late]`.

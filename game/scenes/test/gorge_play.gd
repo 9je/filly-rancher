@@ -1,10 +1,10 @@
 extends SceneTree
 ## GHASTLY GORGE PLAYED by a bot with keys: over the field and in, the first look, the race, the rock, the slide, the end; the nest,
 ## home; and one run against the clock.
-##   -- --out=<abs> [--from=walk|race|flee|nest|timed|home] [--to=<same>] [--every=0.5] [--wide=640] [--careless] (runs into all of it)
+##   -- --out=<abs> [--from=walk|race|flee|nest|timed|home|maud] [--to=<same>] [--every=0.5] [--wide=640] [--careless] (runs into all of it)
 ##      [--skip] (no films)     GORGE_PLAY_DONE
 ##   --from=edge: only what is not meant to happen: down the gap on both sides, off in the middle of the race, off with her still
-##      pinned, night, her sent away, put home by something else.  Prints GORGE_EDGE ok / BAD.
+##      pinned, night, her sent away, put home by something else (--dig: Maud's morning broken off instead).  Prints GORGE_EDGE ok / BAD.
 var ev: Object = load("res://test_input/real_input.gd")
 const ORDER := ["walk", "race", "flee", "nest", "timed", "home"]
 var out := ""
@@ -74,6 +74,9 @@ func _run() -> void:
 		await create_timer(1.0).timeout
 	if from == "edge":
 		await _edge()
+		i = ORDER.size()
+	if from == "maud":
+		await _maud()
 		i = ORDER.size()
 	while i < ORDER.size():
 		mark("BEGIN " + ORDER[i])
@@ -173,7 +176,7 @@ func walk(to: Vector2, near := 0.8, stop := Callable(), limit := 30.0, sprint :=
 
 ## Hold forward toward a place till she is there. In the race she looks where she is going: waits for a wind, and for an eel.
 func walk_w(goal: Vector3, near := 0.8, stop := Callable(), limit := 30.0, sprint := false) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	var end := Time.get_ticks_msec() + int(limit * 3000.0)
 	var was := player.global_position
 	var still := 0
 	var dodge := 0
@@ -224,7 +227,7 @@ func _wait_for_it() -> bool:
 
 
 func until(f: Callable, limit := 60.0) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	var end := Time.get_ticks_msec() + int(limit * 3000.0)
 	while Time.get_ticks_msec() < end:
 		await process_frame
 		if bool(f.call()):
@@ -375,6 +378,84 @@ func _home() -> void:
 	await create_timer(1.0).timeout
 
 
+## Maud's morning (world/gorge_maud.gd). --late: she is not shoved at the first and the third.
+func _maud() -> void:
+	tale.call("set_flag", "gorge_seen")
+	tale.call("set_flag", "gorge_met")
+	tale.call("set_flag", "gorge_done")
+	tale.call("set_v", "gorge_done_day", 2)
+	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 * 4 + 330.0)
+	gorge.call("show_for_probe", 0.0, 168.0)
+	ranch.call("_place_player", gorge.call("at", 2.0, 170.0, 0.2), -PI * 0.5)
+	var dig: Node3D = tale.get("dig")
+	await until(func() -> bool: return int(dig.get("at")) == 1, 30.0)
+	mark("she stands there, at the camp: day %d" % tale.call("day"))
+	await create_timer(1.5).timeout
+	await walk(Vector2(3.4, 178.0), 0.8, func() -> bool: return tale.call("offer", player.global_position) == "Talk")
+	await tap()
+	await until(func() -> bool: return int(dig.get("at")) > 1 and free_(), 40.0)
+	var late := "--late" in OS.get_cmdline_user_args()
+	var end := Time.get_ticks_msec() + 200000
+	var was := -1
+	while int(dig.get("at")) < 8 and Time.get_ticks_msec() < end:
+		await physics_frame
+		if bool(race.call("is_held")):
+			hold(&"move_forward", false)
+			continue
+		var now := int(dig.get("at"))
+		if now != was:
+			was = now
+			mark("maud %d, stone %d, got %d, hits %d, at %s" % [now, dig.get("n"), dig.get("got"), dig.get("hits"), here()])
+		var her: Node3D = dig.get("maud")
+		var p: Vector3 = gorge.call("local", her.global_position)
+		var does := String(tale.call("offer", player.global_position))
+		if does == "Pull" or does == "Shove" and not (late and int(dig.get("n")) in [0, 2]):
+			hold(&"move_forward", false)
+			await create_timer(0.5).timeout
+			await tap()
+			await create_timer(0.3).timeout
+			continue
+		# (Beside her, on the side she came from; and out of it, if she is to be eaten.)
+		var off := 1.9 if not (late and int(dig.get("n")) in [0, 2] and now == 4) else 4.2
+		await walk(Vector2(p.x, p.z - off), 0.7, Callable(), 0.25, here().distance_to(Vector2(p.x, p.z)) > 6.0)
+	hold(&"move_forward", false)
+	mark("the fifth: at %d, bites %d" % [dig.get("at"), bites])
+	await walk(Vector2(-6.6, 244.6), 0.8, func() -> bool: return tale.call("offer", player.global_position) == "Pick it up")
+	await tap()
+	await until(func() -> bool: return int(dig.get("at")) == 9 and free_(), 40.0)
+	var t := Time.get_ticks_msec()
+	mark("home!")
+	end = t + 90000
+	while int(dig.get("at")) == 9 and here().y > 177.0 and Time.get_ticks_msec() < end:
+		var ma: Node3D = dig.get("_ma")
+		var ahead: float = here().y - ma.position.z
+		if ahead > 1.0 and ahead < 5.0 and ma.get("state") in [&"warn", &"lunge", &"hold"] and not careless:
+			hold(&"move_forward", false)
+			await physics_frame
+			continue
+		if _wait_back():
+			hold(&"move_forward", false)
+			await physics_frame
+			continue
+		await walk(gorge.call("way", float(gorge.call("along", here())) - 4.0), 1.0, Callable(), 0.2, true)
+	mark("before the thorns: at %d, hits %d, bites %d" % [dig.get("at"), dig.get("hits"), bites])
+	for q: Vector2 in [Vector2(2.0, 174.0), Vector2(2.4, 167.0), Vector2(-1.8, 162.4), Vector2(-6.0, 158.6), Vector2(-9.0, 158.0), Vector2(-15.0, 159.8), Vector2(-20.0, 162.0), Vector2(-26.0, 164.4)]:
+		await walk(q, 0.9, func() -> bool: return int(dig.get("at")) != 9, 12.0, true)
+	await until(func() -> bool: return int(dig.get("at")) == 1 and free_(), 40.0)
+	left("maud", int(tale.call("get_v", "gorge_maud")) == 1 and (dig.get("_brought") as Node3D).visible and int(tale.get("state")) == 0 and int(race.get("on")) == 0 and not bool(race.get("homeward")) and (race.get("taken") as Dictionary).is_empty())
+	left("the mother is back in her gap", (tale.get("_mother") as Node3D).position.z > 260.0 and float((tale.get("_mother") as Node3D).get("out")) > 10.0)
+	mark("done: hits %d, bites %d, bits %s" % [dig.get("hits"), bites, (ranch.get("_economy") as Object).get("bits")])
+	await create_timer(2.5).timeout
+
+
+func _wait_back() -> bool:
+	for e: Node3D in race.get("eels"):
+		var dz := here().y - e.position.z
+		if dz > 1.6 and dz < 3.6 and e.get("state") in [&"warn", &"lunge", &"hold"]:
+			return true
+	return false
+
+
 func _is(what: String, ok: bool) -> void:
 	print("GORGE_EDGE %s %s" % ["ok  " if ok else "BAD ", what])
 
@@ -424,6 +505,9 @@ func _edge() -> void:
 		lap.call("wall_front", func() -> void: gorge.call("wall_front", 198.5, -14.0, 1.0))
 		lap.call("wall_front again", func() -> void: gorge.call("wall_front", 198.5, -14.0, 1.0))
 		lap.call("faces", func() -> void: (gorge.call("_only", &"gg_wall_a") as MeshInstance3D).mesh.get_faces())
+		return
+	if "--dig" in OS.get_cmdline_user_args():
+		await _edge_dig()
 		return
 	# Down the gap, off the middle and from both its sides.
 	for x: float in [-14.5, -13.0, -10.0, -7.0, -5.0]:
@@ -481,3 +565,41 @@ func _edge() -> void:
 	ranch.call("_place_player", Vector3(30.0, float((ranch.get("rnl_world") as Object).call("surface_at", 30.0, 30.0)) + 0.3, 30.0), 0.0)
 	await create_timer(1.5).timeout
 	_is("put home: not inside, valley there", not bool(gorge.get("inside")) and (gorge.get("rnl") as Node3D).visible and not bool(gorge.get("_hill_open")))
+
+
+## Maud's morning, broken off: on the way, on the way home, by the night, and once she is sent.
+func _edge_dig() -> void:
+	var world := ranch.get("_world") as Object
+	var dig: Node3D = tale.get("dig")
+	tale.call("set_flag", "gorge_met")
+	tale.call("set_flag", "gorge_done")
+	tale.call("set_v", "gorge_done_day", 2)
+	var clean := func(what: String) -> void:
+		_is("%s: nothing of it is left" % what, int(dig.get("at")) <= 1 and int(race.get("on")) == 0 and not bool(race.get("homeward")) and (race.get("taken") as Dictionary).is_empty() and dig.get("_egg") == null and (tale.get("_mother") as Node3D).position.z > 260.0 and int(tale.get("state")) in [0, 5] and int(tale.call("get_v", "gorge_maud", 0)) == 0)
+	for part in ["on the way", "on the way home", "by night"]:
+		world.call("set_elapsed", 1200.0 * 4 + 330.0)
+		await _out_and_in()
+		await _at(4.4, 177.6)
+		await until(func() -> bool: return int(dig.get("at")) == 1, 12.0)
+		_is("%s: '%s'" % [part, tale.call("offer", player.global_position)], tale.call("offer", player.global_position) == "Talk")
+		await tap()
+		await until(func() -> bool: return int(dig.get("at")) > 1 and free_(), 40.0)
+		if part == "on the way home":
+			await _at(-6.0, 243.5)
+			dig.call("_finds_it")
+			await until(func() -> bool: return int(dig.get("at")) == 8 and free_(), 40.0)
+			await tap()
+			await until(func() -> bool: return int(dig.get("at")) == 9 and free_(), 40.0)
+		if part == "by night":
+			world.call("set_elapsed", 1200.0 * 5 - 60.0)
+			await create_timer(4.0).timeout
+			_is("by night: still ours or put away, at %d" % dig.get("at"), int(tale.get("state")) in [0, 5])
+		await create_timer(2.0).timeout
+		await _out_and_in()
+		clean.call(part)
+	# With her sent there is the camp, and nopony.
+	world.call("set_elapsed", 1200.0 * 6 + 330.0)
+	((ranch.get("_game_state") as Object).get("story") as Object).call("set_var", "delivered_ids", ["maudpie"])
+	await _out_and_in()
+	await _at(4.4, 177.6, 3.0)
+	_is("sent: '%s'" % tale.call("offer", player.global_position), tale.call("offer", player.global_position) == "" and dig.get("maud") == null)

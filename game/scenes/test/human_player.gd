@@ -470,6 +470,8 @@ func _timed() -> bool:
 	match id:
 		&"berrypunch", &"scootaloo":
 			return true
+		&"braeburn":
+			return game.get(&"part_now") == &"ball"
 		&"pinkiepie":
 			return game.get(&"stage") == &"cannon" and game.get(&"shot") == &"aim"
 		&"carrottop":

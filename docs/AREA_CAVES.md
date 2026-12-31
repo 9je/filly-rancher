@@ -39,3 +39,7 @@ Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min. M
 - **She** is in the next cart: the one from the glass, and she rides your own last best run, exactly. With the glass broken it is an empty cart with a light in it. Maud rides behind you if you still have her, and says "Whee."
 - A different kind of day each day you come: **race**; **dark** (every light out, she stays just ahead with a lamp); **cheat** (she knocks the roof down in front of you and what she passes goes gray); **falling** (the mountain is coming down behind you).
 - A bit for every three gems, 90 at most, and 30 for beating her, once a day; a fifth of it after that. Best time kept. State: caves_run_n, _day, _paid, _best, _gems, _line, _line_t, _kind.
+
+**Give it a push** (2026-12-30, `world/caves_roll.gd`). "Maud Pie": the boulder that comes down after Pinkie, and Maud, who stops it. From the second day after Marble is found, unless something else is on, a boulder stands at the far end: E, "give it a push". It goes the wrong way. You run before it through every room to the first; it slows where the way is wide and does not where it is not. Under it you are flat, and spring up again.
+- Maud holds up a hoof. "It's a geode." It comes in two. If you sent her, it stops by itself in front of the pebble she left, and stays shut.
+- Days: **one**; **two** (a small one in a hurry comes after it); **low** (the lights go out ahead of it). 55 bits for keeping ahead, 20 if it had you. State caves_roll_n, _day, _best, _paid.

@@ -764,3 +764,79 @@ def _():
     p.tube("wood_dd", [(.0, 1.3, 0), (.45, 1.75, .05), (.6, 2.1, 0)], (.08, .03), 6, 2)
     p.tube("wood_dd", [(-.35, 2.2, 0), (.4, 2.22, 0)], .05, 7, 1)
     return [p]
+
+
+# --- Maud at her rocks ("Rock Solid Friendship", S7E4, its gallery looked at 2026-12-30): a lean-to of green cloth, a kettle over a
+# fire between forked sticks, a table with a heap of chips on it, a pick; and emerald jasper: sandy, round at one end, green bands ---
+
+@model("gg_jasper")
+def _():
+    """Emerald jasper, .46 high, lying a little on its side: sand with green bands round it. The shape is an egg's."""
+    p = Part("Stone", sharp=60)
+    prof = [(0, 0), (.10, .012), (.165, .07), (.19, .14), (.193, .19), (.18, .25), (.155, .31), (.115, .375), (.065, .43), (0, .455)]
+    keys = ["sand_d", "sand", "leaf_d", "sand", "leaf", "sand", "leaf_d", "sand", "leaf"]
+    p.lathe("sand", prof, 20, wave=.035, waves=3, keys=keys)
+    return [p]
+
+
+@model("gg_dig")
+def _():
+    """Where Maud works: the lean-to at the back, the table of chips on its right (+x), the fire and its kettle on its left. Six across, front +z."""
+    p = Part("Camp", sharp=34)
+    rng = random.Random(77)
+    # The lean-to: one ridge pole on two forked sticks, the cloth down to the ground behind.
+    for x in (-1.25, 1.25):
+        p.tube("wood_d", [(x, -.1, .15), (x + .03, .9, .12), (x, 1.62, .1)], (.055, .04), 7, 3)
+        p.tube("wood_d", [(x, 1.45, .1), (x - .09, 1.68, .1)], (.03, .02), 6, 1)
+        p.tube("wood_d", [(x, 1.45, .1), (x + .10, 1.70, .1)], (.03, .02), 6, 1)
+    p.tube("wood", [(-1.5, 1.6, .1), (0, 1.55, .1), (1.5, 1.6, .1)], .04, 7, 3)
+    n, m = 8, 6
+    top, low = [], []
+    for i in range(n + 1):
+        for j in range(m + 1):
+            u, v = i / n, j / m
+            sag = .10 * math.sin(math.pi * u) * (1 - v * .4) + .13 * math.sin(math.pi * v)
+            top.append((-1.32 + 2.64 * u + .05 * math.sin(v * 9 + u * 4), 1.64 - 1.58 * v - sag, .12 - 1.75 * v + .05 * math.sin(u * 14) * v))
+    f, ks = [], []
+    for i in range(n):
+        for j in range(m):
+            a = i * (m + 1) + j
+            f.append([a, a + 1, a + m + 2, a + m + 1])
+            ks.append("leaf_d" if (i in (2, 5)) else "olive")
+    p.add(top, f, ks)
+    p.add([(x, y - .025, z + .01) for x, y, z in top], [q[::-1] for q in f], "olive_d")
+    p.box("denim", (1.6, .14, .7), (0, .08, -.45), (0, 4, 0), .05)
+    p.box("violet_l", (.42, .13, .3), (-.62, .2, -.45), (0, 10, 4), .05)
+    # The table, and the heap on it.
+    for x in (-.36, .36):
+        for z in (-.24, .24):
+            p.beam("wood_d", (2.35 + x * 1.12, 0, .35 + z * 1.12), (2.35 + x, .62, .35 + z), .07)
+    p.box("mahog", (.98, .09, .72), (2.35, .66, .35), (0, 0, 0), .02)
+    for k in range(26):
+        t = k / 26
+        r = .34 * (1 - t) ** .7
+        a = k * 2.4
+        s = rng.uniform(.12, .19)
+        p.rock(rng.choice(["gun", "gun_l", "cloud_g", "olive_d", "cloud_gl"]), (s, s * .8, s), (2.35 + math.cos(a) * r, .74 + .42 * t, .35 + math.sin(a) * r * .75), (rng.uniform(-30, 30), rng.uniform(0, 90), 0), 700 + k, 9)
+    # The fire, and the kettle that is never quite warm.
+    for k in range(8):
+        a = math.tau * k / 8
+        p.rock("gun_l", (.24, .18, .2), (-2.35 + math.sin(a) * .42, .05, .45 + math.cos(a) * .42), (0, math.degrees(a), 0), 740 + k, 10)
+    for k in range(4):
+        a = math.pi * k / 4
+        p.tube("wood_dd", [(-2.35 - math.sin(a) * .3, .06, .45 - math.cos(a) * .3), (-2.35 + math.sin(a) * .3, .14, .45 + math.cos(a) * .3)], .05, 6, 1)
+    for k in range(5):
+        a = math.tau * k / 5
+        p.leaf(["orange", "gold", "orange"][k % 3], rng.uniform(.3, .46), .18, (-2.35 + math.sin(a) * .12, .12, .45 + math.cos(a) * .12), (rng.uniform(-12, 12), math.degrees(a), rng.uniform(-10, 10)), .08, rows=4)
+    for z in (-.18, 1.08):
+        p.tube("wood_d", [(-2.6, -.05, z), (-2.35, .98, z)], .035, 6, 1)
+        p.tube("wood_d", [(-2.1, -.05, z), (-2.35, .98, z)], .035, 6, 1)
+    p.tube("wood", [(-2.35, .94, -.32), (-2.35, .92, 1.22)], .03, 6, 1)
+    p.tube("iron_d", [(-2.35, .92, .45), (-2.35, .78, .45)], .012, 5, 1)
+    p.lathe("night_d", [(0, .48), (.14, .49), (.18, .56), (.16, .66), (.08, .71), (.03, .72), (0, .75)], 14, (-2.35, 0, .45))
+    p.tube("night_d", [(-2.2, .58, .45), (-2.08, .62, .45), (-2.03, .69, .45)], (.035, .02), 7, 2)
+    p.ring("iron_d", .13, .012, (-2.35, .72, .45), (90, 0, 0), 14, 5)
+    # The pick leans where she left it.
+    p.tube("wood_d", [(1.72, .02, .72), (1.62, .78, .42)], .03, 7, 1)
+    p.tube("steel", [(1.36, .70, .42), (1.60, .82, .40), (1.90, .74, .42)], (.012, .035, .012), 6, 3)
+    return [p]

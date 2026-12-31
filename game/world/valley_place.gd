@@ -74,6 +74,25 @@ func put(id: StringName, at: Vector3, yaw := 0.0, hard := true, s := 1.0) -> Nod
 	return n
 
 
+## The hill as it is drawn (it is a thing that stands there, not the ground).
+func _on_hill(x: float, z: float) -> Vector3:
+	var p := g(x, z)
+	if world == null or not is_inside_tree():
+		return p
+	# (The hills round the valley are solid to the lens only: world/valley_frame.gd RimLensStop. Trees are, too: past them.)
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 40, 0), p, CollisionLayers.CANOPY)
+	var past: Array[RID] = []
+	for i in 6:
+		q.exclude = past
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if String((hit.collider as Node).name).begins_with("RimLensStop"):
+			return Vector3(x, maxf(hit.position.y, p.y), z)
+		past.append(hit.rid)
+	return p
+
+
 ## Not drawn from across the valley.
 static func small(n: Node3D, reach := 70.0) -> Node3D:
 	for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
@@ -219,11 +238,17 @@ func burst(pic: StringName, at: Vector3, color: Color, n: int, wide := 1.0, up :
 
 
 ## Lettering on a board, `size` meters a line.
-func letters(on: Node3D, text: String, at: Vector3, size: float, color := Color(0.24, 0.13, 0.10), tilt := 0.0, lean := 0.0) -> Label3D:
+func letters(on: Node3D, text: String, at: Vector3, size: float, color := Color(0.24, 0.13, 0.10), tilt := 0.0, lean := 0.0, wide := 0.0) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = 64
 	l.pixel_size = size / 64.0
+	# (No wider than the board it is on: every notice in the valley ran over its edges, 2026-12-31.)
+	if wide > 0.0:
+		var theme := ThemeDB.get_project_theme()
+		var font: Font = theme.default_font if theme != null and theme.default_font != null else ThemeDB.fallback_font
+		var long := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 64).x
+		l.pixel_size = minf(l.pixel_size, wide / maxf(long, 1.0))
 	l.outline_size = 0
 	l.modulate = color
 	l.shaded = false

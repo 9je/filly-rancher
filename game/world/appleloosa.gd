@@ -1177,8 +1177,10 @@ func _ride_out() -> void:
 			_to_line(1.0)
 			_v = 17.0
 			_sit()
+			if _herd_runs():
+				Cinematic.cue(self).tween_callback(func() -> void: (story.get("herd") as Object).call("run_beside", line)).set_delay(1.4)
 			return _aboard(Vector3(-1.95, 2.95, -0.75), Vector3(-1.75, 2.9, -0.6), Vector3(5.0, 2.5, 7.0), 7.6, 68.0)},
-		{"from": LINE_O + Vector3(27.0, 3.0, 17.0), "to": LINE_O + Vector3(-9.0, 7.0, 24.0), "look": LINE_O + Vector3(9.0, 2.6, 0), "look_to": LINE_O + Vector3(5.0, 3.4, 0), "time": 5.4, "fov": 58.0, "dof_amount": 0.0,
+		{"from": LINE_O + Vector3(27.0, 3.0, 17.0), "to": LINE_O + Vector3(-9.0, 7.0, 24.0), "look": LINE_O + Vector3(9.0, 2.6, 0), "look_to": LINE_O + Vector3(5.0, 3.4, 0), "time": 6.0, "fov": 58.0, "dof_amount": 0.0,
 			"call": func() -> void: line.call("in_open")},
 		{"time": 3.0, "setup": func() -> Dictionary:
 			return _aboard(Vector3(1.5, 2.85, 2.5), Vector3(1.3, 2.8, 2.3), Vector3(-0.6, 2.75, 0.7), 3.0, 46.0)},
@@ -1187,6 +1189,7 @@ func _ride_out() -> void:
 			"setup": func() -> Dictionary:
 				_on_line = false
 				on_line(false)
+				(story.get("herd") as Object).call("stop_beside")
 				train.global_position = O + Vector3(-52.0, 0, SIDE_Z)
 				train.rotation.y = 0.0
 				_v = 14.0
@@ -1197,6 +1200,7 @@ func _ride_out() -> void:
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	# However it ended: she is on the platform and the train is in.
+	(story.get("herd") as Object).call("stop_beside")
 	if not inside:
 		_to_line(1.0)
 	_on_line = false
@@ -1208,6 +1212,11 @@ func _ride_out() -> void:
 	ranch.call("_place_player", O + Vector3(-3.0, 1.0, -29.6), PI)
 	_pull_ahead()
 	story.call("arrived")
+
+
+## The herd races the train ("Over a Barrel"): every ride till there is a deal, and every other day after.
+func _herd_runs() -> bool:
+	return not bool(story.call("flag", "herd_done")) or _day % 2 == 0
 
 
 ## Out of the way of the platform, slowly.

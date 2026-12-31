@@ -201,6 +201,9 @@ func _put_sky() -> void:
 
 func _exit_tree() -> void:
 	_come_down()
+	# (Left while she was up on her cloud, she stood in the grass with her wings out for good. 2026-12-31.)
+	if is_instance_valid(_flight) and _flight.is_inside_tree() and is_instance_valid(_hers):
+		_flight.call(&"land", 0.3)
 	super()
 
 
