@@ -391,7 +391,7 @@ func demo(delta: float, st: float) -> void:
 ## All of it from one place, over your shoulder and up: her, the stones and where they are going.
 ## (With a stall behind you your own head was the whole picture.)
 func play_shot() -> Array:
-	var mid := home + dir * 2.8 + Vector3(0, 0.9, 0)
+	var mid := home + dir * 3.7 + Vector3(0, 0.7, 0)
 	var at := _look_for(mid)
 	return [at, mid] if at != Vector3.INF else []
 
