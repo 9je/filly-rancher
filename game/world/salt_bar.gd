@@ -31,6 +31,7 @@ const ROUND_SECS := 5.2
 const TIP := 2.6
 const PUSH := 5.1
 const DRAG := 3.2
+const SAVE := 4.4
 const SALTY := [1.0, 1.25, 1.5]
 ## Most of a lean, as how far her withers go sideways for each metre up.
 const LEAN := 0.42
@@ -332,8 +333,9 @@ func _contest() -> void:
 					story.call("snd", "thud", player.global_position, -8.0)
 					_face.express(&"wince", 0.05)
 					Bark.pop(keep, "That's one.", 1.3)
-					lean = 0.45 * signf(lean)
-					_v = -1.2 * signf(lean)
+					# (Pushed off it: set upright in one frame she jumped 0.3 m.)
+					lean = 0.97 * signf(lean)
+					_v = -SAVE * signf(lean)
 				else:
 					how = "lost"
 		standing = false

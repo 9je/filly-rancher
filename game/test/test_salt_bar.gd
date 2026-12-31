@@ -133,3 +133,15 @@ func test_he_gets_up_as_smoothly_as_he_is_flat() -> void:
 		var now: Vector3 = Bar._fallen(smoothstep(0.0, 1.0, 1.0 - i / 66.0)) * Vector3(0, 1.5, 0)
 		assert_lt(now.distance_to(was), 0.08)
 		was = now
+
+
+## The bar catches her once: she comes well back from the edge by herself, and never in one frame.
+func test_the_bar_pushes_her_back() -> void:
+	var s := Vector2(0.97, -Bar.SAVE)
+	var least := 1.0
+	for i in 60:
+		var n := Bar.step(s.x, s.y, 0.0, Bar.SALTY[-1], DT)
+		assert_lt(absf(n.x - s.x), 0.09)
+		s = n
+		least = minf(least, s.x)
+	assert_lt(least, 0.55)

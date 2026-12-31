@@ -60,7 +60,7 @@ func _watch() -> void:
 				continue
 			var h := _head(n)
 			if _heads.has(k) and not cut and h.distance_to(_heads[k]) > 0.30 and h.distance_to(x.origin) < 25.0 and x.basis.z.dot(x.origin - h) > 0.0:
-				_say("JERK %s head %.2f m, body %.2f m, turned %.2f" % [k, h.distance_to(_heads[k]), n.global_position.distance_to(_feet.get(k, n.global_position)), _yaw(n) - float(_yaws.get(k, 0.0))])
+				_say("JERK %s head %.2f m, body %.2v, turned %.2f" % [k, h.distance_to(_heads[k]), n.global_position - _feet.get(k, n.global_position), _yaw(n) - float(_yaws.get(k, 0.0))])
 			_heads[k] = h
 			_feet[k] = n.global_position
 			_yaws[k] = _yaw(n)

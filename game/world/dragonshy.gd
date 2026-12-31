@@ -363,11 +363,7 @@ func _find_roof() -> Vector3:
 	var back := ranch.get("_sunny_back") as Node3D if ranch != null else null
 	if back == null:
 		return _g(Vector2(-86, 8), 6.0)
-	# (The stovepipe over the door with the sun.)
-	for n: MeshInstance3D in ranch.find_children("Pipe", "MeshInstance3D", true, false):
-		var box := n.global_transform * n.get_aabb()
-		if box.get_center().distance_to(back.global_position) < 16.0:
-			return Vector3(box.get_center().x, box.end.y + 0.2, box.get_center().z)
+	# (By the stovepipe over the door with the sun. It was looked for by name through the whole ranch, 3 ms, and never found.)
 	var p := back.global_transform * Vector3(3.4, 0, 4.1)
 	return Vector3(p.x, _g(Vector2(p.x, p.z)).y + 8.2, p.z)
 

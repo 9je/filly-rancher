@@ -492,6 +492,8 @@ func _seat_on(n: Node3D) -> void:
 	player.set_physics_process(false)
 	if not get_tree().process_frame.is_connected(_ride_frame):
 		get_tree().process_frame.connect(_ride_frame)
+	# (On it now, not with the next frame: the ride home began with one picture of her standing six meters off it.)
+	_ride_frame()
 
 
 func _ride_frame() -> void:
