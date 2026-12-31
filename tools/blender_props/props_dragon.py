@@ -212,6 +212,24 @@ def _():
     for k, (key, d) in enumerate((("red", "red_d"), ("teal", "teal_d"), ("violet_l", "violet"), ("blue", "blue_d"))):
         a = 1.3 + 1.6 * k
         p.lathe(key, [(0, -.28), (.30, 0), (.22, .16), (0, .17)], 6, (math.sin(a) * 3.6, 1.45, math.cos(a) * 3.6), (30, k * 70, 20))
+    # What is half sunk in it: chests, cups, crowns.
+    for a, r, turn in ((.3, 4.3, 20), (2.5, 4.0, -35), (4.4, 4.4, 50)):
+        x, z = math.sin(a) * r, math.cos(a) * r
+        y = 2.6 * (1 - (r / 5.5) ** 1.5)
+        p.box("wood_d", (1.25, .72, .80), (x, y + .30, z), (-10, turn, 8), .04)
+        p.box("wood", (1.29, .30, .84), (x, y + .78, z), (-10, turn, 8), .10)
+        p.box("gold_d", (.20, .98, .90), (x, y + .46, z), (-10, turn, 8), .03)
+    for a, r, tip in ((1.1, 3.0, 25), (3.4, 3.3, -30), (5.4, 2.6, 15)):
+        x, z = math.sin(a) * r, math.cos(a) * r
+        y = 2.6 * (1 - (r / 5.5) ** 1.5)
+        p.lathe("gold_l", [(.26, 0), (.07, .10), (.07, .38), (.30, .58), (.36, .98), (.29, .96), (.05, .60)], 12, (x, y, z), (tip, 0, tip * .6))
+    for a, r, tip in ((1.9, 3.6, -20), (0.0, 2.2, 12), (3.9, 2.0, -14)):
+        x, z = math.sin(a) * r, math.cos(a) * r
+        y = 2.6 * (1 - (r / 5.5) ** 1.5) + .10
+        p.lathe("sun_d", [(.42, 0), (.46, .26), (.40, .26), (.37, 0)], 14, (x, y, z), (tip, 0, tip * .5))
+        for q in range(7):
+            b = math.tau * q / 7
+            p.ball("red" if q % 2 else "gold_l", .10, (x + math.sin(b) * .45, y + .36, z + math.cos(b) * .45), (0, 0, 0), 7, 5)
     for k in range(11):
         a = .5 + .11 * k
         p.ball("pearl", .11, (math.sin(a) * 4.4, .92 + .12 * math.sin(k * .7), math.cos(a) * 4.4), (0, 0, 0), 8, 5)

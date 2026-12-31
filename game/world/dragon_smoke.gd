@@ -3,7 +3,7 @@ extends MultiMeshInstance3D
 ## the lid that lies over all of the valley (lid()). One draw call each, nothing alive in it but this.
 
 const SHADER := preload("res://shaders/smoke_puff.gdshader")
-const MANY := 90
+const MANY := 260
 
 static var _mat: ShaderMaterial
 static var _ball: SphereMesh
@@ -30,8 +30,8 @@ static func ball() -> SphereMesh:
 		_ball = SphereMesh.new()
 		_ball.radius = 1.0
 		_ball.height = 2.0
-		_ball.radial_segments = 20
-		_ball.rings = 10
+		_ball.radial_segments = 24
+		_ball.rings = 11
 	return _ball
 
 
@@ -94,7 +94,7 @@ func puff(at: Vector3, way: Vector3, size := 1.2, secs := 2.2, rise := 1.4) -> v
 		_next = _p.size() - 1
 	else:
 		_next = (_next + 1) % _p.size()
-	_p[_next] = {"at": at, "v": way, "s": size, "t": 0.0, "long": secs, "rise": rise, "sq": 0.85 + 0.3 * fposmod(_next * 0.618, 1.0)}
+	_p[_next] = {"at": at, "v": way, "s": size, "t": 0.0, "long": secs, "rise": rise, "sq": 0.62 + 0.3 * fposmod(_next * 0.618, 1.0)}
 	set_process(true)
 
 
@@ -125,5 +125,5 @@ func _process(delta: float) -> void:
 			continue
 		q.v = (q.v as Vector3) * exp(-1.5 * delta) + Vector3(0, float(q.rise) * delta, 0)
 		q.at = (q.at as Vector3) + (q.v as Vector3) * delta
-		var s: float = q.s * (0.22 + 0.78 * smoothstep(0.0, 0.45, k)) * (1.0 - smoothstep(0.72, 1.0, k))
-		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s * float(q.sq), s) + Vector3.ONE * 0.0001), q.at))
+		var s: float = q.s * (0.18 + 0.82 * smoothstep(0.0, 0.8, k)) * (1.0 - smoothstep(0.86, 1.0, k))
+		multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, i * 1.7, 0.5 * sin(i * 2.4) + 0.4 * k)) * Basis.from_scale(Vector3(s * 1.12, s * float(q.sq), s * 0.9) + Vector3.ONE * 0.0001), q.at))

@@ -40,6 +40,7 @@ const BAR_FRACTION := 0.11
 const BAR_SECONDS := 0.35
 ## Each speaker's caption outline: her mane's color (owner's pick, 2026-12-16).
 const SPEAKER_COLORS := {
+	&"dragon": Color(0.80, 0.36, 0.28),
 	&"braeburn": Color(0.93, 0.62, 0.24), &"scootaloo": Color(0.98, 0.56, 0.42),
 	&"derpyhooves": Color(0.96, 0.86, 0.45), &"maudpie": Color(0.64, 0.58, 0.79),
 	&"fluttershy": Color(0.96, 0.62, 0.78), &"rainbowdash": Color(0.36, 0.72, 0.95),

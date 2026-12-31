@@ -29,7 +29,7 @@ ns = {}
 exec(src[src.index("PAL = {"):src.index("BUILDERS = {}")], ns)
 PAL = ns["PAL"]
 KEYS = list(PAL)
-RED, DARK, PINK, GOLD, LINE = "brick", "mesa_d", "rose", "crust_l", "crust"
+RED, DARK, PINK, GOLD, LINE = "mesa_d", "red_d", "rose", "crust_l", "crust"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -378,20 +378,39 @@ for s in (-1, 1):
 
 
 # --- thorns, from the crown of his head to the tip of his tail --------------------------------------------------------------
+RAYS = []
+
+
 def thorn(z, y, long, lean, bone, wide, side=0.0):
+    """A long ray, swept back, its tip bent up a little; the skin between it and the next is laid by webs()."""
     a = Vector((side * .5, y - .25, z))
     d = Vector((side, math.cos(lean), -math.sin(lean)))
     b = a + d * long
-    bow = Vector((0, .16 * long, .10 * long))
-    tube(PINK, [a, a.lerp(b, .33) + bow, a.lerp(b, .7) + bow * .8, b], [wide, wide * .62, wide * .34, .02], bone, 9, 4, .42, (0, 0, 1))
+    bow = Vector((0, .20 * long, .02 * long))
+    p = [a, a.lerp(b, .33) + bow, a.lerp(b, .7) + bow * .8, b]
+    tube(PINK, p, [wide, wide * .62, wide * .34, .02], bone, 9, 4, .42, (0, 0, 1))
+    RAYS.append((p, bone))
 
 
-thorn(1.05, 1.18, 3.0, .55, "Head", .40)
-thorn(.35, 1.12, 3.5, .80, "Head", .44)
-thorn(-.45, 1.0, 3.1, .95, {"Head": .7, "Neck6": .3}, .44)
-for i, z in enumerate([-1.55, -2.75, -3.95, -5.15, -6.35, -7.55, -8.9, -10.4, -12.0, -13.6, -15.2, -16.8, -18.4, -20.0, -21.6, -23.2, -24.8, -26.4, -28.0, -29.4]):
-    long = 2.7 - .13 * i if i < 7 else max(1.75 - .11 * (i - 7), .42)
-    thorn(z, smooth(GIRTH, z)[1], long, .92, along(Vector((0, 0, z))), max(.44 - .017 * i, .14))
+def webs():
+    for (p, u), (q, v) in zip(RAYS, RAYS[1:]):
+        if (p[0] - q[0]).length > 1.75:
+            continue
+        one, two = [p[0], p[0].lerp(p[1], .75), p[1].lerp(p[2], .45)], [q[0], q[0].lerp(q[1], .75), q[1].lerp(q[2], .45)]
+        vs = one + [one[2].lerp(two[2], .5).lerp(one[0].lerp(two[0], .5), .30)] + two
+        fs = [(0, 4, 5, 1), (1, 5, 6, 3, 2)]
+        mix = dict(u if isinstance(u, dict) else {u: 1.0})
+        add(vs, fs, "rose", mix)
+        add(vs, [f[::-1] for f in fs], "rose", mix)
+
+
+thorn(1.25, 1.18, 3.3, .80, "Head", .40)
+thorn(.45, 1.12, 4.1, 1.00, "Head", .44)
+thorn(-.40, 1.0, 3.9, 1.10, "Head", .44)
+for i, z in enumerate([-1.45, -2.55, -3.75, -5.0, -6.3, -7.55, -8.9, -10.4, -12.0, -13.6, -15.2, -16.8, -18.4, -20.0, -21.6, -23.2, -24.8, -26.4, -28.0, -29.4]):
+    long = 3.4 - .19 * i if i < 7 else max(2.0 - .13 * (i - 7), .42)
+    thorn(z, smooth(GIRTH, z)[1], long, 1.08, along(Vector((0, 0, z))), max(.44 - .017 * i, .14))
+webs()
 
 # The squiggles.
 for i in range(46):

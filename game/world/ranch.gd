@@ -3304,7 +3304,7 @@ func mid_story() -> bool:
 	# (Nor over the other big days while you are at them: a pony walked up with her own errand in the middle of the race.)
 	if _cider_race != null and int(_cider_race.get("state")) in [2, 3, 4, 6]:
 		return true
-	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2], [_magic_duel, 2], [_crusaders, 2]]:
+	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2], [_magic_duel, 2], [_dragonshy, 2], [_crusaders, 2]]:
 		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
 			return true
 	if _our_town != null and bool(_our_town.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")):
@@ -3472,7 +3472,7 @@ func _story_ground() -> Array:
 
 
 const WAITS_AT: Array[StringName] = [&"vanishing_cabinet", &"recital", &"mail_round", &"spike_hoard", &"see_saw", &"rainbow_run", &"rainboom_day",
-	&"cider_race", &"hurricane", &"pinkie_day", &"swarm_day", &"magic_duel"]
+	&"cider_race", &"hurricane", &"pinkie_day", &"swarm_day", &"magic_duel", &"dragonshy"]
 
 
 ## WANT IT, NEED IT (world/want_it.gd): Day 4, the field behind Sunny Acres.
@@ -3501,6 +3501,20 @@ func magic_duel() -> Node3D:
 		_magic_duel.call("setup", self, player, Callable(rnl_world, "height_at"))
 		_magic_duel.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
 	return _magic_duel
+
+
+## DRAGONSHY (world/dragonshy.gd): Day 17, the town's meadow, and a mountain of its own.
+const DragonshyScript := preload("res://world/dragonshy.gd")
+var _dragonshy: Node3D = null
+
+
+func dragonshy() -> Node3D:
+	if _dragonshy == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_dragonshy = DragonshyScript.new()
+		add_child(_dragonshy)
+		_dragonshy.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_dragonshy.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
+	return _dragonshy
 
 
 ## THE SEE-SAW (world/see_saw.gd): Day 7, before Sunny Acres' door.
@@ -13242,7 +13256,7 @@ func _migrate_intro_flags() -> void:
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
-	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw", &"magic_duel",
+	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw", &"magic_duel", &"dragonshy",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_slumber", &"home_pass", &"home_evening", &"rematch", &"valley_places"]
@@ -13302,7 +13316,7 @@ func _too_late(id: StringName) -> bool:
 	# (Nor with nopony left to take the second seat: open for good, it was one of the two the next new place waits for.)
 	if id == &"las_pegasus" and las_pegasus() != null:
 		return String((las_pegasus().get("story") as Object).call("guide_id")) == ""
-	if id in [&"want_it", &"see_saw", &"magic_duel"] and call(id) != null:
+	if id in [&"want_it", &"see_saw", &"magic_duel", &"dragonshy"] and call(id) != null:
 		return bool((call(id) as Object).call("sent_off"))
 	return id == &"vanishing_cabinet" and vanishing_cabinet() != null and bool(vanishing_cabinet().call("sent_off"))
 
@@ -13367,7 +13381,7 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 			return rainboom_day().call("here") if bool(rainboom_day().call("_open")) else Vector3.INF
 		&"cider_race":
 			return cider_race().call("here") if bool(cider_race().call("_open")) else Vector3.INF
-		&"want_it", &"see_saw", &"magic_duel":
+		&"want_it", &"see_saw", &"magic_duel", &"dragonshy":
 			var big: Object = call(id)
 			return big.call("here") if bool(big.call("_open")) else Vector3.INF
 		&"pinkie_day":

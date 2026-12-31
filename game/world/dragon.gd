@@ -19,7 +19,7 @@ const OUTWARD := Vector3(0.66, 0.10, 0.74)
 ## `hips` where Back1 is, `lean` how his back rises from there (0 along the ground, 1.5 upright), `chest` the same at his shoulders;
 ## `head` where the back of his skull is. `sit`: his feet, from his hips. `curl`: how his tail goes round, a joint.
 const POSES := {
-	&"sleep": {"hips": Vector3(0, 2.5, -14.8), "lean": 0.05, "chest": -0.10, "head": Vector3(0, 1.35, 0.4), "curl": 0.42, "fold": 1.0, "hands": [Vector3(3.4, 0.9, -4.6), Vector3(-3.6, 0.9, -5.4)], "feet": 1.4},
+	&"sleep": {"hips": Vector3(0, 2.5, -14.8), "lean": 0.05, "chest": -0.10, "head": Vector3(0, 2.35, 0.4), "curl": 0.42, "fold": 1.0, "hands": [Vector3(3.4, 0.9, -4.6), Vector3(-3.6, 0.9, -5.4)], "feet": 1.4},
 	&"peek": {"hips": Vector3(0, 2.5, -14.8), "lean": 0.12, "chest": 0.25, "head": Vector3(0, 4.2, -0.2), "curl": 0.42, "fold": 1.0, "hands": [Vector3(3.4, 0.9, -4.6), Vector3(-3.6, 0.9, -5.4)], "feet": 1.4},
 	&"up": {"hips": Vector3(0, 2.9, -11.0), "lean": 0.95, "chest": 1.25, "head": Vector3(0, 13.0, -2.8), "curl": 0.30, "fold": 1.0, "feet": 2.4},
 	&"low": {"hips": Vector3(0, 3.0, -11.0), "lean": 0.42, "chest": 0.40, "head": Vector3(0, 6.2, 1.2), "curl": 0.30, "fold": 1.0, "feet": 2.0},
@@ -301,8 +301,10 @@ func _bones(delta: float) -> void:
 	var h: Transform3D = _d.Head
 	var shut := 1.0 - float(_face[1])
 	_d["Jaw"] = h * _about(_home("Jaw"), Basis(Vector3.RIGHT, 0.72 * float(_face[0]) + 0.05 * float(_face[1])))
-	_d["TeethU"] = h * Transform3D(Basis.IDENTITY, Vector3(0, 0.55 * shut, 0))
-	_d["TeethD"] = (_d.Jaw as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, -0.62 * shut, 0))
+	# (Drawn into the gum. Moved whole, the lower row came out under his chin.)
+	var flat := Basis.from_scale(Vector3(1.0 - 0.12 * shut, 1.0 - 0.96 * shut, 1.0 - 0.12 * shut))
+	_d["TeethU"] = h * _about(_home("TeethU") + Vector3(0, 0.05, -1.0), flat)
+	_d["TeethD"] = (_d.Jaw as Transform3D) * _about(_home("TeethD") + Vector3(0, -0.10, -1.0), flat)
 	for n in 2:
 		var s := 1.0 if n == 0 else -1.0
 		var side := "L" if n == 0 else "R"
@@ -420,25 +422,28 @@ func _wing(side: String, s: float) -> void:
 
 # --- what he does ---------------------------------------------------------------------------------------------------------
 
-## Out of his nose, this frame: how hard (0 to 1).
+## Out of his nose, this frame: how hard (0 to 1). A rope of small lumps each side, that grows as it goes, and rises.
 func snort(hard: float, delta: float) -> void:
-	_due += delta * lerpf(6.0, 26.0, hard)
+	_due += delta * lerpf(14.0, 74.0, hard)
+	var big := global_basis.get_scale().x
 	while _due >= 1.0:
 		_due -= 1.0
 		_flip = -_flip
 		var b := head_now().basis
-		smoke.call("puff", nostril(_flip), (b.z * 7.0 + b.x * 2.6 * _flip + b.y * 0.6) * (0.35 + 0.9 * hard), 0.9 + 1.1 * hard, 1.9, 2.6)
+		var way := (b.z * 6.5 + b.x * 1.7 * _flip - b.y * 0.8) * (0.45 + 0.9 * hard)
+		smoke.call("puff", nostril(_flip) + way * randf() * 0.03, way + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.7 * big, (0.42 + 0.55 * hard) * randf_range(0.7, 1.25) * big, 2.6, 2.3 * big)
 
 
 ## Out of his mouth, all of it, toward there.
 func blow(to: Vector3, delta: float) -> void:
-	_due += delta * 46.0
+	_due += delta * 150.0
 	var from := mouth()
+	var big := global_basis.get_scale().x
 	while _due >= 1.0:
 		_due -= 1.0
 		var way := (to - from).normalized()
-		var off := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1))
-		smoke.call("puff", from + way * randf() * 1.2, way * randf_range(19.0, 25.0) + off * 2.4, randf_range(1.0, 1.9), 1.25, 1.0)
+		var off := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.8), randf_range(-1, 1))
+		smoke.call("puff", from + way * randf() * 1.2 * big, way * randf_range(17.0, 25.0) * big + off * 2.6 * big, randf_range(0.55, 1.25) * big, 1.35, 1.6 * big)
 
 
 var _due := 0.0
