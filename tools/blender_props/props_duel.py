@@ -40,15 +40,15 @@ def _():
     """The hood, up. The crown of her head at the origin, her front -z: deep, a peak before and behind."""
     p = Part("Hood", sharp=75)
     def shell(u, v):
-        # v from the rim round her face to the back of her head; u round it, from under one ear to under the other.
-        a = (u - .5) * 2 * 2.2
-        z = -.52 + 1.02 * v
-        # (Shut behind: her mane and her ears are in there.)
-        f = math.sqrt(1 - .99 * max(0, (v - .35) / .65) ** 2)
-        rx, ry = .52 * f, .54 * f
-        peak = .12 * math.exp(-(a / .55) ** 2) * (1 - v)
-        return (math.sin(a) * rx, -.36 + math.cos(a) * ry + peak + .05, z - .13 * math.cos(a) * (1 - v))
-    sheet(p, "black_l", shell, 24, 12, .03, "black")
+        # v from the rim round her face, back and then down into the collar; u round it, from one side of her throat to the other.
+        a = (u - .5) * 2 * 2.3
+        k = v * v * (3 - 2 * v)
+        t = math.radians(88) * k
+        cy, cz = -.33 - .53 * v ** 1.4, -.40 + .36 * math.sin(math.pi * .5 * v)
+        rx, ry = .47 - .10 * k, .48 - .13 * k
+        r = ry * math.cos(a) + .10 * math.exp(-(a / .5) ** 2) * (1 - v)
+        return (math.sin(a) * rx, cy + math.cos(t) * r, cz + math.sin(t) * r - .12 * math.cos(a) * (1 - v))
+    sheet(p, "black_l", shell, 26, 16, .03, "black")
     def rim(k):
         x, y, z = shell(k, 0)
         return (x, y, z)

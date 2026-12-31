@@ -56,7 +56,7 @@ const HAUL_LAST := 80.0
 ## (Seen from behind the screens: you are nearest, then the three of them, then the smoke, and over it her face.)
 const MARK := Vector2(-70.0, -16.4)
 const WINGS: Array[Vector2] = [Vector2(-74.6, -16.0), Vector2(-65.4, -16.0)]
-const LOOKS := Vector2(-70.0, -20.9)
+const LOOKS := Vector2(-68.0, -20.3)
 const T_ROOM := Rect2(-76.4, -16.6, 12.8, 4.0)
 
 ## Who is in it: magic_duel.gd puts them here before it begins.
@@ -376,13 +376,14 @@ func no_cracks() -> void:
 
 
 var _edge: MeshInstance3D
+var _sheet: MeshInstance3D
 
 ## (A band that stands on the ground where the glass does: 0.5 high, and a thin one over it.)
 func _make_edge() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 40
-	for band: Array in [[-0.3, 0.34], [0.55, 0.66]]:
+	for band: Array in [[-0.3, 0.2]]:
 		for i in n:
 			var a := _wall(lerpf(-36.0, -6.0, float(i) / n))
 			var c := _wall(lerpf(-36.0, -6.0, float(i + 1) / n))
@@ -399,6 +400,27 @@ func _make_edge() -> void:
 	_edge.visible = false
 	_set.add_child(_edge)
 	_edge.global_transform = Transform3D.IDENTITY
+	# And the glass of it, near: a standing sheet with the same look (its normals lie along it, so all of it is "edge").
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var a := _wall(lerpf(-36.0, -6.0, float(i) / n))
+		var c := _wall(lerpf(-36.0, -6.0, float(i + 1) / n))
+		var along := Vector3(c.x - a.x, 0, c.y - a.y).normalized()
+		for v: Array in [[a, 0.0], [c, 0.0], [c, 13.0], [a, 0.0], [c, 13.0], [a, 13.0]]:
+			st.set_normal(along)
+			st.set_uv(Vector2(0, v[1] / 13.0))
+			st.set_tangent(Plane(0, 1, 0, 1))
+			st.add_vertex(g(v[0], v[1]))
+	_sheet = MeshInstance3D.new()
+	_sheet.mesh = st.commit()
+	var gm := ShaderMaterial.new()
+	gm.shader = SHIELD
+	gm.set_shader_parameter(&"tint", Color(1.0, 0.24, 0.36))
+	gm.set_shader_parameter(&"strength", 0.42)
+	_sheet.material_override = gm
+	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_edge.add_child(_sheet)
 
 
 func dome_off() -> void:
@@ -509,6 +531,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_dome_mat) and _flash > 0.0:
 			_flash = maxf(0.0, _flash - d * 1.8)
 			_dome_mat.set_shader_parameter(&"flash", _flash)
+			if is_instance_valid(_sheet):
+				(_sheet.material_override as ShaderMaterial).set_shader_parameter(&"flash", _flash)
 	match part:
 		SPELLS:
 			_spells(d)
@@ -1154,8 +1178,14 @@ func _tricks(delta: float) -> void:
 				return
 			_try += 1
 			_smoke_up(maxf(4.0, float(tricks[_trick].secs) * (0.75 if _try < 3 else 2.5)))
+			if _try > 3:
+				# (They have seen you try. They can walk.)
+				_carry.clear()
+				for e in _errands:
+					if not e.done:
+						_put_down(e)
 			_line("Again!")
-	_eye(g(Vector2(-70.0 + 0.45 * (_p.x + 70.0), -6.9), 4.3), g(Vector2(-70.0 + 0.30 * (_p.x + 70.0), -18.0), 1.15), delta)
+	_eye(g(Vector2(-70.0 + 0.45 * (_p.x + 70.0), -7.1), 4.5), g(Vector2(-70.0 + 0.30 * (_p.x + 70.0), -18.0), 1.15), delta)
 
 
 ## Behind a screen: she does not see you there.
@@ -1321,15 +1351,15 @@ func _until_over(begin: Callable, fov: float, words: String) -> Dictionary:
 
 
 func shot_spells() -> Dictionary:
-	return _until_over(start_spells, 50.0, "%s  buck it back" % key(&"interact"))
+	return _until_over(start_spells, 44.0, "%s  buck it back" % key(&"interact"))
 
 
 func shot_haul() -> Dictionary:
-	return _until_over(start_haul, 52.0, "")
+	return _until_over(start_haul, 46.0, "")
 
 
 func shot_trick(i: int) -> Dictionary:
-	return _until_over(start_trick.bind(i), 48.0, "")
+	return _until_over(start_trick.bind(i), 44.0, "")
 
 
 # --- how she looks at you with it on ----------------------------------------------------------------------------------------

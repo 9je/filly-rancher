@@ -351,7 +351,14 @@ func _at(who: Variant, p: Vector2, to: Vector2, face_ := &"neutral", clip_ := &"
 	var a := who as StageActor
 	a.visible = true
 	a.stop()
+	a.rotation = Vector3.ZERO
 	a.global_position = _g(p)
+	# (Her mane does not have to catch up with her: it flew across her face for half a second.)
+	for sp_: Node in a.find_children("*", "SpringBoneSimulator3D", true, false):
+		sp_.call("reset")
+		_later(0.03, func() -> void:
+			if is_instance_valid(sp_):
+				sp_.call("reset"))
 	a.face(_g(to))
 	a.clip(clip_, 0.0)
 	a.express(face_, 0.0)
@@ -436,7 +443,7 @@ func _comes_back() -> Array:
 				dp.snd("pop", pk.global_position, 2.0)
 				pk.express(&"worried", 0.0)
 				pk.acting.set_weights({&"SurpriseBrows": 1.0}, 0.0)
-				GameProps.tint(GalaFolk.put_on(pk.body, &"du_hush"), coat_of(&"pinkiepie"), 0.3)), 0.0))
+				GameProps.tint(GalaFolk.put_on(pk.body, &"du_hush"), coat_of(&"pinkiepie"), 0.2)), 0.0))
 	var mid := _g(Vector2(-70.3, -21.4))
 	shots.append(_wide(mid + Vector3(0.6, 1.7, 11.0), mid + Vector3(0.3, 1.7, 9.6), mid + Vector3(0, 1.5, 0), 3.0, 40.0, func() -> void:
 		_hide(["f0", "f1"])
@@ -451,7 +458,7 @@ func _comes_back() -> Array:
 
 
 static func coat_of(id: StringName) -> Color:
-	return {&"pinkiepie": Color("fbe0e8")}.get(id, Color.WHITE)
+	return {&"pinkiepie": Color("f7ced9")}.get(id, Color.WHITE)
 
 
 ## One on the other's head, horn to horn, and upside down.
@@ -615,7 +622,8 @@ func _how(i: int) -> Dictionary:
 		her.stop()
 		her.clip(&"idle")
 		her.express(&"oh" if last else (&"deadpan" if i == 0 else &"worried"), 0.05)
-		line(her, String(dp.tricks[i].wow)), 0.0)
+		# (When the bars are in: the words stood across the edge of one.)
+		_later(0.4, func() -> void: line(her, String(dp.tricks[i].wow))), 0.0)
 
 
 func _doorstop() -> Array:
