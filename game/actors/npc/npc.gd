@@ -594,7 +594,12 @@ func _physics_process(delta: float) -> void:
 		desired = Vector3.ZERO
 	# Quick off the mark when she is keeping up with somepony fast.
 	var accel := maxf(ACCEL, desired.length() * 3.0)
-	var h := Vector3(velocity.x, 0, velocity.z).move_toward(desired, accel * delta)
+	var h := Vector3(velocity.x, 0, velocity.z)
+	# (And off it: with her walk's brakes she was 8 m on from a run behind you before she had slowed, and came at you as you
+	# stopped. rule_tumble.gd, 2026-12-31.)
+	if mode == Mode.FOLLOW and h.length() > maxf(desired.length(), walk_speed):
+		accel = maxf(accel, BRAKES)
+	h = h.move_toward(desired, accel * delta)
 	velocity.x = h.x
 	velocity.z = h.z
 	# Standing at home on solid ground: nothing for move_and_slide to resolve.
@@ -643,6 +648,7 @@ func _waiting_outside(delta: float) -> bool:
 const FollowScript := preload("res://actors/npc/companion_follow.gd")
 var _follow := FollowScript.new()
 const ACCEL := 6.0
+const BRAKES := 40.0
 ## A jump over what is in her way (a fence, a kerb): seconds and height of the arc.
 const LEAP_SECONDS := 0.55
 const LEAP_HEIGHT := 1.5

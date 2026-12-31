@@ -111,6 +111,7 @@ func _travel(hop: bool) -> void:
 				turn -= 4.0 * DT
 			rig.call("add_look_delta", by, 0.0)
 			stuck = stuck + DT if player.global_position.distance_to(was) < 1.0 * DT else 0.0
+			_log_her(player.global_position.distance_to(was) / DT)
 			was = player.global_position
 			if i % 720 == 600:
 				RealInput.release(&"move_forward")
@@ -123,6 +124,31 @@ func _travel(hop: bool) -> void:
 		player.set("autohop", false)
 		await _wait(2.0)
 		print("TRP ", JSON.stringify({"case": "hop" if hop else "run", "from": from, "far": snappedf(far, 0.1), "end": snappedf(_her().global_position.distance_to(player.global_position), 0.1)}))
+
+
+## Her last second, a line a frame, whenever she comes at you as you stand (--log=1): how fast, how fast she means to, where to.
+var _last := PackedStringArray()
+var _gap_was := INF
+var _quiet := 0
+
+
+func _log_her(you_go: float) -> void:
+	if not args.has("log"):
+		return
+	var t := _her()
+	var gap := Vector2(t.global_position.x - player.global_position.x, t.global_position.z - player.global_position.z).length()
+	var vel := Vector2(player.velocity.x, player.velocity.z).length()
+	var f: RefCounted = t.get("_follow")
+	var aim: Vector3 = f.call("aim", t.global_position, player.global_position, player.velocity) if not bool(f.get("settled")) else Vector3.INF
+	_last.append("gap %.2f own %.1f pace %.1f you %.1f vel %.1f floor %s aim %.1f easy %.1f leap %.2f" % [gap, Vector2(t.velocity.x, t.velocity.z).length(), f.call("pace", gap, vel), you_go, vel,
+		player.is_on_floor(), t.global_position.distance_to(aim) if aim != Vector3.INF else -1.0, t.get("_easy_t"), t.get("_leap_t")])
+	if _last.size() > 50:
+		_last.remove_at(0)
+	_quiet -= 1
+	if (_gap_was - gap) / DT > 5.0 and you_go < 1.0 and gap < 4.0 and _quiet < 0:
+		_quiet = 120
+		print("TRP_LOG\n  ", "\n  ".join(_last))
+	_gap_was = gap
 
 
 func _hop() -> void:
