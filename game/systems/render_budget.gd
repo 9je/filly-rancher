@@ -26,10 +26,10 @@ var budgeted := 0
 ## Low draws things a little over half as far and drops shadows under 4 m; Medium three
 ## quarters (playtest 2026-12-21: Low drew about as much as High). settings.gd's
 ## apply_graphics() calls set_quality() on every change, the auto-quality's included.
-## Lowest: under half as far for the small things; trees and houses, the shape of the valley, as near as they can without
-## coming up in front of you.
+## Lowest: half of what it drew were batches of far trees (scenes/test/quality_split.gd), so those come in nearest of all;
+## the hills, the houses and the backdrop have no reach and carry the valley's shape.
 const REACH_SCALE := [0.4, 0.55, 0.75, 1.0]
-const FAR_SCALE := [0.5, 0.55, 0.75, 1.0]
+const FAR_SCALE := [0.36, 0.55, 0.75, 1.0]
 const FAR_FROM := 180.0
 const GROUP := &"render_budgeted"
 ## Ponies (wild, penned) stop drawing past PONY_REACH (a pony far off is still one draw per
@@ -43,6 +43,55 @@ func set_quality(q: int) -> void:
 	quality = clampi(q, FullDetail.Quality.LOWEST, FullDetail.Quality.HIGH)
 	for g in get_tree().get_nodes_in_group(GROUP):
 		_apply(g as GeometryInstance3D)
+	_ink(quality > FullDetail.Quality.LOWEST)
+
+
+## ON LOWEST ONLY PONIES HAVE THEIR INK LINE, as in the show, where the painted places have none. The line is every thing drawn
+## a second time: a fifth of all triangles. Material -> its line, to be given back when the preset goes up. (The same shader
+## goes on without its second pass: nothing is compiled for it.)
+var _lines := {}
+
+
+func _ink(on: bool) -> void:
+	if on:
+		for m: Material in _lines:
+			if m.next_pass == null:
+				m.next_pass = _lines[m]
+		_lines.clear()
+		return
+	var scene := get_tree().current_scene
+	if scene != null:
+		for g in scene.find_children("*", "GeometryInstance3D", true, false):
+			_no_line(g as GeometryInstance3D)
+
+
+func _no_line(g: GeometryInstance3D) -> void:
+	if g.get_viewport() != get_viewport() or _somepony(g):
+		return
+	var mi := g as MeshInstance3D
+	var mesh: Mesh = mi.mesh if mi != null else null
+	if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+		mesh = (g as MultiMeshInstance3D).multimesh.mesh
+	var worn: Array[Material] = [g.material_override]
+	if mesh != null:
+		for i in mesh.get_surface_count():
+			worn.append(mesh.surface_get_material(i))
+			if mi != null:
+				worn.append(mi.get_surface_override_material(i))
+	for m in worn:
+		if m != null and m.next_pass is ShaderMaterial and not _lines.has(m):
+			_lines[m] = m.next_pass
+			m.next_pass = null
+
+
+## Hers, whoever she is: a pony of the herd, of a scene, of the town, or you.
+func _somepony(g: Node) -> bool:
+	var p := g.get_parent()
+	while p != null and p != get_tree().current_scene:
+		if p is StageActor or p is Npc or p is Pony or p.name == &"Player":
+			return true
+		p = p.get_parent()
+	return false
 
 
 func _apply(g: GeometryInstance3D) -> void:
@@ -132,7 +181,7 @@ func _no_new_shadow(g: GeometryInstance3D) -> void:
 			m = mi.get_surface_override_material(i)
 		if m == null:
 			m = mesh.surface_get_material(i)
-		if not (m is ShaderMaterial) or m.next_pass != null or not _is_toon((m as ShaderMaterial).shader):
+		if not (m is ShaderMaterial) or m.next_pass != null or _lines.has(m) or not _is_toon((m as ShaderMaterial).shader):
 			return
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -301,6 +350,8 @@ func _budget(g: GeometryInstance3D) -> void:
 	if g.visibility_range_end > 0.0 and g.visibility_range_end_margin <= 0.0:
 		g.visibility_range_end_margin = clampf(g.visibility_range_end * 0.03, 2.0, 12.0)
 	_no_new_shadow(g)
+	if quality <= FullDetail.Quality.LOWEST:
+		_no_line(g)
 	if _skipped(g):
 		return
 	if g.is_in_group(GROUP):

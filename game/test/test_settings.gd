@@ -495,3 +495,34 @@ func test_the_preset_by_the_card() -> void:
 			[card, "NVIDIA GeForce MX150", -1], [card, "NVIDIA GeForce GTX 1060 6GB", 1], [card, "NVIDIA GeForce GTX 1050 Ti", 1], [card, "NVIDIA GeForce GTX 1650", 1],
 			[card, "AMD Radeon RX 580 Series", 2], [card, "NVIDIA GeForce GTX 1080", 2], [card, "NVIDIA GeForce RTX 3050", 2], [card, "Radeon RX 9070 (RADV NAVI48)", 2]]:
 		assert_eq(Settings.card_quality(a[0], a[1]), int(a[2]), String(a[1]))
+
+
+## On Lowest the ink is only on ponies, comes back with the preset, and a thing that comes later goes without and still has its shadow.
+func test_the_ink_line_of_things_goes_and_comes_back() -> void:
+	var rb: Node = (load("res://systems/render_budget.gd") as GDScript).new()
+	add_child_autofree(rb)
+	var make := func() -> MeshInstance3D:
+		var g := MeshInstance3D.new()
+		g.mesh = BoxMesh.new()
+		var m := ShaderMaterial.new()
+		m.shader = ToonStyler.TOON
+		m.next_pass = ShaderMaterial.new()
+		g.material_override = m
+		return g
+	var barn: MeshInstance3D = make.call()
+	add_child_autofree(barn)
+	var hers: MeshInstance3D = make.call()
+	var her := Node3D.new()
+	her.name = "Player"
+	add_child_autofree(her)
+	her.add_child(hers)
+	var line: Material = barn.material_override.next_pass
+	rb.set("quality", -1)
+	rb.call("_no_line", barn)
+	rb.call("_no_line", hers)
+	assert_null(barn.material_override.next_pass)
+	assert_not_null(hers.material_override.next_pass, "hers stays")
+	rb.call("_no_new_shadow", barn)
+	assert_eq(barn.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	rb.call("set_quality", 0)
+	assert_eq(barn.material_override.next_pass, line)

@@ -650,7 +650,7 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	viewport.scaling_3d_scale = of_quality(quality, [lowest_scale(DisplayServer.window_get_size().y), 0.67, 0.85, 1.0])
 	# Mesh LODs drop detail sooner on the lower presets (the props have LOD chains since the
 	# 2026-12-20 lag pass).
-	viewport.mesh_lod_threshold = of_quality(quality, [6.0, 4.0, 2.0, 1.0])
+	viewport.mesh_lod_threshold = of_quality(quality, [12.0, 4.0, 2.0, 1.0])
 	_msaa_from = msaa_preset(_msaa_from, quality, quality_auto)
 	viewport.msaa_3d = of_quality(_msaa_from, [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X])
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality <= Quality.LOW else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -684,11 +684,11 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 				DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS])
 			# Low also keeps its sun shadows nearer (45 m of the scene's 60): 220 fewer draws
 			# and a quarter million fewer triangles in daylight. The scene's reach is the ceiling.
-			# Lowest: 22 m on half the map, as sharp as Low's, and everypony still stands on the ground.
+			# Lowest: 18 m on half the map, as sharp as Low's, and everypony still stands on the ground.
 			if not sun.has_meta(&"authored_shadow_reach"):
 				sun.set_meta(&"authored_shadow_reach", sun.directional_shadow_max_distance)
 			var reach := float(sun.get_meta(&"authored_shadow_reach"))
-			sun.directional_shadow_max_distance = minf(reach, of_quality(quality, [22.0, 45.0, INF, INF]))
+			sun.directional_shadow_max_distance = minf(reach, of_quality(quality, [18.0, 45.0, INF, INF]))
 		# View distances and small shadows follow the preset (systems/render_budget.gd).
 		var rb := scene.find_child("RenderBudget", true, false)
 		if rb != null and rb.has_method(&"set_quality"):

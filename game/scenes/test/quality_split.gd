@@ -23,7 +23,7 @@ func _count(what: String) -> void:
 		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
 	gpu.sort()
 	var seen := func(kind: int, what_: int) -> int: return RenderingServer.viewport_get_render_info(vp, kind, what_)
-	print("QSPLIT %-26s seen: draws=%d tris=%dk  shadow: draws=%d tris=%dk  2d: draws=%d  gpu=%.2f" % [what, seen.call(0, 1), seen.call(0, 2) / 1000, seen.call(1, 1), seen.call(1, 2) / 1000, seen.call(2, 1), gpu[20]])
+	print("QSPLIT %-26s seen: draws=%d tris=%dk  shadow: draws=%d tris=%dk  2d: draws=%d  gpu=%.2f" % [what, seen.call(0, 2), seen.call(0, 1) / 1000, seen.call(1, 2), seen.call(1, 1) / 1000, seen.call(2, 2), gpu[20]])
 
 
 ## Each GeometryInstance3D `of` says yes to is gone for one count.
@@ -31,13 +31,12 @@ func _without(what: String, of: Callable) -> void:
 	var was := {}
 	for g: GeometryInstance3D in ranch.find_children("*", "GeometryInstance3D", true, false):
 		if of.call(g):
-			was[g] = g.transparency
-			g.layers = 0 if g.layers != 0 else 0
-			g.set_meta(&"split_layers", 1)
+			was[g] = g.layers
+			g.layers = 0
 	await _count(what + " (%d)" % was.size())
 	for g: Variant in was:
 		if is_instance_valid(g):
-			(g as GeometryInstance3D).layers = 1
+			(g as GeometryInstance3D).layers = was[g]
 
 
 func _under(g: Node, names: Array) -> bool:
