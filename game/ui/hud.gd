@@ -282,6 +282,7 @@ func _ready() -> void:
 	# Toasts fired from the Market and pause menus must keep fading while the world
 	# is paused; the crosshair redraw is harmless while paused, so run always.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(&"hud_corners")
 	_crosshair.draw.connect(_draw_crosshair)
 	_pips.draw.connect(_draw_pips)
 
@@ -750,6 +751,19 @@ func _place_toast() -> void:
 	_toast.offset_right = left + w - ax
 	_toast.offset_bottom = top - TOAST_GAP - ay
 	_toast.offset_top = top - TOAST_GAP - h - ay
+
+
+## What is drawn in the corners now, in picture pixels: the pouch with the line over it, the list, the help key or its card.
+## What a pony says keeps off them (ui/bark.gd).
+func corner_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not visible:
+		return out
+	for c: Control in [get_node_or_null(^"BagCard"), get_node_or_null(^"TasksCard"), _chip, _hints, _toast]:
+		if c == null or not c.is_visible_in_tree() or c.modulate.a < 0.05 or c == _toast and _toast.text.is_empty():
+			continue
+		out.append(c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size))
+	return out
 
 
 func toast_rect() -> Rect2:

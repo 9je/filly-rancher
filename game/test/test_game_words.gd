@@ -167,3 +167,49 @@ func test_no_line_runs_out_of_the_picture() -> void:
 			assert_between(left, 0.0, view.x - size.x)
 			assert_between(at.y - by.y - size.y * 0.5, 0.0, view.y - size.y)
 	assert_eq(Bark.push_in(Vector2(3000, 500), size, mid, view), Vector2.ZERO, "she is nowhere near the picture")
+
+
+func test_no_line_lies_under_the_hud() -> void:
+	var view := Vector2(1920, 1080)
+	var size := Vector2(620, 60)
+	var hud: Array[Rect2] = [Rect2(28, 850, 330, 200), Rect2(30, 34, 300, 130), Rect2(1790, 996, 86, 40), Rect2(28, 760, 480, 64)]
+	var sides: Array[int] = [HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT]
+	assert_eq(Bark.push_in(Vector2(900, 500), size, sides[0], view, hud), Vector2.ZERO, "in the middle it stays over her head")
+	for at: Vector2 in [Vector2(120, 960), Vector2(300, 900), Vector2(200, 790), Vector2(60, 90), Vector2(380, 150), Vector2(1850, 1010), Vector2(1700, 1060)]:
+		for side in sides:
+			var by := Bark.push_in(at, size, side, view, hud)
+			var left := at.x + by.x - (size.x * 0.5 if side == sides[0] else (size.x if side == sides[2] else 0.0))
+			var words := Rect2(Vector2(left, at.y - by.y - size.y * 0.5), size)
+			assert_true(Rect2(Vector2.ZERO, view).encloses(words), "%s, side %d: in the picture" % [at, side])
+			for r in hud:
+				assert_false(r.intersects(words), "%s, side %d: clear of %s" % [at, side, r])
+
+
+## The real one: its pouch pushes a bark away while it shows, and no longer when it is put away.
+func test_the_hud_says_where_it_is() -> void:
+	var hud: CanvasLayer = (load("res://ui/hud.tscn") as PackedScene).instantiate()
+	add_child_autofree(hud)
+	hud.call("set_tasks", [{"id": "a", "text": "t", "done": false, "paid": false, "reward_bits": 5}])
+	await wait_process_frames(4)
+	var rects: Array[Rect2] = hud.call("corner_rects")
+	var view := hud.get_viewport().get_visible_rect().size
+	assert_true(rects.any(func(r: Rect2) -> bool: return r.position.x < view.x * 0.1 and r.end.y > view.y * 0.85), "the pouch")
+	assert_true(rects.any(func(r: Rect2) -> bool: return r.end.x > view.x * 0.9 and r.end.y > view.y * 0.85), "the help key")
+	assert_true(rects.any(func(r: Rect2) -> bool: return r.position.x < view.x * 0.1 and r.position.y < view.y * 0.1), "the list")
+	for r in rects:
+		assert_lt(r.size.x, view.x * 0.5, "a corner, not half the picture: %s" % r)
+	var pouch := rects[0]
+	var cam: Camera3D = add_child_autofree(Camera3D.new())
+	cam.current = true
+	var her: Node3D = add_child_autofree(Her.new())
+	her.global_position = cam.project_position(pouch.get_center(), 8.0) - Vector3(0, 2.55, 0)
+	var l := Bark.game_line(her, "Uh oh. It's all shaken up!", 4.0)
+	await wait_seconds(0.6)
+	assert_ne(l.offset, Vector2.ZERO, "off the pouch")
+	hud.visible = false
+	assert_eq((hud.call("corner_rects") as Array).size(), 0)
+	await wait_seconds(0.1)
+	var shut := l.offset
+	hud.visible = true
+	await wait_seconds(0.1)
+	assert_ne(l.offset, shut)
