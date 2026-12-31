@@ -56,7 +56,16 @@ const PAY := 140
 ## Where she comes, behind you, in metres of your way.
 const HEEL := 1.9
 
-enum { CLOSED, WAIT, MARCH, BUSY, HOME }
+## WALKED OFF: so far (metres) from every place it goes by, for so many seconds; or so long with nothing taken and nothing chased.
+## Then they go on without you. (It marched till dusk with nopony at its head, and no other story could begin meanwhile; a
+## reviewer's find, 2026-12-31.)
+const LET_GO := 24.0
+const LET_SECS := 5.0
+const NO_NEWS := 120.0
+## She has not gone home while you can see her; and hello again is for who has been this far off.
+const OFF_AGAIN := 14.0
+
+enum { CLOSED, WAIT, MARCH, BUSY, HOME, GOES_ON }
 
 var ranch: Node3D
 var player: CharacterBody3D
@@ -147,6 +156,8 @@ func tick(phase: int, day: int) -> void:
 	if _story() == null or player == null or state == BUSY:
 		return
 	var far := _flat(player.global_position, here())
+	if far > OFF_AGAIN:
+		_just_left = false
 	if done():
 		if state == CLOSED and _open() and far < CAST_FROM:
 			_lay_hat()
@@ -162,7 +173,12 @@ func tick(phase: int, day: int) -> void:
 	elif not _open() or state == WAIT and far > CAST_TILL:
 		# (Night comes on a line half made: she is there again in the morning, and so are they.)
 		_send_home()
-	elif state == WAIT and _free() and far < 7.0:
+	elif state == WAIT and _free() and far < 7.0 and not _just_left:
+		_meet()
+	elif state == GOES_ON and not _just_left and _free() and her != null and _flat(player.global_position, her.global_position) < 7.0:
+		# Caught up with her: from the top, behind the first cut of the hello.
+		_send_home()
+		_lay()
 		_meet()
 
 
@@ -219,6 +235,94 @@ func _send_home() -> void:
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
+
+
+var _off := 0.0
+var _news := 0
+var _news_t := 0.0
+var _just_left := false
+var _head := Vector3.ZERO
+
+
+## How far you are from the nearest place of the parade.
+func _from_it() -> float:
+	var p := player.global_position
+	var out := minf(_flat(p, here()), _flat(p, _g(OUT)))
+	for i in LAID.size():
+		out = minf(out, minf(_flat(p, _g(LAID[i].at)), _flat(p, lies(i))))
+	for t in TABLES:
+		out = minf(out, _flat(p, _g(t)))
+	return out
+
+
+func _walked_off(delta: float) -> bool:
+	_off = _off + delta if _from_it() > LET_GO else 0.0
+	var news := has.size() * 100
+	for n in _flits:
+		news += n
+	_news_t = _news_t + delta if news == _news else 0.0
+	_news = news
+	return _off > LET_SECS or _news_t > NO_NEWS
+
+
+## They go on without you: the band behind her, back to where she stood. Nothing is held up by it any more, and the hello can be
+## had again.
+func _goes_on() -> void:
+	state = GOES_ON
+	_t = 0.0
+	_head = Vector3.ZERO
+	_just_left = true
+	_quiet(false)
+	if _ring != null and is_instance_valid(_ring):
+		_ring.visible = false
+	crowd.call("make_way", Vector3.INF)
+	crowd.call("fray", 0.0)
+	if _music != null and is_instance_valid(_music):
+		_music.create_tween().tween_property(_music, "volume_db", -50.0, 2.5)
+	if her != null and is_instance_valid(her):
+		BarkScript.pop(her, "The parade goes on! Catch up!", 2.4, HER)
+	else:
+		# (It was on your own back: they fly off, and you put it down.)
+		crowd.call("up_and_away", 2.5)
+		for p in get_tree().get_nodes_in_group(&"swarm_band"):
+			p.create_tween().tween_property(p.get_child(0), "scale", Vector3.ONE * 0.01, 0.4)
+
+
+func _on_her_way(delta: float) -> void:
+	_t += delta
+	if her == null or not is_instance_valid(her):
+		if _t > 2.6:
+			_strip()
+			_send_home()
+		return
+	var at := her.global_position
+	var d := (here() - at) * Vector3(1, 0, 1)
+	var there := d.length() < 1.0
+	_pace = move_toward(_pace, 0.0 if there else 5.4, 8.0 * delta)
+	if not there:
+		_head = _head.lerp(_open_way(at, d.normalized()), 1.0 - exp(-6.0 * delta)) if _head != Vector3.ZERO else d.normalized()
+		at += _head.normalized() * _pace * delta
+		at.y = float(ground_fn.call(at.x, at.z))
+		her.global_position = at
+		her.face(at + _head * 10.0)
+	her.clip(&"gallop" if _pace > 4.0 else &"trot" if _pace > 0.6 else &"idle")
+	crowd.call("march", at, beat())
+	# Put away, and laid out anew by the clock's next word, when nopony is looking.
+	var lens := get_viewport().get_camera_3d()
+	var far := _flat(at, player.global_position)
+	if _t > 4.0 and (far > 60.0 or far > 12.0 and (lens == null or not lens.is_position_in_frustum(at + Vector3(0, 1, 0)) and not lens.is_position_in_frustum(here()))):
+		_send_home()
+
+
+## Toward `way`, or the open side of what stands there.
+func _open_way(at: Vector3, way: Vector3) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
+		var w := way.rotated(Vector3.UP, a * _flank)
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.8, 0), at + Vector3(0, 0.8, 0) + w * 2.4, LayersScript.WORLD | LayersScript.PROPS)
+		if space.intersect_ray(q).is_empty():
+			return w
+	return way
 
 
 func _lay_hat() -> void:
@@ -372,6 +476,9 @@ func _open_side(at: Vector3, far: float, up: float) -> Vector3:
 func _begin() -> void:
 	state = MARCH
 	has.clear()
+	_off = 0.0
+	_news = 0
+	_news_t = 0.0
 	_hot = 0.0
 	_t = 0.0
 	_lunch = 0.0
@@ -437,9 +544,15 @@ func _point() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state != MARCH or player == null or crowd == null or not is_instance_valid(crowd):
+	if state not in [MARCH, GOES_ON] or player == null or crowd == null or not is_instance_valid(crowd):
 		return
 	if Cinematic.is_playing():
+		return
+	if state == GOES_ON:
+		_on_her_way(delta)
+		return
+	if _walked_off(delta):
+		_goes_on()
 		return
 	_t += delta
 	var at := player.global_position
