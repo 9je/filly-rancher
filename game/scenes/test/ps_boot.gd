@@ -38,12 +38,18 @@ static func mouse_to_corner() -> void:
 ## FILLY_OPEN=rainbow_run,cloudsdale: the calendar opens one story a day, in order (systems/story_calendar.gd); a probe that
 ## jumps to a day says whose turn it is, or nopony comes ("no hello", 2026-12-25).
 ## FILLY_FILM=1: whatever probe it is films itself for scratchpad/look.sh (frames.gd reads its --frames and --every).
+## FILLY_CLIPS=1: whatever probe it is notes each clip cut off before its end (clip_watch.gd).
+## FILLY_FAR=1: names what the draw budget used to hide by mistake (far_watch.gd).
 ## FILLY_LIVE=1: with no screen the valley keeps its own clock and answers the keys all the same (ranch.gd _interactive).
 ## FILLY_MAYOR=kept|all: whatever probe it is, you sat down to tea four days before its first morning, every job of the
 ## Mayor's is done and the town has its straight road. kept: two sent. all: every pony there is, and Spike is next (his own story waits).
 static func boot(tree: SceneTree) -> Node:
 	if OS.get_environment("FILLY_FILM") != "":
 		(load("res://scenes/test/frames.gd") as Script).call("on", tree)
+	if OS.get_environment("FILLY_CLIPS") != "":
+		(load("res://scenes/test/clip_watch.gd") as Script).call("on", tree)
+	if OS.get_environment("FILLY_FAR") != "":
+		(load("res://scenes/test/far_watch.gd") as Script).call("on", tree)
 	var ranch := await _boot(tree)
 	var ids := OS.get_environment("FILLY_OPEN")
 	if ranch != null and ids != "":

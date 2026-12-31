@@ -162,6 +162,7 @@ var _plain_folk := {}
 
 
 func _process(delta: float) -> void:
+	_grown()
 	_folk_in -= delta
 	var film: bool = Cinematic.is_playing()
 	var lens := get_viewport().get_camera_3d()
@@ -230,6 +231,64 @@ func _budget_later(id: int) -> void:
 		_budget(g)
 
 
+## Dust, snow, sparks: the engine gives no size for them (get_aabb() is empty), so each was "small" and gone past 32 m.
+const SPECKS_REACH := 105.0
+
+
+static func _is_specks(g: GeometryInstance3D) -> bool:
+	return g is GPUParticles3D or g is CPUParticles3D
+
+
+## How large one piece of it is, and how wide all of it lies: x, y. The engine counts a thing's distance from the middle of its
+## box, so whatever may be anywhere in a wide box (custom_aabb, a particle system's own) needs half of that box on top of its reach.
+## WITHOUT THAT IT IS NEVER SEEN AT ALL (2026-12-31: the dragon had no smoke; its box lay round the middle of the world).
+static func measure(g: GeometryInstance3D) -> Vector2:
+	var b := g.global_transform.basis
+	var scl := maxf(b.x.length(), maxf(b.y.length(), b.z.length()))
+	var own := g.get_aabb().size.length() * scl
+	var wide := g.custom_aabb.size.length() * scl
+	var mmi := g as MultiMeshInstance3D
+	if mmi != null and mmi.multimesh != null and mmi.multimesh.mesh != null:
+		return Vector2(mmi.multimesh.mesh.get_aabb().size.length() * scl, maxf(own, wide))
+	if _is_specks(g):
+		return Vector2(0.0, maxf((g.get(&"visibility_aabb") as AABB).size.length() * scl, wide))
+	return Vector2(own, wide)
+
+
+## What was empty when it came, and what may lie wider than it did (a MultiMesh whose pieces are set out later, a ribbon that is
+## drawn on). A few a frame, all of them in turn.
+var _later := {}
+var _grows: Array[int] = []
+var _turn := 0
+const A_FRAME := 6
+
+
+func _grown() -> void:
+	for id: int in _later.keys():
+		var g := instance_from_id(id) as GeometryInstance3D if is_instance_id_valid(id) else null
+		if g == null:
+			_later.erase(id)
+		elif g.is_inside_tree() and measure(g).x > 0.0:
+			_later.erase(id)
+			_budget(g)
+	for k in mini(A_FRAME, _grows.size()):
+		_turn = (_turn + 1) % _grows.size()
+		var id := _grows[_turn]
+		var g := instance_from_id(id) as GeometryInstance3D if is_instance_id_valid(id) else null
+		if g == null:
+			_grows[_turn] = _grows[-1]
+			_grows.pop_back()
+			continue
+		if not g.is_inside_tree() or not g.has_meta(&"rb_reach"):
+			continue
+		var m := measure(g)
+		# (A ribbon is one piece: as long as it is now, half of that on top.)
+		var wide := maxf(m.y, m.x) if g is MeshInstance3D else m.y
+		if wide > float(g.get_meta(&"rb_spread", 0.0)) + 1.0:
+			g.set_meta(&"rb_spread", wide)
+			_apply(g)
+
+
 func _budget(g: GeometryInstance3D) -> void:
 	if not is_instance_valid(g) or not g.is_inside_tree():
 		return
@@ -240,19 +299,21 @@ func _budget(g: GeometryInstance3D) -> void:
 	_no_new_shadow(g)
 	if _skipped(g):
 		return
-	var b := g.global_transform.basis
-	var scl := maxf(b.x.length(), maxf(b.y.length(), b.z.length()))
-	var size := g.get_aabb().size.length() * scl
-	var spread := 0.0
-	var mmi := g as MultiMeshInstance3D
-	if mmi != null:
-		var mm := mmi.multimesh
-		if mm == null or mm.mesh == null:
-			return
-		spread = size
-		size = mm.mesh.get_aabb().size.length() * scl
 	if g.is_in_group(GROUP):
 		return
+	var mmi := g as MultiMeshInstance3D
+	if mmi != null and (mmi.multimesh == null or mmi.multimesh.mesh == null):
+		return
+	var m := measure(g)
+	var size := m.x
+	var spread := m.y
+	var specks := _is_specks(g)
+	# (Nothing in it yet: a ribbon, a trail, a mesh that is made later. It has no size to go by, and it is drawn till it has.)
+	if size <= 0.0 and not specks:
+		_later[g.get_instance_id()] = true
+		return
+	if mmi != null and g.visibility_range_end <= 0.0 or g is MeshInstance3D and (g as MeshInstance3D).mesh is ImmediateMesh:
+		_grows.append(g.get_instance_id())
 	g.set_meta(&"rb_size", size)
 	g.set_meta(&"rb_cast", g.cast_shadow)
 	g.add_to_group(GROUP)
@@ -260,7 +321,9 @@ func _budget(g: GeometryInstance3D) -> void:
 		_apply(g)
 		return
 	var reach := 0.0
-	if size < 0.5:
+	if specks:
+		reach = SPECKS_REACH
+	elif size < 0.5:
 		reach = 32.0
 	elif size < 1.5:
 		reach = 58.0
