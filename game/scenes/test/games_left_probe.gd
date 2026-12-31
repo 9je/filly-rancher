@@ -346,6 +346,9 @@ func _first(id: StringName, turn: int) -> void:
 		CharGames.keep_all()
 		(load("res://world/open_ground.gd") as GDScript).call("ready")
 		_letters = MenuStyle.title_font()
+		var spike: Node3D = SpikeActor.new()
+		root.add_child(spike)
+		spike.global_position = Vector3(300, 0, 300)
 		for i in 200:
 			await process_frame
 			OS.delay_usec(16000)

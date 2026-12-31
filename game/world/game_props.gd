@@ -224,6 +224,8 @@ static func glass() -> StandardMaterial3D:
 ## from tint(). Nobody may change what a node wears by hand after this.
 const TINT_AS := &"tint_as"
 const TINT_OF := &"tint_of"
+const TINT_TURNS := &"tint_turns"
+const SWITCHES := 3
 static var _alike := {}
 
 
@@ -232,19 +234,23 @@ static func tint_alike(root: Node3D, color: Color, glow := 0.0) -> void:
 		return
 	if root.has_meta(TINT_AS) and root.get_meta(TINT_AS) == [color, glow]:
 		return
-	if root.has_meta(TINT_OF):
+	# (A pip that is dark, then bright, then dark again wears one of two; a thing that fades has a color of its own each tick.)
+	var turns: int = root.get_meta(TINT_TURNS, 0)
+	if turns >= SWITCHES or root.has_meta(&"tints"):
 		tint(root, color, glow)
 		return
-	var of := []
-	var parts := root.find_children("*", "MeshInstance3D", true, false)
-	if root is MeshInstance3D:
-		parts.append(root)
-	for mi: MeshInstance3D in parts:
-		for i in mi.mesh.get_surface_count():
-			var m := mi.get_surface_override_material(i) as ShaderMaterial
-			if m != null and m.resource_name.begins_with("m_tint"):
-				of.append([mi, i, m])
-	root.set_meta(TINT_OF, of)
+	root.set_meta(TINT_TURNS, turns + 1)
+	var of: Array = root.get_meta(TINT_OF, [])
+	if not root.has_meta(TINT_OF):
+		var parts := root.find_children("*", "MeshInstance3D", true, false)
+		if root is MeshInstance3D:
+			parts.append(root)
+		for mi: MeshInstance3D in parts:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(i) as ShaderMaterial
+				if m != null and m.resource_name.begins_with("m_tint"):
+					of.append([mi, i, m])
+		root.set_meta(TINT_OF, of)
 	if of.is_empty():
 		return
 	if _alike.size() > 160:

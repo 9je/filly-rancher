@@ -24,6 +24,13 @@ for name, all_ in (("PROPS", props), ("CUES", cues)):
             continue
         code = "\n".join(re.sub(r'(^|\s)#.*', '', l) for l in open(f).read().split("\n"))
         mine = {n for n in re.findall(r'&"(\w+)"', code) if n in all_}
+        # A name with a number in it ("ly_%d"): all of them.
+        for stem in re.findall(r'"(\w+_)%d"', code):
+            mine |= {n for n in all_ if re.fullmatch(stem + r"\d+", n)}
+        # And the things made by a script of the world that the game loads (world/lyra_hand.gd).
+        for by in re.findall(r'load\("res://(world/\w+\.gd)"\)', code):
+            if by != "world/game_props.gd" and os.path.exists(here + by):
+                mine |= {n for n in re.findall(r'GameProps\.make\(&"(\w+)"', open(here + by).read()) if n in all_}
         if mine:
             out.append('\t&"%s": %s,' % (who, row(mine)))
     out.append("}")

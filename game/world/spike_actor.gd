@@ -70,8 +70,16 @@ func _ready() -> void:
 
 
 ## The animated Spike: the game's toon light, his own iris on his eyes, idling.
+## (He is in many places in a day, one at a time: painted once, kept on the tree's root. A second Spike was 20 ms, 2026-12-31.)
+const PAINT_KEPT := &"spike_paint"
+
+
 func _dress_animated(root: Node) -> void:
-	ToonStyler.style(root, &"pony", {})
+	var store: Dictionary = {}
+	if is_inside_tree():
+		store = get_tree().root.get_meta(PAINT_KEPT, {})
+		get_tree().root.set_meta(PAINT_KEPT, store)
+	ToonStyler.style(root, &"pony", store)
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)

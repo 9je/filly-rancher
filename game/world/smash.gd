@@ -227,6 +227,29 @@ func _cloud() -> GPUParticles3D:
 	p.emitting = false
 	p.explosiveness = 0.94
 	p.visibility_aabb = AABB(Vector3(-6, -2, -6), Vector3(12, 9, 12))
+	p.process_material = _puff()
+	p.draw_pass_1 = lump()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## Each cloud's own (it is colored by what broke), off one that is made as the game loads: its curve and its shader were 12 ms
+## of the first game with anything to break in it.
+const KEPT := &"smash_puff"
+
+
+static func warm(root: Window) -> void:
+	if not root.has_meta(KEPT):
+		root.set_meta(KEPT, _new_puff())
+	lump()
+
+
+func _puff() -> ParticleProcessMaterial:
+	var root := get_tree().root if is_inside_tree() else null
+	return (root.get_meta(KEPT) as Resource).duplicate() if root != null and root.has_meta(KEPT) else _new_puff()
+
+
+static func _new_puff() -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	m.emission_sphere_radius = 0.7
@@ -241,19 +264,13 @@ func _cloud() -> GPUParticles3D:
 	m.angle_max = 180.0
 	m.scale_min = 0.7
 	m.scale_max = 1.7
-	if not _dust.is_empty():
-		m.scale_curve = (_dust[0].process_material as ParticleProcessMaterial).scale_curve
-	else:
-		var c := Curve.new()
-		for q: Vector2 in [Vector2(0, 0.35), Vector2(0.18, 1.0), Vector2(0.55, 0.85), Vector2(1, 0.0)]:
-			c.add_point(q)
-		var ct := CurveTexture.new()
-		ct.curve = c
-		m.scale_curve = ct
-	p.process_material = m
-	p.draw_pass_1 = lump()
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
+	var c := Curve.new()
+	for q: Vector2 in [Vector2(0, 0.35), Vector2(0.18, 1.0), Vector2(0.55, 0.85), Vector2(1, 0.0)]:
+		c.add_point(q)
+	var ct := CurveTexture.new()
+	ct.curve = c
+	m.scale_curve = ct
+	return m
 
 
 static var _lump: Mesh = null

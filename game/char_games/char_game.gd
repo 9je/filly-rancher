@@ -1830,6 +1830,7 @@ static func warm_at_load(root: Window) -> void:
 	if root.has_meta(CATCH_KEPT):
 		return
 	_spark_ahead(load("res://world/bloom_ceremony.gd"), root)
+	(load("res://world/smash.gd") as GDScript).call("warm", root)
 	var music := root.get_node_or_null(^"Music")
 	if music != null:
 		var tunes: Dictionary = (music.get_script() as Script).get_script_constant_map().get("STINGS", {})

@@ -7,6 +7,7 @@ const GameProps := preload("res://world/game_props.gd")
 func test_the_list_is_what_the_games_say() -> void:
 	var name_ := RegEx.create_from_string("&\"(\\w+)\"")
 	var note := RegEx.create_from_string("(^|\\s)#.*")
+	var numbered := RegEx.create_from_string("\"(\\w+_)%d\"")
 	var props := {}
 	for id in GameProps.all_ids():
 		props[id] = true
@@ -17,6 +18,9 @@ func test_the_list_is_what_the_games_say() -> void:
 		for line in FileAccess.get_file_as_string("res://char_games/" + f).split("\n"):
 			for m in name_.search_all(note.sub(line, "")):
 				want[StringName(m.get_string(1))] = true
+			for m in numbered.search_all(note.sub(line, "")):
+				for i in 12:
+					want[StringName(m.get_string(1) + str(i))] = true
 		var me := StringName(f.get_basename())
 		for id: StringName in want:
 			if props.has(id):
@@ -44,19 +48,27 @@ func test_alike_wear_the_same_paint_till_one_changes() -> void:
 		add_child_autofree(all[i])
 		GameProps.tint_alike(all[i], Color.RED, 0.2)
 	GameProps.tint_alike(all[2], Color.BLUE, 0.2)
-	var worn := all.map(func(n: Node3D) -> ShaderMaterial:
+	var wears := func(n: Node3D) -> ShaderMaterial:
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for i in m.mesh.get_surface_count():
 				var w := m.get_surface_override_material(i) as ShaderMaterial
 				if w != null and w.resource_name == "m_tint":
 					return w
-		return null)
+		return null
+	var worn := all.map(wears)
 	assert_not_null(worn[0])
 	assert_same(worn[0], worn[1])
 	assert_ne(worn[2], worn[0])
 	assert_eq(worn[0].get_shader_parameter(&"albedo"), Color.RED)
 	assert_eq(worn[2].get_shader_parameter(&"albedo"), Color.BLUE)
+	# (Switched back, it wears theirs again; what goes on changing gets its own.)
+	GameProps.tint_alike(all[2], Color.RED, 0.2)
+	assert_same(wears.call(all[2]), worn[0])
+	for i in 5:
+		GameProps.tint_alike(all[2], Color(0, 0.1 * i, 0), 0.0)
+	var own: ShaderMaterial = wears.call(all[2])
 	GameProps.tint_alike(all[2], Color.GREEN, 0.0)
 	ToonStyler.shading_enabled = was
-	assert_eq(worn[2].get_shader_parameter(&"albedo"), Color.GREEN, "its own, colored again")
+	assert_same(wears.call(all[2]), own)
+	assert_eq(own.get_shader_parameter(&"albedo"), Color.GREEN, "its own, colored again")
 	assert_eq(worn[0].get_shader_parameter(&"albedo"), Color.RED)
