@@ -587,7 +587,7 @@ func _listen() -> void:
 	her.face(spot)
 	her.clip(&"idle")
 	_bed.global_position = _g(LAWN + Vector2(-3, -4))
-	var stack: Node3D = ranch.find_child("SunnyBack", true, false)
+	var stack: Node3D = ranch.get("_sunny_back")
 	var top := stack.to_global(Vector3(-1.5, 15.2, 1.5)) if stack != null else _g(UNDER + Vector2(14, 0), 15.0)
 	var cams: Array[Vector3] = [spot + Vector3(-2.6, 0.9, 2.6), spot + Vector3(-5.5, 1.5, 3.6), spot + Vector3(-9.0, 1.4, 2.0)]
 	var hidden := StageActor.clear_view(ranch, cams, spot + Vector3(0, 0.6, 0), [self, player, stack] if stack != null else [self, player])
