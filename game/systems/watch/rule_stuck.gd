@@ -23,6 +23,7 @@ var _game_n := ""
 var _game_t := 0.0
 var _goal_t := 0.0
 var _press_age := 99.0
+var _tried := 0
 
 
 func called() -> String:
@@ -50,7 +51,7 @@ func look(dt: float) -> void:
 	_menu_sig = ""
 	if c != null or still or not player.can_process() or not player.is_physics_processing() or bool(ranch.get("_sleeping")) or bool(ranch.call("_black")):
 		_forget()
-		_no_hold(c, still, dt)
+		_no_hold(c, still, dt, fresh)
 		return
 	_sig_t = 0.0
 	_hold(dt)
@@ -59,7 +60,7 @@ func look(dt: float) -> void:
 
 
 ## Nothing answers her: then something has to be going on.
-func _no_hold(c: Cinematic, still: bool, dt: float) -> void:
+func _no_hold(c: Cinematic, still: bool, dt: float, fresh: bool) -> void:
 	var cam := player.get_viewport().get_camera_3d()
 	var s := "%s|%s|%s" % [c.shot_no if c != null else -1, c._caption.text if c != null else "", still]
 	# (A game played inside a scene: she is seen to move, or the picture does.)
@@ -69,9 +70,12 @@ func _no_hold(c: Cinematic, still: bool, dt: float) -> void:
 	if s != _sig:
 		_sig = s
 		_sig_t = 0.0
+		_tried = 0
 		return
 	_sig_t += dt
-	if _sig_t > LONG:
+	_tried += 1 if fresh else 0
+	# (A part of a scene that she plays waits for her, as long as she likes: it is stuck if she has pressed and pressed.)
+	if _sig_t > LONG and (c == null or not Cinematic.until_valid(c.shot_now) or _tried >= 4):
 		watch.bad(self, "nothing goes on: %s" % ("the scene " + c.by if c != null else "the world stands still, no menu up" if still else "asleep" if bool(ranch.get("_sleeping")) \
 			else "a black screen" if bool(ranch.call("_black")) else "she is held"), Vector3.INF, {"s": int(_sig_t)})
 
