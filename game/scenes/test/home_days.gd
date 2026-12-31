@@ -22,6 +22,13 @@ func _history() -> void:
 	# (--before: as it was without the rail and the lamps.)
 	if args.has("before"):
 		ranch.set_meta(&"no_home_life", true)
+		# (The ranch has made them by now.)
+		for v: String in ["_home_knots", "_home_lamps"]:
+			var made: Variant = ranch.get(v)
+			ranch.set(v, null)
+			if made is Node:
+				(made as Node).free()
+		print("HOME before: rail %s lamps %s" % [ranch.call("home_knots"), ranch.call("home_lamps")])
 	var mid := Vector3.ZERO
 	var pens := _pens()
 	for p: Node3D in pens:
