@@ -500,7 +500,7 @@ func _tick_arrivals(delta: float) -> void:
 	# Where she comes in is looked for meanwhile, a little a tick.
 	if not q.has("ground"):
 		q["ground"] = _look_for_ground(marker, int(q["slot"]), _need_of(data))
-	if (q["ground"]["at"] as Vector3) == Vector3.INF and not _look_on(q["ground"], GROUND_MS):
+	if not _looked(q["ground"], GROUND_MS):
 		return
 	if not PonyVisuals.ordered_ready(data):
 		return
@@ -1339,6 +1339,14 @@ func _look_for_ground(marker: ZoneMarker, slot: int, need: float) -> Dictionary:
 	rng.seed = spawn_seed * 31 + slot
 	_kept_free = story_spots.call() if story_spots.is_valid() else []
 	return {"marker": marker, "need": need, "rng": rng, "attempt": 0, "wide": _reach_of(marker), "at": Vector3.INF}
+
+
+## Is it through? What `at` holds till then is only the best so far (ANYHOW_ATTEMPTS): the first that would do was taken for the answer,
+## and three pairs of them stood 3 to 6 m apart every morning (2026-12-31).
+func _looked(look: Dictionary, ms: float) -> bool:
+	if not bool(look.get("through", false)):
+		look["through"] = _look_on(look, ms)
+	return look["through"]
 
 
 func _look_on(look: Dictionary, ms := INF) -> bool:

@@ -173,6 +173,26 @@ func test_staggered_arrivals_walk_on_one_at_a_time_and_count_as_standing() -> vo
 	_assert_no_duplicates(spawner, "after the staggered arrivals")
 
 
+## NOT THE FIRST PLACE THAT WILL DO (owner 2026-12-24: "spawned ponies piling up on each other"). Where there is no room left the search
+## keeps the best it has seen and goes on; done a millisecond a tick, whoever asked took that first one for the answer, and Dr. Hooves
+## came to stand 4 m from Limestone, every morning. In however many slices, it ends where it ends in one.
+func test_a_search_in_slices_ends_where_the_whole_one_does() -> void:
+	var spawner := _spawner([[MEADOW, 2]])
+	await wait_physics_frames(2)
+	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
+	var marker: ZoneMarker = spawner.marker_of(spawner.get_spawned()[0])
+	marker.spawn_radius = 4.0
+	for slot in range(20, 26):
+		var whole: Vector3 = spawner._ground_point(marker, slot)
+		var look: Dictionary = spawner._look_for_ground(marker, slot, Spawner.GAME_ROOM)
+		var turns := 0
+		while not spawner._looked(look, 0.05) and turns < 5000:
+			turns += 1
+		assert_gt(turns, 1, "in slices")
+		assert_eq(look["at"], whole, "slot %d: %.1f m from the next pony, and %.1f in one go" % [slot,
+			spawner.apart_from(look["at"]), spawner.apart_from(whole)])
+
+
 func test_refresh_leaves_a_pony_whose_conditions_still_hold_alone() -> void:
 	var spawner := _spawner()
 	await wait_physics_frames(2)
