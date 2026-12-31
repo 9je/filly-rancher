@@ -171,7 +171,7 @@ def _():
 
 @model("sl_roof")
 def _():
-    """A long sheet on six poles over a row of beds: 7.6 along x, 3.4 deep, 3.05 high in front (+z) and 2.5 behind, striped, scalloped before."""
+    """A long sheet on four poles, a beam from pole to pole, over a row of beds (nothing stands in the middle, before anypony's face): 7.6 along x, 3.4 deep, 3.05 high in front (+z) and 2.5 behind, striped, scalloped before."""
     p, c = Part("Poles", sharp=50), Part("Sheet", sharp=60)
     W, D, NX, NZ = 3.75, 1.65, 30, 6
 
@@ -180,7 +180,9 @@ def _():
         k = (abs(x) % W) / W
         return 2.5 + .55 * b - .26 * math.sin(math.pi * k) * (.55 + .45 * math.sin(math.pi * b)) - .08 * math.sin(math.pi * b)
 
-    for x in (-W, 0, W):
+    for z in (-D, D):
+        p.tube("bark", [(x, lie(x, z) - .03, z) for x in (-W, -W * .75, -W * .5, -W * .25, 0, W * .25, W * .5, W * .75, W)], .034, 6)
+    for x in (-W, W):
         for z in (-D, D):
             y = lie(x, z)
             p.tube("bark", [(x, -.1, z), (x * 1.004, y * .5, z * 1.02), (x, y + .12, z)], (.055, .042), 7, 3)

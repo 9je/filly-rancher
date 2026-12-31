@@ -16,7 +16,7 @@ const HEAD_BONES := ["DEF_Head", "Head", "head", "Bip01_Head", "Bip01 Head", "mi
 ## The world position of `body`'s head: its skeleton's head bone if it has one, else a fixed
 ## height over its origin. The bone lookup is cached on the node.
 static func head_of(body: Node3D) -> Vector3:
-	if not body.has_meta(&"_face_sk"):
+	if not body.has_meta(&"_face_bone"):  # (A body without bones: setting null as meta sets nothing.)
 		var found: Skeleton3D = null
 		var bone := -1
 		for sk: Skeleton3D in body.find_children("*", "Skeleton3D", true, false):
@@ -29,7 +29,7 @@ static func head_of(body: Node3D) -> Vector3:
 				break
 		body.set_meta(&"_face_sk", found)
 		body.set_meta(&"_face_bone", bone)
-	var sk := Alive.or_null(body.get_meta(&"_face_sk")) as Skeleton3D
+	var sk := Alive.or_null(body.get_meta(&"_face_sk", null)) as Skeleton3D
 	var b := int(body.get_meta(&"_face_bone"))
 	if sk != null and is_instance_valid(sk) and b >= 0 and sk.is_inside_tree():
 		# A little up from the bone's root (it sits at the poll), to the middle of the face.

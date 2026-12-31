@@ -8243,6 +8243,11 @@ func interaction_candidates() -> Array[Dictionary]:
 		if at_gate != "" and (_home_pass != null and bool(_home_pass.call("on_it", player.global_position)) \
 				or _home_slumber != null and bool(_home_slumber.call("on_it", player.global_position))):
 			talk = []
+		# (Before ponies who sleep nopony is offered whom you do not look at: Old Fennel, behind you, had the key all night.)
+		if _home_lamps != null and bool(_home_lamps.call("sleeps_by", player.global_position)):
+			talk = talk.filter(func(_c: Dictionary) -> bool:
+				var who: Variant = people.npc(people.get("_offered_last"))
+				return who != null and bool(people.call("_looked_at", who)))
 		for c in talk:
 			if bool(c.get("companion", false)) and other:
 				continue
