@@ -313,6 +313,9 @@ func start_play() -> void:
 	if hers != null:
 		hers.position.y = 0.0
 	pony_to(seat, 5.0)
+	# (Those she rolled over to show you are hers: you have as many left to do, and none done.)
+	total -= got
+	got = 0
 	LookHere.at(self, home)
 
 

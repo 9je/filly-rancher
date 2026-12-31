@@ -253,7 +253,7 @@ func count() -> String:
 func task() -> String:
 	if big:
 		return "Press E at the hiding tail"
-	return "Lift the ball's hat with E" if state == &"pick" and phase == &"play" else "Watch the ball's hat, then E"
+	return "Now lift that hat with E" if state == &"pick" and phase == &"play" else "Watch which hat hides the ball"
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -1000,7 +1000,12 @@ func play_shot() -> Array:
 	if st == &"run" and _look_till > play_t:
 		# (From over the camera, as it looks: she stood before the ring.)
 		shot_fades = false
-		return [cam.global_position - facing * 5.0 + Vector3(0, 4.6, 0), your_mark() + Vector3(0, 0.4, 0)]
+		# (Across the way you run, best of all: from over the camera Minuette ran before the ring and you were behind it.)
+		var beside := LookHere.over(self, cam.global_position.lerp(your_mark(), 0.5) + Vector3(0, 0.7, 0), 8.5, 4.0)
+		if beside != Vector3.INF:
+			return [beside, cam.global_position.lerp(your_mark(), 0.5) + Vector3(0, 0.7, 0)]
+		# (And you in it: from nearly overhead you were a tail at the edge.)
+		return [cam.global_position - facing * 6.5 + Vector3(0, 4.2, 0), your_mark().lerp(player.global_position, 0.45) + Vector3(0, 0.6, 0)]
 	return []
 
 

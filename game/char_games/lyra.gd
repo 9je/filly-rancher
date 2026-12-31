@@ -264,7 +264,7 @@ func _horns() -> void:
 
 func _set_string(s: Dictionary, k: StringName) -> void:
 	s.k = k
-	var c: Color = {&"lit": NOTES[s.i], &"dead": DEAD, &"alarm": ALARM, &"rest": REST}[k]
+	var c: Color = {&"lit": NOTES[s.i], &"dead": DEAD, &"alarm": ALARM, &"rest": REST.lerp(NOTES[s.i], 0.45)}[k]
 	var glow: float = {&"lit": 1.3, &"dead": 0.0, &"alarm": 1.2, &"rest": 0.12}[k]
 	for q: String in ["s1", "s2"]:
 		tint(s[q], c, glow)
@@ -890,7 +890,7 @@ func task() -> String:
 
 
 func _strings_task() -> String:
-	return "Run through all five strings" if phrase == 0 or phase == &"show" else "Run glowing ones, jump gray ones"
+	return "Run through all five strings" if phrase == 0 and phase == &"play" else "Run glowing ones, jump gray ones"
 
 
 func bot(want_win: bool) -> Dictionary:
