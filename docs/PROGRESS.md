@@ -17,7 +17,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | scenes, stuck, pause (5, 7, 11) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, story_calendar, human pauses |
 | frames, low preset, friend log (4) | films, wt31-low | rule_frame; systems/auto_quality, perf_log, render_budget, graphics settings |
 | smash | wild, wt31-smash | the barrels and crates it is building |
-| dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_* |
+| dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar |
 
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).
