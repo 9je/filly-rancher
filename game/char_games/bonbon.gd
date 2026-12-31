@@ -261,7 +261,7 @@ func start_play() -> void:
 	bush.scale = Vector3.ONE * WORN
 	sound(&"scoop_pop", player.global_position)
 	burst(player.global_position + Vector3(0, 0.8, 0), Color(0.45, 0.75, 0.3), 10, 0.08)
-	trail = marker(pony.global_position + dir * 4.0, Color(0.75, 0.55, 1.0))
+	trail = marker(pony.global_position + dir * 4.0)
 	heading = (route[1] - route[0]).normalized()
 	cone_yaw = _yaw_of(heading)
 	cone_k = 0.0
@@ -332,7 +332,8 @@ func _beside(k: int) -> Vector3:
 ## Her count is seen as she sees it: over her shoulder, all of them in a row.
 func play_shot() -> Array:
 	if st != &"count":
-		return []
+		# (She was off the edge of the picture, and you had your back to her: 2026-12-31.)
+		return LookHere.opening(self, pony.global_position)
 	var to := ((player.global_position - pony.global_position) * Vector3(1, 0, 1)).normalized()
 	var side := Vector3(-to.z, 0, to.x)
 	for s: float in [1.0, -1.0]:
@@ -509,8 +510,12 @@ func make_easier() -> void:
 	hold_len = 1.1
 
 
+func count() -> String:
+	return "%d/%d" % [mini(fooled, _enough()), _enough()]
+
+
 func task() -> String:
-	return "Stand still!" if phase == &"play" and st in [&"wind", &"turn", &"hold", &"wary", &"count"] else "Follow her, freeze when she turns"
+	return "Stand still!" if phase == &"play" and st in [&"wind", &"turn", &"hold", &"wary", &"count"] else "Tail Bon Bon, freeze each look"
 
 
 func bot(want_win: bool) -> Dictionary:

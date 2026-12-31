@@ -284,6 +284,8 @@ func _angel(b: Dictionary) -> void:
 	else:
 		tint(treat, Color(1.0, 0.45, 0.7), 0.2)
 	treat.set_meta(&"cue", ground_cue(at, Color(1.0, 0.85, 0.3), 0.7, 1.8))
+	# (Not while there are bunnies to go for: a yellow ring round a flower, and yellow was "stop". 2026-12-31)
+	(treat.get_meta(&"cue") as Node3D).visible = false
 	# A thought over him: a little cloud, and it in the cloud.
 	_wish = Node3D.new()
 	add_child(_wish)
@@ -307,6 +309,8 @@ func _treat_waits(_delta: float) -> void:
 			var to := (cam.global_position - _wish.global_position) * Vector3(1, 0, 1)
 			if to.length() > 0.2:
 				_wish.global_basis = Basis.looking_at(-to, Vector3.UP)
+	if treat != null and is_instance_valid(treat) and treat.has_meta(&"cue"):
+		(treat.get_meta(&"cue") as Node3D).visible = not _has_treat and safe < NEED and phase == &"play" and _nearest().is_empty()
 	if treat == null or not is_instance_valid(treat):
 		return
 	if _has_treat:
@@ -461,6 +465,8 @@ func _live(delta: float) -> void:
 				var hops := 2.0 if b.st == &"bolt" else 1.0
 				n.global_position = (b.from as Vector3).lerp(to, k) + Vector3(0, absf(sin(k * PI * hops)) * (0.4 if hops > 1.0 else 0.8), 0)
 				_ears(b, 1.3, delta)
+				if b.st == &"bolt":
+					(b.cue as Node3D).global_position = on_ground(n.global_position)
 				n.rotation.x = 0.0
 				if k >= 1.0:
 					if b.st == &"bolt":
@@ -849,7 +855,8 @@ func _hop_off(b: Dictionary, how_far: float) -> void:
 	var way := (b.to as Vector3) - n.global_position
 	n.rotation.y = atan2(-way.x, -way.z)
 	_light(b, CALM, 1.0)
-	(b.cue as Node3D).visible = false
+	# (Its light goes with it, yellow: a bunny off with none was one you had lost.)
+	GroundCueScript.set_color(b.cue as Decal, WARY)
 	scene_cue(&"pinkie_squeak", -6.0, 1.7)
 	puff(n.global_position + Vector3(0, 0.2, 0), 0.9, Color(0.85, 0.95, 0.7, 0.7))
 
@@ -1435,7 +1442,7 @@ func _exit_tree() -> void:
 func play_shot() -> Array:
 	var up := Vector3.UP
 	if sub == &"":
-		return []
+		return LookHere.wide(self, player.global_position, (_nearest().get("node", pony) as Node3D).global_position, 2.8) if safe == 0 else []
 	var on := _to_it()
 	var side := on.cross(up)
 	shot_fades = false
@@ -1515,6 +1522,10 @@ func act_word() -> String:
 	return "Calm it"
 
 
+func count() -> String:
+	return "%d/%d" % [safe, NEED] if sub == &"" and safe < NEED and phase == &"play" else ""
+
+
 func task() -> String:
 	if sub == &"round":
 		return "Reach her, hide when it looks"
@@ -1523,12 +1534,12 @@ func task() -> String:
 	if sub != &"" or safe >= NEED:
 		return "Watch the bush"
 	if phase == &"show":
-		return "Reach bunnies, stop at yellow"
+		return "Creep to bunny, freeze on yellow"
 	if got > safe:
 		return "Carry the bunny to her"
 	if _nearest().is_empty():
 		return "Give the bunny his treat" if _has_treat else "Fetch what the bunny wants"
-	return "Reach bunnies, stop at yellow"
+	return "Creep to bunny, freeze on yellow"
 
 
 func bot(want_win: bool) -> Dictionary:
