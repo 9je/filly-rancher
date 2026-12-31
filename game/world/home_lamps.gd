@@ -404,39 +404,15 @@ func _to_bed(l: Dictionary) -> void:
 	var wait := 0.7
 	for inst: Variant in l.pen.call("ponies"):
 		var p: Variant = l.pen.call("body_for", inst.uid)
-		# (Vinyl at her desk and Twilight in her book stayed up all night: whatever she was at is over.)
-		if is_instance_valid(p) and is_instance_valid(l.pen):
-			for other: Node in get_tree().get_nodes_in_group(&"pen_moments"):
-				if other != self and other.has_method("let_go"):
-					other.call("let_go", p)
-		if not is_instance_valid(p) or not p.is_inside_tree() or not p.is_visible_in_tree() or bool(p.get(&"scene_hold")) or bool(p.call("is_held")):
+		if not is_instance_valid(p):
 			continue
-		p.set(&"scene_hold", true)
-		p.set(&"posed", true)
-		p.set(&"scene_pose", &"")
-		# HER OWN WAY TO BED, by what she is like (pony_traits.gd).
-		var like := PonyTraitsScript.quirk_of(inst)
-		var d: Variant = p.call("get_data")
-		var s := {"p": p, "at": wait, "pose": &"", "t": 0.0, "like": like, "sits": 0.0, "id": StringName(d.id) if d != null else &"", "place": -1, "there": false}
-		match like:
-			&"sleepy":
-				s.at = 0.15
-			&"night_owl":
-				# (Sits up a good while in the dark.)
-				s.sits = 13.0
-			&"skittish":
-				s.sits = 4.5
-			&"loner":
-				s.at = wait + 2.5
-			&"showoff":
-				p.call("play_action", &"hop")
-				s.at = wait + 1.0
-			&"glutton":
-				p.call("play_action", &"nod")
-		if float(s.sits) > 0.0:
-			s.at = wait + float(s.sits)
-		l.sleepers.append(s)
-		wait += randf_range(0.2, 0.7)
+		# (Vinyl at her desk and Twilight in her book stayed up all night: whatever she was at is over.)
+		for other: Node in get_tree().get_nodes_in_group(&"pen_moments"):
+			if other != self and other.has_method("let_go"):
+				other.call("let_go", p)
+		if _can(p):
+			l.sleepers.append(_row(p, inst, wait))
+			wait += randf_range(0.2, 0.7)
 	var places := share(l.pen, l.sleepers)
 	for i in places.size():
 		l.sleepers[i].place = places[i]
@@ -444,10 +420,62 @@ func _to_bed(l: Dictionary) -> void:
 	(l.pen as Node3D).set_meta(&"in_bed", true)
 
 
+func _can(p: Variant) -> bool:
+	return is_instance_valid(p) and p.is_inside_tree() and p.is_visible_in_tree() and not bool(p.get(&"scene_hold")) and not bool(p.call("is_held")) and not bool(p.call("is_leaving"))
+
+
+## Whoever was out, or held by something, when the lamp went down: to a place that is free, as soon as she can.
+func _late_ones(l: Dictionary) -> void:
+	for inst: Variant in l.pen.call("ponies"):
+		var p: Variant = l.pen.call("body_for", inst.uid)
+		if not _can(p) or (l.sleepers as Array).any(func(s: Dictionary) -> bool: return is_same(s.p, p)):
+			continue
+		var s := _row(p, inst, 0.2)
+		for k in PLACES.size():
+			if (l.sleepers as Array).all(func(o: Dictionary) -> bool: return o.place != k) and (s.place < 0 \
+					or _flat(p.global_position, place(l.pen, k)) < _flat(p.global_position, place(l.pen, s.place))):
+				s.place = k
+		s.there = s.place < 0
+		l.sleepers.append(s)
+		return
+
+
+func _row(p: Node3D, inst: Variant, wait: float) -> Dictionary:
+	p.set(&"scene_hold", true)
+	p.set(&"posed", true)
+	p.set(&"scene_pose", &"")
+	# HER OWN WAY TO BED, by what she is like (pony_traits.gd).
+	var like := PonyTraitsScript.quirk_of(inst)
+	var d: Variant = p.call("get_data")
+	var s := {"p": p, "at": wait, "pose": &"", "t": 0.0, "like": like, "sits": 0.0, "id": StringName(d.id) if d != null else &"", "place": -1, "there": false}
+	match like:
+		&"sleepy":
+			s.at = 0.15
+		&"night_owl":
+			# (Sits up a good while in the dark.)
+			s.sits = 13.0
+		&"skittish":
+			s.sits = 4.5
+		&"loner":
+			s.at = wait + 2.5
+		&"showoff":
+			p.call("play_action", &"hop")
+			s.at = wait + 1.0
+		&"glutton":
+			p.call("play_action", &"nod")
+	if float(s.sits) > 0.0:
+		s.at = wait + float(s.sits)
+	return s
+
+
 func _sleep_on(l: Dictionary, delta: float) -> void:
 	l.t += delta
 	if int(l.downs) == 0:
 		return
+	l["looked"] = float(l.get("looked", 0.0)) + delta
+	if float(l.looked) > 1.0:
+		l.looked = 0.0
+		_late_ones(l)
 	var here := (l.sleepers as Array).filter(func(s: Dictionary) -> bool:
 		return is_instance_valid(s.p) and s.p.is_inside_tree() and not bool(s.p.call("is_held")) and not bool(s.p.call("is_leaving")))
 	if here.size() != (l.sleepers as Array).size():

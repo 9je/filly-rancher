@@ -493,7 +493,7 @@ func _beds() -> void:
 	var sets: Array = [["small", 3, [&"applejack", &"rarity", &"derpyhooves"]],
 		["big", 6, [&"applejack", &"octavia", &"vinylscratch", &"derpyhooves", &"twilight", &"scootaloo"]],
 		["big", 6, [&"bonbon", &"lyra", &"maudpie", &"pinkiepie", &"spitfire", &"soarin"]],
-		["big, not canon", 6, []],
+		["big, not canon", 6, []], ["grand, not canon", 8, []],
 		["grand", 8, [&"shiningarmor", &"fluttershy", &"rainbowdash", &"scootaloo", &"trixie", &"starlightglimmer", &"cheerilee", &"milkyway"]]]
 	for n in sets.size():
 		var row: Array = sets[n]
@@ -518,6 +518,10 @@ func _beds() -> void:
 		var beds: Array = []
 		for s: Dictionary in ((l.get("lamps") as Dictionary).get(pen.get_instance_id(), {"sleepers": []}).sleepers as Array):
 			beds.append({"id": s.id, "pose": s.pose, "place": s.place, "like": s.like, "way": s.get("way", 0.0), "hull": _outline(s.p), "has": is_instance_valid(s.get("has")), "p": s.p})
+		for inst: Variant in pen.call("ponies"):
+			var p: Variant = pen.call("body_for", inst.uid)
+			if not beds.any(func(b: Dictionary) -> bool: return is_same(b.p, p)):
+				print("CHORE beds | UP: %s body %s seen %s hold %s held %s leaving %s" % [inst.data().id, p, p != null and p.is_visible_in_tree(), p != null and p.get(&"scene_hold"), p != null and p.call("is_held"), p != null and p.call("is_leaving")])
 		var least := INF
 		var who := ""
 		var inside := 0
