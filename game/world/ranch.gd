@@ -867,6 +867,10 @@ func _ready() -> void:
 	# handover and the build happen here, at the very top, or all of them are seated against
 	# a map that does not exist yet.
 	terrain.regions = _regions_registry()
+	# Before anypony is made: who is in nobody's sight rests.
+	var unseen := (load("res://systems/unseen.gd") as GDScript).new() as Node
+	unseen.set("sun", get_node_or_null(^"Sun"))
+	add_child(unseen)
 	if RnlWorld.available() and not OS.get_cmdline_user_args().has("--old-world"):
 		# THE VALLEY (core-loop): RnL Ponyville replaces the procedural map; see rnl_layout.gd.
 		RnlLayout.active = true
