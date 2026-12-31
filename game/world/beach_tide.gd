@@ -36,6 +36,8 @@ var hold := NAN
 ## A scene's own sea: NAN, or a height it is going to.
 var _goal := NAN
 var _goal_v := 1.0
+## How fast it comes in: over 1 while she stands waiting for it, high and dry (beach_story.gd).
+var hurry := 1.0
 ## Nopony is carried off while a scene says so.
 var gentle := false
 ## The wall of water: its foot's z, how high its lip is. Under 0: none.
@@ -145,7 +147,8 @@ func _physics_process(delta: float) -> void:
 	elif not is_nan(_goal):
 		level = move_toward(level, _goal, _goal_v * delta)
 	else:
-		clock = fposmod(clock + delta, OUT + BARE + IN + HIGH)
+		var coming := clock > OUT + BARE and clock < OUT + BARE + IN
+		clock = fposmod(clock + delta * (hurry if coming else 1.0), OUT + BARE + IN + HIGH)
 		var want := at_time(clock)
 		level = move_toward(level, want, delta * 1.2)
 		var warn := clock > OUT + BARE - WARN and clock < OUT + BARE + IN
