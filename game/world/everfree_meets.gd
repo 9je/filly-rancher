@@ -308,7 +308,7 @@ func _scratch() -> void:
 	_kick = 2.6
 	player.call("play_once", &"nod")
 	for i in 5:
-		get_tree().create_timer(0.24 * i + 0.2).timeout.connect(func() -> void:
+		get_tree().create_timer(0.24 * i + 0.2, false).timeout.connect(func() -> void:
 			snd("beach/pat_%d" % (1 + i % 2), manti.global_position, -4.0, 0.7))
 	burst(&"heart", manti.to_global(Vector3(0, 2.3, 1.1)), Color(1.0, 0.55, 0.62), 4, 0.8, 1.0, 1.2, 0.4)
 
@@ -412,7 +412,7 @@ func _paw() -> void:
 ## While nopony is looking he lies down.
 func _await_away() -> void:
 	while is_inside_tree() and _inside and _far(manti) < 34.0:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 	if is_inside_tree() and _inside and not _naps:
 		_up = false
 
@@ -428,7 +428,7 @@ func _knock() -> void:
 	in_ = in_.normalized()
 	var at := pool.global_position + Vector3(0, 1, 0)
 	for i in 3:
-		get_tree().create_timer(0.22 * i + 0.1).timeout.connect(func() -> void: snd("strays/knock", at, 2.0, 1.15))
+		get_tree().create_timer(0.22 * i + 0.1, false).timeout.connect(func() -> void: snd("strays/knock", at, 2.0, 1.15))
 	var today := int(tale.get("_day"))
 	var n := int(_story().call("get_var", "wood_knocks", 0))
 	if int(_story().call("get_var", "wood_knock_day", -1)) != today:

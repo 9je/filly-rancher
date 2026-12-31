@@ -558,7 +558,7 @@ func _dash_minds() -> void:
 		t.on = false
 		_dash.queue_free()
 		_dash = null
-		get_tree().create_timer(2.0).timeout.connect(t.queue_free))
+		get_tree().create_timer(2.0, false).timeout.connect(t.queue_free))
 
 
 ## What she has to say about what goes by below, once a ride each.

@@ -403,7 +403,7 @@ func go() -> void:
 	if hud != null:
 		hud.visible = true
 	ranch.call("_place_player", beach.call("at", LIES.x - 3.4, LIES.y - 1.0, 0.1), beach.call("yaw_to", LIES - Vector2(3.4, 1.0), LIES))
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	player.set_physics_process(true)
 	player.call("swallow_jump")
 	arrived(bool(beach.get("inside")))

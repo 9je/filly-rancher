@@ -715,7 +715,7 @@ func _point_at(tumble: Npc, pony: Node3D) -> void:
 	# By id, not by reference: the marker rides on the pony, and a pony caught inside the
 	# hold takes it with her, leaving a lambda holding a freed capture.
 	var mid := _marker.get_instance_id()
-	get_tree().create_timer(POINT_HOLD).timeout.connect(func() -> void:
+	get_tree().create_timer(POINT_HOLD, false).timeout.connect(func() -> void:
 		var m := instance_from_id(mid) as Node
 		if m != null:
 			m.queue_free())

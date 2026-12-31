@@ -84,7 +84,7 @@ static func say(cin: Cinematic, who: Npc, key: StringName, secs: float) -> void:
 			return
 	if who != null and is_instance_valid(who):
 		who.set_talking(true, 0.55)
-		who.get_tree().create_timer(secs).timeout.connect(func() -> void:
+		who.get_tree().create_timer(secs, false).timeout.connect(func() -> void:
 			if is_instance_valid(who):
 				who.set_talking(false))
 
@@ -92,7 +92,7 @@ static func say(cin: Cinematic, who: Npc, key: StringName, secs: float) -> void:
 ## A line `lead` seconds into a shot, as a shot `call`.
 static func say_after(cin: Cinematic, who: Npc, key: StringName, lead: float, secs: float) -> Callable:
 	return func() -> void:
-		cin.get_tree().create_timer(lead).timeout.connect(func() -> void:
+		cin.get_tree().create_timer(lead, false).timeout.connect(func() -> void:
 			if cin.playing:
 				say(cin, who, key, secs))
 
@@ -170,7 +170,7 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 			# It ends on their sun over the door, and its five notes: both are on everything they own.
 			"look": dg + Vector3(0, 2.2, 0), "look_to": dg + Vector3(0, SUN_UP, 0), "time": 7.0, "fov": 46.0,
 			"call": func() -> void:
-				cin.get_tree().create_timer(5.6).timeout.connect(func() -> void:
+				cin.get_tree().create_timer(5.6, false).timeout.connect(func() -> void:
 					if cin.playing:
 						SceneSound.play(world, &"acres_tune"))
 				say_after(cin, mayor, &"homes", 0.1, 2.6).call()
@@ -194,7 +194,7 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 				mayor.global_position = back + Vector3(0, 0.1, 0)
 				mayor.set_mode_stand(back)
 				wear(mayor, &"happy")
-				cin.get_tree().create_timer(0.35).timeout.connect(func() -> void:
+				cin.get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
 					if cin.playing:
 						SceneSound.play(world, &"bonk", -6.0)
 						SceneSound.play(world, &"letters_flutter", -8.0)
@@ -213,7 +213,7 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 					tumble.walk_speed = 4.2
 					tumble.set_mode_walk_to(tumble_to)
 				say_after(cin, tumble, &"hi", 2.6, 2.4).call()
-				cin.get_tree().create_timer(2.6).timeout.connect(func() -> void:
+				cin.get_tree().create_timer(2.6, false).timeout.connect(func() -> void:
 					if tumble != null and is_instance_valid(tumble):
 						tumble.act(&"happy", &"jump"))},
 	]
@@ -226,7 +226,7 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 		mayor.set_talking(false)
 		mayor.global_position = back + Vector3(0, 0.1, 0)
 		mayor.set_mode_walk_to(ground.call(p + fwd * 30.0 + side * 12.0))
-		mayor.get_tree().create_timer(14.0).timeout.connect(func() -> void:
+		mayor.get_tree().create_timer(14.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(mayor):
 				mayor.queue_free())
 	if tumble != null and is_instance_valid(tumble):

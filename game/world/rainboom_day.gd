@@ -351,8 +351,8 @@ func _stand_shy() -> void:
 
 func _meet() -> void:
 	_met_now = true
-	_set_flag("boom_met")
 	if _alone:
+		_set_flag("boom_met")
 		return
 	state = BUSY
 	her.face(player.global_position)
@@ -369,6 +369,8 @@ func _meet() -> void:
 	if is_instance_valid(her):
 		her.clip(&"idle")
 		her.express(&"determined")
+	# (Once it has been seen: quit in the middle of it, and it never came again.)
+	_set_flag("boom_met")
 	state = WAIT
 
 

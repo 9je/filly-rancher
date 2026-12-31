@@ -1013,7 +1013,7 @@ func _go_pops(_delta: float) -> void:
 	var words: Array = POPS[s.i]
 	BarkScript.pop(her, words[0], 0.9)
 	var i: int = s.i
-	get_tree().create_timer(1.15).timeout.connect(func() -> void:
+	get_tree().create_timer(1.15, false).timeout.connect(func() -> void:
 		if is_instance_valid(her) and not her.is_queued_for_deletion():
 			her.express(&"deadpan" if i > 0 else &"worried")
 			her.face(player.global_position)

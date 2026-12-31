@@ -97,7 +97,7 @@ func _process_one(i: int) -> void:
 		lt.tween_property(_ring_light, "light_color", c, 0.8)
 		lt.parallel().tween_property(_ring_light, "light_energy", 6.0, 0.8)
 		await lt.finished
-		await get_tree().create_timer(hold_seconds * 0.4).timeout
+		await get_tree().create_timer(hold_seconds * 0.4, false).timeout
 		var flash := create_tween()
 		flash.tween_property(_ring_light, "light_color", Color(1, 1, 1), 0.25)
 		flash.parallel().tween_property(_ring_light, "light_energy", 12.0, 0.25)
@@ -114,7 +114,7 @@ func _process_one(i: int) -> void:
 		var back := create_tween()
 		back.tween_property(_ring_light, "light_energy", 2.0, 1.4)
 		back.parallel().tween_property(_ring_light, "light_color", Color(1.0, 0.95, 0.9), 1.4)
-	await get_tree().create_timer(hold_seconds * 0.5).timeout
+	await get_tree().create_timer(hold_seconds * 0.5, false).timeout
 
 
 func _advance_line(from: int) -> void:
@@ -140,7 +140,7 @@ func _rainbow_burst(base: Color) -> void:
 	get_parent().add_child(p)
 	p.position = Vector3(0, 1.2, 0)
 	p.emitting = true
-	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 
 
 ## Tumble, at the head of the line now (for the Rescue path's grab).

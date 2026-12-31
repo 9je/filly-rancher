@@ -263,7 +263,7 @@ func use() -> bool:
 		_story().call("set_var", "pots", pots)
 	_story().call("set_var", "visit_n", n + 1)
 	_story().call("set_var", "visit_day", _day)
-	get_tree().create_timer(2.6).timeout.connect(_go_home)
+	get_tree().create_timer(2.6, false).timeout.connect(_go_home)
 	return true
 
 

@@ -299,7 +299,7 @@ func _jam() -> void:
 		(f as StageActor).clip(&"hop")
 	turn += 1
 	jammed.emit(i)
-	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+	get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
 		if state == ON and turn < CREW.size():
 			_stand())
 	if turn >= CREW.size():

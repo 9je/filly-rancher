@@ -167,7 +167,7 @@ func use() -> bool:
 	_story().call("set_var", HAS, got)
 	_gild(id, true)
 	SceneSound.play(ranch, &"fanfare", -4.0)
-	get_tree().create_timer(RISE + 0.6).timeout.connect(_spike_says.bind(id))
+	get_tree().create_timer(RISE + 0.6, false).timeout.connect(_spike_says.bind(id))
 	if got.size() >= THINGS.size():
 		_bucket.queue_free()
 		_bucket = null

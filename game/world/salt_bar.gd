@@ -257,6 +257,8 @@ func _step_up() -> bool:
 		await HeldStill.frame(self)
 		if not _here():
 			return false
+		if get_tree().paused:
+			continue
 		var d := get_process_delta_time()
 		t += d
 		var gone := smoothstep(0.0, 1.0, minf(t / secs, 1.0)) * long
@@ -325,6 +327,9 @@ func _contest() -> void:
 		_t = 0.0
 		while _t < ROUND_SECS and how == "":
 			await HeldStill.frame(self)
+			# (The key back is the pause menu's own while it is up.)
+			if is_inside_tree() and get_tree().paused:
+				continue
 			if not _here() or Input.is_action_just_pressed(&"move_back"):
 				how = "left"
 			elif absf(lean) >= 1.0:
@@ -558,6 +563,10 @@ func _secs(s: float, may_go := true) -> bool:
 	var t := 0.0
 	while t < s:
 		await HeldStill.frame(self)
+		if not is_inside_tree():
+			return false
+		if get_tree().paused:
+			continue
 		t += get_process_delta_time()
 		if not _here() or may_go and act == "contest" and Input.is_action_just_pressed(&"move_back"):
 			return false
