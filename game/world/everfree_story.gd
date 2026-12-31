@@ -867,11 +867,16 @@ func _stand_line() -> void:
 
 
 var _flat_out := 0.0
+var _waits := false
+
+
 ## Angel goes on ahead, waits, and looks round. He does not wait patiently.
 func _lead(delta: float, p: Vector3) -> void:
 	var here := along(_s)
 	var far := Vector2(here.x - p.x, here.z - p.z).length()
-	var going := far < 7.5 and _s < _len - 24.0
+	# (Slack between stopping and going on, or he does both at every step of yours.)
+	_waits = far > (5.0 if _waits else 7.5)
+	var going := not _waits and _s < _len - 24.0
 	# You are ahead of him: he makes up the ground.
 	if _s > 0.0 and p.z > here.z + 2.0 and _s < _len - 24.0:
 		going = true

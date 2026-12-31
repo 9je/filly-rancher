@@ -392,11 +392,16 @@ func _along(s: float) -> Vector3:
 
 const CALLS: Array[String] = ["Mmf! C'mon!", "Found a wall. It's delicious.", "I only ate the top part.", "Maud's there. She's staring."]
 var _call_n := 0
+var _waits := false
+
+
 func _lead(delta: float) -> void:
 	var p := player.global_position
 	var here := _along(_s)
 	var far := _flat(here, p)
-	var going := far < 7.5 and _s < 0.0
+	# (Slack between stopping and going on, or he does both at every step of yours.)
+	_waits = far > (5.0 if _waits else 7.5)
+	var going := not _waits and _s < 0.0
 	if going:
 		_s = minf(_s + delta * maxf(4.4, Vector2(player.velocity.x, player.velocity.z).length() * 1.08), 0.0)
 	var next := _along(_s)
