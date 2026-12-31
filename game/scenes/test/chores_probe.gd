@@ -1,0 +1,409 @@
+extends SceneTree
+## THE CHORES OF HOME, one by one, with real keys, by somebody who does not know them: late, from the wrong side, twice, and off again
+## halfway.   -- --people [--only=lamp,bed,upgrade,market,pen,feed,gems,edge]
+##   CHORE {name} | {what was done} | {what came of it, with numbers}      CHORES_DONE
+const Boot := preload("res://scenes/test/ps_boot.gd")
+const Generator := preload("res://systems/pony_generator.gd")
+const R := preload("res://test_input/real_input.gd")
+var ranch: Node3D
+var player: CharacterBody3D
+var hud: Node
+var world: Object
+var eco: Object
+var gs: Object
+var pen: Node3D
+var slot: Node3D
+var only: PackedStringArray = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _say(name: String, did: String, came: String) -> void:
+	print("CHORE %s | %s | %s" % [name, did, came])
+
+
+func _wait(s: float) -> void:
+	for i in maxi(1, int(s * 60.0)):
+		await physics_frame
+
+
+func _tap(a: StringName = &"interact", hold := 0.08) -> void:
+	R.press(a)
+	await _wait(hold)
+	R.release(a)
+	await _wait(0.05)
+
+
+func _stand(at: Vector3) -> void:
+	player.global_position = ranch.call("_ground_point", at) + Vector3(0, 0.15, 0)
+	player.velocity = Vector3.ZERO
+	await _wait(0.7)
+
+
+func _prompt() -> String:
+	return String(hud.call("prompt_text"))
+
+
+func _menu() -> String:
+	return String(ranch.call("blocking_menu"))
+
+
+func _bits() -> int:
+	return int(eco.get("bits"))
+
+
+func _shut() -> void:
+	for i in 6:
+		if _menu() == "" and not paused:
+			return
+		R.key(KEY_ESCAPE, true)
+		await process_frame
+		R.key(KEY_ESCAPE, false)
+		for k in 12:
+			await process_frame
+	paused = false
+
+
+func _clock(day: int, s: float) -> void:
+	world.call("set_elapsed", 1200.0 * day + s)
+	await _wait(1.5)
+
+
+func _pony(i: int) -> PonyInstance:
+	var inst := PonyInstance.create([&"stock_shy", &"stock_bold", &"stock_curious"][i % 3])
+	inst.stock = Generator.generate(700 + i * 7).to_dict()
+	Generator.bloom(PonyLook.from_dict(inst.stock))
+	gs.call("add_pony", inst)
+	return inst
+
+
+func _run() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
+	ranch = await Boot.boot(self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	paused = false
+	Cinematic.shared(self).skip()
+	player = ranch.get("player")
+	hud = ranch.get_node(^"HUD")
+	world = ranch.get("_world")
+	eco = ranch.get("_economy")
+	gs = ranch.get("_game_state")
+	gs.set("autosave_enabled", false)
+	for f in ["has_scoop", "met_fennel", "met_bramble", "met_pip", "depot_explained", "tumble_joined", "first_bloomed_delivery"]:
+		(ranch.call("get_story") as Object).call("set_flag", f)
+	for s: Node3D in ranch.call("_plot_slots"):
+		if s.call("get_built") != null:
+			slot = s
+			pen = s.call("get_built")
+			break
+	print("CHORES pen %s at %s holds %d" % [slot.name, pen.global_position, pen.get("capacity")])
+	pen.call("add_pony", _pony(1))
+	ranch.set("_interactive", true)
+	await _clock(2, 300.0)
+	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass"]:
+		if only.is_empty() or only.has(name):
+			Cinematic.shared(self).skip()
+			await _shut()
+			await call("_" + name)
+	print("CHORES_DONE")
+	quit(0)
+
+
+func _dirs() -> Dictionary:
+	var out := ((pen.call("gate_point") as Vector3) - pen.global_position) * Vector3(1, 0, 1)
+	out = out.normalized()
+	return {"gate": out, "back": -out, "left": Vector3(-out.z, 0, out.x), "right": Vector3(out.z, 0, -out.x)}
+
+
+## At the gate after dusk: what does E do, going by what is written?
+func _lamp() -> void:
+	await _clock(2, 700.0)
+	await _wait(4.0)
+	var hook: Vector3 = (ranch.call("home_lamps") as Node).call("hook", pen)
+	var out: Vector3 = _dirs().gate
+	for far: float in [0.35, 0.8, 1.3, 1.9]:
+		await _stand(hook + out * far)
+		var before := _prompt()
+		await _tap()
+		var l: Dictionary = (ranch.get("_home_lamps").get("lamps") as Dictionary).values()[0] if not (ranch.get("_home_lamps").get("lamps") as Dictionary).is_empty() else {}
+		_say("lamp", "E %.2f m before it" % far, "'%s', lit after %s" % [before, l.get("lit", "no lamp")])
+		await _shut()
+		if not l.is_empty():
+			l.lit = true
+
+
+func _door() -> Vector3:
+	var b := ranch.get_node(^"Buildings/Farmhouse") as Node3D
+	return b.global_position + b.global_basis.z * (float(b.get("depth")) * 0.5 + 1.2)
+
+
+func _bed() -> void:
+	await _clock(3, 900.0)
+	await _stand(_door())
+	var p := _prompt()
+	var from := player.global_position
+	var t0 := float(world.call("elapsed"))
+	R.press(&"interact")
+	await _wait(0.08)
+	R.release(&"interact")
+	# Off again halfway, and E once more.
+	R.press(&"move_forward")
+	await _wait(0.25)
+	await _tap()
+	var ran := player.global_position.distance_to(from)
+	await _wait(0.3)
+	R.release(&"move_forward")
+	var s := 0.0
+	while bool(ranch.get("_sleeping")) and s < 30.0:
+		await _wait(0.1)
+		s += 0.1
+	_say("bed", "'%s', then walks on and presses E again" % p, "moved %.1f m while the picture went dark, %.1f s till awake, slept %d s, woke %.1f m from the door, menu '%s'" % [
+		ran, s + 0.7, int(float(world.call("elapsed")) - t0), player.global_position.distance_to(_door()), _menu()])
+	await _shut()
+	# Again at once in the morning.
+	await _stand(_door())
+	_say("bed", "in the morning, at the door", "'%s' at %d s into the day" % [_prompt(), int(fposmod(float(world.call("elapsed")), 1200.0))])
+
+
+func _upgrade() -> void:
+	await _clock(5, 300.0)
+	var d := _dirs()
+	for have: int in [0, 3000]:
+		eco.set("bits", have)
+		for side: String in d:
+			await _stand(pen.global_position + (d[side] as Vector3) * 4.45)
+			_say("upgrade", "%d bits, from the %s" % [have, side], "'%s'" % _prompt())
+	await _stand(pen.global_position + (d.gate as Vector3) * 4.45)
+	var cap := int(pen.get("capacity"))
+	await _tap()
+	await _wait(0.05)
+	var menu := _menu()
+	await _tap()
+	await _wait(0.6)
+	_say("upgrade", "E and E again at once", "menu '%s' then '%s', bits %d, holds %d then %d" % [menu, _menu(), _bits(), cap, int((slot.call("get_built") as Node).get("capacity"))])
+	pen = slot.call("get_built")
+	await _shut()
+
+
+func _market() -> void:
+	await _clock(5, 330.0)
+	eco.set("bits", 60)
+	var b := ranch.get_node(^"Buildings/Market") as Node3D
+	await _stand(b.global_position + b.global_basis.z * (float(b.get("depth")) * 0.5 + 1.2))
+	(gs.get("gems") as Object).call("add", 0, 5)
+	var p := _prompt()
+	await _tap()
+	await _wait(0.6)
+	var m: Object = ranch.get("market_menu")
+	_say("market", "'%s' E" % p, "menu '%s' tab %s row %s footer '%s'" % [_menu(), m.call("tab"), m.call("selected_index"), m.call("footer_text")])
+	# How many presses to a bale of hay, going by the pictures: E's friend is the space bar.
+	var bits := _bits()
+	await _tap(&"interact")
+	await _wait(0.5)
+	_say("market", "E again in the menu", "bits %d then %d, menu '%s'" % [bits, _bits(), _menu()])
+	var pantry: Object = gs.get("inventory")
+	var had := _food(pantry)
+	R.key(KEY_RIGHT, true)
+	await process_frame
+	R.key(KEY_RIGHT, false)
+	await _wait(0.4)
+	bits = _bits()
+	await _tap(&"ui_accept")
+	await _wait(0.5)
+	_say("market", "the other tab, Enter", "bits %d then %d, food %d then %d, tab %s, footer '%s'" % [bits, _bits(), had, _food(pantry), m.call("tab"), m.call("footer_text")])
+	await _shut()
+
+
+func _food(pantry: Object) -> int:
+	var n := 0
+	for id: StringName in pantry.call("ids"):
+		if Needs.resolve_food(id) != null:
+			n += int(pantry.call("count", id))
+	return n
+
+
+func _pen() -> void:
+	await _clock(5, 400.0)
+	var d := _dirs()
+	var beam: Object = player.call("get_magic_beam")
+	var i := 20
+	for side: String in ["gate", "back", "left"]:
+		if bool(pen.call("is_full")):
+			pen.call("remove_pony", (pen.call("ponies") as Array)[0].uid)
+		var inst := _pony(i)
+		i += 1
+		await _stand(pen.global_position + (d[side] as Vector3) * 10.0)
+		(beam.call("get_storage") as Object).call("store", inst)
+		await _wait(2.0)
+		await _stand(pen.global_position + (d[side] as Vector3) * 4.45)
+		var p := _prompt()
+		var s := 0.0
+		while not bool(pen.call("has_pony", inst.uid)) and s < 6.0:
+			await _wait(0.1)
+			s += 0.1
+		var by_herself := bool(pen.call("has_pony", inst.uid))
+		if not by_herself:
+			await _tap()
+			await _wait(0.4)
+		_say("pen", "with one behind you, at the %s" % side, "'%s', %s, in now %s" % [p, "went in by herself after %.1f s" % s if by_herself else "stood 6 s, then E", pen.call("has_pony", inst.uid)])
+	# Full: and what then?
+	while not bool(pen.call("is_full")):
+		pen.call("add_pony", _pony(i))
+		i += 1
+	var one := _pony(i)
+	(beam.call("get_storage") as Object).call("store", one)
+	for bits: int in [0, 5000]:
+		eco.set("bits", bits)
+		await _stand(pen.global_position + (d.gate as Vector3) * 4.45)
+		var p := _prompt()
+		await _tap()
+		await _wait(0.4)
+		_say("pen", "it is full, %d bits, E" % bits, "'%s', menu '%s', toast '%s'" % [p, _menu(), hud.call("toast_text")])
+		await _shut()
+	(beam.call("get_storage") as Object).call("take", one.uid)
+
+
+## (A jump of the clock lets whoever was hungry run off: the first runs of this fed an empty pen, and "all" of nopony had eaten.)
+func _fill(want: int) -> void:
+	pen.set("capacity", maxi(want, int(pen.get("capacity"))))
+	for inst: Object in pen.call("ponies"):
+		inst.set("hunger", 0.0)
+	var i := 80
+	while (pen.call("ponies") as Array).size() < want and i < 95:
+		pen.call("add_pony", _pony(i))
+		i += 1
+	await _wait(1.0)
+
+
+func _feed() -> void:
+	await _clock(6, 300.0)
+	await _fill(3)
+	print("CHORE feed | in the pen | %d" % (pen.call("ponies") as Array).size())
+	var pantry: Object = gs.get("inventory")
+	for id: StringName in pantry.call("ids"):
+		pantry.call("remove", id, int(pantry.call("count", id)))
+	for inst: Object in pen.call("ponies"):
+		inst.set("hunger", 0.8)
+	await _stand(pen.global_position + (_dirs().gate as Vector3) * 4.45)
+	var asked: Array[String] = []
+	for i in 80:
+		await _wait(0.1)
+		for b: Node in get_nodes_in_group(&"barks"):
+			if not asked.has(String((b as Label3D).text)):
+				asked.append(String((b as Label3D).text))
+	_say("feed", "hungry, nothing in the pantry", "prompt '%s', said in 8 s %s" % [_prompt(), asked])
+	pantry.call("add", &"hay", 20)
+	var s := 0.0
+	var seen := false
+	while s < 8.0:
+		await _wait(0.1)
+		s += 0.1
+		seen = seen or get_nodes_in_group(&"ate").size() > 0
+		if (pen.call("ponies") as Array).all(func(x: Object) -> bool: return float(x.get("hunger")) < 0.3):
+			break
+	await _wait(1.0)
+	var most := 0
+	for i in 60:
+		most = maxi(most, get_nodes_in_group(&"ate").size())
+		await _wait(0.1)
+	seen = seen or most > 0
+	print("CHORE feed | at one time | %d eating to be seen" % most)
+	_say("feed", "twenty bales come in", "all fed after %.1f s, food left %d, anything to see at the pen: %s" % [s, _food(pantry), seen or get_nodes_in_group(&"ate").size() > 0])
+
+
+func _gems() -> void:
+	await _clock(6, 420.0)
+	pen.call("take_gems")
+	pen.set("_gems_by_rarity", {0: 6, 1: 2})
+	await _stand(pen.global_position + (_dirs().gate as Vector3) * 5.6)
+	await _wait(3.0)
+	print("CHORE gems | before you are there | %d of them to see" % get_nodes_in_group(&"pen_gems").size())
+	await _stand(pen.global_position + (_dirs().gate as Vector3) * 4.45)
+	await _wait(1.0)
+	var pouch: Object = gs.get("gems")
+	_say("gems", "eight lie in the pen, at the gate", "prompt '%s', in the pen %d, in the pouch %d, to see: %s" % [_prompt(), pen.call("gems"), pouch.call("total"), get_nodes_in_group(&"pen_gems").size() > 0])
+	await _tap()
+	await _wait(1.0)
+	await _shut()
+	_say("gems", "E there", "in the pen %d, in the pouch %d" % [pen.call("gems"), pouch.call("total")])
+	var y: Node = ranch.get("_home_yard")
+	if y != null:
+		await _stand(y.call("heap", pen))
+		_say("gems", "on to the heap", "in the pen %d, in the pouch %d, toast '%s'" % [pen.call("gems"), pouch.call("total"), hud.call("toast_text")])
+
+
+## To and fro over the edge of a plot in brambles: how often does the card come and go?
+func _edge() -> void:
+	await _clock(6, 300.0)
+	eco.set("bits", 50)
+	for s: Node3D in ranch.call("_plot_slots"):
+		if not bool(s.call("is_overgrown")):
+			continue
+		var x := s.global_position + Vector3(4.77, 0, 0)
+		var last := ""
+		var flips := 0
+		var short := 0
+		var since := 0
+		for i in 600:
+			var at: Vector3 = x + Vector3(0.10 * sin(i * 0.13), 0, 0)
+			player.global_position = Vector3(at.x, player.global_position.y if i > 0 else (ranch.call("_ground_point", at) as Vector3).y + 0.1, at.z)
+			player.velocity = Vector3.ZERO
+			await physics_frame
+			since += 1
+			var p := _prompt()
+			if p != last:
+				flips += 1
+				if since < 40:
+					short += 1
+				since = 0
+				last = p
+		_say("edge", "%s, 0.1 m to and fro over its line for 10 s" % s.name, "the card changed %d times, %d of them within 0.7 s, last '%s'" % [flips, short, last])
+		return
+
+
+## The whispering game, with nothing but keys: sit, three rounds, up. And once more, up in the middle of it.
+func _pass() -> void:
+	var g: Node = ranch.get("_home_pass")
+	if g == null:
+		return
+	for day: int in [7, 8, 9]:
+		await _clock(day, 700.0)
+		await _fill(4 if day == 9 else 3)
+		if day == 9:
+			ranch.call("deliver_pony", (pen.call("ponies") as Array)[0].get("uid"))
+			await _wait(2.0)
+			Cinematic.shared(self).skip()
+			await _shut()
+			print("CHORE pass | one was sent today: gap night %s" % ranch.call("home_lamps").call("by_itself", pen))
+		await _stand(pen.global_position + (_dirs().gate as Vector3) * 9.0)
+		await _wait(5.0)
+		await _stand(g.call("seat_at", pen))
+		var p := _prompt()
+		print("CHORE pass | %d live here" % (pen.call("ponies") as Array).size())
+		print("CHORE pass | state seat %s pen %s phase %s day %s quiet %s dark %s offer '%s' at %.1f m" % [g.get("_seat"), g.get("_seat_pen"), g.get("_phase"), g.get("_day"),
+			ranch.call("pen_moments").call("_quiet"), ranch.call("home_lamps").call("dark", pen), g.call("offer", player.global_position), player.global_position.distance_to(g.call("seat_at", pen))])
+		await _tap()
+		var said: Array[String] = []
+		var s := 0.0
+		var worst := 0.0
+		while bool(g.get("busy")) and s < 90.0:
+			await _wait(0.2)
+			s += 0.2
+			for b: Node in get_nodes_in_group(&"barks"):
+				var w := String((b as Label3D).text)
+				if not said.has(w):
+					said.append(w)
+			if int(g.get("state")) == 2:
+				await _wait(0.8)
+				await _tap(&"move_right")
+				await _tap()
+				if day == 8:
+					R.press(&"move_back")
+					await _wait(0.6)
+					R.release(&"move_back")
+		_say("pass", "day %d, '%s'" % [day, p], "sat %.0f s, %s, on her feet %s" % [s, said, player.get("carried") == Vector3.INF])

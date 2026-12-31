@@ -71,8 +71,12 @@ func _run() -> void:
 				story.call("set_flag", f)
 			story.call("set_var", "caves_step", ((place.get("light") as Node).STEPS as Array).size())
 			story.call("set_var", "caves_day", d0)
-			for w: Variant in place.WAY:
-				way.append(Vector2(w.x, w.y))
+			# In, round the cart, and over the Split by the line the boulder takes, which is the one there is ground under.
+			way = [Vector2(0, 3), Vector2(3.4, 15), Vector2(3.4, 23)]
+			var line: Array = (load("res://world/caves_roll.gd") as GDScript).get_script_constant_map().PATH.duplicate()
+			line.reverse()
+			way.append_array(Array(line, TYPE_VECTOR2, &"", null))
+			way.append_array([Vector2(0, 186), Vector2(0, 192)] as Array[Vector2])
 		_:
 			place = ranch.call("deep_everfree")
 			for f: String in ["wood_met", "wood_found", "wood_kept", "wood_splinter", "wood_counted"]:
@@ -80,6 +84,9 @@ func _run() -> void:
 			story.call("set_var", "wood_day", d0)
 			for w: Variant in place.WAY:
 				way.append(Vector2(w.x, w.y))
+	# (The way's last point is in the wall behind it: she would walk on the spot.)
+	if which == "wood":
+		way[-1].y = minf(way[-1].y, 168.0)
 	tale = place.get("story")
 	for d in _arg("days", "1,2,4").split(","):
 		var day := d0 + d.to_int()
@@ -88,6 +95,8 @@ func _run() -> void:
 		if d == _arg("days", "1,2,4").split(",")[0]:
 			place.call("_build")
 			await _wait(3.0)
+		place.set("inside", false)
+		await _wait(0.3)
 		place.call("step_in", true) if place.has_method("step_in") else place.set("inside", true)
 		if which == "wood":
 			(place.get("rnl") as Node3D).visible = false
@@ -148,6 +157,14 @@ func _news(t: float) -> bool:
 	for n: Node3D in get_nodes_in_group(&"wild_visits"):
 		if n.is_visible_in_tree() and n.global_position.distance_to(player.global_position) < 16.0:
 			what.append("sees " + String(n.get_meta(&"wild", n.name)))
+	if tale.get("meets") != null:
+		if bool(tale.get("joke").get("small_now")):
+			what.append("she is small")
+		for m: StringName in tale.get("meets").get("met"):
+			what.append("meets the %s" % m)
+		for i in (tale.get("faces").get("trees") as Array).size():
+			if int(tale.get("faces").get("trees")[i].s) == 1:
+				what.append("a tree makes a face (%d)" % i)
 	for a in root.find_children("*", "StageActor", true, false) if Engine.get_physics_frames() % 30 == 0 else []:
 		if (a as Node3D).is_visible_in_tree() and (a as Node3D).global_position.distance_to(player.global_position) < 16.0:
 			what.append("meets %s" % a.get("id"))

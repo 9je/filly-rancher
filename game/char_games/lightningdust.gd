@@ -776,7 +776,8 @@ func ride_lost() -> void:
 func play_shot() -> Array:
 	if part_now == &"rocket" and st in [&"lit", &"ride", &"up"]:
 		var up := 3.0 * clampf(st_t / 1.3, 0.0, 1.0) if st == &"up" else 0.0
-		return [on_ground(mid) + _way_in * 11.5 + Vector3(0, 8.0, 0), on_ground(mid) + _way_in * 0.8 + Vector3(0, 0.6 + up, 0)]
+		# (Farther off than it was, 11.5 and 8.0: the near side of the round ran out of the picture. Filmed 2026-12-31.)
+		return [on_ground(mid) + _way_in * 14.0 + Vector3(0, 9.8, 0), on_ground(mid) + _way_in * 1.6 + Vector3(0, 0.6 + up, 0)]
 	return []
 
 

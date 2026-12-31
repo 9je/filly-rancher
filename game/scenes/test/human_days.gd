@@ -1306,6 +1306,10 @@ func _bodies(here: Vector3, hall: bool) -> void:
 func _stands(a: Node3D) -> void:
 	var id := a.get_instance_id()
 	var p := a.global_position
+	# (Aloe Blossom's guests sit in her bath up to the neck: "0.2 m in the ground" on every one of the lawns by the pens, 2026-12-31.)
+	for gm: Node in get_nodes_in_group(&"has_guests"):
+		if (gm.get("guests") as Array).has(a):
+			return
 	if a.has_method("is_held") and bool(a.call("is_held")) or _her_game != null and is_instance_valid(_her_game) and _her_game.pony == a:
 		return
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.9, 0), p - Vector3(0, 6.0, 0), CollisionLayers.WORLD | CollisionLayers.TERRAIN | CollisionLayers.PROPS)

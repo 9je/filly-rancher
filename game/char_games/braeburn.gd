@@ -249,7 +249,13 @@ func _hitch_up() -> void:
 	_go_on(&"plant")
 
 
+## (He stands behind you in the cart: with the lens at its usual 3.5 m it was his hat you looked at. Filmed 2026-12-31.)
+func stands_back() -> float:
+	return 6.4 if part_now == &"cart" and st in [&"wait", &"pull", &"out"] else 0.0
+
+
 func _cart(delta: float) -> void:
+	_stand_back(true)
 	match st:
 		&"plant":
 			# (One a tick.)
