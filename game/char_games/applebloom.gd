@@ -7,7 +7,16 @@ extends "res://char_games/char_game.gd"
 ##      another crate. And another. The tower leans: get under the side it is leaning to and it comes
 ##      back up; stay there and it goes over the other way. Hold her steady and she reaches it. Let
 ##      it go and down it all comes, and she lands on her head, delighted, and starts again.
-## (2026-12-22: it was the one crate and no more.)
+##   3. AND NOW, one of two (turn_kind, never the same one twice running):
+##      THE CUTIE POX. A mark pops up on her that was not there: a hoop, and it will not stop. Then plates. Run from pole to pole
+##      and give each a spin (E) before it falls, while the seeds of truth come up. All it takes is that she tells the truth.
+##      GRANNY SAYS AH BOUNCE. Off the branch she goes, and off your back, and up again, higher. Be where she comes down. A hen
+##      thinks it looks like fun.
+##
+## THE WIKI ("The Cutie Pox" and its gallery, "Apple Bloom"; looked at 2026-12-30): a yellow filly with a pink bow and a shining hoop round
+## her middle; then plates on sticks, all at once, on her nose; then tap dancing, French, lion taming, one mark after another
+## with a pop; Zecora's seeds of truth, which only come up when somepony tells it: it was Heart's Desire in the potion.
+## (2026-12-22: it was the one crate and no more. 2026-12-30: the crate and the tower, and nothing after them.)
 
 const CRATE_H := 0.8
 ## How far over it can lean, and how far is steady enough for her to go on up.
@@ -44,8 +53,16 @@ var _pop_t := 9.0
 var _set_up := false
 
 
+static var _last_turn := -1
+var turn_kind: StringName = &"pox"
+## &"bow", then turn_kind.
+var part_now: StringName = &"bow"
+const PROPS: Array[StringName] = [&"so_plate", &"flower", &"cc_puff"]
+
+
 func begin() -> void:
-	pass
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"pox", &"bounce"][_last_turn]
 
 
 func arena_size() -> float:
@@ -65,7 +82,8 @@ func _setup() -> void:
 	timeout = 42.0
 	shot_fades = false
 	# One crate shorter, and less of a wait on each (owner, 2026-12-24: "apple blooms is pretty long").
-	tall = by_tier(3, 3, 4)
+	# (And one more off it at the top, now that there is something after it. 2026-12-30.)
+	tall = by_tier(2, 3, 3)
 	unruly = by_tier(0.4, 0.55, 0.7)
 	if pony != null:
 		pony.set(&"scene_hold", true)
@@ -147,9 +165,17 @@ func start_play() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	cool = maxf(0.0, cool - delta)
-	if pony != null and stand == &"" and not pony.call("is_dashing"):
+	read_ahead(PROPS)
+	if pony != null and part_now == &"bow" and stand == &"" and not pony.call("is_dashing"):
 		pony_face(crate.global_position)
 	if done:
+		return
+	if part_now != &"bow":
+		st_t += delta
+		if part_now == &"pox":
+			_pox(delta)
+		else:
+			_bounce(delta)
 		return
 	if stand != &"":
 		_tower(delta)
@@ -166,21 +192,28 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return stand == &"" and cool <= 0.0 and player != null and flat(player.global_position, crate.global_position) < 1.7
+	if part_now == &"pox":
+		return _plate_by_you() >= 0
+	return part_now == &"bow" and stand == &"" and cool <= 0.0 and player != null and flat(player.global_position, crate.global_position) < 1.7
 
 
 func act() -> void:
+	if part_now == &"pox":
+		_spin(_plate_by_you())
+		return
 	_slide(_flat_dir(crate.global_position - player.global_position))
 
 
 func reset_round() -> void:
-	if stand != &"":
+	if part_now != &"bow" or stand != &"":
 		return
 	crate.global_position = crate_home + Vector3(0, 0.4, 0)
 	cool = 0.3
 
 
 func make_easier() -> void:
+	if part_now != &"bow":
+		return  # (`eased`: plates run longer, she hangs in the air longer.)
 	snap = 1.5
 	shove = 1.6
 	ring.scale = Vector3(1.5, 1.0, 1.5)
@@ -190,6 +223,10 @@ func make_easier() -> void:
 func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}
+	if part_now == &"pox":
+		return _bot_pox(want_win)
+	if part_now == &"bounce":
+		return _bot_bounce(want_win)
 	if stand != &"":
 		# Under the side it leans to, and out to the other before it goes that way.
 		# (Between, she stands out in front of it, touching nothing.)
@@ -272,7 +309,7 @@ func _crate_at(i: int) -> Vector3:
 
 ## The whole of the tower and her on it, from far enough back: her head was out of the picture.
 func play_shot() -> Array:
-	if stand == &"":
+	if stand == &"" or part_now != &"bow":
 		return []
 	var mid := target + Vector3(0, 2.1, 0)
 	var pts: Array[Vector3] = [mid]
@@ -346,7 +383,7 @@ func _tower(delta: float) -> void:
 				pony_to(pony.global_position, 1.0)
 				pony.global_position = on_ground(target + _flat_dir(target - tree) * 1.6) + Vector3(0, 0.05, 0)
 				puff(pony.global_position + Vector3(0, 0.3, 0), 1.6, Color(0.95, 0.9, 0.75, 0.8))
-				win()
+				_what_now()
 
 
 ## Another crate, kicked in under her: up a storey, and it all rocks.
@@ -455,10 +492,595 @@ func _got_it() -> void:
 
 
 func hint_point() -> Vector3:
-	return crate.global_position if stand == &"" and phase == &"play" else Vector3.INF
+	return crate.global_position if part_now == &"bow" and stand == &"" and phase == &"play" else Vector3.INF
 
 
 func _exit_tree() -> void:
 	super()
+	if is_instance_valid(pony) and _turned:
+		var v := pony.get(&"visuals") as Node3D
+		if v != null:
+			v.rotation.x = 0.0
 	if is_instance_valid(bow) and not is_ancestor_of(bow):
 		bow.queue_free()
+
+
+# --- after the bow ----------------------------------------------------------------------------------------
+
+var st: StringName = &""
+var st_t := 0.0
+## The middle of the open ground before her tree.
+var yard := Vector3.ZERO
+var front := Vector3.BACK
+## Her body has been turned over by us.
+var _turned := false
+
+
+func _go(to: StringName) -> void:
+	st = to
+	st_t = 0.0
+
+
+func can_ask() -> bool:
+	return part_now == &"bow" and super()
+
+
+func stands_back() -> float:
+	return 0.0 if part_now == &"bow" else (7.0 if part_now == &"pox" else 8.0)
+
+
+func _what_now() -> void:
+	part_now = turn_kind
+	stand = &"done"
+	front = _flat_dir(target - tree)
+	yard = open_spot(target + front * 3.0, 2.0, 3.0)
+	for i in tower.size():
+		var b := tower[i]
+		var tw := b.create_tween()
+		tw.tween_interval(0.12 * (tower.size() - i))
+		tw.tween_callback(func() -> void: puff(b.global_position, 1.3, Color(0.9, 0.8, 0.6, 0.8), 0.3, 0.5))
+		tw.tween_callback(b.hide)
+	ring.visible = false
+	_go(&"wait")
+
+
+# --- the cutie pox ----------------------------------------------------------------------------------------
+
+const PINKISH := Color(1.0, 0.45, 0.65)
+const POLE_H := 1.75
+const BY := 1.35
+const WARN_AT := 0.34
+## {"at", "n" (plate), "pole", "k" (how much spin is left), "a", "down"}
+var plates: Array[Dictionary] = []
+var plates_most := 4
+var seed_at := Vector3.ZERO
+var seed: Node3D
+var grown := 0.0
+var _next_plate := 1.0
+var _hoop: MeshInstance3D
+var _pops := 0
+var _rattle := 0.0
+var _clear_run := true
+
+
+## A stick, whittled: not a tube.
+func _stick(at: Vector3) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var m := MeshInstance3D.new()
+	var st_ := SurfaceTool.new()
+	st_.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SIDES := 6
+	var rings := [[0.0, 0.07], [0.5, 0.055], [1.1, 0.06], [1.5, 0.04], [POLE_H, 0.022]]
+	for i in rings.size() - 1:
+		for k in SIDES:
+			var a := TAU * k / SIDES
+			var b := TAU * (k + 1) / SIDES
+			var bend := func(h: float) -> Vector3: return Vector3(0.035 * sin(h * 2.6), h, 0.025 * sin(h * 3.7))
+			var p := [Vector3(cos(a), 0, sin(a)) * rings[i][1] + bend.call(rings[i][0]), Vector3(cos(b), 0, sin(b)) * rings[i][1] + bend.call(rings[i][0]),
+				Vector3(cos(b), 0, sin(b)) * rings[i + 1][1] + bend.call(rings[i + 1][0]), Vector3(cos(a), 0, sin(a)) * rings[i + 1][1] + bend.call(rings[i + 1][0])]
+			for q: int in [0, 2, 1, 0, 3, 2]:
+				st_.add_vertex(p[q])
+	st_.generate_normals()
+	m.mesh = st_.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.86, 0.68, 0.42)
+	mat.roughness = 1.0
+	m.material_override = mat
+	n.add_child(m)
+	n.global_position = at
+	return n
+
+
+## A mark she never had, with a pop.
+func _pop_mark(words: String) -> void:
+	_pops += 1
+	var at := pony.global_position + Vector3(0, 0.8, 0) + front.cross(Vector3.UP) * 0.4
+	burst(at, Color.from_hsv(fmod(0.13 * _pops, 1.0), 0.55, 1.0), 9, 0.06)
+	scene_cue(&"pop_up", -4.0, 1.0 + 0.1 * _pops)
+	pony_act(&"startle" if _pops % 2 == 1 else &"hop")
+	if words != "":
+		say(words)
+
+
+func _pox(delta: float) -> void:
+	if _hoop != null:
+		# Round her middle, and round, and never quite level.
+		_hoop.global_position = pony.global_position + Vector3(0, 0.62 + 0.06 * sin(t * 8.0), 0)
+		_hoop.global_basis = Basis(Vector3(sin(t * 8.0), 0, cos(t * 8.0)).normalized(), 0.22) * Basis(Vector3.UP, t * 9.0)
+		var v := pony.get(&"visuals") as Node3D
+		if v != null:
+			v.position.x = 0.07 * sin(t * 8.0)
+			v.position.z = 0.07 * cos(t * 8.0)
+	match st:
+		&"wait":
+			if st_t > 0.7 and _hoop == null:
+				plates_most = by_tier(4, 5, 5)
+				pony_to(yard, 4.5)
+				_pop_mark("Huh? Where'd THAT come from?")
+				_hoop = MeshInstance3D.new()
+				var torus := TorusMesh.new()
+				torus.inner_radius = 0.72
+				torus.outer_radius = 0.79
+				torus.rings = 28
+				torus.ring_segments = 6
+				_hoop.mesh = torus
+				var gold := StandardMaterial3D.new()
+				gold.albedo_color = Color(1.0, 0.82, 0.3)
+				gold.emission_enabled = true
+				gold.emission = Color(0.9, 0.6, 0.15)
+				gold.emission_energy_multiplier = 0.35
+				gold.roughness = 0.35
+				_hoop.material_override = gold
+				_hoop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(_hoop)
+				show_mood(&"oh", 2.0)
+			if st_t > 2.2:
+				seed_at = on_ground(yard + front * 1.6)
+				seed = model(&"flower", seed_at, 0.05)
+				_go(&"spin")
+				_another_plate()
+				say("Ah can't stop! PLATES?!")
+		&"spin":
+			_spinning(delta)
+		&"truth":
+			_truth(delta)
+
+
+## All round her, never two together.
+func _another_plate() -> void:
+	var i := plates.size()
+	var a: float = [0.55, 2.6, 4.2, 1.6, 5.4][i]
+	var at := open_spot(yard + front.rotated(Vector3.UP, a) * 3.9, 0.7, 2.0)
+	var pole := _stick(at)
+	var n := model(&"so_plate", at + Vector3(0, POLE_H + 2.5, 0), 1.35)
+	n.create_tween().tween_property(n, "global_position:y", at.y + POLE_H, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var cue := ground_cue(at, PINKISH, 1.0, 1.4)
+	plates.append({"at": at, "n": n, "pole": pole, "k": 1.0, "a": 0.0, "down": -0.4, "cue": cue})
+	puff(at + Vector3(0, 0.3, 0), 1.0, Color(1, 1, 1, 0.8))
+
+
+func _plate_by_you() -> int:
+	var best := -1
+	var near := BY
+	if part_now != &"pox" or st != &"spin":
+		return -1
+	for i in plates.size():
+		var d := flat(player.global_position, plates[i].at)
+		if d < near and float(plates[i].k) < 0.8 and float(plates[i].down) <= 0.0:
+			near = d
+			best = i
+	return best
+
+
+func _spin(i: int) -> void:
+	if i < 0:
+		return
+	plates[i].k = 1.0
+	scene_cue(&"spin_swish", -5.0, 1.1 + 0.08 * i)
+	glint((plates[i].at as Vector3) + Vector3(0, POLE_H + 0.4, 0), Color(1.0, 0.9, 0.5))
+	pony_act(&"hop")
+	if player.has_method("play_once"):
+		player.call("play_once", &"rear")
+
+
+func _spinning(delta: float) -> void:
+	if not pony.call("is_dashing"):
+		if flat(pony.global_position, yard) > 0.6:
+			pony_to(yard, 4.0)
+		else:
+			pony_face(player.global_position)
+	_next_plate -= delta
+	if _next_plate <= 0.0 and plates.size() < plates_most:
+		_next_plate = 3.4
+		_another_plate()
+		_pop_mark(["", "", "Ooh la la! ...What's that mean?", "Zut alors!", "Why am Ah LION TAMING?"][plates.size() - 1])
+	var worst := 1.0
+	_rattle -= delta
+	for i in plates.size():
+		var q := plates[i]
+		var at: Vector3 = q.at
+		var n: Node3D = q.n
+		var cue := q.cue as Decal
+		if float(q.down) > 0.0:
+			# On the grass, in pieces; and here comes another.
+			q.down = float(q.down) - delta
+			if float(q.down) <= 0.0:
+				n.visible = true
+				n.global_position = at + Vector3(0, POLE_H, 0)
+				q.k = 0.9
+				scene_cue(&"pop_up", -10.0, 1.4)
+			continue
+		if float(q.down) < 0.0:
+			q.down = minf(0.0, float(q.down) + delta)
+			continue
+		q.k = float(q.k) - delta / (by_tier(10.5, 9.2, 8.0) * (1.4 if eased else 1.0))
+		var k := maxf(float(q.k), 0.0)
+		worst = minf(worst, k)
+		q.a = float(q.a) + delta * (3.0 + 16.0 * k)
+		var tip := 0.05 + 0.5 * (1.0 - k) * (1.0 - k)
+		var lean := Vector3(sin(float(q.a) * 0.45), 0, cos(float(q.a) * 0.45))
+		n.global_basis = (Basis(lean, tip) * Basis(Vector3.UP, float(q.a))).scaled(Vector3.ONE * 1.35)
+		n.global_position = at + Vector3(0.12 * (1.0 - k) * sin(t * 9.0), POLE_H, 0)
+		(q.pole as Node3D).rotation.z = 0.06 * (1.0 - k) * sin(t * 9.0)
+		var bad := k < WARN_AT
+		cue.visible = k < 0.8
+		GroundCueScript.set_color(cue, Color(1.0, 0.25, 0.25) if bad else Color(1.0, 0.85, 0.35))
+		cue.emission_energy = 1.2 + (2.4 * absf(sin(t * 9.0)) if bad else 0.0)
+		if bad and _rattle <= 0.0:
+			_rattle = 0.5
+			scene_cue(&"tw_wiggle", -12.0, 1.5)
+			glint(at + Vector3(0, POLE_H + 0.5, 0), Color(1.0, 0.4, 0.4))
+		if k <= 0.0:
+			_falls(q)
+			return
+	# The seeds come up while every plate is.
+	if plates.size() >= 2:
+		grown = minf(1.0, grown + delta / by_tier(19.0, 22.0, 25.0))
+	seed.scale = Vector3.ONE * lerpf(0.15, 1.5, grown)
+	seed.global_position = seed_at + Vector3(0, 0.6 * seed.scale.x + 0.02, 0)
+	seed.rotation.z = 0.1 * sin(t * 2.0)
+	if int(grown * 6.0) != int((grown - delta / 25.0) * 6.0):
+		glint(seed_at + Vector3(0, 1.0 + grown, 0), Color(0.6, 1.0, 0.6))
+	if grown >= 1.0:
+		for q in plates:
+			(q.cue as Node3D).visible = false
+		_go(&"truth")
+
+
+func _falls(q: Dictionary) -> void:
+	var n: Node3D = q.n
+	n.visible = false
+	q.down = 1.5
+	_clear_run = false
+	var at: Vector3 = q.at
+	for i in 5:
+		var bit := model(&"so_plate", at + Vector3(0, 0.5, 0), 0.4)
+		var to := on_ground(at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))) + Vector3(0, 0.06, 0)
+		var tw := bit.create_tween()
+		tw.tween_property(bit, "global_position", at.lerp(to, 0.5) + Vector3(0, 0.9, 0), 0.16)
+		tw.tween_property(bit, "global_position", to, 0.2)
+		tw.tween_interval(0.8)
+		tw.tween_property(bit, "scale", Vector3.ZERO, 0.2)
+		tw.tween_callback(bit.queue_free)
+	scene_cue(&"tw_china", -4.0)
+	jolt(0.08)
+	grown = maxf(0.0, grown - 0.12)
+	if misses < 2:
+		say("That was Granny's GOOD plate!")
+	fail()
+
+
+var _told := 0
+
+
+func _truth(delta: float) -> void:
+	for q in plates:
+		if float(q.down) > 0.0:
+			continue
+		q.a = float(q.a) + delta * 12.0
+		if _told < 3:
+			(q.n as Node3D).global_basis = Basis(Vector3.UP, float(q.a)).scaled(Vector3.ONE * 1.35)
+	if _told == 0:
+		_told = 1
+		pony_face(player.global_position)
+		show_mood(&"shy", 2.0)
+		say("Okay! It was the POTION!")
+	elif _told == 1 and st_t > 1.5:
+		_told = 2
+		# Up it comes, all at once.
+		scene_cue(&"g3_bless", -2.0, 1.2)
+		burst(seed_at + Vector3(0, 1.4, 0), Color(0.7, 1.0, 0.7), 16, 0.12)
+		seed.create_tween().tween_property(seed, "scale", Vector3.ONE * 2.2, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	elif _told == 2 and st_t > 2.3:
+		_told = 3
+		_hoop.queue_free()
+		_hoop = null
+		_still()
+		show_mood(&"happy", 3.0)
+		for i in _pops:
+			puff(pony.global_position + Vector3(randf_range(-0.5, 0.5), 0.8, randf_range(-0.5, 0.5)), 0.7, Color.from_hsv(fmod(0.13 * i, 1.0), 0.5, 1.0, 0.9))
+		seed.visible = false
+		# And the plates? If you never lost one they come down in a stack. If you did, they are in a mood.
+		for i in plates.size():
+			var n: Node3D = plates[i].n
+			n.visible = true
+			n.basis = Basis.from_scale(Vector3.ONE * 1.35)
+			var to := on_ground(yard - front * 1.2) + Vector3(0, 0.05 + 0.1 * i, 0)
+			var tw := n.create_tween()
+			tw.tween_interval(0.16 * i)
+			if _clear_run:
+				tw.tween_property(n, "global_position", n.global_position.lerp(to, 0.5) + Vector3(0, 1.2, 0), 0.2)
+				tw.tween_property(n, "global_position", to, 0.2)
+				tw.tween_callback(func() -> void: sound(StringName("dig_gem_%d" % (i + 3)), to))
+			else:
+				tw.tween_property(n, "global_position:y", (plates[i].at as Vector3).y + 0.05, 0.25).set_ease(Tween.EASE_IN)
+				tw.tween_callback(func() -> void:
+					scene_cue(&"tw_china", -7.0, 1.0 + 0.08 * i)
+					n.hide())
+	elif _told == 3 and st_t > 3.7:
+		_told = 4
+		say("Not ONE broke! Granny'll faint!" if _clear_run else "...Ah'll get the broom.")
+		pony_act(&"hop" if _clear_run else &"sad")
+	elif _told == 4 and st_t > 5.2:
+		win()
+
+
+func _still() -> void:
+	var v := pony.get(&"visuals") as Node3D
+	if v != null:
+		v.position.x = 0.0
+		v.position.z = 0.0
+
+
+func _bot_pox(want_win: bool) -> Dictionary:
+	if st != &"spin":
+		return {"to": Vector3.INF}
+	if not want_win:
+		return {"to": yard + front * 6.0}
+	var best := -1
+	var least := 0.8
+	for i in plates.size():
+		if float(plates[i].down) <= 0.0 and float(plates[i].k) < least:
+			least = plates[i].k
+			best = i
+	if best < 0:
+		return {"to": Vector3.INF}
+	var at: Vector3 = plates[best].at
+	var on := at + _flat_dir(player.global_position - at) * 0.8
+	return {"to": on, "act": _plate_by_you() == best and Engine.get_process_frames() % 2 == 0, "eyes": at + Vector3(0, POLE_H, 0)}
+
+
+# --- granny says ah bounce --------------------------------------------------------------------------------
+
+const BACK_UP := 1.25
+const HIT := 1.3
+var bounces := 0
+var bounce_need := 8
+var _b_from := Vector3.ZERO
+var _b_to := Vector3.ZERO
+var _b_secs := 1.6
+var _b_h := 3.0
+var _b_cue: Node3D
+var _hen: Node3D
+var _hen_t := 0.0
+var _hen_from := Vector3.ZERO
+var _hen_to := Vector3.ZERO
+var _loot: Array[Node3D] = []
+
+
+func _bounce(delta: float) -> void:
+	_hen_too(delta)
+	for i in _loot.size():
+		_loot[i].rotation.y += delta * 2.0
+	match st:
+		&"wait":
+			if st_t > 0.6 and _b_cue == null:
+				bounce_need = by_tier(7, 8, 9)
+				# Back up on the bough, and off it.
+				var up := on_ground(tree) + front * 1.9 + Vector3(0, 2.6, 0)
+				puff(pony.global_position + Vector3(0, 0.6, 0), 1.5, Color(1, 1, 1, 0.8))
+				_b_from = up
+				_hold_her(up)
+				pony_act(&"hop")
+				say("Granny's right! Ah DO bounce!")
+				_b_cue = drop_cue(yard, true, HIT)
+				_b_cue.visible = false
+			if _b_cue != null:
+				_hold_her(_b_from)
+				pony_face(player.global_position)
+			if st_t > 2.2:
+				say("Catch me on your back!")
+				_b_to = yard
+				_leap(by_tier(2.3, 2.1, 1.9), 1.0)
+		&"air":
+			var k := clampf(st_t / _b_secs, 0.0, 1.0)
+			var arc := 4.0 * k * (1.0 - k) * _b_h
+			_hold_her(_b_from.lerp(_b_to + Vector3(0, BACK_UP, 0), k) + Vector3(0, arc, 0))
+			_turn_over(TAU * k * (1.0 if bounces % 3 != 2 else 2.0))
+			drop_fill(_b_cue, k)
+			if k >= 1.0:
+				_comes_down()
+		&"flop":
+			_turn_over(0.0)
+			if st_t > 1.4:
+				# On to your back again, if you are there; else from the grass.
+				_b_from = pony.global_position
+				var away := _flat_dir(player.global_position - yard)
+				_b_to = on_ground(yard + away * minf(flat(player.global_position, yard), 2.0))
+				_leap(by_tier(1.9, 1.75, 1.6), 1.6)
+		&"last":
+			_last_one()
+
+
+func _turn_over(a: float) -> void:
+	var v := pony.get(&"visuals") as Node3D
+	if v != null:
+		v.rotation.x = a
+		_turned = true
+
+
+func _leap(secs: float, high: float) -> void:
+	_b_secs = secs * (1.2 if eased else 1.0)
+	_b_h = high
+	_b_cue.visible = true
+	_b_cue.global_position = on_ground(_b_to)
+	drop_fill(_b_cue, 0.0)
+	_go(&"air")
+
+
+func _comes_down() -> void:
+	var here := on_ground(_b_to)
+	if flat(player.global_position, here) > HIT or up_by() > 1.0:
+		_hold_her(here)
+		_turn_over(0.0)
+		_b_cue.visible = false
+		scene_cue(&"rump_thud", -2.0)
+		puff(here + Vector3(0, 0.3, 0), 2.0, Color(0.85, 0.95, 0.65, 0.9))
+		jolt(0.15)
+		pony_act(&"laugh")
+		bounces = maxi(0, bounces - 1)
+		if misses < 2:
+			say("Ha! Missed me! Again!")
+		_go(&"flop")
+		fail()
+		return
+	bounces += 1
+	scene_cue(&"pinkie_boing", -4.0, 0.9 + 0.05 * bounces)
+	sound(StringName("dig_gem_%d" % clampi(bounces, 1, 9)), here)
+	jolt(0.05)
+	if player.has_method("play_once"):
+		player.call("play_once", &"cower")
+	puff(player.global_position + Vector3(0, BACK_UP, 0), 0.9, Color(1, 1, 1, 0.8), 0.2, 0.3)
+	_pick_apple()
+	_b_from = here + Vector3(0, BACK_UP, 0)
+	if bounces >= bounce_need:
+		# The big one. She is gone for a while.
+		_b_to = on_ground(yard)
+		_b_cue.visible = false
+		_turn_over(0.0)
+		pony_act(&"startle")
+		scene_cue(&"fall_whistle", -6.0, 1.6)
+		sound(&"boom_launch", here)
+		_go(&"last")
+		return
+	if bounces == 3:
+		_hen_joins()
+	var secs: float = by_tier(1.95, 1.75, 1.58)
+	var far := randf_range(1.9, 2.5 + 0.12 * bounces)
+	var way := front.rotated(Vector3.UP, randf() * TAU)
+	var to := here + way * far
+	if flat(to, yard) > 3.4:
+		to = here + _flat_dir(yard - here).rotated(Vector3.UP, randf_range(-0.7, 0.7)) * far
+	_b_to = open_spot(to, 0.6, 1.5)
+	if bounces == 1:
+		say("YEEHAW!")
+	_leap(secs + 0.5 * turn_secs(_b_to), 2.2 + 0.18 * bounces)
+
+
+## Each time, she comes down with one more apple than she went up with.
+func _pick_apple() -> void:
+	var i := _loot.size()
+	var a := model(&"apple", pony.global_position + Vector3(0, 1.0, 0), 0.9)
+	tint(a, Color(0.93, 0.16, 0.13))
+	var row := on_ground(yard - front * 3.2 + front.cross(Vector3.UP) * (0.45 * (i - bounce_need * 0.5))) + Vector3(0, 0.2, 0)
+	var tw := a.create_tween()
+	tw.tween_property(a, "global_position", a.global_position.lerp(row, 0.5) + Vector3(0, 1.6, 0), 0.25).set_ease(Tween.EASE_OUT)
+	tw.tween_property(a, "global_position", row, 0.25).set_ease(Tween.EASE_IN)
+	_loot.append(a)
+
+
+func _hen_joins() -> void:
+	_hen = (load("res://encounters/critters.gd") as GDScript).call("chicken")
+	add_child(_hen)
+	_hen.scale = Vector3.ONE * 1.2
+	_hen_from = on_ground(yard - front * 4.0)
+	_hen_to = _hen_from
+	_hen_t = 1.0
+	scene_cue(&"cluck", -4.0)
+
+
+## She does it off the ground, half a beat behind, and is much better at it.
+func _hen_too(delta: float) -> void:
+	if _hen == null:
+		return
+	_hen_t += delta / 0.8
+	if _hen_t >= 1.0:
+		_hen_t = 0.0
+		_hen_from = _hen_to
+		var behind := player.global_position + _flat_dir(yard - player.global_position).rotated(Vector3.UP, 1.1) * 1.5
+		_hen_to = on_ground(_hen_from.move_toward(behind, 2.4))
+		_hen.look_at(_hen.global_position + _flat_dir(_hen_to - _hen_from + front * 0.01), Vector3.UP)
+	_hen.global_position = _hen_from.lerp(_hen_to, _hen_t) + Vector3(0, sin(_hen_t * PI) * (1.1 + 0.1 * bounces), 0)
+
+
+## Up out of the picture; the shadow; and there she is, and not alone.
+func _last_one() -> void:
+	const UP := 0.9
+	const GONE := 2.4
+	if st_t < UP:
+		_hold_her(_b_from + Vector3(0, 26.0 * pow(st_t / UP, 1.3), 0))
+		_turn_over(0.0)
+		return
+	if _told == 0:
+		_told = 1
+		_b_cue.visible = true
+		_b_cue.global_position = on_ground(_b_to)
+	drop_fill(_b_cue, clampf((st_t - UP) / GONE, 0.0, 1.0))
+	if st_t < UP + GONE - 0.7:
+		_hold_her(_b_from + Vector3(0, 26.0, 0))
+		return
+	var k := clampf((st_t - UP - GONE + 0.7) / 0.7, 0.0, 1.0)
+	var you := player.global_position
+	var there := flat(you, _b_to) < HIT * 1.15
+	var on := (you if there and k > 0.5 else _b_to) + Vector3(0, BACK_UP, 0)
+	if k < 1.0:
+		_hold_her(on + Vector3(0, 22.0 * (1.0 - k), 0))
+		return
+	if _told == 1:
+		_b_cue.visible = false
+		if not there:
+			_told = 0
+			_hold_her(on_ground(_b_to))
+			scene_cue(&"rump_thud", 0.0)
+			puff(_b_to + Vector3(0, 0.3, 0), 2.4, Color(0.85, 0.95, 0.65, 0.9))
+			jolt(0.25)
+			pony_act(&"laugh")
+			say("...Ah saw Cloudsdale!")
+			bounces -= 1
+			_go(&"flop")
+			fail()
+			return
+		_told = 2
+		scene_cue(&"cc_poomf", -2.0)
+		jolt(0.2)
+		pony_act(&"hop")
+		burst(on, Color(1.0, 0.9, 0.5), 14, 0.0)
+		for a in _loot:
+			if not is_instance_valid(a):
+				continue
+			var y := a.global_position.y
+			var tw := a.create_tween()
+			tw.tween_property(a, "global_position:y", y + 0.9, 0.2).set_ease(Tween.EASE_OUT)
+			tw.tween_property(a, "global_position:y", y, 0.2).set_ease(Tween.EASE_IN)
+		# A cloud has come down with her. It stays a moment.
+		var cl := model(&"cc_puff", on + Vector3(0, 0.1, 0), 1.6)
+		var ct := cl.create_tween()
+		ct.tween_interval(1.4)
+		ct.tween_property(cl, "scale", Vector3.ZERO, 0.4)
+		ct.tween_callback(cl.queue_free)
+	# On your back she stays, wherever you go.
+	_hold_her(you + Vector3(0, BACK_UP, 0))
+	if _told == 2 and st_t > UP + GONE + 0.8:
+		_told = 3
+		say("Ah brung you a cloud!" if misses < 2 else "Ouch. AGAIN! AGAIN!")
+	if _told == 3 and st_t > UP + GONE + 2.3:
+		_told = 4
+		_hold_her(on_ground(you + front * 1.4))
+		win()
+
+
+func _bot_bounce(want_win: bool) -> Dictionary:
+	if st == &"air" or st == &"last" and _told < 2:
+		return {"to": _b_to if want_win else yard + front * 7.0, "eyes": pony.global_position}
+	return {"to": Vector3.INF}
