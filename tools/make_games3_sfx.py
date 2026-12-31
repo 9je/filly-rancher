@@ -39,13 +39,13 @@ env = np.minimum(1, t / .015) * np.where(t < .1, .55, 1) * np.exp(-np.maximum(0,
 pea = .62 + .38 * np.sin(2 * np.pi * 38 * t + np.sin(2 * np.pi * 7 * t))
 f = 2850 + 60 * np.sin(2 * np.pi * 38 * t)
 ph = 2 * np.pi * np.cumsum(f) / SR
-save("g3_tweet", (np.sin(ph) + .5 * np.sin(ph * 1.07) + .12 * np.sin(2 * ph)) * pea * env + band(rng.normal(size=len(t)), 2500, 6000) * .12 * env, .7)
+save("g3_tweet", (np.sin(ph) + .5 * np.sin(ph * 1.07) + .12 * np.sin(2 * ph)) * pea * env + band(rng.normal(size=len(t)), 2500, 6000) * .12 * env, .55)
 
 # A rocket, three seconds: catches, roars, coughs out.
 t = ts(3.2)
 r = band(rng.normal(size=len(t)), 60, 420) * 2.2 + band(rng.normal(size=len(t)), 500, 2600) * .7
 env = np.minimum(1, t / .12) * (1 + .25 * np.sin(2 * np.pi * 11 * t + 2 * np.sin(2 * np.pi * 1.7 * t))) * np.exp(-np.maximum(0, t - 2.5) * 5)
-save("g3_rocket", np.tanh(r * env * 1.4), .85)
+save("g3_rocket", np.tanh(r * env * .8), .48)
 
 # Air out of a balloon through its neck: a flapping buzz that climbs and drops as it goes round.
 t = ts(3.0)
@@ -73,4 +73,4 @@ t = ts(.75)
 f = np.where(t < .16, 1500 + 3800 * t, 2100 * np.exp(-(t - .16) * 5) + 500)
 ph = 2 * np.pi * np.cumsum(f) / SR
 bell = sum(np.sin(2 * np.pi * q * t) * np.exp(-np.maximum(0, t - .16) * d) for q, d in ((1318, 6), (1976, 7), (2637, 9))) * (t > .16)
-save("g3_bless", np.sin(ph) * np.where(t < .16, np.minimum(1, t / .02), np.exp(-(t - .16) * 14)) + .4 * bell, .7)
+save("g3_bless", np.sin(ph) * np.where(t < .16, np.minimum(1, t / .02), np.exp(-(t - .16) * 14)) + .4 * bell, .6)

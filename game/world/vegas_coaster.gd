@@ -60,6 +60,9 @@ var _gap := 13.0
 var _bonks := 0
 var _spur: TrackScript
 var _gone := false
+## A sign has just had his hair: the lens goes in on him for this long.
+const NEAR := 0.95
+var _near := 0.0
 
 
 func setup(story: Node3D) -> void:
@@ -152,6 +155,7 @@ func ready_up(guide_: StageActor, last := false) -> void:
 	_gap = 13.0
 	_bonks = 0
 	_gone = false
+	_near = 0.0
 	if last:
 		_lay_out_last(main)
 	else:
@@ -195,7 +199,8 @@ func _lay_out_last(main: TrackScript) -> void:
 				n.transform = x * Transform3D(Basis.IDENTITY, Vector3(1.15 * r[2], 1.75 + 1.0 * r[3], 0))
 			"sign":
 				n = GameProps.make_vegas(&"vg_icon_show")
-				n.transform = x * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.25), Vector3(0, 2.1, 0))
+				# (Its lit side to you: the back of it was a black cloud over half the picture.)
+				n.transform = x * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 1.1), Vector3(0, 2.1, 0))
 			"shoe":
 				n = Node3D.new()
 				var shoe := GameProps.make(&"ga_shoe")
@@ -230,7 +235,9 @@ func _he_comes(dt: float) -> void:
 		_him.clip(&"idle", 0.0)
 		_him.express(&"smug", 0.0)
 		_hm = m - 34.0
-	_gap = lerpf(_gap, 12.0 + 1.6 * sin(_t * 1.3), 1.0 - exp(-0.9 * dt))
+	# (On your tail: at twelve meters he was a dot all the way. What a sign does to him is seen first; then he drops back.)
+	_near = maxf(0.0, _near - dt)
+	_gap = lerpf(_gap, 6.6 + 0.9 * sin(_t * 1.3), 1.0 - exp((-2.6 if _near > 0.0 else -1.1) * dt))
 	_hm = maxf(_hm, lerpf(_hm, m - _gap, 1.0 - exp(-2.2 * dt)))
 	var x := main.at(_hm)
 	if _hm >= LEFT_AT:
@@ -261,7 +268,8 @@ func _he_comes(dt: float) -> void:
 ## Not his face: his hair. Each sign has a little more of it.
 func _bonk(x: Transform3D) -> void:
 	_bonks += 1
-	_gap = 21.0
+	_near = NEAR
+	s.call("after", NEAR, func() -> void: _gap = 14.0)
 	_jolt = maxf(_jolt, 0.4)
 	s.call("snd", "clank", x.origin, 6.0, 30.0, 0.8)
 	_him.express(&"dazed_goofy", 0.0)
@@ -620,7 +628,7 @@ func _meet() -> void:
 				if lean * r.side > -0.35:
 					(r.node as Node3D).visible = false
 					_bump("clank")
-					_gap = 7.0
+					_gap = 5.0
 				else:
 					s.call("snd", "swoop", here().origin, -4.0, 20.0)
 					var n: Node3D = r.node
@@ -772,7 +780,9 @@ func _look(dt: float) -> void:
 	var room := id in ["stage", "back", "hall"]
 	var behind := 4.7 if room else 6.6
 	# (Backwards, the lens goes first, and what stands on the rails went by inside it: over the top of that.)
-	var high_ := 2.3 if room else 3.9 if backwards else 3.1
+	if backwards:
+		behind = 5.8
+	var high_ := 2.3 if room else 4.1 if backwards else 3.1
 	# (Where it breaks off, the main line goes up through where the lens would be: it ducks under.)
 	if id == "round" and not backwards:
 		high_ = lerpf(high_, 1.5, smoothstep(float(_legs[leg].to) - 12.0, float(_legs[leg].to), m))
@@ -785,6 +795,12 @@ func _look(dt: float) -> void:
 	var eye := e.origin + e.basis.y * high_
 	var at := a.origin + a.basis.y * 1.3
 	var up := e.basis.y.lerp(a.basis.y, 0.4).normalized()
+	if backwards:
+		# (Where the rails bend up behind you, over the top, you two were below the picture.)
+		var you := here().origin - o + here().basis.y * 1.5
+		at = at.lerp(you, clampf((1.0 - e.basis.y.dot(a.basis.y)) * 2.2, 0.0, 0.85))
+		if _near > 0.0 and _him != null and not _gone:
+			at = at.lerp(_him.global_position - o + _his.global_basis.y * 1.5, smoothstep(0.0, 0.3, _near) * 0.8)
 	if id == "back":
 		# She looks round at it, so you do.
 		var x := here()
@@ -795,7 +811,8 @@ func _look(dt: float) -> void:
 		up = Vector3.UP
 	var sh := _jolt * _jolt * 0.35 + 0.012 * speed / 20.0
 	eye += Vector3(sin(_t * 41.0), sin(_t * 47.0 + 1.0), 0) * sh
-	_fov = lerpf(_fov, 60.0 + clampf(speed, 0.0, 27.0) * 0.9 if not room else 64.0, 1.0 - exp(-3.0 * dt))
+	var wide := 64.0 if room else 34.0 if _near > 0.0 else 52.0 + clampf(speed, 0.0, 27.0) * 0.5 if backwards else 60.0 + clampf(speed, 0.0, 27.0) * 0.9
+	_fov = lerpf(_fov, wide, 1.0 - exp((-11.0 if _near > 0.0 else -3.0) * dt))
 	if _was_leg != leg or _cam == Vector3.INF:
 		_was_leg = leg
 		_cam = eye

@@ -1012,14 +1012,14 @@ func _last_bow() -> void:
 				x.origin += place.get("O") as Vector3
 				his.global_transform = x
 				gladmane.global_transform = x * Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, 0.6, 0.35)), 0.0, 1.0, 3.6)
-			return {"from": at(5.4, 60.0, 2.2), "to": at(6.4, 63.0, 3.4), "look_node": his, "look_height": 1.4, "fov": 58.0, "sets": false}, "call": func() -> void:
+			return {"from": at(2.6, 63.0, 5.4), "to": at(3.0, 65.0, 6.0), "look_node": his, "look_height": 1.4, "fov": 58.0, "sets": false}, "call": func() -> void:
 				snd("crash", at(0.0, 27.0), 4.0, 30.0)
 				after(0.5, func() -> void: say(gladmane, "bye", "Thank you very MUUUCH!"))},
 		{"setup": func() -> Dictionary:
 			place.call("go", &"yonder")
 			his.visible = false
 			gladmane.visible = false
-			return {}, "from": at(1.4, -51.4, 3.2), "to": at(1.4, -52.0, 3.0), "look": at(1.2, -58.0, 2.4), "time": 4.4, "with_you": true, "fov": 50.0, "call": func() -> void:
+			return {}, "from": at(0.6, -51.4, 3.2), "to": at(0.6, -52.0, 3.0), "look": at(1.2, -58.0, 2.4), "time": 4.4, "with_you": true, "fov": 50.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			crowd.call("all", "up", 1.4)
 			snd("claps", at(-9.0, -52.0), 0.0, 20.0)
