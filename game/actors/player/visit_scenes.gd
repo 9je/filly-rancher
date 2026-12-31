@@ -281,12 +281,31 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 		return
 
 
+## Scene -> its script, once read; and those that were asked for (as CanonSpots.read_ahead: 15 to 30 ms on the spot).
+static var _scripts := {}
+static var _asked := {}
+
+
 static func _script_of(v: Dictionary) -> GDScript:
-	return load("res://encounters/visits/%s.gd" % String(v["scene"])) as GDScript
+	var file := "res://encounters/visits/%s.gd" % String(v["scene"])
+	if not _scripts.has(file):
+		_scripts[file] = ReaderScript.take(file) if _asked.get(file, false) else load(file)
+	return _scripts[file]
+
+
+static func _script_read(v: Dictionary) -> bool:
+	var file := "res://encounters/visits/%s.gd" % String(v["scene"])
+	if ReaderScript.no_picture or _scripts.has(file):
+		return true
+	if not _asked.has(file):
+		_asked[file] = ReaderScript.ask(file) == OK
+	return not _asked[file] or not ReaderScript.status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 ## Pinkie's other body is read on a worker first: read in the frame it is worn, it is a freeze.
 static func _loaded(v: Dictionary) -> bool:
+	if not _script_read(v):
+		return false
 	if v["host"] != &"pinkiepie":
 		return true
 	if not ReaderScript.no_picture:
