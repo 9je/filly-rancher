@@ -2210,7 +2210,7 @@ const LOOK_RIM := 0.5
 static var _drum: PhysicsShapeQueryParameters3D
 
 
-## How many things stand on the ground `r` metres round `c`, or hang over it: all of it, not some points of it.
+## How many things stand on the ground `r` metres round `c`, or hang over it lower than your lens goes: all of it, not some points of it.
 func solids_on(c: Vector3, r: float) -> int:
 	var space := _space()
 	if space == null or r <= 0.0:
@@ -2218,10 +2218,10 @@ func solids_on(c: Vector3, r: float) -> int:
 	if _drum == null:
 		_drum = PhysicsShapeQueryParameters3D.new()
 		_drum.shape = CylinderShape3D.new()
-		(_drum.shape as CylinderShape3D).height = 14.0
+		(_drum.shape as CylinderShape3D).height = 4.6
 		_drum.collision_mask = PROPS_MASK | 1
 	(_drum.shape as CylinderShape3D).radius = r
-	_drum.transform.origin = on_ground(c) + Vector3(0, 7.4, 0)
+	_drum.transform.origin = on_ground(c) + Vector3(0, 2.7, 0)
 	var n := 0
 	for h: Dictionary in space.intersect_shape(_drum, 16):
 		var b := h.collider as Node

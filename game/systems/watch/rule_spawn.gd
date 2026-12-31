@@ -20,6 +20,7 @@ const STEP := 0.75
 ## Steeper than this is not walked up (tan 45, the floor of a CharacterBody3D).
 const STEEP := 1.0
 const PLACE_REACH := 1.7
+const HEAD := 5.0
 
 var _job: Look
 var _job_game: Node3D
@@ -241,7 +242,8 @@ class Look:
 		up.hit_back_faces = true
 		var roof := _space.intersect_ray(up)
 		if not roof.is_empty() and thing == "":
-			_note("roof", on, String((roof.collider as Node).name))
+			# (A bough or an eave over one edge of it, higher than your lens goes, is nothing to a game. A roof over a tenth of it is.)
+			_note("roof" if (roof.position as Vector3).y - y < HEAD else "high", on, String((roof.collider as Node).name))
 		var down := _space.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 2.0, 0), on - Vector3(0, 3, 0), CollisionLayers.TERRAIN, _own))
 		if thing == "" and (down.is_empty() or absf((down.position as Vector3).y - y) > 0.4):
 			_note("off", on)
@@ -276,12 +278,14 @@ class Look:
 				return _stage == 3
 		return true
 
-	const SAYS := {"solid": "a thing stands on a game's ground", "drawn": "a thing is drawn on a game's ground", "roof": "a game under a roof or a hill",
+	const SAYS := {"solid": "a thing stands on a game's ground", "drawn": "a thing is drawn on a game's ground", "roof": "a game under a roof or a hill", "high": "a game under a roof or a hill",
 		"off": "a game's ground is not where it is drawn", "steep": "a game on ground too steep to walk"}
 
 	func _ground_said() -> void:
 		for k: String in _bad:
 			share[k] = snappedf(float(_bad[k][0]) / _pts.size(), 0.01)
+			if k == "high" and share[k] < 0.1:
+				continue
 			_say(SAYS[k], _bad[k][1], {"share": share[k], "by": _bad[k][2], "needs": r, "mid": mid.snapped(Vector3.ONE * 0.1)})
 
 	func _view() -> void:

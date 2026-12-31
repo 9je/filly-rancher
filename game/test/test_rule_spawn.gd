@@ -72,6 +72,11 @@ func test_a_roof() -> void:
 	assert_eq(await _judge(), ["a game under a roof or a hill"])
 
 
+func test_a_high_bough_over_the_edge_is_no_matter() -> void:
+	_box(Vector3(1.5, 0.3, 1.5), Vector3(4, 7, 0))
+	assert_eq(await _judge(), [])
+
+
 func test_a_steep_side_and_ground_that_is_not_there() -> void:
 	game.slope = 1.4
 	var got := await _judge()
@@ -121,7 +126,7 @@ func test_she_lays_it_out_clear_of_a_post_between_the_points() -> void:
 
 
 func test_she_lays_it_out_clear_of_eaves() -> void:
-	_box(Vector3(1.2, 0.3, 1.2), Vector3(5.74, 5, 1.53))
+	_box(Vector3(1.2, 0.3, 1.2), Vector3(5.74, 3, 1.53))
 	var mid := await _middle()
 	assert_gt(Vector2(mid.x - 5.74, mid.z - 1.53).length(), 6.4)
 
