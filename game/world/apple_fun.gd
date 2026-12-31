@@ -537,6 +537,26 @@ static func luck(misses: int) -> Vector2:
 
 
 var _missed := 0
+
+
+## What blows now: the one wind there is, for the hat and for the dust that shows it. (The hat's dropped and the dust's did not:
+## whoever aimed by the dust missed more with every miss; a reviewer's find, 2026-12-31.)
+func blows() -> float:
+	return wind * luck(_missed).x
+
+
+## Where a hat thrown so comes down.
+func _comes_down(a: float, p: float) -> Vector2:
+	return _aim_at(a, p) + Vector2(0, blown(blows(), p))
+
+
+## Which way it blows, and how hard.
+func _dust() -> void:
+	var w := blows()
+	var s := signf(w)
+	story.call("puff", at(Vector2(randf_range(23, 36), -9.5 - s * randf_range(5, 9)), randf_range(0.2, 1.6)), 0.13, Color("f0c090"), 0.1, 1.5, Vector3(0, 0, s * (5.0 + 3.0 * absf(w))))
+
+
 func _pitch() -> void:
 	_begin("hats")
 	_missed = 0
@@ -602,12 +622,11 @@ func _pitch() -> void:
 		gust_t -= d
 		if wind != 0.0 and gust_t <= 0.0:
 			gust_t = 0.16
-			var s := signf(wind)
-			story.call("puff", at(Vector2(randf_range(23, 36), -9.5 - s * randf_range(5, 9)), randf_range(0.2, 1.6)), 0.13, Color("f0c090"), 0.1, 1.5, Vector3(0, 0, s * (5.0 + 3.0 * absf(wind))))
+			_dust()
 		if charging and not on:
 			charging = false
 			ring.visible = false
-			var to := _aim_at(aim, power) + Vector2(0, blown(wind * luck(_missed).x, power))
+			var to := _comes_down(aim, power)
 			var were := bare.size()
 			await _toss(next, to)
 			next = null
