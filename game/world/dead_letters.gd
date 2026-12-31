@@ -70,7 +70,14 @@ void fragment() {
 }
 """
 
-enum { OFF, WAITS, BUSY, ROUND, AFTER }
+## WALKED AWAY: so much farther (metres) from the place in the picture than where you were given it, for so many seconds; or so long
+## with nothing posted. Then she flies home and waits by her sack, and you may say yes again. (She flew along till night, and held
+## every other story back: 2026-12-31.)
+const OFF_BY := 26.0
+const OFF_SECS := 6.0
+const NO_POST := 240.0
+
+enum { OFF, WAITS, BUSY, ROUND, AFTER, FLIES_HOME }
 
 var ranch: Node3D
 var player: CharacterBody3D
@@ -162,6 +169,10 @@ func tick(phase: int, day: int) -> void:
 		return
 	_lay_steps()
 	_lay_note()
+	if state == FLIES_HOME:
+		if phase not in [DAY, DUSK]:
+			_strike()
+		return
 	if state in [BUSY, ROUND]:
 		if state == ROUND and phase not in [DAY, DUSK]:
 			_strike()
@@ -470,12 +481,14 @@ func _start() -> void:
 	her.clip(&"idle")
 	her.flight.take_off(0.5)
 	state = ROUND
+	_off_t = 0.0
 	_next(0)
 
 
 func _next(k: int) -> void:
 	at_now = k
 	t_now = 0.0
+	_from = _far(_stand(k))
 	_said = 0
 	var tex: Texture2D = await _snap(_i(k), {"i": k} if n == 2 else {})
 	if state != ROUND or at_now != k:
@@ -486,8 +499,55 @@ func _next(k: int) -> void:
 		_leave_post(_i(k), 4)
 
 
+var _off_t := 0.0
+var _from := 0.0
+var _speed := 0.0
+
+
+func _walked_off(delta: float) -> bool:
+	if at_now < 0:
+		return false
+	_off_t = _off_t + delta if _far(_stand(at_now)) > _from + OFF_BY else 0.0
+	return _off_t > OFF_SECS or t_now > NO_POST
+
+
+func _go_home() -> void:
+	state = FLIES_HOME
+	at_now = -1
+	_drop_card()
+	_speed = 0.0
+	_bob = 0.0
+	her.express(&"happy", 0.2)
+	BarkScript.pop(her, "I'll be by my sack!", 3.0, HER)
+
+
+## Over the roofs, and down by her sack; there at once if nopony sees either.
+func _on_her_way(delta: float) -> void:
+	var home := _g(HOME)
+	var d := (home - her.global_position) * Vector3(1, 0, 1)
+	_speed = move_toward(_speed, minf(9.0, 0.8 + d.length() * 1.6), 7.0 * delta)
+	var at := her.global_position + d.limit_length(_speed * delta)
+	var high := _g(Vector2(at.x, at.z)).y + 7.0 * smoothstep(1.0, 12.0, d.length())
+	at.y = lerpf(at.y, high, 1.0 - exp(-1.6 * delta)) if d.length() > 1.0 else move_toward(at.y, home.y, 2.5 * delta)
+	her.global_position = at
+	if d.length() > 0.3:
+		her.rotation.y = lerp_angle(her.rotation.y, atan2(-d.x, -d.z), clampf(delta * 5.0, 0.0, 1.0))
+	var lens := get_viewport().get_camera_3d()
+	var unseen := _bob > 3.0 and _far(at) > 12.0 and (lens == null or not lens.is_position_in_frustum(at) and not lens.is_position_in_frustum(home))
+	if not unseen and (d.length() > 0.3 or absf(at.y - home.y) > 0.06):
+		return
+	her.global_position = home
+	her.flight.land(0.4)
+	her.clip(&"idle")
+	_call_t = 12.0
+	state = WAITS if _due() else AFTER
+
+
 func _process(delta: float) -> void:
 	_bob += delta
+	if state == FLIES_HOME and her != null and not Cinematic.is_playing():
+		_on_her_way(delta)
+		return
 	if state == WAITS and her != null and not Cinematic.is_playing():
 		_call_t -= delta
 		if _call_t <= 0.0 and _far(her.global_position) < 18.0 and CallsYou.may(ranch, her):
@@ -496,6 +556,9 @@ func _process(delta: float) -> void:
 	if state != ROUND or her == null or Cinematic.is_playing():
 		return
 	t_now += delta
+	if _walked_off(delta):
+		_go_home()
+		return
 	if _card != null:
 		_card.visible = true
 	# Ahead of you and to the left of what you see, never between you and it; or, if it takes you long, the way there.
