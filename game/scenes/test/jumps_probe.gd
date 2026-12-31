@@ -21,7 +21,7 @@ func _run() -> void:
 			var ok: bool = await j.call("story", id)
 			for i in 120:
 				await physics_frame
-			print("JUMP story %s %s at %s day %d" % [id, "ok" if ok else "BAD no place", player.global_position.round(), int(ranch.get("_world").call("cycle_index")) + 1])
+			print("JUMP story %s %s at %s day %d, paused %s, menu '%s', scene %s" % [id, "ok" if ok else "BAD no place", player.global_position.round(), int(ranch.get("_world").call("cycle_index")) + 1, paused, ranch.call("blocking_menu"), Cinematic.is_playing()])
 			bad += int(not ok)
 	if not all.has("--only=stories"):
 		for id: StringName in J.call("games"):

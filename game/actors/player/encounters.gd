@@ -1176,9 +1176,11 @@ static func _called(pony: Node3D) -> String:
 ## The interact offer: her game's own button, her name if she has not begun, a glutton's tree.
 ## `else_here`: there is something else to press it for (a door, a pen): then only right beside her.
 func offer(key: String, else_here := false) -> String:
-	# IN a character game the button alone: no words (owner: read nothing).
-	if _char_offer() != null:
-		return key
+	# IN a character game the button and one word: the button alone hung in the air, and nine of ten strangers asked "E, to do what?"
+	# (2026-12-31).
+	var playing := _char_offer()
+	if playing != null:
+		return ("%s %s" % [key, playing.call("act_word")]).strip_edges()
 	if _char_ask() != null:
 		return "%s Show me again" % key
 	_hail_reach = 1.7 if else_here else HAIL_REACH

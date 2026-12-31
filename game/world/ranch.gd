@@ -15890,9 +15890,10 @@ func _update_guide(delta: float) -> void:
 	_note_place(there)
 	var away := there != null
 	# (Nor through a slumber party: world/home_slumber.gd.)
-	_guide_trail.visible = _game_on() == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
+	var playing := _game_on()
+	_guide_trail.visible = playing == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
-	_show_task()
+	_show_task(playing)
 	_guide_t -= delta
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
@@ -15907,7 +15908,7 @@ func _update_guide(delta: float) -> void:
 		_guide_node = Alive.or_null(place[0]) as Node3D
 		if compass != null:
 			# (Not while you play somepony's game: the arrow pulled you out of it. A stranger to the game, 2026-12-31.)
-			compass.call("set_goal", _guide_node if _game_on() == null else null, int(place[1]))
+			compass.call("set_goal", _guide_node if playing == null else null, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
 			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
@@ -15961,7 +15962,7 @@ func _update_guide(delta: float) -> void:
 ## WHAT THIS PONY'S GAME WANTS OF YOU, while you play it (char_game.gd task(); owner 2026-12-31). Nowhere else: the valley's goals
 ## live in the world ("not in a quest line", 2026-12-18).
 var _task_card: Control
-func _show_task() -> void:
+func _show_task(g: Node3D) -> void:
 	if _task_card == null:
 		var hud := get_node_or_null(^"HUD")
 		if hud == null:
@@ -15970,7 +15971,6 @@ func _show_task() -> void:
 		_task_card.name = "TaskCard"
 		hud.add_child(_task_card)
 	var words := ""
-	var g := _game_on()
 	if g != null and not Cinematic.is_playing() and _no_other_menu_open():
 		words = String(g.call("task"))
 	_task_card.call("say", words)
