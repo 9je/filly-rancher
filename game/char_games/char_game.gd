@@ -1574,8 +1574,13 @@ func _process_game(delta: float, dist: float) -> void:
 			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
 		var off := far_from_it()
+		# (Where she begins from she walks to herself, while it waits.)
+		var place := her_place()
+		var there := place == Vector3.INF or dist > 30.0 or goes_to(place, delta)
 		_ring_ahead(off or flat(player.global_position, _arena_c) > SEE_ARENA if _arena_c != Vector3.INF and pony != null else false)
-		if dist > SHOW_RADIUS or hidden or off:
+		if dist > SHOW_RADIUS or hidden or off or not there:
+			if not there:
+				return
 			# You came to her and her ground is farther on: she goes ahead to it. (She waited by you for good, and it for
 			# you: Flitter, 135 s, 2026-12-27.)
 			if pony != null and _arena_c != Vector3.INF and flat(player.global_position, pony.global_position) < SHOW_RADIUS \
@@ -1651,25 +1656,32 @@ func _ring_ahead(on: bool) -> void:
 		_way_ring = null
 
 
-## To the middle of her ground on her own feet, or put there while nobody looks: true once she is there. (Bon Bon and Mane
-## Allgood were set down on it before your eyes, 2026-12-31.)
+## Where she has to be when her show begins, once it is laid out; INF: anywhere. Override.
+func her_place() -> Vector3:
+	return Vector3.INF
+
+
+## To the middle of her ground on her own feet, or put there while nobody looks: true once she is there. (Bon Bon, Mane
+## Allgood, Lyra, Pokey Pierce, Scootaloo and three more were set down on it before your eyes, 2026-12-31.)
 const THERE_BY := 9.0
+const THERE_ANYHOW := 25.0
 var _there_t := 0.0
 
 
 func goes_to(at: Vector3, delta: float) -> bool:
-	if pony == null or flat(pony.global_position, at) < 0.9:
+	if pony == null or flat(pony.global_position, at) < 0.65:
 		return true
 	_there_t += delta
-	if not pony.has_method("dash_to") or not _in_picture(pony.global_position) and not _in_picture(at):
+	# (After THERE_ANYHOW there is no way there: a game that never begins is worse.)
+	if not pony.has_method("dash_to") or _there_t > THERE_ANYHOW or not _in_picture(pony.global_position) and not _in_picture(at):
 		pony.global_position = on_ground(at) + Vector3(0, 0.05, 0)
 		return true
 	if not pony.call("is_dashing"):
 		# (She cannot get there: it is played from where she got to, if that is on it.)
 		if _there_t > THERE_BY and flat(pony.global_position, at) < 2.5:
 			return true
+		_road_next = 0.0
 		pony_to(at, 5.0)
-	_beckon_t = 4.0
 	return false
 
 

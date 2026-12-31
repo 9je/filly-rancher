@@ -91,7 +91,11 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
 		_build()
-	super(delta, dist if not waiting() or goes_to(c, delta) else INF)
+	super(delta, dist)
+
+
+func her_place() -> Vector3:
+	return on_ground(c) if _built else Vector3.INF
 
 
 func _build() -> void:

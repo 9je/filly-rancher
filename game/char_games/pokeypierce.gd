@@ -193,6 +193,10 @@ func demo_focus() -> Vector3:
 	return _center + Vector3(0, 2.0, 0) if _set else Vector3.INF
 
 
+func her_place() -> Vector3:
+	return start if _set else Vector3.INF
+
+
 func demo_reset() -> void:
 	_demo = 0
 	_demo_i = 0

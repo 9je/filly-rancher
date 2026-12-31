@@ -459,6 +459,10 @@ func ride_lost() -> void:
 
 # --- her show ----------------------------------------------------------------------------
 
+func her_place() -> Vector3:
+	return on_ground(holes[0].at - dir * 2.4 + right * 0.6) if _built and holes.size() > 0 else Vector3.INF
+
+
 func demo_focus() -> Vector3:
 	return holes[0].at + Vector3(0, 0.8, 0) - dir * 1.0 if holes.size() > 0 else home
 

@@ -63,8 +63,11 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
 		_build()
-	# (She counts from the middle of it: there first.)
-	super(delta, dist if not waiting() or goes_to(route[0], delta) else INF)
+	super(delta, dist)
+
+
+func her_place() -> Vector3:
+	return route[0] if _built else Vector3.INF
 
 
 func _build() -> void:

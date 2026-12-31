@@ -90,8 +90,17 @@ func _begins() -> void:
 		if g == null or not is_instance_valid(g) or _play.has(g) or StringName((g as Node).get(&"phase")) != &"play":
 			continue
 		_play[g] = true
-		for f in far_faults(g, player):
+		for f in far_faults(g, player) + fence_faults(ranch, g, player):
 			watch.bad(self, f.what, f.at, f.more)
+
+
+## Its middle in an area whose gate is shut, and you outside (ranch.gd has the map's answer).
+static func fence_faults(ranch_: Node3D, g: Node3D, you: Node3D) -> Array:
+	var mid: Vector3 = g.get(&"_arena_c")
+	if mid == Vector3.INF or bool(g.get(&"riding")) or not ranch_.has_method("_shut_between") or not bool(ranch_.call("_shut_between", you.global_position, mid)):
+		return []
+	return [{"what": "a game's ground is past a shut fence", "at": mid,
+		"more": {"game": String((g.get_script() as Script).resource_path.get_file().get_basename()), "you": you.global_position.snapped(Vector3.ONE * 0.1)}}]
 
 
 static func far_faults(g: Node3D, you: Node3D) -> Array:

@@ -104,6 +104,10 @@ func _build() -> void:
 		pony_face(c)
 
 
+func her_place() -> Vector3:
+	return _her_place() if _built else Vector3.INF
+
+
 func _her_place() -> Vector3:
 	return on_ground(c - dir * 1.95)
 

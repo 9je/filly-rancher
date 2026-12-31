@@ -42,6 +42,10 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	# (--bought=lake: that one's gate is open and its neighbors' are not.)
+	for f in ranch.call("get_region_fences"):
+		if f.call("region") != null and String(f.call("region").id) in String(args.get("bought", "")).split(","):
+			f.call("set_open", true)
 	# (The fences as in a fresh save; with them all open no game could be laid across a shut one: review, 2026-12-31.)
 	sp = ranch.get("spawner")
 	if args.has("need"):
@@ -89,6 +93,16 @@ func _run() -> void:
 			var at: Vector3 = sp.call("_ground_point", m, absi(hash(id)) % 97 + s, sp.call("_need_of", data))
 			ask.append([String(m.get("zone_id")), at, s])
 		sp.set("spawn_seed", seed_was)
+		# (--borders=1: and by the rim of every area, on either side of its fence.)
+		if args.has("borders"):
+			ask.clear()
+			for f in ranch.call("get_region_fences"):
+				var reg: Resource = f.call("region")
+				for k in 48 if reg != null else 0:
+					var p: Vector3 = Vector3(reg.centre.x, 0, reg.centre.y) + Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 24.0) * (float(reg.radius) + (-5.0 if k < 24 else 5.0))
+					if OpenGround.room(p.x, p.z) > 1.2 and OpenGround.room(p.x, p.z) != INF and not OpenGround.kept(p.x, p.z):
+						p.y = float(ranch.get("terrain").call("height_at", p.x, p.z))
+						ask.append(["border", p, k])
 		# And wherever she ran to before you had her (--chased=30): 8 to 26 m from her place, anywhere she can stand.
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(id)
@@ -190,11 +204,12 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 	var fit: Node = ranch.get("hunt").get("encounters")
 	_moved = 0.0
 	if fit.has_method("fits") and not bool(fit.call("fits", pony)):
-		var to_: Vector3 = sp.call("ground_for", pony, at, 85.0)
+		fit.get("_least").clear()
+		var to_: Vector3 = fit.call("place_for", pony, sp)
 		if to_ == Vector3.INF:
 			_moved = -1.0
 			return []
-		_moved = at.distance_to(to_)
+		_moved = maxf(at.distance_to(to_), 0.01)
 		at = to_
 		pony.global_position = at + Vector3(0, 0.05, 0)
 		fit.set("_fit", {})
@@ -207,7 +222,7 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 		var a := TAU * (s * 0.37 + j / 16.0)
 		var q: Vector3 = at + Vector3(cos(a), 0, sin(a)) * (4.0 if j < 16 else 3.0)
 		# (Not from inside a pen: what is built is not on the map.)
-		if OpenGround.room(q.x, q.z) > 1.0 and OpenGround.clear(at, q, 0.3) and not _shut(at, q):
+		if OpenGround.room(q.x, q.z) > 1.0 and OpenGround.clear(at, q, 0.3) and not _shut(at, q) and not bool(ranch.call("_shut_between", at, q)):
 			from = q
 			break
 	from.y = float(ranch.get("terrain").call("height_at", from.x, from.z)) + 0.1
@@ -261,6 +276,7 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 			_off = Rule.Tumble.flat(mid, player.global_position) if mid != Vector3.INF else 0.0
 			_walk = Rule.Tumble.flat(mid, at) if mid != Vector3.INF else 0.0
 			out.append_array(Rule.far_faults(g, player))
+			out.append_array(Rule.fence_faults(ranch, g, player))
 		t += dt
 		if int(t * 60.0) % 20 == 0:
 			await physics_frame

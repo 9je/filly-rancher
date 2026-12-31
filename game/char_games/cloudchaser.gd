@@ -324,6 +324,10 @@ func _take_up(n: Node3D) -> void:
 
 # --- her show ----------------------------------------------------------------------------
 
+func her_place() -> Vector3:
+	return _g(-3.4, -0.9) if _built else Vector3.INF
+
+
 func demo_focus() -> Vector3:
 	return at + Vector3(0, 0.9, 0)
 

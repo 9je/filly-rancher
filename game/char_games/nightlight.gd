@@ -511,6 +511,10 @@ func _leap() -> Vector2:
 
 # --- show -----------------------------------------------------------------------------
 
+func her_place() -> Vector3:
+	return on_ground(c) if _built else Vector3.INF
+
+
 func demo_focus() -> Vector3:
 	return c + dir * 2.0 + Vector3(0, 2.7, 0) if _built else Vector3.INF
 

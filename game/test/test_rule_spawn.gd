@@ -213,6 +213,34 @@ func test_it_waits_for_you_at_its_ground() -> void:
 	assert_eq(g.phase, &"play")
 
 
+class Placed:
+	extends Real
+	func her_place() -> Vector3: return Vector3(6, 0, 0)
+
+
+## Where she begins from she walks to while it waits: not set down there before your eyes (Minuette 22 times of 22, 2026-12-31).
+func test_she_walks_to_where_she_begins() -> void:
+	var g := Placed.new()
+	g.pony = Goer.new()
+	g.add_child(g.pony)
+	g.player = Node3D.new()
+	g.add_child(g.player)
+	var cam := Camera3D.new()
+	cam.position = Vector3(3, 2, 12)
+	g.add_child(cam)
+	add_child_autofree(g)
+	cam.make_current()
+	await wait_physics_frames(2)
+	for i in 60:
+		g._process_game(1.0 / 60.0, 4.0)
+	assert_true(g.waiting(), "she is not there yet")
+	assert_eq(g.pony.position, Vector3.ZERO, "nor set down there in the picture")
+	g.pony.position = Vector3(5.8, 0, 0)
+	for i in 10:
+		g._process_game(1.0 / 60.0, 4.0)
+	assert_false(g.waiting())
+
+
 func test_the_rule_says_so() -> void:
 	var g := await _real()
 	g._arena_c = Vector3(37, 0, 0)

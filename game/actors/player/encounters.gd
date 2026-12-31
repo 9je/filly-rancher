@@ -705,6 +705,9 @@ const FITS_LEAST := 7.1
 ## (char_game.gd LOOK_REACH.)
 const FITS_WALK := 16.0
 const FITS_GOOD_FOR := 10.0
+## With no such place free in all the open valley (the town has two, a fresh save), what will do: a bush over its rim.
+const FITS_POOR := 6.0
+var _least := {}
 var _fit := {}
 
 
@@ -720,7 +723,7 @@ func fits(pony: Node3D) -> bool:
 	var now := Time.get_ticks_msec() * 0.001
 	if had != null and _flat(had[0], at) < 1.0 and now < float(had[2]):
 		return had[1]
-	need = minf(need - 0.5, FITS_LEAST)
+	need = minf(need - 0.5, float(_least.get(pony.get_instance_id(), FITS_LEAST)))
 	var ok := false
 	for m: Vector3 in OpenGround.middles(at, need + 0.5, FITS_WALK):
 		if OpenGround.room(m.x, m.z) >= need and not (shut_between.is_valid() and bool(shut_between.call(at, m))):
@@ -760,13 +763,28 @@ func _to_where_it_fits(delta: float) -> void:
 	if now < float(_fits_tried.get(id, 0.0)) or _in_sight(p.global_position):
 		return
 	_fits_tried[id] = now + FITS_AGAIN
-	var to: Vector3 = (sp as Object).call("ground_for", p, p.global_position, FITS_WITHIN)
-	if to == Vector3.INF or _in_sight(to):
+	var to := place_for(p, sp)
+	if to == Vector3.INF or _in_sight(to) or _flat(to, p.global_position) < 0.5:
 		return
 	put_away_waving(p)
 	p.global_position = to + Vector3(0, 0.05, 0)
 	p.velocity = Vector3.ZERO
 	p.set(&"_home", p.global_position)
+
+
+## Where her game fits: where she is, the nearest free field with all of its room, or one that will do. INF: nowhere.
+func place_for(p: Node3D, sp: Object) -> Vector3:
+	if fits(p):
+		return p.global_position
+	var to: Vector3 = sp.call("ground_for", p, p.global_position, FITS_WITHIN)
+	if to != Vector3.INF:
+		return to
+	_least[p.get_instance_id()] = FITS_POOR
+	_fit.erase(p.get_instance_id())
+	if fits(p):
+		return p.global_position
+	var m: Variant = sp.call("marker_of", p)
+	return sp.call("_field_near", p.global_position, m.zone_id if m != null else &"ranch", FITS_POOR, FITS_WITHIN)
 
 
 func _in_sight(at: Vector3) -> bool:

@@ -415,6 +415,10 @@ func _always(delta: float) -> void:
 
 # --- her show ----------------------------------------------------------------------------
 
+func her_place() -> Vector3:
+	return on_ground(cam.global_position - _side() * 1.0 + facing * 0.1) if _built and cam != null else Vector3.INF
+
+
 func demo_focus() -> Vector3:
 	return frame + facing * 1.4 + Vector3(0, 1.0, 0)
 
