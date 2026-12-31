@@ -446,7 +446,10 @@ func _from_below(text: String) -> void:
 ## Straight down where she stood.
 func _she_goes() -> void:
 	_face.express(&"dazed", 0.05)
-	story.call("your_clip", &"lie")
+	# (Down in a fifth of a second: in a tenth of it she was simply on the floor.)
+	var an: AnimationPlayer = player.call("get_animation_player")
+	if an != null and an.has_animation(&"lie"):
+		an.play(&"lie", 0.22)
 	var tw := _tween()
 	tw.tween_property(self, "lean", 0.0, 0.3)
 	tw.parallel().tween_property(self, "_his", 0.0, 0.6)

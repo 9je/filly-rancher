@@ -60,13 +60,21 @@ func _watch() -> void:
 				continue
 			var h := _head(n)
 			if _heads.has(k) and not cut and h.distance_to(_heads[k]) > 0.30 and h.distance_to(x.origin) < 25.0 and x.basis.z.dot(x.origin - h) > 0.0:
-				_say("JERK %s head %.2f m" % [k, h.distance_to(_heads[k])])
+				_say("JERK %s head %.2f m, body %.2f m, turned %.2f" % [k, h.distance_to(_heads[k]), n.global_position.distance_to(_feet.get(k, n.global_position)), _yaw(n) - float(_yaws.get(k, 0.0))])
 			_heads[k] = h
+			_feet[k] = n.global_position
+			_yaws[k] = _yaw(n)
 		if cut and not Cinematic.is_playing() and not _was_film:
 			_say("CUTS lens %.1f m, %.2f rad" % [moved, turned])
 		_was_film = Cinematic.is_playing()
 		_next(root.get_process_delta_time())
 var _was_film := false
+var _feet := {}
+var _yaws := {}
+
+
+func _yaw(n: Node3D) -> float:
+	return (n.get("visuals") as Node3D).global_rotation.y if n == player else n.global_rotation.y
 
 
 func _say(s: String) -> void:

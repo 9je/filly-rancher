@@ -1234,7 +1234,9 @@ func _light_pools(delta: float) -> void:
 		return
 	_pools_t = 0.4
 	var on := not _busy and not Cinematic.is_playing() and String(fun.get("act")) == "" and String(days.get("act")) == ""
-	var all := to_do(mode, flag) if on else [] as Array[Vector2]
+	var all: Array[Vector2] = []
+	if on:
+		all = to_do(mode, flag)
 	while _pools.size() < all.size():
 		var p := GroundCue.make(Color(1.0, 0.82, 0.32), 1.15, 1.5)
 		add_child(p)
