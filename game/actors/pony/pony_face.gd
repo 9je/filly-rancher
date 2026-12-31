@@ -114,6 +114,9 @@ func _find(name: String) -> int:
 	var i := sk.find_bone(name) if sk != null else -1
 	if i < 0 and sk != null and ALIASES.has(name):
 		i = sk.find_bone(ALIASES[name])
+	# (The PonySFM cast's: without it their heads went round on a stiff neck, six tenths of the way.)
+	if i < 0 and sk != null and name == "Neck1":
+		i = sk.find_bone("Neck")
 	_bones[name] = i
 	return i
 
@@ -313,15 +316,15 @@ func _tick(delta: float) -> void:
 	if look_target != Vector3.INF and look_weight > 0.0:
 		var sk := get_skeleton()
 		var local := sk.global_transform.affine_inverse() * look_target
-		# Donor rigs face -Z (export_blend.py --rotate-z 180, the convention pony.gd and
-		# player.gd use); yaw toward the target from there.
-		var raw := atan2(-local.x, -local.z)
+		# (The rigs face +Z in their own space, as the gaze above has it. This took her for facing -Z: she never turned her head to
+		# anypony before her, and a little when they were behind. test_head_turn.gd, 2026-12-31.)
+		var raw := atan2(local.x, local.z)
 		# BEHIND HER SHE LOOKS AHEAD (P8, playtest 2026-11-08 item 31: a pony next to an AFK
 		# player vibrated her head). With the target behind, the angle sits near +-180 and
 		# flips sign as the target crosses her centre line, so the clamp threw her head from
-		# +look_max to -look_max on alternate frames. Past what she can turn to, she doesn't.
-		if absf(raw) <= look_max + LOOK_GIVE_UP:
-			want = clampf(raw, -look_max, look_max) * look_weight
+		# +look_max to -look_max on alternate frames. Past what she can turn to she lets it go,
+		# little by little: let go all at once, one who stood just there had her head going too.
+		want = clampf(raw, -look_max, look_max) * look_weight * (1.0 - smoothstep(look_max, look_max + LOOK_GIVE_UP, absf(raw)))
 	_look_yaw = lerpf(_look_yaw, want, clampf(delta * 6.0, 0.0, 1.0))
 
 

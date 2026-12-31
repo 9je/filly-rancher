@@ -155,10 +155,11 @@ func test_a_target_behind_her_does_not_flip_her_head_side_to_side() -> void:
 	var face := _face_of(body)
 	face.look_weight = 1.0
 	var yaws: Array[float] = []
-	# Built bare (no Pony root turning her), this body faces +Z, so -Z is behind her; the
-	# target wobbles across her centre line.
+	# In her skeleton's own space she faces +Z, so -Z is behind her; the target wobbles across her centre line.
+	# (In the world's space, as this was, it stood before her nose: it passed because her head turned the wrong way.)
+	var sk := face.get_skeleton()
 	for i in 40:
-		face.look_target = body.global_position + Vector3(0.05 if i % 2 == 0 else -0.05, 1.0, -2.5)
+		face.look_target = sk.global_transform * Vector3(0.05 if i % 2 == 0 else -0.05, 1.0, -2.5)
 		face._tick(1.0 / 60.0)
 		yaws.append(face._look_yaw)
 	for y in yaws:
