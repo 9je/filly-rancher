@@ -283,7 +283,10 @@ var _down_for := -1
 func start_play() -> void:
 	launched = false
 	_was = -1.0
-	_cue.visible = true
+	_cue.visible = false
+	# (You began on the top of it, facing down: 2026-12-31. From its foot, then, with all of it before you.)
+	if _along(player.global_position) > -RAMP_LEN - 1.5 or absf((player.global_position - lip).dot(side)) > 3.0:
+		LookHere.stand(self, start, lip)
 	_down_cue = marker(_beyond() + dir * 0.6)
 	# She waits off to the side of the landing, to watch.
 	pony_to(_beyond() + side * 2.4, 4.0)
@@ -325,7 +328,7 @@ func _seat_hen() -> void:
 func step(delta: float, _dist: float) -> void:
 	read_ahead(PROPS)
 	if is_instance_valid(_down_cue):
-		_down_cue.visible = part_now == &"jump"
+		_down_cue.visible = part_now == &"jump" and launched
 		if _down_for != crates.size():
 			_down_for = crates.size()
 			_down_cue.global_position = on_ground(_beyond() + dir * 0.6)
@@ -481,13 +484,22 @@ func act_word() -> String:
 	return "Kick" if part_now == &"bowl" else ("Push" if part_now == &"pipe" else "Jump")
 
 
+func count() -> String:
+	match part_now:
+		&"jump":
+			return "%d/%d" % [mini(cleared, NEED), NEED]
+		&"pipe":
+			return "%d/%d" % [hung_i, hung_need] if st in [&"ride", &"her"] else ""
+	return "%d/%d" % [mini(rolled, FRAMES), FRAMES]
+
+
 func task() -> String:
 	match part_now:
 		&"pipe":
 			return "Press E at bottom and top" if st in [&"ride", &"her"] else "Get on her scooter"
 		&"bowl":
 			return "Line up behind her, press E"
-	return "Run up the ramp, press E"
+	return "Jump off the ramp with E"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -865,6 +877,8 @@ func _exit_tree() -> void:
 
 ## From the side of it, where a half pipe is one.
 func play_shot() -> Array:
+	if part_now == &"jump" and cleared == 0:
+		return LookHere.opening(self, lip + Vector3(0, RAMP_H, 0))
 	if part_now != &"pipe" or st in [&"set", &"come"]:
 		return []
 	shot_fades = false

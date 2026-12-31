@@ -500,7 +500,9 @@ func _look(at: Vector3, to: Vector3, secs: float) -> void:
 
 
 func play_shot() -> Array:
-	return _shot if t < _shot_until else []
+	if t < _shot_until:
+		return _shot
+	return LookHere.opening(self, stand + face * 1.0) if pie.is_empty() and eaten == 0 and phase == &"play" else []
 
 
 func can_ask() -> bool:
@@ -1147,6 +1149,10 @@ func act_word() -> String:
 	return "Pull" if st == &"thieves" else "Take"
 
 
+func count() -> String:
+	return "%d/%d" % [mini(eaten, need), need] if not st in [&"thieves", &"hot", &"sky", &"giant"] else ""
+
+
 func task() -> String:
 	match st:
 		&"thieves":
@@ -1154,8 +1160,8 @@ func task() -> String:
 		&"hot", &"sky":
 			return "Get under the falling pie"
 		&"giant":
-			return "Take the giant pie with E" if pie.is_empty() else "Run it to him, dodge birds"
-	return "Take a pie with E" if pie.is_empty() or phase == &"show" else "Run it to him, dodge birds"
+			return "Take the giant pie with E" if pie.is_empty() else "Run it to Soarin, dodge birds"
+	return "Grab Soarin a pie with E" if pie.is_empty() or phase == &"show" else "Run it to Soarin, dodge birds"
 
 
 func bot(want_win: bool) -> Dictionary:

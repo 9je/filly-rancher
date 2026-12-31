@@ -272,7 +272,12 @@ func can_ask() -> bool:
 func start_play() -> void:
 	up = false
 	_pop(_next_spot())
+	_here = ground_cue(spots[at], Color(1.0, 0.85, 0.3), 1.5)
 	LookHere.at(self, spots[at])
+
+
+## Under the first one she comes out of: her head was not in the picture, and "her" was nopony (2026-12-31).
+var _here: Node3D
 
 
 ## Never where she just was, nor beside you: one of the far ones, picked at random.
@@ -354,6 +359,9 @@ func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 func step(delta: float, _dist: float) -> void:
 	match stage:
 		&"peek":
+			if is_instance_valid(_here):
+				_here.visible = up and hits == 0
+				_here.global_position = on_ground(spots[at])
 			if up:
 				up_t += delta
 				if up_t >= up_time:
@@ -777,6 +785,8 @@ func _under(delta: float) -> void:
 func play_shot() -> Array:
 	var up_v := Vector3.UP
 	# (With her under you, or beside the cake, you are half of the picture.)
+	if stage == &"peek":
+		return LookHere.opening(self, spots[at] + up_v * 0.6, 3.0)
 	shot_fades = not (stage == &"under" or stage == &"cannon" and shot == &"splat")
 	match stage:
 		&"cups":
@@ -1073,6 +1083,13 @@ func act_word() -> String:
 	return "Tag"
 
 
+func count() -> String:
+	match stage:
+		&"peek":
+			return "%d/%d" % [hits, need]
+	return ""
+
+
 func task() -> String:
 	match stage:
 		&"shake":
@@ -1083,7 +1100,7 @@ func task() -> String:
 			return "Hold on tight"
 		&"cannon":
 			return "Fire at the cake with E" if shot in [&"aim", &"fly", &"splat"] else "Climb into the cannon with E"
-	return "Run to her, press E"
+	return "Find Pinkie, tag her with E"
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -194,6 +194,10 @@ func act_word() -> String:
 	return "Stamp" if g_state == &"hear" else "Shoo"
 
 
+func count() -> String:
+	return "%d/%d" % [got, NEED] if g_state == &"" else ""
+
+
 func task() -> String:
 	if g_state == &"":
 		return "Shoo hens into the coop: E"
@@ -561,6 +565,8 @@ func hint_point() -> Vector3:
 
 ## Her coming, and her going in and out: seen from where there is room to see it.
 func play_shot() -> Array:
+	if g_state == &"" and got == 0:
+		return LookHere.opening(self, door)
 	if gladys == null:
 		return []
 	if g_state == &"hatch" and g_t > 0.9:

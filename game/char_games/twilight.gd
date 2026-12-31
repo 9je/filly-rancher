@@ -16,7 +16,7 @@ const AIM_LIFT := 7.0
 const STAR_DIST := 70.0
 const STAR_LIFT := 0.62
 const STAR_SIZE := 6.0
-const DIM := Color(0.62, 0.68, 0.9, 0.75)
+const DIM := Color(0.55, 0.62, 0.9, 0.5)
 const LIT := Color(1.0, 0.93, 0.55, 1.0)
 const HOLD := 0.45
 
@@ -431,14 +431,15 @@ func step(delta: float, _dist: float) -> void:
 		_shooting(delta)
 		return
 	var s := stars[next] as Node3D
-	s.scale = Vector3.ONE * (1.0 + 0.3 * sin(play_t * 7.0)) * (1.6 if eased else 1.0)
-	(s as Sprite3D).modulate = DIM.lerp(LIT, 0.5 + 0.5 * sin(play_t * 7.0))
+	# (Half as big again as the rest, and they are fainter: two of them looked alike, 2026-12-31.)
+	s.scale = Vector3.ONE * (1.6 + 0.35 * sin(play_t * 7.0)) * (1.3 if eased else 1.0)
+	(s as Sprite3D).modulate = DIM.lerp(LIT, 0.8 + 0.2 * sin(play_t * 7.0))
 	if _aimed(s.global_position, aim_deg):
 		# Held: it swells till it catches. (And you are at her game, however far off you look up from: encounters.gd any_live.)
 		hold += delta
 		set_meta(&"left_t", 0.0)
 		set_meta(&"gone_t", 0.0)
-		s.scale = Vector3.ONE * (1.3 + 0.9 * hold / hold_need)
+		s.scale = Vector3.ONE * (1.7 + 0.9 * hold / hold_need)
 		wrong = 0.0
 	else:
 		hold = 0.0
@@ -663,8 +664,12 @@ func make_easier() -> void:
 	aim_deg = AIM_DEG * 1.6
 
 
+func count() -> String:
+	return "%d/%d" % [next, stars.size()] if phase == &"play" and _pour < 0.0 and not stars.is_empty() else ""
+
+
 func task() -> String:
-	return "Follow the shooting star" if comet != null and comet.visible else "Look right at the brightest star"
+	return "Follow the shooting star" if comet != null and comet.visible else "Look straight at the big star"
 
 
 func bot(want_win: bool) -> Dictionary:

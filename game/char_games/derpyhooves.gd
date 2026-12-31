@@ -522,7 +522,8 @@ func _toss() -> void:
 # --- play ----------------------------------------------------------------------------------------------
 
 func start_play() -> void:
-	next_t = 0.5
+	# (The first one is in the air as your turn begins, and in the picture.)
+	next_t = 0.0
 	for g in mine:
 		(g.n as Node).queue_free()
 	mine.clear()
@@ -545,7 +546,11 @@ func _look(at: Vector3, to: Vector3, secs: float) -> void:
 
 
 func play_shot() -> Array:
-	return _shot if t < _shot_until else []
+	if t < _shot_until:
+		return _shot
+	if st == &"round" and wave <= 1 and got == 0:
+		return LookHere.opening(self, (drops[0].land as Vector3) + Vector3(0, 1.2, 0) if not drops.is_empty() and wave == 1 else c, 3.0)
+	return []
 
 
 func can_ask() -> bool:
@@ -602,7 +607,7 @@ func _round(delta: float) -> void:
 func _mail(delta: float, most: int) -> void:
 	next_t -= delta
 	var letters := drops.filter(func(d: Dictionary) -> bool: return d.which >= 0).size()
-	if next_t > 0.0 or letters >= most or _wanted() <= 0 or not play_shot().is_empty() or flat(player.global_position, c) > 13.0:
+	if next_t > 0.0 or letters >= most or _wanted() <= 0 or t < _shot_until or flat(player.global_position, c) > 13.0:
 		return
 	next_t = 1.1
 	wave += 1
@@ -1245,6 +1250,12 @@ func make_easier() -> void:
 	pass  # `eased`: slower letters, a wider catch, nothing aimed at you.
 
 
+func count() -> String:
+	if st == &"rain":
+		return "%d/%d" % [mini(caught, rain_need), rain_need]
+	return "%d/%d" % [got, need] if st == &"round" else ""
+
+
 func task() -> String:
 	match st:
 		&"cloud", &"parcel":
@@ -1255,7 +1266,9 @@ func task() -> String:
 			return "Catch letters, dodge red rings"
 		&"muffin":
 			return "Get out of the big shadow"
-	return "Catch letters, dodge red rings" if mine.is_empty() or phase == &"show" else "Bring letters to matching boxes"
+	if not mine.is_empty() and phase == &"play":
+		return "Bring letters to matching boxes"
+	return "Catch letters in yellow rings" if wave < 2 else "Catch letters, dodge red rings"
 
 
 func bot(want_win: bool) -> Dictionary:

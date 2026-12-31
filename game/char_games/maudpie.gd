@@ -175,7 +175,7 @@ func start_play() -> void:
 	shade.visible = false
 	land = drop_cue(mid, true, catch_r / 0.9)
 	land.visible = false
-	cue = ground_cue(boulder.global_position, COLLAR, 0.8)
+	cue = ground_cue(boulder.global_position, Color(1.0, 0.85, 0.3), 0.8)
 	_mp_lie()
 
 
@@ -723,6 +723,10 @@ func act_word() -> String:
 		&"down":
 			return "Kick"
 	return "Pick up"
+
+
+func count() -> String:
+	return "%d/%d" % [mini(good, throws), throws] if phase == &"play" and st in [&"lie", &"back", &"throw"] else ""
 
 
 func task() -> String:

@@ -66,7 +66,7 @@ func _process_game(delta: float, dist: float) -> void:
 		_build()
 	super(delta, dist)
 	if not done and _sat < 0.0:
-		lamp.light_energy = 2.2 + 0.25 * sin(t * 7.0) * sin(t * 2.3)
+		lamp.light_energy = 1.35 + 0.2 * sin(t * 7.0) * sin(t * 2.3)
 
 
 func _build() -> void:
@@ -357,7 +357,7 @@ func step(delta: float, _dist: float) -> void:
 		pony_face((guests[worst].node as Node3D).global_position)
 	var full := _seated() == guests.size()
 	if full and cue == null:
-		cue = ground_cue(own_chair.global_position, Color(1.0, 0.5, 0.75), 1.0)
+		cue = marker(own_chair.global_position)
 		sound(&"sparkle", own_chair.global_position)
 		pony_face(player.global_position)
 		if not _said:
@@ -384,7 +384,7 @@ func _take_tea(delta: float) -> void:
 	ride(own_chair.global_position + Vector3(0, 0.41, 0) + dir * 0.1, true)
 	if was == 0.0 and player.has_method("play_once"):
 		player.call("play_once", &"sit")
-	lamp.light_energy = lerpf(2.2, 1.0, clampf(_sat / 0.9, 0.0, 1.0))
+	lamp.light_energy = lerpf(1.35, 1.0, clampf(_sat / 0.9, 0.0, 1.0))
 	if was < 1.0 and _sat >= 1.0:
 		for g in guests:
 			_stare(g.node, player.global_position)
@@ -520,12 +520,16 @@ func hint_point() -> Vector3:
 
 var _bot_on := -1
 
+func count() -> String:
+	return "%d/%d" % [_seated(), guests.size()] if phase == &"play" and _sat < 0.0 else ""
+
+
 func task() -> String:
 	if phase == &"show":
-		return "Bring back her runaway guests"
+		return "Touch a guest, lead it back"
 	if riding_i >= 0:
 		return "Carry it to the empty chair"
-	return "Sit on the glowing chair" if cue != null or _sat >= 0.0 else "Bring back her runaway guests"
+	return "Sit on the glowing chair" if cue != null or _sat >= 0.0 else "Touch a guest, lead it back"
 
 
 func bot(want_win: bool) -> Dictionary:

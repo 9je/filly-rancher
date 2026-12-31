@@ -109,7 +109,8 @@ var _that_one: Node3D
 
 
 func start_play() -> void:
-	_run_to(_next(3))
+	# (The near one: she is in the picture, and so is it when it opens behind her.)
+	_run_to(0)
 	_that_one = marker(_front(cur))
 	LookHere.at(self, mirrors[cur])
 
@@ -579,11 +580,11 @@ func _flash_flat(y: float, x: float) -> void:
 
 
 ## It begins with all four glasses, her, and you in one picture (strangers saw a blank mirror and no pony, 2026-12-31).
-const OPENS := 3.0
+const OPENS := 3.4
 
 
 func play_shot() -> Array:
-	if part_now == &"chase" and play_t < OPENS and hops == 0 and st == &"run":
+	if part_now == &"chase" and play_t < OPENS and hops == 0 and st in [&"run", &"open"]:
 		shot_fades = false
 		return [on_ground(mid + toward * 11.0) + Vector3(0, 5.6, 0), mid + Vector3(0, 0.7, 0)]
 	shot_fades = true
@@ -602,13 +603,22 @@ func can_act() -> bool:
 	return false
 
 
+func count() -> String:
+	match part_now:
+		&"crown":
+			return "%d/%d" % [hops, by_tier(5, 6, 7)] if st != &"gloat" else ""
+		&"fall":
+			return "%d/%d" % [mini(laps, many), many]
+	return "%d/%d" % [hops, need]
+
+
 func task() -> String:
 	match part_now:
 		&"crown":
 			return "Bump her, take the crown" if st == &"gloat" else "Escape through the open mirror"
 		&"fall":
 			return "Steer into the mirror below" if st in [&"down", &"both", &"end"] else "Jump into the mirror below"
-	return "Follow her into the open mirror"
+	return "Follow Sunset into the mirror"
 
 
 func bot(want_win: bool) -> Dictionary:

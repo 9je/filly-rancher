@@ -311,6 +311,14 @@ func act_word() -> String:
 	return "Pick"
 
 
+func count() -> String:
+	if phase != &"play":
+		return ""
+	if part_now == &"draw":
+		return "%d/%d" % [mini(shape_i, shapes.size()), shapes.size()]
+	return "%d/%d" % [clampi(question, 0, quiz.size()), quiz.size()] if part_now == &"quiz" else ""
+
+
 func task() -> String:
 	if part_now == &"draw":
 		return "Run from dot to dot" if shape_i == 0 else "Run the shape on the board"
@@ -395,7 +403,12 @@ func _ask(kind: StringName) -> void:
 	shown.global_position = board_at + Vector3(0, 1.8, 0) + board_way * 0.4
 	shown.scale = Vector3(1.6, 1.6, 1.6)
 	if q == &"shadow":
-		tint(shown, Color(0.05, 0.04, 0.12), 0.0)
+		# (All of it: a tint left its own colors in it, and it was no shadow.)
+		var dark := StandardMaterial3D.new()
+		dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dark.albedo_color = Color(0.05, 0.04, 0.12)
+		for m: MeshInstance3D in shown.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = dark
 	elif q == &"memory" or q == &"mixed":
 		shown.visible = false
 		peek = PEEK

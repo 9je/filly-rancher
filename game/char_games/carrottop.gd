@@ -122,7 +122,8 @@ func _setup() -> void:
 	_mid = mid
 	ring = marker(spots[0], GOLD)
 	ring.visible = false
-	closing = ground_cue(spots[0], GOLD, 1.0, 0.9)
+	# (White: gold is for when it is time.)
+	closing = ground_cue(spots[0], Color(0.9, 0.95, 1.0), 1.0, 0.9)
 	closing.visible = false
 	# AT THE END OF HER ROW, NOT BEHIND IT (playtest 2026-12-26, "first pony standing in way still"; filmed): the bed is laid
 	# out while you are still far off, you came to it from the other side, and she stood square in front of the very
@@ -171,7 +172,18 @@ var _lens_spot := Vector3.INF
 
 
 func start_play() -> void:
-	LookHere.at(self, spots[mini(1, spots.size() - 1)])
+	_this_one = marker(spots[_first_one()])
+	LookHere.at(self, spots[_first_one()])
+
+
+## One of them is lit till you have had hold of one.
+var _this_one: Node3D
+func _first_one() -> int:
+	return mini(1, spots.size() - 1)
+
+
+func play_shot() -> Array:
+	return LookHere.opening(self, spots[_first_one()]) if got == 0 and cur < 0 and big == &"" and not spots.is_empty() else []
 
 
 func step(delta: float, _dist: float) -> void:
@@ -263,9 +275,15 @@ func act_word() -> String:
 	return "Pull" if cur >= 0 and big == &"" else "Grab"
 
 
+func count() -> String:
+	if big == &"under":
+		return "%d/%d" % [saved, save_need]
+	return "%d/%d" % [got, NEED] if big == &"" else ""
+
+
 func task() -> String:
 	if big == &"":
-		return "Grab a carrot with E" if cur < 0 or phase == &"show" else "Press E when it turns gold"
+		return "Grab a carrot with E" if cur < 0 or phase == &"show" else "E when the carrot turns gold"
 	if turn_kind == &"under":
 		return "Grab shivering carrots with E"
 	return "Grab the giant carrot with E" if big in [&"rise", &"free"] else "Back up, stop when bunnies look"
@@ -614,6 +632,8 @@ func _grab(i: int) -> void:
 		return
 	cur = i
 	pull_t = 0.0
+	if is_instance_valid(_this_one):
+		_this_one.queue_free()
 	ring.global_position = spots[i] + Vector3(0, 0.05, 0)
 	sound(&"forage_pick", spots[i])
 

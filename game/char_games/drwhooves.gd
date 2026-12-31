@@ -914,6 +914,12 @@ func act_word() -> String:
 	return "Turn it"
 
 
+func count() -> String:
+	if stage > 0 or st == &"done" or phase != &"play":
+		return ""
+	return "%d/%d" % [glasses.filter(func(g: Dictionary) -> bool: return g.on).size(), glasses.size()]
+
+
 func task() -> String:
 	if st == &"done":
 		return "Watch the fireworks"

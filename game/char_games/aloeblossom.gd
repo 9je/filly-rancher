@@ -196,7 +196,7 @@ func _open_jet(at: Vector3) -> void:
 	if _spout_tw != null:
 		_spout_tw.kill()
 	if jet_cue == null:
-		jet_cue = ground_cue(jet, PINK, 0.95, 2.0)
+		jet_cue = ground_cue(jet, Color(1.0, 0.85, 0.3), 0.95, 2.0)
 	jet_cue.visible = true
 	jet_cue.global_position = jet
 	spout.visible = true
@@ -630,10 +630,19 @@ func can_ask() -> bool:
 	return part_now == &"bath" and super()
 
 
+func count() -> String:
+	if _faller != null:
+		return ""
+	return "%d/%d" % [_in, _hits] if part_now == &"plug" and _in < _hits else "%d/%d" % [lit, LIGHTS]
+
+
 func task() -> String:
 	if _faller != null:
 		return "Dodge the big shadow"
 	var out := part_now == &"plug" and _in < _hits
+	# (One order while you learn it: up on the water, and down where there is no foam yet. It said "Land" to who had not found the way up.)
+	if part_now == &"bath" and lit < 2:
+		return "Ride jets, land in the bath"
 	if flying:
 		return "Land on the plug" if out else "Land in the bath, make foam"
 	return "Ride the jet to the plug" if out else "Run onto the bubbling jet"
@@ -666,3 +675,7 @@ func bot(want_win: bool) -> Dictionary:
 	if _faller != null and flat(p, _spot) < 2.1:
 		return {"to": c + (p - _spot).normalized() * 3.0 if want_win else _spot}
 	return {"to": jet if jet != Vector3.INF else c}
+
+
+func play_shot() -> Array:
+	return LookHere.opening(self, jet) if part_now == &"bath" and lit == 0 and not flying else []

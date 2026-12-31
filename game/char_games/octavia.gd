@@ -1030,7 +1030,7 @@ func task() -> String:
 		&"", &"find":
 			return "Pick up the lost bow"
 		&"bring":
-			return "Take the bow to her"
+			return "Take the bow to Octavia"
 	return "Run along inside the light"
 
 

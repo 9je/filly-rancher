@@ -20,7 +20,7 @@ const BarkScript := preload("res://ui/bark.gd")
 const ALOE := &"aloeblossom"
 const RARITY := &"rarity"
 const STEAM := Color(1.0, 1.0, 1.0, 0.72)
-const CUE := Color(0.45, 1.0, 0.85)
+const CUE := Color(1.0, 0.85, 0.3)
 const HOT := Color(1.0, 0.45, 0.35)
 const HOLD := 1.1
 const GOAL_ANGLE := 0.0
@@ -500,6 +500,9 @@ func start_play() -> void:
 	goal = 2
 	_next_lump = 0.2
 	_to(&"run")
+	# (Where it will blow: there was no hole to be seen, and nothing to stand on.)
+	(holes[0].n as Node3D).visible = true
+	(holes[0].cue as Node3D).visible = true
 	LookHere.at(self, holes[0].at)
 
 
@@ -790,7 +793,7 @@ func play_shot() -> Array:
 	if st == &"boom" and st_t > 0.15 or st == &"pruney" and st_t > 0.5:
 		var look := room.global_position + right * 0.5 + Vector3(0, 1.5, 0)
 		return [on_ground(room.global_position + dir * 7.9 - right * 0.3) + Vector3(0, 2.7, 0), look]
-	return []
+	return LookHere.opening(self, holes[0].at) if st == &"run" and stage == 0 and phase == &"play" else []
 
 
 func outro_step(delta: float) -> void:
@@ -804,6 +807,10 @@ func make_easier() -> void:
 
 # --- the bot -----------------------------------------------------------------------------
 
+func count() -> String:
+	return "%d/%d" % [mini(got, goal), goal] if st == &"run" and phase == &"play" else ""
+
+
 func task() -> String:
 	match st:
 		&"big":
@@ -812,7 +819,7 @@ func task() -> String:
 			return "Jump on the towels"
 		&"boom", &"pruney":
 			return "Watch the door"
-	return "Block the hole when steam comes" if stage == 0 else "Block each hole as steam comes"
+	return "Stand on the steaming hole" if stage == 0 else "Stand on each steaming hole"
 
 
 func bot(want_win: bool) -> Dictionary:

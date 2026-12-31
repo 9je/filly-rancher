@@ -162,7 +162,8 @@ func _serve(x: float, hold: float, color: Color) -> Dictionary:
 	var from := on_ground(_her_feet())
 	var to := on_ground(home + dir * REACH + right * x)
 	(b["node"] as Node3D).global_position = from
-	var cue := ground_cue(to, color, 1.05, 2.4)
+	# (The ring to stand in is the same yellow in every game; the stone keeps its color.)
+	var cue := ground_cue(to, Color(1.0, 0.85, 0.3), 1.05, 2.4)
 	b.merge({"from": from, "to": to, "t": 0.0, "len": flat(from, to) / speed, "st": &"wait", "ring": cue, "hold": hold, "x": x})
 	balls.append(b)
 	return b
@@ -174,7 +175,7 @@ func _her_feet() -> Vector3:
 
 ## Off to one side of where you are: never straight at you.
 func _pick_x(not_near := INF) -> float:
-	var at := (player.global_position - home).dot(right)
+	var at := (LookHere.stands(self, player) - home).dot(right)
 	var best := 0.0
 	var most := -INF
 	for x: float in [-3.0, -2.2, -1.4, 0.0, 1.4, 2.2, 3.0]:
@@ -197,7 +198,8 @@ func _next_round() -> void:
 	if round_i >= ROUNDS.size():
 		_big_one()
 		return
-	var x := _pick_x()
+	var x := _pick_x() if _first_x == INF else _first_x
+	_first_x = INF
 	_serve(x, 0.65, LILAC)
 	if int(ROUNDS[round_i]) > 1:
 		_serve(_pick_x(x), 1.75, PINK)
@@ -415,12 +417,19 @@ func demo_reset() -> void:
 
 ## Where you play from: lit till a stone has a ring of its own.
 var _place: Node3D
+## Where the first stone will come: its ring is there before it.
+var _first_x := INF
 
 
 func start_play() -> void:
 	_clear()
 	pause = 0.4
-	_place = marker(home + dir * REACH, LILAC)
+	# (Not in her rocks, nor behind her: a step nearer than TOO_NEAR and your turn began with her hiding from you, 2026-12-31.)
+	var out := (player.global_position - home).dot(dir)
+	if out < TOO_NEAR + 1.0:
+		LookHere.stand(self, on_ground(home + dir * (REACH + 0.6)), home)
+	_first_x = _pick_x()
+	_place = marker(home + dir * REACH + right * _first_x)
 	LookHere.at(self, home)
 
 
@@ -430,7 +439,7 @@ func step(delta: float, _dist: float) -> void:
 	var near := flat(player.global_position, home) < TOO_NEAR
 	# (Strangers saw no light at all as their turn began, and walked up to her: 2026-12-31.)
 	if is_instance_valid(_place):
-		_place.visible = balls.is_empty() and geode == null
+		_place.visible = _first_x != INF
 	if geode != null:
 		_geode(delta)
 		return
@@ -539,6 +548,13 @@ func hint_point() -> Vector3:
 		if b["st"] != &"back":
 			return b["to"]
 	return Vector3.INF
+
+
+func count() -> String:
+	var all := 0
+	for k: int in ROUNDS:
+		all += k
+	return "%d/%d" % [mini(hits, all), all] if geode == null else ""
 
 
 func task() -> String:

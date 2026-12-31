@@ -833,7 +833,7 @@ func play_shot() -> Array:
 					_lens_x = x
 					break
 		return [on_ground(at + dir * 7.0 + right * _lens_x) + Vector3(0, 2.4, 0), at + Vector3(0, 3.1, 0) + right * 0.7]
-	return []
+	return LookHere.opening(self, at) if st == &"pack" and got == 0 else []
 
 
 func outro_step(delta: float) -> void:
@@ -853,11 +853,15 @@ func _exit_tree() -> void:
 
 # --- the bot -----------------------------------------------------------------------------
 
+func count() -> String:
+	return "%d/%d" % [mini(got, need), need] if st in [&"pack", &"twin"] else "%d/%d" % [caught, who.size()]
+
+
 func task() -> String:
 	if st in [&"pack", &"twin"]:
 		if turn_kind == &"storm" and phase == &"play" and (_charge < WARN or _live > 0.0):
 			return "Get away, it's about to zap!"
-		return "Push the cloud over pink puffs"
+		return "Push big cloud over small ones"
 	return "Catch them on your cloud"
 
 

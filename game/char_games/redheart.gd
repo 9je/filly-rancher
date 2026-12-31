@@ -170,7 +170,7 @@ func _wants(p: Dictionary) -> void:
 	icon.scale = Vector3.ONE * 0.01
 	icon.create_tween().tween_property(icon, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	p.icon = icon
-	p.cue = ground_cue(p.at, MINT, 1.1, 1.2)
+	p.cue = ground_cue(p.at, Color(1.0, 0.85, 0.3), 1.1, 1.2)
 	scene_cue(&"pop_up", -6.0, 1.3)
 
 
@@ -189,7 +189,7 @@ func _tend(delta: float) -> void:
 		icon.global_position = (p.at as Vector3) + Vector3(sin(t * 38.0) * 0.09 * bad, 1.9 + 0.08 * sin(t * 3.0), 0)
 		if (bad > 0.0) != bool(p.hot):
 			p.hot = bad > 0.0
-			GroundCueScript.set_color(p.cue as Decal, RED if p.hot else MINT)
+			GroundCueScript.set_color(p.cue as Decal, RED if p.hot else Color(1.0, 0.85, 0.3))
 		var s := 1.0 + 0.22 * bad * absf(sin(t * 7.0))
 		(p.cue as Node3D).scale = Vector3(s, 1, s)
 
@@ -432,13 +432,22 @@ func act_word() -> String:
 	return "Take"
 
 
+func count() -> String:
+	match part_now:
+		&"hush":
+			return "%d/%d" % [mini(pushes, pushes_need), pushes_need]
+		&"dose":
+			return "%d/%d" % [mini(caught, catch_need), catch_need]
+	return "%d/%d" % [mini(given, need), need] if phase == &"play" else ""
+
+
 func task() -> String:
 	match part_now:
 		&"hush":
 			return "Push the pink pony away"
 		&"dose":
 			return "Get the mattress under them"
-	return "Take the matching cure with E" if held < 0 or phase == &"show" else "Run it to the sick patient"
+	return "Take the matching cure with E" if held < 0 or phase == &"show" else "Match it to a patient's bubble"
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -813,6 +813,10 @@ func act_word() -> String:
 	return "Pick him"
 
 
+func count() -> String:
+	return "%d/%d" % [blocks, need] if part_now in [&"bolts", &"two"] else ""
+
+
 func task() -> String:
 	match part_now:
 		&"round", &"fire":
@@ -825,7 +829,7 @@ func task() -> String:
 			return "Push against the light beam"
 		&"over":
 			return "Watch the dome"
-	return "Block the green bolts for him"
+	return "Stand in yellow rings, block bolts"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -854,3 +858,11 @@ func bot(want_win: bool) -> Dictionary:
 		to = mid + from.normalized().slerp(way, 0.4).normalized() * 3.0 if absf(from.normalized().dot(way)) < 0.98 \
 			else mid + from.rotated(Vector3.UP, 1.0).normalized() * 3.0
 	return {"to": to if flat(to, player.global_position) > 0.3 else Vector3.INF}
+
+
+const FIRST_LOOK := 3.0
+
+
+## Him, the edge the first bolt comes from and the ring to stand in, past your own shoulder: neither was in the picture (2026-12-31).
+func play_shot() -> Array:
+	return LookHere.opening(self, home - dir * 3.0, FIRST_LOOK) if part_now == &"bolts" else []

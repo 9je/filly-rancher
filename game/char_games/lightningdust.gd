@@ -210,7 +210,27 @@ func start_play() -> void:
 		b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.8, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		barrels.append({"node": b, "a": from + TAU * (k + 0.6) / n, "r": RING + [0.0, 0.9, -0.8][k], "roll": 0.0,
 			"cue": drop_cue(home, false, BARREL_R / 0.9)})
+	# (Nothing on the grass said where to run, or which way round: strangers, 2026-12-31.)
+	_draw_lap()
 	LookHere.at(self, home)
+
+
+## The lap to run, in arrows on the grass, the way the wind goes round.
+var _lap_marks: Array[Decal] = []
+func _draw_lap() -> void:
+	for k in 9:
+		var d := ground_cue(home, Color(1.0, 0.85, 0.3), 0.62, 0.0)
+		d.texture_albedo = GroundCueScript.picture(&"arrow")
+		d.texture_emission = null
+		_lap_marks.append(d)
+	_turn_lap(1.0)
+
+
+func _turn_lap(way: float) -> void:
+	for k in _lap_marks.size():
+		var a := TAU * k / _lap_marks.size()
+		_lap_marks[k].global_position = _ring(a, RING)
+		_lap_marks[k].rotation.y = atan2(-sin(a) * way, cos(a) * way)
 
 
 func _airborne() -> bool:
@@ -335,6 +355,8 @@ func _let_go() -> void:
 	power = 1.0
 	sound(&"boom_launch", home)
 	say("WOOOOO!")
+	for d in _lap_marks:
+		d.visible = false
 	for b in barrels:
 		(b["cue"] as Node3D).queue_free()
 		var n: Node3D = b["node"]
@@ -395,6 +417,7 @@ var _told_loose := 0.0
 ## It has had enough of standing there.
 func _off_it_goes() -> void:
 	part_now = &"loose"
+	_turn_lap(-1.0)
 	power = 1.0
 	_tick = 0
 	_last_a = INF
@@ -413,6 +436,9 @@ func _loose(delta: float) -> void:
 	st_t += delta
 	_walk(delta)
 	_whirl(delta)
+	_turn_lap(-1.0)
+	for d in _lap_marks:
+		d.visible = st != &"calm"
 	match st:
 		&"wake":
 			_roll(delta)
@@ -780,19 +806,28 @@ func play_shot() -> Array:
 		var up := 3.0 * clampf(st_t / 1.3, 0.0, 1.0) if st == &"up" else 0.0
 		# (Farther off than it was, 11.5 and 8.0: the near side of the round ran out of the picture. Filmed 2026-12-31.)
 		return [on_ground(mid) + _way_in * 14.0 + Vector3(0, 9.8, 0), on_ground(mid) + _way_in * 1.6 + Vector3(0, 0.6 + up, 0)]
-	return []
+	return LookHere.opening(self, home) if part_now == &"wind" else []
 
 
 func can_ask() -> bool:
 	return part_now == &"wind" and super()
 
 
+func count() -> String:
+	match part_now:
+		&"wind":
+			return "%d%%" % (10 * int(clampf(power, 0.0, 1.0) * 10.0))
+		&"loose":
+			return "%d%%" % (10 * int(clampf(1.0 - power, 0.0, 1.0) * 10.0))
+	return ""
+
+
 func task() -> String:
 	if part_now == &"loose":
-		return "Now circle the other way"
+		return "Run back round, jump barrels"
 	if part_now == &"rocket":
 		return "Get on her rocket" if st == &"come" else ("Steer between the fires" if st in [&"lit", &"ride"] else "Hold on tight")
-	return "Circle with the wind, jump barrels"
+	return "Run with the arrows, jump barrels"
 
 
 func bot(want_win: bool) -> Dictionary:

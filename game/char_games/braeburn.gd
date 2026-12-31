@@ -16,6 +16,7 @@ extends "res://char_games/char_game.gd"
 ## smile as wide as his hat, and Appleloosa's team that never loses.
 ## (2026-12-30: it was the tour and no more: whoever was good at it stood and waited for 21 s of 36.)
 
+const LookHere := preload("res://world/look_here.gd")
 const STOPS := 4
 const NEXT := Color(0.45, 0.95, 0.85)
 const MARK_NEAR := 3.7
@@ -95,7 +96,9 @@ func _setup() -> void:
 		marks.append(_landmark(i, open_spot(at + out.normalized() * MARK_OUT, 1.0, 10.0, stops, 2.8), -out))
 	ring = marker(her_start, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(3.5, 1.0, 3.5)
+	# (Not on the tour: his is the ring to be in, and one at the place he is bound for was a second one to stand in. 2026-12-31.)
 	_next = ground_cue(stops[0], NEXT, 1.3, 1.8)
+	_next.visible = false
 	_go(0)
 
 
@@ -110,7 +113,14 @@ func demo(_d: float, _st: float) -> void:
 
 
 func start_play() -> void:
-	pass
+	if not open_line(player.global_position, pony.global_position):
+		LookHere.stand(self, on_ground(pony.global_position + _flat_way(player.global_position - pony.global_position) * 2.0), pony.global_position)
+	LookHere.at(self, pony.global_position)
+
+
+func _flat_way(v: Vector3) -> Vector3:
+	v.y = 0.0
+	return v.normalized() if v.length() > 0.1 else toward
 
 
 func step(delta: float, _dist: float) -> void:
@@ -180,6 +190,15 @@ func act_word() -> String:
 	return "Kick"
 
 
+func count() -> String:
+	match part_now:
+		&"cart":
+			return "%d/%d" % [_picked, apples.size()] if st in [&"switch", &"ride", &"flung", &"done"] else ""
+		&"ball":
+			return "%d/%d" % [goals, goals_need]
+	return "%d/%d" % [mini(leg, legs), legs]
+
+
 func task() -> String:
 	if part_now == &"cart":
 		if st in [&"switch", &"ride", &"flung", &"done"]:
@@ -187,7 +206,7 @@ func task() -> String:
 		return "Pull to the ring, dodge cactus" if st == &"pull" else "Stand in front of the cart"
 	if part_now == &"ball":
 		return "Kick it into his basket: E" if st == &"bounce" else "Run under the falling ball"
-	return "Follow him, stay in his ring"
+	return "Follow Braeburn, stay in his ring"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -570,7 +589,7 @@ func play_shot() -> Array:
 		return [on_ground(c) + toward * 11.0 + Vector3(0, 6.0, 0), on_ground(c) + Vector3(0, 1.2, 0)]
 	if part_now == &"ball" and st == &"over":
 		return [pony.global_position + toward * 4.2 + across * 1.2 + Vector3(0, 1.7, 0), pony.global_position + Vector3(0, 1.3, 0)]
-	return []
+	return LookHere.opening(self, pony.global_position) if part_now == &"tour" and walking else []
 
 
 func _bot_cart(want_win: bool) -> Dictionary:
@@ -849,7 +868,6 @@ func _lost() -> void:
 ## Where he is off to next.
 func _light_next() -> void:
 	_next.global_position = on_ground(stops[_stop(leg)])
-	_next.visible = true
 
 
 ## You ran up to it: round it goes, each a note higher.

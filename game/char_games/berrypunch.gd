@@ -240,6 +240,10 @@ func act_word() -> String:
 	return "Stomp"
 
 
+func count() -> String:
+	return "%d/%d" % [mini(got, sober_need + tipsy_need), sober_need + tipsy_need] if phase == &"play" and kind != &"big" and geyser < 0.0 else ""
+
+
 func task() -> String:
 	if phase == &"show" or player == null or not _in_tub() and geyser < 0.0:
 		return "Climb into the glowing tub"

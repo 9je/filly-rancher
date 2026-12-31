@@ -215,7 +215,8 @@ func _bit(at: Vector3, color: Color) -> void:
 	var s := glow_sprite(&"star", at + Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12), randf_range(-0.12, 0.12)),
 		randf_range(0.4, 0.75), color)
 	var tw := s.create_tween()
-	tw.tween_property(s, "scale", Vector3.ZERO, 0.6)
+	# (Her first one hangs there: you are to see what a trail is. It was gone before a stranger had found her, 2026-12-31.)
+	tw.tween_property(s, "scale", Vector3.ZERO, 2.4 if phase == &"show" or hits + misses == 0 else 0.6)
 	tw.tween_callback(s.queue_free)
 
 
@@ -544,7 +545,7 @@ func play_shot() -> Array:
 			_open_way = ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
 			if _open_way == Vector3.ZERO:
 				_open_way = Vector3.BACK
-		return [on_ground(c + _open_way * 10.5) + up * 7.0, c + up * 0.5]
+		return [on_ground(c + _open_way * 10.5) + up * 5.4, c + up * 0.8]
 	if _mode == &"spell":
 		var way := ((c - _her) * Vector3(1, 0, 1)).normalized()
 		if sub == &"rises" or sub == &"hush" and sub_t > 0.5:
@@ -618,6 +619,15 @@ func _exit_tree() -> void:
 	super()
 
 
+func count() -> String:
+	match _mode:
+		&"tag":
+			return "%d/%d" % [mini(hits, need), need]
+		&"two":
+			return "%d/%d" % [clampi(hits - need, 0, twos), twos]
+	return ""
+
+
 func task() -> String:
 	match _mode:
 		&"two":
@@ -628,7 +638,7 @@ func task() -> String:
 			return "Run where she went before"
 		&"kite":
 			return "Look at her kite"
-	return "Run where her star trail ends"
+	return "Run to the star trail's end"
 
 
 func bot(want_win: bool) -> Dictionary:

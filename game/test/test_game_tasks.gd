@@ -8,6 +8,15 @@ const Traits := preload("res://systems/pony_traits.gd")
 const NOT_GAMES: Array[String] = ["char_game", "registry", "tumble_helper", "kerfuffle"]
 const MOST_WORDS := 6
 const MOST_LETTERS := 34
+## How far you are with it, beside the line (char_game.gd count(): "how many?" was asked of nearly every game, 2026-12-31): what in each
+## game it goes by. Set one further, it says one more.
+const COUNTS := {"aloeblossom": "lit", "berrypunch": "got", "bonbon": "fooled", "braeburn": "leg", "caramel": "got",
+	"carrottop": "got", "cheerilee": "question", "cloudchaser": "got", "derpyhooves": "got", "fluttershy": "safe", "lotusblossom": "got",
+	"mane_allgood": "finds", "marblepie": "hits", "maudpie": "good", "milkyway": "got", "pinkiepie": "hits", "pokeypierce": "next_i",
+	"rainbowdash": "next", "rarity": "got", "redheart": "given", "scootaloo": "cleared", "shiningarmor": "blocks", "soarin": "eaten",
+	"spitfire": "drill", "starlightglimmer": "hits", "sunsetshimmer": "hops", "sweetiebelle": "next", "trixie": "found", "twilight": "next"}
+## Nothing to count as they begin: one thing to do.
+const NO_COUNT: Array[String] = ["applebloom", "octavia", "cocopommel", "minuette", "nightlight"]
 
 
 class Meadow extends Node3D:
@@ -61,6 +70,14 @@ func _says_what_e_does(id: String, g: Node3D) -> void:
 	var w := String(g.call("act_word"))
 	if w == "" or w.split(" ", false).size() > 2 or w.length() > 12:
 		assert_between(w.split(" ", false).size(), 1, 2, "%s: E does \"%s\"" % [id, w])
+
+
+## "2/5" or "40%", and never more than there are.
+func _is_count(s: String) -> bool:
+	if s.ends_with("%"):
+		return s.trim_suffix("%").is_valid_int()
+	var two := s.split("/")
+	return two.size() == 2 and two[0].is_valid_int() and two[1].is_valid_int() and int(two[0]) >= 0 and int(two[0]) <= int(two[1])
 
 
 ## Every game with an E of its own has that word, whatever part it is for.
@@ -121,6 +138,7 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 		var dt := 1.0 / 60.0
 		var in_play := 0.0
 		var short := 0
+		var counted := false
 		for i in 60 * 24:
 			if i % 6 == 0:
 				await get_tree().physics_frame
@@ -141,11 +159,23 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 				was = line
 			held += dt
 			_says_what_e_does(id, g)
+			var far := String(g.call("count"))
+			if far != "" and not _is_count(far):
+				assert_true(false, "%s counts \"%s\"" % [id, far])
+				break
 			if g.get(&"phase") == &"play":
+				counted = counted or far != ""
 				in_play += dt
 				if in_play > 8.0:
 					break
 		assert_gt(in_play, 0.0, "%s never got to your turn (%s, %s s)" % [id, g.get(&"phase"), g.get(&"t")])
+		assert_true(counted or id in NO_COUNT, id + " never says how far you are")
+		if COUNTS.has(id):
+			var by := String(COUNTS[id])
+			g.set(by, 0)
+			var none := String(g.call("count"))
+			g.set(by, 1)
+			assert_ne(String(g.call("count")), none, "%s: one more %s, and it still says \"%s\"" % [id, by, none])
 		assert_lte(short, 0, "%s changes its mind: last \"%s\"" % [id, was])
 		world.free()
 	Traits.night = was_night
