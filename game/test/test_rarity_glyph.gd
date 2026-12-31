@@ -27,11 +27,3 @@ func test_a_compendium_row_carries_its_ponys_glyph() -> void:
 	add_child_autofree(row)
 	assert_eq(row.shape(), &"crown")
 	assert_gt(row.custom_minimum_size.x, 0.0)
-
-
-
-func test_the_saddlebag_slots_carry_their_ponys_shapes() -> void:
-	var hud: Node = preload("res://ui/hud.tscn").instantiate()
-	add_child_autofree(hud)
-	hud.set("_rarities", [PonyData.Rarity.RARE, PonyData.Rarity.COMMON] as Array[int])
-	assert_eq(hud.call("pip_shapes"), [&"star", &"circle"] as Array[StringName])

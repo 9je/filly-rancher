@@ -224,7 +224,9 @@ func tick(phase: int, day: int) -> void:
 		return
 	var far := _flat(player.global_position, at(Vector2.ZERO))
 	if done():
-		if state == CLOSED and _flag("cider_bad") and _phase == WorldStateScript.Phase.DAY and far < CAST_FROM:
+		if state == CLOSED and bool(_story().call("is_unseen", "cider_word")) and _open() and far < 17.0 and _free():
+			_her_word()
+		elif state == CLOSED and _flag("cider_bad") and _phase == WorldStateScript.Phase.DAY and far < CAST_FROM:
 			_morning_after()
 		elif state == HOME and far > CAST_TILL:
 			_send_home()
@@ -513,7 +515,6 @@ func say(who: StageActor, take: String, text: String) -> void:
 
 func _meet() -> void:
 	_met_now = true
-	_set_flag("cider_met")
 	state = BUSY
 	var m := at(Vector2(-8.0, 5.2))
 	var shots: Array = [
@@ -543,6 +544,7 @@ func _meet() -> void:
 	shots.append({"from": at(Vector2(-14.5, 0.0), 5.2), "to": at(Vector2(-12.5, 0.2), 6.2), "look": at(Vector2(1.0, -1.0), 0.8), "time": 2.8, "fov": 60.0, "call": func() -> void:
 		snd("apple/station_bell", _press.global_position, 0.0)})
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+	_set_flag("cider_met")
 	if _root == null or not is_instance_valid(_root):
 		return
 	_begin()
@@ -1747,20 +1749,8 @@ func _choose(bad: bool) -> void:
 	_set_flag("cider_done")
 	_story().call("owe", "cider", BAD_PAY if bad else PAY)
 	snd("improve/glug" if bad else "ursa/cups", player.global_position, 2.0)
-	var shots: Array = []
 	if her != null:
-		shots.append({"time": 3.2, "fov": 40.0, "setup": func() -> Dictionary:
-			her.face(player.global_position)
-			var f := her.face_point()
-			var b := Basis(Vector3.UP, her.rotation.y + PI)
-			return {"from": f + b * Vector3(0.6, 0.0, 2.0), "to": f + b * Vector3(0.5, 0.0, 1.7), "look": f}, "call": func() -> void:
-				her.express(&"worried" if bad else &"happy", 0.2)
-				if bad:
-					say(her, "bad", "That's a mighty odd color. ...You sure?")
-				else:
-					say(her, "good", "Honest cider. Folks can taste it.")})
-	if not shots.is_empty():
-		await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+		await _she_says(bad)
 	if pay.is_valid():
 		pay.call(BAD_PAY if bad else PAY)
 	_story().call("owe", "cider", 0)
@@ -1772,6 +1762,40 @@ func _choose(bad: bool) -> void:
 			(d as Node).queue_free()
 	_cue = null
 	_cue2 = null
+	state = HOME
+
+
+func _she_says(bad: bool) -> void:
+	_story().call("scene_begins", "cider_word")
+	await Cinematic.shared(get_tree()).play([{"time": 3.2, "fov": 40.0, "setup": func() -> Dictionary:
+			her.face(player.global_position)
+			var f := her.face_point()
+			var b := Basis(Vector3.UP, her.rotation.y + PI)
+			return {"from": f + b * Vector3(0.6, 0.0, 2.0), "to": f + b * Vector3(0.5, 0.0, 1.7), "look": f}, "call": func() -> void:
+				her.express(&"worried" if bad else &"happy", 0.2)
+				if bad:
+					say(her, "bad", "That's a mighty odd color. ...You sure?")
+				else:
+					say(her, "good", "Honest cider. Folks can taste it.")}], {"freeze": [player], "host": ranch})
+	_story().call("scene_seen", "cider_word")
+
+
+## The game was closed as she said it: she is by the press, and says it. (Whoever is not to be had today says it another day.)
+func _her_word() -> void:
+	var who := partner()
+	if who == &"":
+		_story().call("scene_seen", "cider_word")
+		return
+	if StageActor.out_there(get_tree(), who) or not StageActor.at_hand(who) or not StageActor.may_stand(who):
+		return
+	state = BUSY
+	_root = Node3D.new()
+	_root.name = "Set"
+	add_child(_root)
+	_lay_press()
+	_alone = false
+	_lay_her()
+	await _she_says(_flag("cider_bad"))
 	state = HOME
 
 

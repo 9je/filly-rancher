@@ -17,6 +17,9 @@ class Book:
 	func set_flag(id: String) -> void: flags[id] = true
 	func get_var(id: String, d: Variant = 0) -> Variant: return vars.get(id, d)
 	func set_var(id: String, v: Variant) -> void: vars[id] = v
+	func scene_begins(k: String) -> void: vars["unseen"] = [k]
+	func scene_seen(_k: String) -> void: vars["unseen"] = []
+	func is_unseen(k: String) -> bool: return (vars.get("unseen", []) as Array).has(k)
 
 
 class State:

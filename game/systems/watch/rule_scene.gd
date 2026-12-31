@@ -18,6 +18,8 @@ const ASKED := 2.5
 const OF_A_GAME: Array[String] = ["bloom_ceremony", "canon_scenes", "encounters", "char_game", "race_cinematic", "appleloosa", "cloud_shift", "vegas_story"]
 ## (One asked for under the pause menu waits for it to go: systems/cinematic.gd `held`.)
 const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic", "creation_screen"]
+## One scene told in two files: the second is no other one.
+const GOES_ON := {"more_acres": "last_one"}
 ## Those meant to come again: another pony, another day.
 const AGAIN: Array[String] = ["send_off", "bloom_ceremony", "race_cinematic", "balloon_ride"]
 ## Said by nopony who stands there.
@@ -95,7 +97,7 @@ func _begins(c: Cinematic) -> void:
 		watch.bad(self, "%s begins while a pony's game is on" % _by, Vector3.INF, more)
 	if not String(_was.menu) in ["", "PauseMenu"] and not file in OF_A_MENU:
 		watch.bad(self, "%s begins over %s" % [_by, _was.menu], Vector3.INF, more)
-	if _since_end < CLOSE_ON and not asked and _file(_end_by) != file:
+	if _since_end < CLOSE_ON and not asked and _file(_end_by) != file and GOES_ON.get(file, "") != _file(_end_by):
 		watch.bad(self, "%s on the heels of %s" % [_by, _end_by], Vector3.INF, {"gap": snappedf(_since_end, 0.01)})
 	elif _since_end < PAUSE and _end_by != "" and not asked and _file(_end_by) != file and not file in OF_A_GAME and not file in OF_A_MENU \
 			and (not bool(_was.came) or COME_TO_HER.any(func(s: String) -> bool: return _by.begins_with(s))):

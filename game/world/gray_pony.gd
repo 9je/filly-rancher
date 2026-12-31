@@ -403,7 +403,6 @@ func _meet() -> void:
 		_face(player.global_position)
 		return
 	_busy = true
-	_story().call("set_flag", "gray_seen")
 	await get_tree().create_timer(0.7, false).timeout
 	var h := hollow()
 	var back := _at(TRAIL[-1])
@@ -428,6 +427,7 @@ func _meet() -> void:
 				if her != null:
 					her.call("dash_to", _at(LOOKOUT), 7.0)},
 	], {"freeze": [player], "host": ranch})
+	_story().call("set_flag", "gray_seen")
 	StageActor.restore_set(hidden)
 	_dip(false)
 	_busy = false

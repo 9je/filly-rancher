@@ -91,3 +91,51 @@ func test_a_talk_that_waits_for_her_and_one_that_goes_on() -> void:
 		_mash(t)
 		r.people.runner.text = "line %d" % int(t / 4.0))
 	assert_eq(r.lines.said, [] as Array[String])
+
+
+## Twilight's slumber party holds her in the pen, a picture for every beat, and goes on without her too (day 4, 2026-12-31). The same with
+## nothing going on is stuck, whoever's lens it is.
+func test_held_in_a_story_with_a_lens_of_its_own() -> void:
+	var lens: Camera3D = add_child_autofree(Camera3D.new())
+	lens.make_current()
+	r.you.carried = Vector3(0, 0, 0)
+	r.watch(Rule.new(), 60.0, func(t: float) -> void:
+		_push(t)
+		lens.position.x = floorf(t / 10.0))
+	assert_eq(r.lines.said, [] as Array[String])
+	r.watch(Rule.new(), 22.0, _push)
+	assert_eq(r.lines.said, ["nothing goes on: she is held"] as Array[String])
+
+
+class Paddock extends Node3D:
+	func gate_point() -> Vector3:
+		return global_position + Vector3(3.9, 0, 0)
+
+
+class Slot extends RefCounted:
+	var pen: Node3D
+	func get_built() -> Node3D:
+		return pen
+
+
+## A way somewhere begins outside the gate she walks out by: the mesh has a pen as an island.
+func test_a_way_out_of_a_pen_begins_at_its_gate() -> void:
+	var slot := Slot.new()
+	slot.pen = add_child_autofree(Paddock.new())
+	slot.pen.position = Vector3(20, 0, 0)
+	assert_eq(Rule.starts_from(Vector3(21, 0, 1), [slot]), Vector3(26.4, 0, 0))
+	assert_eq(Rule.starts_from(Vector3(30, 0, 1), [slot]), Vector3(30, 0, 1))
+	slot.pen = null
+	assert_eq(Rule.starts_from(Vector3(21, 0, 1), [slot]), Vector3(21, 0, 1))
+
+
+## Gladmane goes to and fro and brags for as long as she holds the button; lens and she stand still (Las Pegasus, 2026-12-31).
+func test_held_while_somepony_goes_about() -> void:
+	r.you.set_physics_process(false)
+	var him: Node3D = add_child_autofree(Node3D.new())
+	him.add_to_group(StageActor.CAST)
+	r.watch(Rule.new(), 60.0, func(t: float) -> void: him.position.x = 1.9 * sin(t * 0.6))
+	assert_eq(r.lines.said, [] as Array[String])
+	him.position.x = 300.0
+	r.watch(Rule.new(), 22.0, func(t: float) -> void: him.position.x = 300.0 + t)
+	assert_eq(r.lines.said, ["nothing goes on: she is held"] as Array[String], "far off is not here")

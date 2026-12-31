@@ -33,7 +33,7 @@ func test_before_the_scoop_only_somebody_with_news_is_pointed_at() -> void:
 
 func test_the_first_task_points_at_a_wild_pony() -> void:
 	assert_eq(GuideScript.pick(_state({"tasks": [_task("tutorial_catch"), _task("tutorial_pen"),
-		_task("tutorial_sell")]})), &"catch")
+		_task("tutorial_home")]})), &"catch")
 
 
 func test_a_pony_in_the_bag_and_room_in_a_pen_points_at_the_pens_while_she_is_learning() -> void:
@@ -52,7 +52,7 @@ func test_a_full_bag_always_points_at_the_pens() -> void:
 ## all waiting when she gets the Scoop, and the trail went to each of them before a pony
 ## (render, build/ps_evidence/item16/). Until her first catch, the trail goes to a pony.
 func test_the_first_catch_beats_the_mail_and_the_news() -> void:
-	var tasks := [_task("tutorial_catch"), _task("tutorial_pen"), _task("tutorial_sell")]
+	var tasks := [_task("tutorial_catch"), _task("tutorial_pen"), _task("tutorial_home")]
 	assert_eq(GuideScript.pick(_state({"mail": true, "news": true, "tasks": tasks})), &"catch")
 
 
@@ -69,11 +69,9 @@ func test_the_first_pony_you_pen_is_seen_home_before_the_mail() -> void:
 	assert_eq(GuideScript.pick(s), &"mail")
 
 
-func test_gems_and_the_sell_lesson_point_at_the_market() -> void:
-	var tasks := [_task("tutorial_catch", true), _task("tutorial_pen", true), _task("tutorial_sell")]
-	assert_eq(GuideScript.pick(_state({"tasks": tasks})), &"catch",
-		"no gems yet: more ponies make gems")
-	assert_eq(GuideScript.pick(_state({"gems": 2, "tasks": tasks})), &"market")
+func test_gems_do_not_pull_a_beginner_to_the_market() -> void:
+	var tasks := [_task("tutorial_catch", true), _task("tutorial_pen", true), _task("tutorial_home")]
+	assert_eq(GuideScript.pick(_state({"gems": 2, "tasks": tasks, "objective_goal": &"depot"})), &"depot")
 
 
 func test_the_trail_lies_between_her_and_the_goal() -> void:
@@ -178,7 +176,7 @@ func test_pens_full_sends_her_to_the_depot() -> void:
 ## and the Market first.
 func test_a_pony_following_you_is_taken_home_first() -> void:
 	var s := {"has_scoop": true, "friends": true, "bag": 1, "pens": 1, "pen_room": 2, "mail": true, "news": true,
-		"sighting": true, "gems": 3, "tasks": [{"id": "tutorial_sell", "done": false, "paid": false}], "objective_goal": &"pens"}
+		"sighting": true, "gems": 3, "tasks": [{"id": "tutorial_home", "done": false, "paid": false}], "objective_goal": &"pens"}
 	assert_eq(Guide.pick(s), &"pens")
 	s["pens"] = 0
 	s["pen_room"] = 0

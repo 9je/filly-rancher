@@ -38,6 +38,9 @@ start [bramble happy] New stock! Cloudsdale Rainbow Dye. Real rainbow, bottled!
   flag: bramble_dye
   -> two
 two [bramble happy nod] Every shade's named. Peach Sunrise. Bluebell Dusk. Little Sprout. A new one each time the rainbow brightens!
+  * Pretty. ->
+  * It smells like wet pony. -> wet
+wet [bramble happy] That's the premium one!
 
 === tumble_depot
 speaker: tumble

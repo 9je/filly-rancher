@@ -34,10 +34,20 @@ nodes = Array[Dictionary]([{
 }, {
 "text": "Do I have to?",
 "next": "have_to"
+}, {
+"text": "What's your cut?",
+"next": "cut"
 }]
 }, {
 "id": "homes",
 "text": "Homes all over Ponyville! You'll see. One tip: a Bloomed pony settles in best!",
+"who": "marigold",
+"mood": "happy",
+"flag": "depot_explained",
+"event": "open_depot"
+}, {
+"id": "cut",
+"text": "A smile! And eleven percent. One tip: a Bloomed pony settles in best!",
 "who": "marigold",
 "mood": "happy",
 "flag": "depot_explained",

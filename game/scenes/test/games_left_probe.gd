@@ -263,9 +263,9 @@ func _how(who: Node3D) -> Dictionary:
 			if not (m as Node3D).visible or (m as GeometryInstance3D).transparency > 0.05 or k != null and float(k) < 0.95:
 				hid.append(String(m.name))
 		if m is BoneAttachment3D:
-			worn.append(String(m.name) + str(m.get_child_count()))
+			worn.append(String(m.name) + " " + ",".join(m.get_children().map(func(c: Node) -> String: return String(c.name)).filter(func(x: String) -> bool: return x != "HornGlow")))
 	hid.sort()
-	# (The glow of a horn that has been used once, put out again: that is how it is kept.)
+	# (The glow of a horn that has been used once, put out again: that is how it is kept. So is HornGlow.)
 	hid = hid.filter(func(x: Variant) -> bool: return not "Aura" in str(x))
 	worn = worn.filter(func(x: String) -> bool: return not x.begins_with("MagicHorn"))
 	worn.sort()

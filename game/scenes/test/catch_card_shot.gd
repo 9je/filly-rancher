@@ -92,7 +92,7 @@ func _run() -> void:
 	objective.call("show_objective", {"id": &"probe", "words": "Catch a Drifter",
 		"icon": int(PlaceSign.Icon.STAR)}, 7.0)
 	var rows: Array = []
-	for id: String in ["tutorial_catch", "tutorial_pen", "tutorial_sell"]:
+	for id: String in ["tutorial_catch", "tutorial_pen", "tutorial_home"]:
 		rows.append({"id": id, "text": id, "done": false, "paid": false, "reward_bits": 20})
 	hud.call("set_tasks", rows)
 	var body := _body(StringName(pony))

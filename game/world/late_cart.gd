@@ -266,7 +266,6 @@ func _set_off() -> void:
 	if _flag("late_cart_seen"):
 		state = ROLLING
 		return
-	_story().call("set_flag", "late_cart_seen")
 	_busy = true
 	var at := _on(1.5)
 	var way := (_on(4.0) - at).normalized()
@@ -304,6 +303,7 @@ func _set_off() -> void:
 			Cinematic.cue(self).tween_property(self, "_beam_yaw", 0.0, 0.5),
 			"from": from, "to": from - way * 0.5, "look": at + way * 1.2 + Vector3(0, 0.9, 0), "look_to": at + way * 8.0 + Vector3(0, 0.9, 0),
 			"time": 3.8, "fov": 42.0}], {"freeze": [player], "host": ranch})
+	_story().call("set_flag", "late_cart_seen")
 	StageActor.restore_set(hidden)
 	_dip(false)
 	_busy = false

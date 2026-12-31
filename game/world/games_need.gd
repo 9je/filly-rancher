@@ -37,7 +37,7 @@ const PROPS := {
 	&"scootaloo": [&"cmc_helmet", &"crate", &"odd_pin", &"ramp_deck", &"ramp_leg", &"scooter", &"star"],
 	&"shiningarmor": [&"puff", &"sa_pram", &"star"],
 	&"soarin": [&"imp_bit_chunk", &"leaf", &"puff", &"so_big", &"so_column", &"so_giant", &"so_pie", &"so_plate", &"so_rope", &"so_sign", &"so_stand", &"so_table", &"so_tin"],
-	&"spitfire": [&"cc_puff", &"cone", &"cone_lamp", &"find_dizzy", &"sf_pin", &"star", &"vg_shades"],
+	&"spitfire": [&"cc_puff", &"cone", &"cone_lamp", &"find_dizzy", &"sf_pin", &"star", &"sf_shades", &"sf_whistle"],
 	&"starlightglimmer": [&"sg_dial", &"sg_equal", &"sg_kite", &"sg_spool", &"star"],
 	&"sunsetshimmer": [&"mirror", &"mirror_glass", &"ss_crown"],
 	&"sweetiebelle": [&"note"],

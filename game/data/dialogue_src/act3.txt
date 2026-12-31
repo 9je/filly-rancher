@@ -143,3 +143,6 @@ priority: 62
 when: {"flags_all": ["smoke_in_air"]}
 
 start [bramble happy] Everything on the rack is smoked now! I've put the prices up.
+  * Naturally. ->
+  * It smells like hooves. -> hooves
+hooves [bramble happy nod] Smoked hooves! That's extra.
