@@ -136,11 +136,13 @@ start_from() { # seed
 }
 keep_on() { [ ! -e "$STOP" ] && [ "$(now)" -lt "$end" ]; }
 one_bot() { # number platform
-	local seed secs log bad=0 t
+	local seed secs log bad=0 t left off=0
+	case $2 in wine) off=200;; debug) off=400;; esac
 	while keep_on; do
 		while [ -e "$DESK" ] && keep_on; do sleep 20; done
 		keep_on || break
-		seed=${SOAK_SEED:-$(( $(date +%s) % 90000 + $1 * 7 ))}
+		# (Two of these scripts may run side by side, linux and wine: never the same seed.)
+		seed=${SOAK_SEED:-$(( $(date +%s) % 90000 + $1 * 7 + off ))}
 		secs=${SOAK_SECS:-$(( 1200 + seed * 37 % 2400 ))}; left=$((end - $(now)))
 		[ $secs -gt $left ] && secs=$left
 		[ $secs -lt 150 ] && break
