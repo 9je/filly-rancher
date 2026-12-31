@@ -6,9 +6,15 @@ extends "res://char_games/char_game.gd"
 ##   2. HIC: she drinks hers. It is only juice. Now the beat staggers, early and late, and some of
 ##      them are not stomps at all: a green bubble swells where the ring should be, and that beat is
 ##      hers alone. Stomp on a hiccup and you get the tub in your face.
+##      Or, the next time (turn_kind, never the same one twice running), DO WHAT I DO: she stomps you a line of it, a drop up in
+##      the air for every stomp and a green bubble for every hiccup, and you stomp it back; where the bubble is, you do not. They
+##      get longer, and stagger. The last is the one everypony knows the end of, and she nods off just before it.
 ##   3. THE BIG ONE: one long gold ring. Land it together and the tubs go up, with you on top.
+##
+## THE WIKI ("Berry Punch" / "Berryshine"; looked at 2026-12-30): plum coat, raspberry mane, a bunch of grapes and a strawberry for a
+## mark; her designer called her Pinot Noir. (It is only juice. Everything here says so.)
 ## SHOW: she hops in and stomps four beats, her jug filling.
-## (2026-12-22: it was five stomps to one steady beat and no more.)
+## (2026-12-22: it was five stomps to one steady beat and no more. 2026-12-30: and the same hiccups in the same places.)
 
 const SOBER := 5
 const TIPSY := 6
@@ -53,8 +59,15 @@ var _glow_t := 0.0
 var _set_up := false
 
 
+static var _last_turn := -1
+var turn_kind: StringName = &"hiccups"
+var part_now: StringName:
+	get: return turn_kind if echoing or tipsy else &"stomp"
+
+
 func begin() -> void:
-	pass
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"hiccups", &"echo"][_last_turn]
 
 
 func arena_size() -> float:
@@ -136,6 +149,9 @@ func step(delta: float, _dist: float) -> void:
 	if geyser >= 0.0:
 		_up_we_go(delta)
 		return
+	if echoing:
+		_echo(delta)
+		return
 	_tick(delta)
 	var into := clampf(beat_t / beat_len, 0.0, 1.0)
 	cue.visible = kind == &"stomp"
@@ -149,21 +165,34 @@ func step(delta: float, _dist: float) -> void:
 		for c: Node3D in [cue, gold]:
 			c.scale = Vector3(s, 1.0, s)
 	_glow_t = maxf(0.0, _glow_t - delta * 4.0)
-	rim.visible = flat(player.global_position, my_tub) < 1.0
+	rim.visible = _in_tub()
 	rim.scale = Vector3(RIM_R + 0.25 * _glow_t, 1.0, RIM_R + 0.25 * _glow_t)
 	# In the tub, only the beat is painted on it.
-	ring.visible = flat(player.global_position, my_tub) > 1.0
+	ring.visible = not _in_tub()
 
 
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return geyser < 0.0 and flat(player.global_position, my_tub) < 1.0
+	return geyser < 0.0 and _in_tub()
+
+
+## In at the rim, out half a metre past it: a stomp on the beat is not lost to one step of drifting (2026-12-31: half the
+## misses of the second part were that, and nothing said so).
+var _was_in := false
+
+
+func _in_tub() -> bool:
+	_was_in = flat(player.global_position, my_tub) < (1.5 if _was_in else 1.0)
+	return _was_in
 
 
 func act() -> void:
 	if player.has_method("play_once"):
 		player.call("play_once", &"hop")
+	if echoing:
+		_answer()
+		return
 	# Which beat was that for: this one a hair early, the last a hair late, or neither.
 	var what := &""
 	if beat_len - beat_t <= window and not pressed:
@@ -210,7 +239,9 @@ func bot(want_win: bool) -> Dictionary:
 	var at := my_tub
 	var there := can_act()
 	var press := false
-	if there and phase == &"play":
+	if there and phase == &"play" and echoing:
+		press = _bot_echo(want_win)
+	elif there and phase == &"play":
 		if want_win:
 			press = kind != &"hic" and not pressed and beat_len - beat_t < 0.05
 		else:
@@ -256,6 +287,9 @@ func _next_beat() -> void:
 		kind = &"big"
 		beat_len = beat * 2.2
 		pony_act(&"rear")
+		return
+	if turn_kind == &"echo":
+		_echo_starts()
 		return
 	kind = BEATS[beat_i % BEATS.size()]
 	beat_len = beat * STAGGER[beat_i % STAGGER.size()] * 1.08
@@ -324,12 +358,18 @@ func _up_we_go(delta: float) -> void:
 		ride_end()
 		_splash(my_tub, 10)
 		_splash(her_tub, 10)
+		if asleep:
+			asleep = false
+			_awake()
+			say("...Huh? Did we win?" if misses < 3 else "...Whose turn is it? Hic!")
 		win()
 
 
 func _exit_tree() -> void:
 	if is_instance_valid(player):
 		set_flip(0.0)
+	if asleep:
+		_awake()
 	super()
 
 
@@ -365,3 +405,254 @@ func _splash(at: Vector3, n := 5, up := 0.0) -> void:
 		tw.tween_property(d, "global_position", to, 0.25).set_ease(Tween.EASE_OUT)
 		tw.tween_property(d, "scale", Vector3.ZERO, 0.2)
 		tw.tween_callback(d.queue_free)
+
+
+# --- do what I do -------------------------------------------------------------------------
+
+## In beats from the first; the ones in HIC are hiccups. The last: everypony knows how it ends.
+const LINES := [[0.0, 1.0, 1.5, 2.0], [0.0, 0.5, 1.0, 2.0, 3.0], [0.0, 1.0, 1.5, 2.0, 3.0, 3.5, 4.0]]
+const HICS := [[], [2.0], [1.5, 3.5]]
+const KNOCK := [0.0, 1.0, 1.5, 2.0, 3.0]
+const TWO_BITS := [5.0, 6.0]
+var echoing := false
+var asleep := false
+var e_line := 0
+## call (she does it), answer (you do).
+var e_state: StringName = &"call"
+var e_t := 0.0
+var marks: Array[Node3D] = []
+## The one in the line that is due.
+var e_i := 0
+
+
+func _line() -> Array:
+	if e_line < LINES.size():
+		return LINES[e_line]
+	return KNOCK if e_state == &"call" else TWO_BITS
+
+
+func _is_hic(at: float) -> bool:
+	return e_line < HICS.size() and at in HICS[e_line]
+
+
+## (Slower than the first part: it is to be remembered as well.)
+func _e_beat() -> float:
+	return beat * (1.12 if e_line < LINES.size() else 1.0)
+
+
+func _echo_starts() -> void:
+	echoing = true
+	cue.visible = false
+	bub.visible = false
+	gold.visible = false
+	say("Now do what I do! Hic!")
+	_call()
+
+
+func _call() -> void:
+	e_state = &"call"
+	e_t = -1.6
+	e_i = 0
+	_hang_line()
+
+
+## Up over your tub, a drop for each; small till it has been stomped.
+func _hang_line() -> void:
+	for m in marks:
+		if is_instance_valid(m):
+			m.queue_free()
+	marks.clear()
+	var all: Array = LINES[e_line] if e_line < LINES.size() else KNOCK + TWO_BITS
+	var side := (her_tub - my_tub)
+	side.y = 0.0
+	side = side.normalized()
+	# (Read from the left, from where you came.)
+	if side.cross(Vector3.UP).dot(her_jug.global_position - her_tub) > 0.0:
+		side = -side
+	var most: float = all[-1]
+	for at: float in all:
+		var hic := _is_hic(at)
+		var m := model(&"bubble" if hic else &"drop", (my_tub + her_tub) * 0.5 + side * (at / most - 0.5) * (1.1 + 0.42 * most) + Vector3(0, 3.0, 0), 1.0)
+		tint(m, Color(0.45, 0.95, 0.4) if hic else JUICE, 0.3)
+		m.scale = Vector3.ONE * _small(hic)
+		marks.append(m)
+
+
+func _small(hic: bool) -> float:
+	return 0.22 if hic else 1.1
+
+
+func _pop_mark(i: int, good := true) -> void:
+	if i >= marks.size():
+		return
+	var m := marks[i]
+	var hic := e_line < LINES.size() and _is_hic(LINES[e_line][i])
+	var big := _small(hic) * (2.0 if good else 0.5)
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3.ONE * big * 1.3, 0.07)
+	tw.tween_property(m, "scale", Vector3.ONE * big, 0.12)
+	if good:
+		glint(m.global_position, Color(1.0, 0.8, 1.0))
+
+
+func _echo(delta: float) -> void:
+	e_t += delta
+	var b := _e_beat()
+	var line := _line()
+	_glow_t = maxf(0.0, _glow_t - delta * 4.0)
+	rim.visible = _in_tub()
+	rim.scale = Vector3(RIM_R + 0.25 * _glow_t, 1.0, RIM_R + 0.25 * _glow_t)
+	ring.visible = not rim.visible
+	if e_state == &"call":
+		cue.visible = false
+		if e_i < line.size() and e_t >= float(line[e_i]) * b:
+			if _is_hic(line[e_i]):
+				pony_act(&"startle")
+				show_mood(&"dazed_goofy", 0.5)
+				scene_cue(&"pinkie_squeak", -2.0, 1.3)
+				_bubbles(pony.global_position + Vector3(0, 1.5, 0), 3)
+			else:
+				pony_act(&"hop")
+				sound(&"hoof_wood", her_tub)
+				_splash(her_tub)
+			_pop_mark(e_i)
+			e_i += 1
+		var last: float = float(line[-1]) * b
+		if e_line >= LINES.size() and e_i >= line.size() and not asleep and e_t > last + 0.3 * b:
+			# And... two...
+			asleep = true
+			pony.set(&"scene_pose", &"sleep")
+			show_mood(&"asleep", 20.0)
+			puff(pony.global_position + Vector3(0, 1.6, 0), 0.8, Color(0.75, 0.85, 1.0, 0.9), 0.8, 1.4)
+		if e_t > last + (0.9 * b if e_line < LINES.size() else 1.3 * b):
+			_your_go()
+		return
+	# YOURS. A hoop closes on the first of it, so you know when; after that it is in your head (and over it).
+	var due: float = float(line[e_i]) * b if e_i < line.size() else INF
+	var first: float = float(line[0]) * b
+	var hoops := e_i == 0 or eased or e_line >= LINES.size()
+	var into := clampf(1.0 - (due - e_t) / (1.5 * b), 0.0, 1.0)
+	var end := e_line >= LINES.size() and e_i == 1
+	cue.visible = hoops and due < INF and not end and not (e_i < line.size() and _is_hic(line[e_i]))
+	gold.visible = end
+	for c: Node3D in [cue, gold]:
+		c.scale = Vector3(lerpf(2.6, RIM_R, into), 1.0, lerpf(2.6, RIM_R, into))
+	if due == INF:
+		return
+	if e_t > due + _slack():
+		if _is_hic(line[e_i]):
+			# Held your hooves still. That is the hard one.
+			_pop_mark(e_i)
+			sound(StringName("dig_gem_%d" % clampi(e_i + 1, 1, 9)), my_tub)
+			_next_mark()
+		elif not _in_tub():
+			# (You are not even in it: she waits.)
+			_your_go()
+		else:
+			_wrong(first)
+
+
+func _slack() -> float:
+	# (Out of your head, not off a hoop: more room than the hoops have, and never so much that two stomps run into one.)
+	return minf(window * 1.6, _e_beat() * 0.24)
+
+
+func _your_go() -> void:
+	e_state = &"answer"
+	e_i = 0
+	if e_line < LINES.size():
+		e_t = -1.5 * _e_beat()
+		for i in marks.size():
+			_pop_small(i)
+		if e_line == 0:
+			say("Your go!")
+	else:
+		e_t = (float(TWO_BITS[0]) - 1.5) * _e_beat()
+
+
+func _pop_small(i: int) -> void:
+	marks[i].create_tween().tween_property(marks[i], "scale", Vector3.ONE * _small(_is_hic(LINES[e_line][i])), 0.15)
+
+
+func _answer() -> void:
+	if e_state != &"answer":
+		# (Along with her: nothing wrong with that.)
+		_splash(my_tub, 2)
+		return
+	var line := _line()
+	if e_i >= line.size():
+		return
+	var due := float(line[e_i]) * _e_beat()
+	if e_t < due - _slack() and e_i == 0:
+		return  # (Shuffling her hooves before it begins.)
+	if _is_hic(line[e_i]):
+		if e_t < due - _slack():
+			_wrong(0.0)
+			return
+		_splash(my_tub, 12)
+		puff(player.global_position + Vector3(0, 1.1, 0), 1.6, Color(0.72, 0.3, 0.8, 0.9), 0.2, 0.7)
+		scene_cue(&"pinkie_squeak", -4.0, 0.7)
+		if player.has_method("stumble"):
+			player.call("stumble", 0.7)
+		_wrong(0.0)
+		return
+	if absf(e_t - due) > _slack():
+		_wrong(0.0)
+		return
+	_glow_t = 1.0
+	_splash(my_tub)
+	sound(&"scoop_pop", my_tub)
+	sound(StringName("dig_gem_%d" % clampi(e_i + 1, 1, 9)), my_tub)
+	got += 1
+	_fill(my_jug, minf(got, sober_need + tipsy_need))
+	_pop_mark(e_i if e_line < LINES.size() else KNOCK.size() + e_i)
+	_next_mark()
+
+
+func _next_mark() -> void:
+	e_i += 1
+	if e_i < _line().size():
+		return
+	if e_line >= LINES.size():
+		for m in marks:
+			if is_instance_valid(m):
+				m.queue_free()
+		marks.clear()
+		geyser = 0.0
+		_blow()
+		return
+	e_line += 1
+	if e_line < LINES.size():
+		say(["", "Ooh, fancy! Try THIS!", "Hic! ...That was part of it!"][e_line])
+	else:
+		say("Last one! You know this one!")
+	_call()
+
+
+func _wrong(_first: float) -> void:
+	sound(&"ui_denied", my_tub)
+	if e_i < marks.size() and e_line < LINES.size():
+		_pop_mark(e_i, false)
+	if e_line < LINES.size():
+		if misses < 2:
+			say("Nope! Listen: like THIS!")
+		_call()
+	else:
+		_your_go()
+	fail()
+
+
+func _awake() -> void:
+	if is_instance_valid(pony):
+		pony.set(&"scene_pose", &"")
+
+
+func _bot_echo(want_win: bool) -> bool:
+	if e_state != &"answer" or e_i >= _line().size():
+		return false
+	var due := float(_line()[e_i]) * _e_beat()
+	if _is_hic(_line()[e_i]):
+		return not want_win and absf(e_t - due) < 0.02
+	if want_win:
+		return absf(e_t - due) < 0.03
+	return e_i > 0 and e_t > due - _slack() * 1.8 and e_t < due - _slack() * 1.5

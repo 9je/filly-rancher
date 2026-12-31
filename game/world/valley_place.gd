@@ -238,11 +238,17 @@ func burst(pic: StringName, at: Vector3, color: Color, n: int, wide := 1.0, up :
 
 
 ## Lettering on a board, `size` meters a line.
-func letters(on: Node3D, text: String, at: Vector3, size: float, color := Color(0.24, 0.13, 0.10), tilt := 0.0, lean := 0.0) -> Label3D:
+func letters(on: Node3D, text: String, at: Vector3, size: float, color := Color(0.24, 0.13, 0.10), tilt := 0.0, lean := 0.0, wide := 0.0) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = 64
 	l.pixel_size = size / 64.0
+	# (No wider than the board it is on: every notice in the valley ran over its edges, 2026-12-31.)
+	if wide > 0.0:
+		var theme := ThemeDB.get_project_theme()
+		var font: Font = theme.default_font if theme != null and theme.default_font != null else ThemeDB.fallback_font
+		var long := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 64).x
+		l.pixel_size = minf(l.pixel_size, wide / maxf(long, 1.0))
 	l.outline_size = 0
 	l.modulate = color
 	l.shaded = false

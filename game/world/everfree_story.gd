@@ -22,6 +22,10 @@ const AfterScript := preload("res://world/everfree_after.gd")
 const HallScript := preload("res://world/everfree_hall.gd")
 const TurnScript := preload("res://world/everfree_turn.gd")
 const ZapScript := preload("res://world/everfree_zap.gd")
+const HydraScript := preload("res://world/everfree_hydra.gd")
+const FacesScript := preload("res://world/everfree_faces.gd")
+const JokeScript := preload("res://world/everfree_joke.gd")
+const OrganScript := preload("res://world/everfree_organ.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const HER := &"fluttershy"
@@ -85,6 +89,14 @@ var hall: Node3D
 var after: Node3D
 ## Zap apples, on any later day (world/everfree_zap.gd).
 var zap: Node3D
+## Who the hill in the bog is, on any later day (world/everfree_hydra.gd).
+var hydra: Node3D
+## What plays under the hall, on any later day (world/everfree_organ.gd).
+var organ: Node3D
+## Blue flowers (world/everfree_joke.gd).
+var joke: Node3D
+## The trees that have faces (world/everfree_faces.gd).
+var faces: Node3D
 var _scrap: Control
 var _camp_s := 0.0
 var _len := 0.0
@@ -113,6 +125,18 @@ func setup(deep_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	zap = ZapScript.new()
 	add_child(zap)
 	zap.call("setup", self)
+	hydra = HydraScript.new()
+	add_child(hydra)
+	hydra.call("setup", self)
+	organ = OrganScript.new()
+	add_child(organ)
+	organ.call("setup", self)
+	joke = JokeScript.new()
+	add_child(joke)
+	joke.call("setup", self)
+	faces = FacesScript.new()
+	add_child(faces)
+	faces.call("setup", self)
 	_shut()
 
 
@@ -1216,12 +1240,19 @@ func _snd(id: String, at: Vector3, db := 0.0) -> void:
 
 ## For the prompt, the trail and the goal card (ranch.gd).
 func offer(p: Vector3) -> String:
+	if int(organ.get("state")) != 0:
+		return organ.call("offer", p)
 	var word: String = after.call("offer", p)
+	if word != "" or int(hydra.get("state")) != 0:
+		return word
+	word = hydra.call("offer", p)
 	return word if word != "" else zap.call("offer", p)
 
 
 func use() -> bool:
-	return bool(after.call("use")) or bool(zap.call("use"))
+	if int(organ.get("state")) != 0:
+		return bool(organ.call("use"))
+	return bool(after.call("use")) or bool(hydra.call("use")) or int(hydra.get("state")) == 0 and bool(zap.call("use"))
 
 
 func lead() -> Node3D:

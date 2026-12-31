@@ -593,6 +593,11 @@ func bot(want_win: bool) -> Dictionary:
 			return {"to": pony.global_position}
 		if st != &"hunt" or cur < 0 or not want_win:
 			return {"to": player.global_position}
+		# (From behind it: round the frame first, and in by the front.)
+		var rel := (player.global_position - mirrors[cur]) * Vector3(1, 0, 1)
+		if rel.dot(faces[cur]) < 0.2:
+			var by := faces[cur].cross(Vector3.UP) * (1.0 if rel.dot(faces[cur].cross(Vector3.UP)) >= 0.0 else -1.0)
+			return {"to": mirrors[cur] + by * 1.8 + faces[cur] * (1.4 if rel.dot(by) > 1.2 else rel.dot(faces[cur]) - 0.2)}
 		return {"to": mirrors[cur] - faces[cur] * 0.6, "look": mirrors[cur] + Vector3(0, 1, 0)}
 	if part_now == &"fall":
 		if st == &"in":

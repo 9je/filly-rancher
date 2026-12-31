@@ -7,8 +7,15 @@ extends "res://char_games/char_game.gd"
 ##      ground, and comes: dead straight, and she cannot turn. Stand so that the coop door is behind
 ##      you, and be somewhere else when she gets there. In she goes; and straight out again through
 ##      the roof, crosser. The second time she stays. Caramel is behind the coop.
+##   Or, the next time (turn_kind, never the same one twice running), THE SEEDS: he had one sack to look after. She has her head
+##      in it. She cannot see a thing, but she hears hooves, and runs where she last heard them. Creep and she hears nothing; E is
+##      a good loud stamp. Three stacks of hay: be behind one, and loud, and then not there. Each takes a third of the sack off
+##      her. Then she can see again, and there is something she has to sit on.
+##
+## THE WIKI ("Caramel", "Winter Wrap Up"; looked at 2026-12-30): "a forgetful pony, managing to lose his grass seeds for Winter Wrap Up
+## more than once"; Applejack has him before the whole team for it, his ears down. (Said here by nopony: they are found.)
 ## SHOW: he gets behind the first chicken and drives it into the coop.
-## (2026-12-22: it was three plain hens and no more.)
+## (2026-12-22: it was three plain hens and no more. 2026-12-30: and the same Gladys every time.)
 
 const GLADYS := 4.4
 const RUSH := 9.0
@@ -53,8 +60,15 @@ var coop_node: Node3D
 var _set_up := false
 
 
+static var _last_turn := -1
+var turn_kind: StringName = &"gladys"
+var part_now: StringName:
+	get: return &"hens" if g_state == &"" else turn_kind
+
+
 func begin() -> void:
-	pass
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"gladys", &"seeds"][_last_turn]
 
 
 ## (Nothing of it goes further out than this: asking for 8 m sent him to places with 5.5, 2026-12-25.)
@@ -144,10 +158,15 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
+	if g_state == &"hear":
+		return heard < 1.0 and cool <= 0.0
 	return g_state == &"" and cool <= 0.0 and _nearest(3.5) >= 0
 
 
 func act() -> void:
+	if g_state == &"hear":
+		_stamp()
+		return
 	cool = 0.5
 	if player.has_method("play_once"):
 		player.call("play_once", &"rear")
@@ -335,7 +354,9 @@ func _gladys(delta: float) -> void:
 	if gladys == null:
 		_make_gladys()
 		# He has seen this before.
-		say("Gladys ate the last farmhand.")
+		say("Gladys ate the last farmhand." if turn_kind == &"gladys" else "I found the seeds! ...Oh no.")
+		if turn_kind == &"seeds":
+			_sack_on()
 		pony_act(&"startle")
 		pony_to(on_ground(coop - toward * 2.4), 6.5)
 	show_mood(&"oh", 0.5)
@@ -349,7 +370,9 @@ func _gladys(delta: float) -> void:
 				scene_cue(&"cluck", 3.0, 0.45)
 				jolt(0.15)
 			if g_t > 1.5:
-				_to(&"stare")
+				_to(_next_up())
+				if turn_kind == &"seeds":
+					say("Shh! She can only HEAR you!")
 		&"up":
 			# Out by the roof, and down in the middle of the yard.
 			coop_node.rotation.z = 0.1 * sin(g_t * 26.0) * maxf(0.0, 1.0 - g_t)
@@ -371,7 +394,7 @@ func _gladys(delta: float) -> void:
 				scene_cue(&"cluck", 2.0, 0.5)
 				for i in 6:
 					puff(on_ground(at + Vector3(cos(i * 1.05), 0, sin(i * 1.05)) * 1.2), 1.6, Color(0.8, 0.7, 0.5, 0.8), 0.4, 0.7)
-				_to(&"stare" if g_met else &"meet")
+				_to(_next_up() if g_met else &"meet")
 				g_met = true
 		&"stare":
 			# Her eye on you, until just before she goes: then she has made up her mind.
@@ -403,7 +426,11 @@ func _gladys(delta: float) -> void:
 					gladys.global_position = g_home
 					_to(&"drop")
 				else:
-					_to(&"stare")
+					_to(_next_up())
+		&"hear":
+			_hears(delta)
+		&"hatch":
+			_hatch(delta)
 		&"in":
 			# The whole coop has her in it now.
 			var shake := maxf(0.0, 1.0 - g_t / 1.2)
@@ -464,7 +491,11 @@ func _rush(delta: float) -> void:
 			player.call("stumble", 1.0)
 		burst(player.global_position + Vector3(0, 0.8, 0), Color(0.6, 0.4, 0.3), 10, 0.12)
 		fail()
-	if flat(to, door) < 1.25 and g_way.dot(-toward) > 0.25:
+	if turn_kind == &"seeds":
+		_through_hay(to)
+		if g_state != &"rush":
+			return
+	elif flat(to, door) < 1.25 and g_way.dot(-toward) > 0.25:
 		_housed()
 		return
 	if flat(to, coop) < 1.9:
@@ -515,6 +546,9 @@ func hint_point() -> Vector3:
 func play_shot() -> Array:
 	if gladys == null:
 		return []
+	if g_state == &"hatch" and g_t > 0.9:
+		var d := _flat(player.global_position - pony.global_position)
+		return [on_ground(pony.global_position + d.rotated(Vector3.UP, 0.4) * 6.0) + Vector3(0, 1.6, 0), on_ground(pony.global_position) + Vector3(0, 1.5, 0)]
 	if g_state == &"drop" and not g_met or g_state == &"meet":
 		var d := _flat(player.global_position - g_home)
 		return [on_ground(g_home + d.rotated(Vector3.UP, 0.35) * 5.6) + Vector3(0, 0.9, 0), on_ground(g_home) + Vector3(0, 1.5, 0)]
@@ -524,6 +558,8 @@ func play_shot() -> Array:
 
 
 func _bot_gladys(want_win: bool) -> Dictionary:
+	if turn_kind == &"seeds":
+		return _bot_seeds(want_win)
 	if gladys == null or g_state in [&"in", &"drop", &"meet", &"up"] or not want_win:
 		return {"to": Vector3.INF}
 	var at := gladys.global_position
@@ -537,3 +573,207 @@ func _bot_gladys(want_win: bool) -> Dictionary:
 	# Between her and the door; or, if she is behind the house, well out in front of it.
 	var stand := door + from * 2.2 if from.dot(toward) > 0.45 else door + toward * 6.0
 	return {"to": stand if flat(p, stand) > 0.4 else Vector3.INF, "eyes": at, "watch": g_state == &"stare"}
+
+
+# --- the seeds -------------------------------------------------------------------------------
+
+const HAY := 0.62
+## How much of your galloping she needs to hear, seconds, and what is loud.
+const LOUD := 3.4
+var hays: Array[Dictionary] = []
+var heard := 0.0
+var heard_at := Vector3.ZERO
+var torn := 0
+var sack: Node3D
+var _told := 0
+var _was_you := Vector3.INF
+
+
+func stands_back() -> float:
+	return 6.0 if turn_kind == &"seeds" and g_state != &"" else 0.0
+
+
+func _next_up() -> StringName:
+	heard = 0.0
+	return &"stare" if turn_kind == &"gladys" else &"hear"
+
+
+func _sack_on() -> void:
+	var head := gladys.find_child("Head", true, false) as Node3D
+	sack = part(&"guest_flour", head, Vector3(0, 0.36, -0.06), 0.52)
+	sack.rotation = Vector3(PI + 0.12, 0, 0)
+	for i in 3:
+		var a: float = [0.95, -0.95, 0.0][i]
+		var at := on_ground(door + toward.rotated(Vector3.UP, a) * [5.2, 5.2, 7.6][i])
+		at = open_spot(at, 1.2, 2.5)
+		if flat(at, g_home) < 2.4:
+			at = open_spot(at + _flat(at - g_home) * 2.4, 1.2, 1.5)
+		var n := model(&"ursa_hay", at, 0.05, toward.rotated(Vector3.UP, i * 1.3))
+		n.create_tween().tween_property(n, "scale", Vector3.ONE * HAY, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		puff(at + Vector3(0, 0.5, 0), 2.0, Color(0.95, 0.85, 0.5, 0.9), 0.4, 0.6)
+		hays.append({"n": n, "at": at, "cue": ground_cue(at, Color(1.0, 0.85, 0.3), 1.35, 1.6)})
+
+
+## A stamp she hears wherever she is.
+func _stamp() -> void:
+	cool = 0.8
+	if player.has_method("play_once"):
+		player.call("play_once", &"rear")
+	sound(&"hoof_wood", player.global_position)
+	scene_cue(&"bonk", -10.0, 0.7)
+	jolt(0.06)
+	puff(player.global_position + Vector3(0, 0.1, 0), 1.6, Color(0.85, 0.75, 0.55, 0.9), 0.2, 0.4)
+	heard = 1.0
+	heard_at = player.global_position
+
+
+## Head up, this way and that; and round to the last thing she heard.
+func _hears(delta: float) -> void:
+	var at := gladys.global_position
+	var you := player.global_position
+	var v := flat(you, _was_you) / maxf(delta, 0.001) if _was_you != Vector3.INF else 0.0
+	_was_you = you
+	if heard < 1.0:
+		if v > LOUD:
+			heard = minf(1.0, heard + delta / by_tier(1.9, 1.5, 1.2) * (0.6 if eased else 1.0))
+			heard_at = you
+			if int(t / 0.28) != int((t - delta) / 0.28):
+				var s := glow_sprite(&"ring", you + Vector3(0, 0.25, 0), 0.6, Color(1.0, 0.85, 0.5, 0.9))
+				var tw := s.create_tween()
+				tw.tween_property(s, "scale", s.scale * 2.6, 0.35)
+				tw.parallel().tween_property(s, "modulate:a", 0.0, 0.35)
+				tw.tween_callback(s.queue_free)
+		else:
+			heard = maxf(0.0, heard - delta * 0.35)
+		var to := _flat(heard_at - at) if heard > 0.1 else g_way.rotated(Vector3.UP, 0.7 * sin(g_t * 1.6))
+		g_way = g_way.slerp(to, 1.0 - exp(-(2.0 + 5.0 * heard) * delta)).normalized()
+		_look(g_way)
+		gladys.rotation.z = 0.12 * sin(g_t * 4.0)
+		_stripes(heard > 0.15, false)
+		if heard >= 1.0:
+			scene_cue(&"cluck", 2.0, 0.62)
+		g_run = 0.0
+		if heard < 1.0:
+			return
+	# THERE. And nothing changes her mind now.
+	g_run += delta
+	g_way = _flat(heard_at - at)
+	_look(g_way)
+	gladys.rotation.z = 0.0
+	gladys.global_position = on_ground(at) - g_way * 0.012 * sin(g_t * 40.0)
+	_stripes(true, true)
+	if g_run > lock + 0.35:
+		g_run = 0.0
+		g_hit = false
+		heard = 0.0
+		_stripes(false, false)
+		_to(&"rush")
+
+
+func _through_hay(at: Vector3) -> void:
+	for q in hays:
+		if q.n == null or flat(at, q.at) > 1.5:
+			continue
+		(q.n as Node3D).queue_free()
+		(q.cue as Node3D).queue_free()
+		q.n = null
+		torn += 1
+		jolt(0.35)
+		scene_cue(&"cc_poomf", 0.0)
+		sound(StringName("dig_gem_%d" % (torn * 3 - 1)), q.at)
+		for i in 16:
+			var l := model(&"leaf", (q.at as Vector3) + Vector3(0, 0.9, 0), 1.6)
+			tint(l, Color(0.95, 0.8, 0.38) if i % 4 != 0 else Color(0.6, 0.85, 0.4))
+			var a := TAU * i / 16.0
+			var far := randf_range(1.4, 2.8)
+			var fl := l.create_tween()
+			fl.tween_property(l, "global_position", (q.at as Vector3) + Vector3(cos(a) * far, 2.0 + randf(), sin(a) * far), 0.3).set_ease(Tween.EASE_OUT)
+			fl.tween_property(l, "global_position", on_ground((q.at as Vector3) + Vector3(cos(a), 0, sin(a)) * far * 1.4) + Vector3(0, 0.05, 0), 0.9)
+			fl.tween_callback(l.queue_free)
+		sack.scale = Vector3(1, 1.0 - 0.27 * torn, 1) * 0.52
+		sack.position.y += 0.05
+		if torn < 3:
+			say(["", "That's my seed! Some of it!", "One more! She's cross now!"][torn])
+			lock = maxf(0.2, lock * 0.85)
+		else:
+			sack.visible = false
+			_to(&"hatch")
+			gladys.global_position = on_ground(at)
+		return
+
+
+## The light comes back to Gladys. She looks at you; she looks at him. One of you is hers.
+func _hatch(_delta: float) -> void:
+	var him := misses < 2
+	var at := gladys.global_position
+	match _told:
+		0:
+			_look(player.global_position - at)
+			gladys.rotation.z = 0.0
+			if g_t > 0.1 and not pony.call("is_dashing"):
+				pony_to(on_ground(door + toward * 3.4), 6.0)
+			if g_t > 1.3:
+				_told = 1
+				scene_cue(&"cluck", 2.0, 0.9)
+				pony_face(at)
+				say("Is she... looking at ME?" if him else "She won't... will she?")
+		1:
+			_look(pony.global_position - at)
+			if g_t > 2.3 and not pony.call("is_dashing") or g_t > 4.0:
+				_told = 2
+				g_t = 10.0
+				g_home = at
+		2:
+			# Up, and down, very gently. She has never been so happy.
+			var k := clampf((g_t - 10.0) / 0.8, 0.0, 1.0)
+			var on := pony.global_position + Vector3(0, 0.62, 0)
+			gladys.global_position = g_home.lerp(on, k) + Vector3(0, sin(k * PI) * 2.6, 0)
+			_look(player.global_position - gladys.global_position)
+			if k >= 1.0:
+				_told = 3
+				pony_act(&"cower")
+				pony.set(&"scene_pose", &"lie")
+				show_mood(&"deadpan", 4.0)
+				scene_cue(&"cc_poomf", -2.0, 0.8)
+				jolt(0.25)
+				for i in 8:
+					puff(pony.global_position + Vector3(cos(i * 0.8), 0.3, sin(i * 0.8)), 1.3, Color(0.85, 0.7, 0.55, 0.8), 0.3, 0.6)
+		3:
+			gladys.global_position = pony.global_position + Vector3(0, 0.62 + 0.03 * sin(t * 3.0), 0)
+			_look(player.global_position - gladys.global_position)
+			gladys.scale = Vector3(1.06, 0.94, 1.06) * GLADYS
+			if g_t > 11.6:
+				_told = 4
+				hearts(2)
+				scene_cue(&"cluck", -2.0, 1.1)
+				say("I've been lost. By a hen." if him else "...It's quite warm, really.")
+		4:
+			gladys.global_position = pony.global_position + Vector3(0, 0.62 + 0.03 * sin(t * 3.0), 0)
+			if g_t > 13.4:
+				_told = 5
+				# (Off him, for the goodbye. She does not go far.)
+				pony.set(&"scene_pose", &"")
+				gladys.scale = Vector3.ONE * GLADYS
+				var to := on_ground(pony.global_position + _flat(coop - pony.global_position).rotated(Vector3.UP, 0.9) * 2.6)
+				gladys.create_tween().tween_property(gladys, "global_position", to, 0.35)
+				win()
+
+
+func _bot_seeds(want_win: bool) -> Dictionary:
+	if gladys == null or not want_win or g_state in [&"drop", &"meet", &"hatch"]:
+		return {"to": Vector3.INF, "act": not want_win and can_act()}
+	var at := gladys.global_position
+	var p := player.global_position
+	if g_state != &"hear" or heard >= 1.0:
+		var side := g_way.cross(Vector3.UP)
+		if side.dot(p - at) < 0.0:
+			side = -side
+		return {"to": p + side * 2.4 if absf(side.dot(p - at)) < 2.2 else Vector3.INF, "eyes": at}
+	var best := Vector3.INF
+	for q in hays:
+		if q.n != null and (best == Vector3.INF or flat(q.at, p) < flat(best, p)):
+			best = q.at
+	if best == Vector3.INF:
+		return {}
+	var stand := best + _flat(best - at) * 2.3
+	return {"to": stand if flat(p, stand) > 0.5 else Vector3.INF, "speed": 3.0 if flat(p, stand) < 4.0 else 6.0, "act": flat(p, stand) < 0.6 and can_act(), "eyes": at}

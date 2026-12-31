@@ -1995,3 +1995,18 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Twilight's diary waits while the Las Pegasus balloon stands by it, as every small story does for a big one. Left so: its trail has not been looked at anywhere else.
 - **Films when the owner is away, by themselves** (owner 2026-12-30: "optimize GPU heavy work while im away while still staying productive while i game"): tools/away.sh watch asks the desktop how long no key and no mouse was touched. Seven minutes, no Roblox, no Steam game (Wallpaper Engine is none), nothing keeping the screen awake: away, scratchpad/OWNER_PLAYING goes and scratchpad/gpu_queue is worked through. The first key press stops the film within seconds and puts it back.
 - Angel's list begins at the wood's mouth without the 20 s pause, as the valley's stories do (ranch.gd `_kept_ground`): 15 s from 35 m off, was 27 to 29.
+
+## 2026-12-30, the push before the next playtest
+
+- **Gala, evenings in turn:** Smooze, lanterns, the crash, a sitting. The Smooze cannot be lost; 25 bits a pony kept out of it. Nopony says why it left the seven jars.
+- **Yonder's last night (Las Pegasus):** you ride backwards with Gladmane after you; 20 a star, 45 a bag. His hair ends up on your head and stays there until you are home. He keeps 6 to 8 m behind, not 12: from further he was a dot.
+- **The contest hop** comes in from the second round.
+- **Valley:** the rim is solid; eleven places to find, 200 bits at the eleventh; Steven's tree moved to (-6.3, 76.4).
+- **"What eel?"** cannot be lost: 120, then 60, 10 less a hit, never under 20. With Maud sent the camp stays, with her helmet in it. With Fluttershy sent the frogs wait round her cart. A frog gives up after three hops.
+- **Pony games made over:** on a rematch the first part is shorter and one of two second parts follows, by turns. Nopony you sent is a rider or a guest.
+- **A little easier than before, watch these:** Lightning Dust has two barrels, not three, at the second level; one cone may fall in Spitfire's straight line; Limestone's boulder may touch once. The owner wants clearer, never easier: put back if they say so.
+- **Appleloosa:** the buffalo herd by the dinner bell once the town is yours: 5 bales, 4 bits a buffalo, 4 a bale, 20 for the win, about 100 a day at most, a repeat pays a fifth. Three kinds of day. The herd runs beside the train until met, then on even days. The hay tower pays nothing: 9 bales, one more after each fall, 15 at most.
+- **Cloudsdale:** the snowball, once, on the first shift after the vat. No way to lose. 10 bits a meter, 20 for the Rainbow Room, a repeat a fifth. With Dash sent nopony takes her place at the press: Tank is alone and you kick it. A Wonderbolt who was sent leaves a gap in the formation, and it stays.
+- **Wood, caves, beach, later visits:** each has one thing to do again from a scene in the show, a different kind of day each visit, bits once a day. The hydra throws you to its wrong side, so the way out is past it. The boulder follows your own top speed: sprinting does not outrun it. The hydra and the zap apples never run at once; the boat waits while turtles cross.
+- **Never explained in words:** the turtle with a sun on its shell; the organ that plays with Pinkie sent; the yellow drum's colors in the snowball.
+- **tools/away.sh** films only while the owner is away. One touch of the idle clock is nobody (it went back to 0 by itself after each film); three in half a minute are.

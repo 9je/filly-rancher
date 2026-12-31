@@ -1659,9 +1659,22 @@ func _sky(on: bool) -> void:
 			remove_from_group(&"sky_games")
 
 
+## HER GAME IS OVER, WHEREVER IT WAS: whatever it hid is there again. (Sunset is out of sight behind a glass for a second at a
+## time; walk off then, or have a story take you away, and she was gone for the rest of the day with her name still on the
+## compass. 2026-12-30.) A film that has her put away is left to it, and gives her back seen.
+func _unhide() -> void:
+	if not is_instance_valid(pony) or pony.visible:
+		return
+	if pony.has_meta(StageActor.AWAY):
+		pony.get_meta(StageActor.AWAY)[1] = true
+	else:
+		pony.visible = true
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(pony) and pony.has_meta(StageActor.AT_HER_GAME):
 		pony.remove_meta(StageActor.AT_HER_GAME)
+	_unhide()
 	worked_ahead()
 	wears_no_more()
 	you_wear_no_more()
