@@ -194,7 +194,8 @@ func _make_ball() -> void:
 
 
 func _color() -> void:
-	tint(ball, PINK if turn_kind == &"pink" else GRAY)
+	# (The one you push is the pale one, or the dark one: never as the small ones are.)
+	tint(ball, PINK.lightened(0.7) if turn_kind == &"pink" else GRAY)
 
 
 func _seat_ball() -> void:
@@ -273,7 +274,7 @@ func _puffs(delta: float) -> void:
 			p.t = minf(p.t + delta / 0.95, 1.0)
 			var k: float = p.t
 			n.global_position = (p.from as Vector3).lerp(p.at, k) + Vector3(0, 11.0 * k * (1.0 - k) + 0.3 * k, 0)
-			n.scale = Vector3.ONE * (0.35 + 0.65 * k)
+			n.scale = Vector3.ONE * (0.35 + 0.37 * k)
 			continue
 		n.global_position.y = p.at.y + 0.34 + 0.05 * sin(t * 3.0 + p.at.x)
 		if flat(p.at, at) < r + 0.42:
@@ -300,7 +301,7 @@ func _blow(spot := Vector3.INF) -> void:
 	var from := m.global_position + Vector3(0, 1.9, 0)
 	var n := model(&"cc_puff", from, 0.35, dir)
 	n.rotation.y = randf() * TAU
-	tint(n, PINK if turn_kind == &"pink" else GRAY.lightened(0.2))
+	tint(n, Color(1.0, 0.56, 0.76) if turn_kind == &"pink" else GRAY.lightened(0.5))
 	puffs.append({"n": n, "at": to, "from": from, "t": 0.0})
 	scene_cue(&"cc_spout", -3.0, randf_range(0.9, 1.15))
 	puff(from, 1.1, Color(1.0, 0.85, 0.92, 0.7) if turn_kind == &"pink" else Color(0.7, 0.72, 0.8, 0.7))
@@ -837,7 +838,7 @@ func play_shot() -> Array:
 					_lens_x = x
 					break
 		return [on_ground(at + dir * 7.0 + right * _lens_x) + Vector3(0, 2.4, 0), at + Vector3(0, 3.1, 0) + right * 0.7]
-	return []
+	return LookHere.opening(self, at) if st == &"pack" and got == 0 else []
 
 
 func outro_step(delta: float) -> void:
@@ -857,11 +858,15 @@ func _exit_tree() -> void:
 
 # --- the bot -----------------------------------------------------------------------------
 
+func count() -> String:
+	return "%d/%d" % [mini(got, need), need] if st in [&"pack", &"twin"] else "%d/%d" % [caught, who.size()]
+
+
 func task() -> String:
 	if st in [&"pack", &"twin"]:
 		if turn_kind == &"storm" and phase == &"play" and (_charge < WARN or _live > 0.0):
 			return "Get away, it's about to zap!"
-		return "Push the cloud over pink puffs"
+		return "Push big cloud over small ones"
 	return "Catch them on your cloud"
 
 
@@ -887,6 +892,12 @@ func bot(want_win: bool) -> Dictionary:
 	if goal == Vector3.INF:
 		return {"to": Vector3.INF, "still": true, "eyes": ball.global_position}
 	if not _held:
+		# (Round behind it first, as anyone would: with the puff at its own back it took hold and let go for two minutes.)
+		var on := ((goal - at) * Vector3(1, 0, 1)).normalized()
+		var mine := ((me - at) * Vector3(1, 0, 1)).normalized()
+		if mine.dot(on) > -0.3:
+			var by := on.cross(Vector3.UP) * (1.0 if mine.dot(on.cross(Vector3.UP)) >= 0.0 else -1.0)
+			return {"to": at + (by if mine.dot(on) > 0.3 else (by - on).normalized()) * (r + 1.3), "eyes": ball.global_position}
 		return {"to": at, "eyes": ball.global_position}
 	# (It is the ball that has to be there, and that is before you: on the puff yourself, go on, and round.)
 	if flat(me, goal) < r + 0.9:

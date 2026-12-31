@@ -6,6 +6,7 @@ extends Node3D
 ## It sways. Touch it and it comes down, the other way, top first, and one last bale after the rest. Somepony had only just
 ## finished. Next time you come it stands again, a bale higher. Var apple_hay: how often.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const SPOT := Vector2(18.6, 24.4)
@@ -69,7 +70,7 @@ func dress() -> void:
 		b.rotation.y = s[1]
 		bales.append(b)
 		if i % 3 == 2:
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 			if down or bales.is_empty() or not is_instance_valid(bales[-1]):
 				return
 	_body = _solid(1.35, 6.0)
@@ -153,7 +154,7 @@ func _fall(way: Vector3) -> void:
 		(_body.get_child(0) as CollisionShape3D).position.y = 0.95
 	var falls := int(story.call("_story").call("get_var", "apple_hay", 0)) + 1
 	story.call("_story").call("set_var", "apple_hay", falls)
-	await get_tree().create_timer(3.9).timeout
+	await HeldStill.secs(self, 3.9)
 	if not down or not is_inside_tree():
 		return
 	var who: Node3D = null

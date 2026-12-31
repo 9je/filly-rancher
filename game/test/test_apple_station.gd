@@ -22,6 +22,7 @@ class Tale extends Node3D:
 
 class Place extends Node3D:
 	var _day := 5
+	func at(x: float, z: float, up := 0.0) -> Vector3: return Vector3(x, up, z)
 
 
 func _pair() -> Array:
@@ -142,3 +143,37 @@ func test_the_wind_drops_for_who_keeps_missing() -> void:
 		while Fun.blown(2.3 * Fun.luck(n).x, p) + 0.25 >= Fun.LANDS * 0.85 * Fun.luck(n).y and n < 20:
 			n += 1
 		assert_lt(n, 7, "%s: %d misses" % [c[0], n])
+
+
+class Dusty extends Node3D:
+	var last := Vector3.ZERO
+	func puff(_at: Vector3, _size: float, _tint: Color, _up: float, _secs: float, way: Vector3) -> void:
+		last = way
+
+
+## Whoever reads the wind off the dust and aims into it hits, however often they missed before.
+func test_the_dust_shows_the_wind_there_is() -> void:
+	var tale: Dusty = autofree(Dusty.new())
+	var f: Node3D = autofree(Fun.new())
+	f.set("story", tale)
+	var place := Place.new()
+	f.set("town", autofree(place))
+	var most := 0.0
+	for gust: float in [1.3, 2.3, -2.3]:
+		for misses in 8:
+			f.set("wind", gust)
+			f.set("_missed", misses)
+			f.call("_dust")
+			var seen := signf(tale.last.z) * (absf(tale.last.z) - 5.0) / 3.0
+			for c: Array in Fun.CACTI:
+				var goal: Vector2 = c[0]
+				# (As much to the other side as it will be blown.)
+				var aim_at := goal
+				for k in 4:
+					var p := inverse_lerp(Fun.NEAR_THROW, Fun.FAR_THROW, (aim_at - Fun.MARK).length())
+					aim_at = goal - Vector2(0, Fun.blown(seen, p))
+				var d := aim_at - Fun.MARK
+				var to: Vector2 = f.call("_comes_down", d.angle(), inverse_lerp(Fun.NEAR_THROW, Fun.FAR_THROW, d.length()))
+				most = maxf(most, to.distance_to(goal))
+	# (The little one wears it from this near, and it is the smallest.)
+	assert_lt(most, Fun.LANDS * 0.85, "the widest miss of a good aim")

@@ -21,6 +21,7 @@ extends "res://char_games/char_game.gd"
 ## Twilight, who walked, with a medal on a ribbon.
 ## (Until 2026-12-25 it was the race alone, three or four times round.)
 
+const LookHere := preload("res://world/look_here.gd")
 const Kit := preload("res://systems/game_kit.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const COLORS := [Color(0.95, 0.25, 0.27), Color(1.0, 0.56, 0.16), Color(1.0, 0.9, 0.25), Color(0.4, 0.85, 0.32), Color(0.25, 0.62, 1.0), Color(0.62, 0.32, 0.86)]
@@ -350,7 +351,7 @@ func _barrel_at(i: int) -> Vector3:
 
 
 func _line() -> void:
-	ring = ground_cue(gates[0], COLORS[0], 1.7, 3.2)
+	ring = ground_cue(gates[0], Color(1.0, 0.85, 0.3), 1.7, 3.2)
 	ring.visible = false
 	trail = MeshInstance3D.new()
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -468,7 +469,7 @@ func _next_stage() -> void:
 	_score(true)
 	# (She is keeping the score.)
 	if hers < hits:
-		get_tree().create_timer(1.1).timeout.connect(func() -> void:
+		get_tree().create_timer(1.1, false).timeout.connect(func() -> void:
 			if is_instance_valid(self) and not done and hers < hits:
 				_score(false))
 	stage_i += 1
@@ -718,6 +719,7 @@ func _wave(i: int) -> void:
 func start_play() -> void:
 	speed_boost = 1.0
 	_enter(stages[0])
+	LookHere.at(self, gates[0])
 
 
 func step(delta: float, _dist: float) -> void:
@@ -902,7 +904,6 @@ func _race(delta: float) -> void:
 		if next < GATES - 1:
 			_shine(next)
 		ring.global_position = gates[next]
-		GroundCueScript.set_color(ring as Decal, COLORS[next])
 	if hold > 0.0:
 		hold -= delta
 		pony_face(gates[0])
@@ -1608,7 +1609,7 @@ func play_shot() -> Array:
 				# (Dead ahead, through her own arch: from the side one of its posts stood before the two of you.)
 				return [mid + on * 4.4 + up * 1.1, mid + up * 1.0]
 	shot_fades = true
-	return []
+	return LookHere.opening(self, gates[next]) if _mode == &"race" and lap == 0 and next < GATES else []
 
 
 ## Across the lap's way at the arch, toward the middle: where nothing of hers stands.
@@ -1621,6 +1622,10 @@ func act_word() -> String:
 	return "Kick"
 
 
+func count() -> String:
+	return "%d/%d" % [mini(lap * GATES + next, laps * GATES), laps * GATES] if _mode == &"race" or _mode == &"last" and sub in [&"up", &"race"] else ""
+
+
 func task() -> String:
 	match _mode:
 		&"bell":
@@ -1628,8 +1633,8 @@ func task() -> String:
 		&"rope":
 			return "Pull toward the light" if sub in [&"pull", &"mine", &"boast", &"mud"] else "Stand at your rope end"
 		&"last":
-			return "Race her past every flag" if sub in [&"up", &"race"] else "Hold on tight"
-	return "Race her past every flag"
+			return "Race Dash through every flag pair" if sub in [&"up", &"race"] else "Hold on tight"
+	return "Race Dash through every flag pair"
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -43,6 +43,7 @@ var jet_life := 6.0
 var spout: Node3D
 var _spout_tw: Tween
 var jet_cue: Decal
+var jet_hoop: Sprite3D
 ## Up on a jet (and not down yet); how long off the ground.
 var flying := false
 var air_t := 0.0
@@ -196,9 +197,16 @@ func _open_jet(at: Vector3) -> void:
 	if _spout_tw != null:
 		_spout_tw.kill()
 	if jet_cue == null:
-		jet_cue = ground_cue(jet, PINK, 0.95, 2.0)
+		jet_cue = ground_cue(jet, Color(1.0, 0.85, 0.3), 0.95, 2.0)
 	jet_cue.visible = true
 	jet_cue.global_position = jet
+	# (And a hoop over the foam: under a heap of it the light was not to be seen.)
+	if jet_hoop == null:
+		jet_hoop = glow_sprite(&"hoop", jet, 2.4, Color(1.0, 0.82, 0.2))
+		jet_hoop.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		jet_hoop.axis = Vector3.AXIS_Y
+	jet_hoop.visible = true
+	jet_hoop.global_position = jet + Vector3(0, 0.75, 0)
 	spout.visible = true
 	spout.global_position = jet - Vector3(0, 0.05, 0)
 	_spout_to(0.05)
@@ -208,6 +216,7 @@ func _close_jet() -> void:
 	jet = Vector3.INF
 	if jet_cue != null:
 		jet_cue.visible = false
+		jet_hoop.visible = false
 
 
 ## It wells up, simmering and throwing bubbles, till somepony steps on it.
@@ -263,7 +272,7 @@ func _next_jet() -> void:
 		if flat(at, c) > R - 1.0:
 			continue
 		var d := flat(at, player.global_position)
-		var v := randf() * 0.5 - float(s["amt"]) * 0.6 - absf(d - 3.0) * 0.4 - (3.0 if d < 1.7 else 0.0)
+		var v := randf() * 0.5 - float(s["amt"]) * (0.6 if lit > 0 or part_now != &"bath" else 2.0) - absf(d - 3.0) * 0.4 - (3.0 if d < 1.7 else 0.0)
 		if v > score:
 			score = v
 			best = at
@@ -630,10 +639,19 @@ func can_ask() -> bool:
 	return part_now == &"bath" and super()
 
 
+func count() -> String:
+	if _faller != null:
+		return ""
+	return "%d/%d" % [_in, _hits] if part_now == &"plug" and _in < _hits else "%d/%d" % [lit, LIGHTS]
+
+
 func task() -> String:
 	if _faller != null:
 		return "Dodge the big shadow"
 	var out := part_now == &"plug" and _in < _hits
+	# (One order while you learn it: up on the water, and down where there is no foam yet. It said "Land" to who had not found the way up.)
+	if part_now == &"bath" and lit < 4:
+		return "Ride jet up, splash into bath"
 	if flying:
 		return "Land on the plug" if out else "Land in the bath, make foam"
 	return "Ride the jet to the plug" if out else "Run onto the bubbling jet"
@@ -666,3 +684,7 @@ func bot(want_win: bool) -> Dictionary:
 	if _faller != null and flat(p, _spot) < 2.1:
 		return {"to": c + (p - _spot).normalized() * 3.0 if want_win else _spot}
 	return {"to": jet if jet != Vector3.INF else c}
+
+
+func play_shot() -> Array:
+	return LookHere.opening(self, jet) if part_now == &"bath" and lit < 4 else []

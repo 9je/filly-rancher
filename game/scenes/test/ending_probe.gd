@@ -174,7 +174,8 @@ func _again() -> void:
 
 func _opens(l: Node3D) -> void:
 	var t := 0.0
-	while int(l.get("state")) != 4 and t < 12.0:
+	# (The pause after a scene is 20 s: twelve were not enough, 2026-12-31.)
+	while int(l.get("state")) != 4 and t < 40.0:
 		if Cinematic.is_playing():
 			Cinematic.shared(self).skip()
 		await physics_frame

@@ -560,6 +560,9 @@ func _field_for(id: StringName) -> Vector3:
 
 ## What you have built is not on the map of open ground: the physics knows it.
 func _built_free(p: Vector3) -> bool:
+	# (A jump, F10, in the first second after a load: she is not here yet. sixteen script errors in the soak, 2026-12-31.)
+	if player == null or not player.is_inside_tree():
+		return true
 	var ball := SphereShape3D.new()
 	ball.radius = 5.0
 	var q := PhysicsShapeQueryParameters3D.new()
