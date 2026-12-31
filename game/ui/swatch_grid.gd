@@ -160,6 +160,13 @@ func set_icons(icons: Array[Texture2D], side: Vector2 = PICTURE_SIZE) -> void:
 	_restyle()
 
 
+## One card's picture, the cards as they lie.
+func set_icon(i: int, tex: Texture2D) -> void:
+	if i < _icons.size():
+		_icons[i] = tex
+	_cells[i].icon = tex
+
+
 ## CARDS WITH A PICTURE BESIDE THE WORD (Fable AAA review round 1, #8: the race choices
 ## wanted a silhouette each). Unlike set_icons() the card keeps its size and its word; the
 ## picture sits at its left.
@@ -243,6 +250,13 @@ func _restyle() -> void:
 	for i in _cells.size():
 		var chosen: bool = i == _selected
 		var cursor: bool = i == _highlighted
+		# ONLY THE CARDS THAT LOOK DIFFERENT NOW. Every pick in the creator asks this of every row, two or three times:
+		# five new boxes for each of some 150 cards, 80 ms a time (2026-12-31).
+		var looks := [chosen, cursor, _colours[i], i < _icons.size() and _icons[i] != null, _round,
+			MenuStyleScript.font_px(MenuStyleScript.ROW_SIZE)]
+		if _cells[i].get_meta(&"looks", []) == looks:
+			continue
+		_cells[i].set_meta(&"looks", looks)
 		for state: StringName in [&"normal", &"hover", &"pressed", &"focus", &"disabled"]:
 			var box := StyleBoxFlat.new()
 			box.bg_color = _colours[i]

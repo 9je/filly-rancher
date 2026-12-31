@@ -438,15 +438,23 @@ func test_the_name_field_keeps_typing_and_the_cursor_leaves_it_alone() -> void:
 	assert_false(_screen.is_editing_name(), "Escape gives the field back")
 
 
+## The cards take their colors a few a frame: all of them now.
+func _cards_done() -> void:
+	while not (_screen.get("_cards_due") as Array).is_empty():
+		_screen._color_cards_due()
+
+
 func test_the_mane_style_cards_retint_when_the_mane_changes() -> void:
 	var grid := _screen.find_child("ManeStyleGrid", true, false) as SwatchGrid
 	assert_not_null(grid)
 	var palette: StockPalette = StockPaletteScript.load_player()
 	# The cards are pictures in her colours (Fable AAA round 4): the picture is recoloured.
 	_screen.set_mane(0)
+	_cards_done()
 	var before: Texture2D = grid.cell(0).icon
 	assert_not_null(before, "the cards open as pictures")
 	_screen.set_mane(1)
+	_cards_done()
 	var after: Texture2D = grid.cell(0).icon
 	assert_ne(before, after, "picking a different mane has to retint the cards")
 	assert_eq(after, _card(palette, 1), "...to the mane she actually picked")
@@ -455,7 +463,9 @@ func test_the_mane_style_cards_retint_when_the_mane_changes() -> void:
 func test_cycle_mane_also_retints_the_mane_style_cards() -> void:
 	var grid := _screen.find_child("ManeStyleGrid", true, false) as SwatchGrid
 	_screen.set_mane(0)
+	_cards_done()
 	_screen.cycle_mane(1)
+	_cards_done()
 	var palette: StockPalette = StockPaletteScript.load_player()
 	assert_eq(grid.cell(0).icon, _card(palette, _screen.look().mane),
 		"cycle_mane() is set_mane() with a step added; the retint has to come along with it")

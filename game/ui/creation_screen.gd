@@ -675,11 +675,17 @@ func _retint_mane_style_grid() -> void:
 	# recoloured for her coat and mane (ui/style_icon_tint.gd).
 	var coat: Color = _look.colour_of(&"coat", _palette) if _look != null else _palette.coat_at(0)
 	var mane: Color = _look.colour_of(&"mane", _palette) if _look != null else _palette.mane_at(mane_index)
-	var icons: Array[Texture2D] = []
+	var paths := PackedStringArray()
 	for i in count:
 		var path := STYLE_ICONS + "mane_%d_%d.png" % [race, i]
 		if ResourceLoader.exists(path):
-			icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, mane, "styles"))
+			paths.append(path)
+	if _recolor_cards(_mane_style_grid, paths, coat, mane, "styles"):
+		_retint_parts()
+		return
+	var icons: Array[Texture2D] = []
+	for path in paths:
+		icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, mane, "styles"))
 	var pictures := icons.size() == count
 	for i in count:
 		swatches.append(Color(0.97, 0.94, 0.88) if pictures else mane)
@@ -1690,6 +1696,7 @@ func _process(delta: float) -> void:
 		return
 	_settle_react(delta)
 	_settle_color(delta)
+	_color_cards_due()
 	if _drag_rest > 0.0:
 		_drag_rest -= delta
 		return
@@ -2441,6 +2448,38 @@ func worn_part(kind: StringName) -> StringName:
 	return picked if picked != &"" else _look.to_pony_look(_palette).donor
 
 
+## THE CARDS ALREADY LIE THERE: ONLY THEIR COLORS CHANGE, A FEW A FRAME (owner, 2026-12-24: "laggy"). Every color
+## left alone for a moment built all three rows of buttons anew and handed every card to the workers in one frame: 0.3 to
+## 0.5 s. False: these are not the cards that lie there, build the row.
+const CARDS_MS := 2.0
+var _cards_due: Array[Dictionary] = []
+
+
+func _recolor_cards(grid: SwatchGrid, paths: PackedStringArray, coat: Color, hair: Color, slot: String) -> bool:
+	var tint := coat.to_html(false) + hair.to_html(false)
+	var same: bool = not paths.is_empty() and grid.get_meta(&"cards", PackedStringArray()) == paths \
+		and grid.cell_count() == paths.size()
+	if same and grid.get_meta(&"tint", "") == tint:
+		return true
+	_cards_due = _cards_due.filter(func(d: Dictionary) -> bool: return d.grid != grid)
+	grid.set_meta(&"cards", paths)
+	grid.set_meta(&"tint", tint)
+	if not same:
+		return false
+	for i in paths.size():
+		_cards_due.append({"grid": grid, "i": i, "path": paths[i], "coat": coat, "hair": hair, "slot": slot})
+	return true
+
+
+func _color_cards_due() -> void:
+	var until := Time.get_ticks_usec() + int(CARDS_MS * 1000.0)
+	while not _cards_due.is_empty():
+		var d: Dictionary = _cards_due.pop_front()
+		(d.grid as SwatchGrid).set_icon(d.i, StyleIconTintScript.tinted(load(d.path) as Texture2D, d.coat, d.hair, d.slot))
+		if Time.get_ticks_usec() >= until:
+			return
+
+
 func _retint_parts() -> void:
 	if _look == null:
 		return
@@ -2449,15 +2488,21 @@ func _retint_parts() -> void:
 		var grid: SwatchGrid = _part_grids[kind]
 		var hair: Color = _look.colour_of(&"mane" if kind == &"mane" else &"tail", _palette)
 		var ids := PartGraftScript.catalog(kind)
+		var paths := PackedStringArray()
+		for id in ids:
+			var path := STYLE_ICONS + "part_%s_%s.png" % [kind, id]
+			if ResourceLoader.exists(path):
+				paths.append(path)
+		if _recolor_cards(grid, paths, coat, hair, String(kind)):
+			continue
 		var sw: Array[Color] = []
 		var labels: Array[String] = []
 		var icons: Array[Texture2D] = []
 		for id in ids:
 			sw.append(Color(0.97, 0.94, 0.88))
 			labels.append("")
-			var path := STYLE_ICONS + "part_%s_%s.png" % [kind, id]
-			if ResourceLoader.exists(path):
-				icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, hair, String(kind)))
+		for path in paths:
+			icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, hair, String(kind)))
 		grid.set_swatches(sw, labels)
 		if icons.size() == ids.size():
 			grid.set_icons(icons, PART_CARD)

@@ -17,6 +17,8 @@ main thread's own time in a headless run with `--as-seen`. Before and after are 
 | Every frame in the meadow | 9.0 to 9.2 ms | 7.3 to 7.8 | `systems/unseen.gd` |
 | What E would do, asked each tick; now each third | 8.3 ms a frame | 7.9 | `world/ranch.gd` `offer_every` |
 | The Depot opens, the frame it opens in | 16 to 32 ms, middle 21 | 13 to 25, middle 15 | `ui/depot_menu.gd` `at_once` |
+| The pony creator, a dragged color let go | 300 to 500 ms | 15 to 26 ms | `ui/creation_screen.gd` `_recolor_cards`, `ui/swatch_grid.gd` `_restyle` |
+| The pony creator, `_refresh_swatches`, two or three times a pick | 80 ms | 7 | `ui/swatch_grid.gd` `_restyle` |
 | `OpenGround.middles` | 2.4 ms | 1.0, same answers 200 of 200 | `world/open_ground.gd` |
 | A canon scene's script, loaded as the scene began | 15 to 30 ms | read as you walk up; not measured again | `encounters/canon_spots.gd` |
 
