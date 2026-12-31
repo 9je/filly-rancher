@@ -131,8 +131,13 @@ func begin() -> void:
 		stages = [&"race", &"rope", &"bell", &"last"]
 
 
+## (The least of her laps and room beside it: a bigger one is run where it fits. She asked for 8.5 all round and then laid a
+## smaller lap somewhere else, so nobody else knew where her ground was. 2026-12-31.)
+const LEAST := 7.1
+
+
 func arena_size() -> float:
-	return R
+	return LEAST if not _set else flat(gates[0], c) + LANE
 
 
 ## Back a little: the next flag is off to the side as often as not.
@@ -145,6 +150,7 @@ func _process_game(delta: float, dist: float) -> void:
 		if not _find_course():
 			return
 		_set = true
+		_arena_c = c
 		_jobs = _things()
 		for id in HER_SOUNDS:
 			_jobs.append(SceneSound.stream.bind(id))

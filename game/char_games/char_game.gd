@@ -2205,6 +2205,31 @@ func _hers_read() -> bool:
 	return _hers_due.is_empty() and _hers_unasked.is_empty() or _hers_ticks > HERS_WAIT
 
 
+## So far in from its edge a game's ground has to be clear (systems/watch/rule_spawn.gd says the same).
+const LOOK_RIM := 0.5
+static var _drum: PhysicsShapeQueryParameters3D
+
+
+## How many things stand on the ground `r` metres round `c`, or hang over it: all of it, not some points of it.
+func solids_on(c: Vector3, r: float) -> int:
+	var space := _space()
+	if space == null or r <= 0.0:
+		return 0
+	if _drum == null:
+		_drum = PhysicsShapeQueryParameters3D.new()
+		_drum.shape = CylinderShape3D.new()
+		(_drum.shape as CylinderShape3D).height = 14.0
+		_drum.collision_mask = PROPS_MASK | 1
+	(_drum.shape as CylinderShape3D).radius = r
+	_drum.transform.origin = on_ground(c) + Vector3(0, 7.4, 0)
+	var n := 0
+	for h: Dictionary in space.intersect_shape(_drum, 16):
+		var b := h.collider as Node
+		if not (b.is_in_group(&"terrain") or "errain" in String(b.name) or b is CharacterBody3D or is_ancestor_of(b)):
+			n += 1
+	return n
+
+
 ## Her surroundings, looked at in rings: which middle, how much of its ground so far, the best yet.
 var _look_r := 0.0
 var _look_done := false
@@ -2267,7 +2292,10 @@ func _look_on(usec: int) -> bool:
 				# (And near her, where two are about as good: Flitter stood in the middle of an open field and laid her pool
 				# 15 m off, 2026-12-27.)
 				_look_n -= int(maxf(0.0, flat(_look_from, _look_c) - 5.0) * 0.5)
-				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
+				_look_n -= ceili(3.0 * clampf(_look_r - LOOK_RIM - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
+				# (And what is solid and not on the map: eaves over its edge, a sign, what you built. The 24 points went by
+				# them: a quarter of all grounds had something on them, spawn_sweep.gd, 2026-12-31.)
+				_look_n -= 4 * mini(solids_on(_look_c, _look_r - LOOK_RIM), 5)
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:

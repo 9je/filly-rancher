@@ -107,15 +107,40 @@ func _r(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1), snappedf(v.z, 0.1)]
 
 
+func _shut(a: Vector3, b: Vector3) -> bool:
+	var ter: Node = ranch.get("terrain")
+	for h: float in [0.6, 1.4]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(a.x, float(ter.call("height_at", a.x, a.z)) + h, a.z),
+			Vector3(b.x, float(ter.call("height_at", b.x, b.z)) + h, b.z), CollisionLayers.PROPS | CollisionLayers.PONY)
+		var hit := ranch.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and not hit.collider is CharacterBody3D:
+			return true
+	return false
+
+
+## She is off the clock here, so her trots are walked for her: Maud's show waits till she is in her place.
+func _trot(pony: Node3D, dt: float) -> void:
+	if not bool(pony.call("is_dashing")):
+		return
+	var to: Vector3 = pony.get(&"_dash_point")
+	to.y = float(ranch.get("terrain").call("height_at", to.x, to.z)) + 0.05
+	pony.global_position = pony.global_position.move_toward(to, float(pony.get(&"_dash_speed")) * dt)
+	if pony.global_position.distance_to(to) < 0.6:
+		pony.call("_transition_to", Pony.State.IDLE)
+
+
 func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 	seed(hash(id) + s)
+	# (Twilight reads by her telescope till dusk.)
+	PonyTraits.night = id == &"twilight"
 	pony.global_position = at + Vector3(0, 0.05, 0)
 	# You come from open ground 9 m off that can see her, as you do.
 	var from := at + Vector3(9, 0, 0)
 	for j in 32:
 		var a := TAU * (s * 0.37 + j / 16.0)
 		var q: Vector3 = at + Vector3(cos(a), 0, sin(a)) * (9.0 if j < 16 else 6.0)
-		if OpenGround.room(q.x, q.z) > 1.0 and OpenGround.clear(at, q, 0.3):
+		# (Not from inside a pen: what is built is not on the map.)
+		if OpenGround.room(q.x, q.z) > 1.0 and OpenGround.clear(at, q, 0.3) and not _shut(at, q):
 			from = q
 			break
 	from.y = float(ranch.get("terrain").call("height_at", from.x, from.z)) + 0.1
@@ -136,7 +161,7 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 	var dt := 1.0 / 60.0
 	var t := 0.0
 	var bots: Array[Vector3] = []
-	while t < 9.0 and float(g.get(&"play_t")) < float(args.get("play", "1.0")) and is_instance_valid(g):
+	while t < 14.0 and float(g.get(&"play_t")) < float(args.get("play", "1.0")) and is_instance_valid(g):
 		var mid: Vector3 = g.get(&"_arena_c")
 		if mid != Vector3.INF and Vector2(mid.x - pony.global_position.x, mid.z - pony.global_position.z).length() > 2.5 and bool(g.call("waiting")):
 			# (She goes there and you after her.)
@@ -145,6 +170,7 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 		elif bool(g.call("waiting")):
 			player.global_position = pony.global_position + (from - at).limit_length(5.0)
 		g.call("_process_game", dt, Vector2(player.global_position.x - pony.global_position.x, player.global_position.z - pony.global_position.z).length())
+		_trot(pony, dt)
 		t += dt
 		if int(t * 60.0) % 20 == 0:
 			await physics_frame

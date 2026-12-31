@@ -59,8 +59,10 @@ func begin() -> void:
 
 ## (He laid his tour out round wherever he stood, the only one who never looked for room: 2026-12-24, a well and a
 ## barrel in the middle of it, and whoever followed him ran into them.)
+## (8, not 9.5: the valley has one such place, so he was set down 30 times in 30 where it could not be laid out, the
+## Depot's roof over his cart. His rounds take 7; the four marks outside them each find their own open spot. 2026-12-31.)
 func arena_size() -> float:
-	return 9.5
+	return 8.0
 
 
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.

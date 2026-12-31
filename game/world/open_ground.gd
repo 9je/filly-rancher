@@ -183,8 +183,10 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 					free = false
 					break
 			if free:
+				# (Those with all the room it needs before any that is a little short and nearer.)
+				var whole := 4.0 if r >= radius - 0.5 else 0.0
 				# (As one number with its place in it, so that the engine sorts them: the best first.)
-				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
+				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1 + whole) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
 	all.sort()
 	for e: int in all:
 		var k := e & 65535

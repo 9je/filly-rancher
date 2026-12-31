@@ -95,3 +95,36 @@ func test_a_place_shut_in_cannot_be_walked_to() -> void:
 	for d: Vector3 in [Vector3(0, 0, 3), Vector3(0, 0, -3)]:
 		_box(Vector3(6.6, 3, 0.6), Vector3(0, 1, 11) + d)
 	assert_has(await _judge([Vector3(0, 0, 11)] as Array[Vector3]), "a place of a game cannot be walked to")
+
+
+## THE WHOLE GROUND IS LOOKED AT, NOT 24 POINTS OF IT (char_game.gd solids_on(); 302 grounds in 1268 had something on them,
+## spawn_sweep.gd, 2026-12-31): a post between the points, eaves over the edge.
+class Real:
+	extends "res://char_games/char_game.gd"
+	func arena_size() -> float: return 7.0
+
+
+func _middle() -> Vector3:
+	var g := Real.new()
+	g.pony = Node3D.new()
+	g.add_child(g.pony)
+	add_child_autofree(g)
+	await wait_physics_frames(2)
+	return g.arena(g.arena_size())
+
+
+func test_she_lays_it_out_clear_of_a_post_between_the_points() -> void:
+	var post := Vector3(cos(0.26), 0, sin(0.26)) * 5.95
+	_box(Vector3(0.3, 3, 0.3), post + Vector3(0, 1.5, 0))
+	var mid := await _middle()
+	assert_gt(Vector2(mid.x - post.x, mid.z - post.z).length(), 6.4)
+
+
+func test_she_lays_it_out_clear_of_eaves() -> void:
+	_box(Vector3(1.2, 0.3, 1.2), Vector3(5.74, 5, 1.53))
+	var mid := await _middle()
+	assert_gt(Vector2(mid.x - 5.74, mid.z - 1.53).length(), 6.4)
+
+
+func test_open_ground_is_where_she_stands() -> void:
+	assert_eq(await _middle(), Vector3.ZERO)
