@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE KNOTTED RAIL and LAMPS OUT, looked at (world/home_knots.gd, world/home_lamps.gd), with ponies out of the generator.
-##   -- --frames=/abs/dir [--part=rail|lamps|pass|chores|beds|slumber0|slumber1|slumber2|slumber_sent]      HOMEFILM_DONE
+##   -- --frames=/abs/dir [--part=rail|lamps|pass|chores|beds|beds_wet|beds3|slumber0|slumber1|slumber2|slumber_sent]      HOMEFILM_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Shot := preload("res://scenes/test/shot_image.gd")
 const Generator := preload("res://systems/pony_generator.gd")
@@ -18,7 +18,10 @@ func _initialize() -> void:
 
 
 func _snap(id: String) -> void:
-	cam.make_current()
+	# (The party has a lens of its own, and that is what one sees then.)
+	var g: Node = ranch.call("home_slumber")
+	if g == null or g.get("_lens") == null or not (g.get("_lens") as Camera3D).current:
+		cam.make_current()
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		var img := Shot.of(root)
@@ -44,7 +47,7 @@ func _time(phase: int, day: int) -> void:
 	var w: Object = ranch.get("_world")
 	w.set("_pinned", false)
 	w.call("set_elapsed", 1200.0 * day + [30.0, 400.0, 700.0, 900.0][phase])
-	w.call("pin", phase, 0)
+	w.call("pin", phase, 1 if part.ends_with("wet") else 0)
 	for id: StringName in [&"home_knots", &"home_lamps", &"home_yard", &"home_pass", &"home_slumber", &"home_evening", &"pen_moments"]:
 		(ranch.call(id) as Node).call("tick", phase, day)
 
@@ -85,7 +88,7 @@ func _run() -> void:
 		await _rail(mid, gate, outw, side)
 	elif part == "pass":
 		await _pass(gate, outw, side)
-	elif part == "beds":
+	elif part.begins_with("beds"):
 		await _beds(mid, gate, outw, side)
 	elif part == "slumber_sent":
 		# (Twilight was sent: her book, by itself.)
@@ -228,12 +231,17 @@ func _chores(mid: Vector3, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	for inst: PonyInstance in (pen.call("ponies") as Array).duplicate():
 		pen.call("remove_pony", inst.uid)
-	pen.set("capacity", 6)
-	for id: StringName in [&"applejack", &"twilight", &"octavia", &"vinylscratch", &"derpyhooves", &"scootaloo"]:
+	# (beds: the Grand Pen on a clear night. beds_wet: the Big Pen in the rain. beds3: the first pen.)
+	var who: Array = {"beds": [&"applejack", &"twilight", &"octavia", &"vinylscratch", &"derpyhooves", &"fluttershy", &"maudpie", &"spitfire"],
+		"beds_wet": [&"applejack", &"drwhooves", &"octavia", &"vinylscratch", &"derpyhooves", &"milkyway"], "beds3": [&"applejack", &"derpyhooves", &"fluttershy"]}[part]
+	pen.set("capacity", who.size())
+	for id: StringName in who:
 		var inst := PonyInstance.create(id)
 		(ranch.get("_game_state") as Object).call("add_pony", inst)
 		pen.call("add_pony", inst)
 	var l: Node3D = ranch.call("home_lamps")
+	# (No party this evening.)
+	(ranch.call("get_story") as Object).call("set_var", "slumber_day", 4)
 	_time(3, 5)
 	await _wait(6.0)
 	l.call("stirred", pen)
@@ -243,7 +251,8 @@ func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	await _wait(0.5)
 	await _snap("lamp up")
 	print("HOMEFILM offer '%s' used %s" % [l.call("offer", player.global_position), l.call("use")])
-	player.global_position = mid + outw * 9.5 - side * 3.0 + Vector3(0, 0.2, 0)
+	# (Near enough that their eyes are drawn shut: pony.gd.)
+	player.global_position = mid + outw * 6.4 - side * 2.6 + Vector3(0, 0.2, 0)
 	for i in 7:
 		await _wait(1.3)
 		await _snap("to bed %d" % i)
@@ -273,62 +282,70 @@ func _slumber(which: int, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 		await _wait(0.2)
 		t += 0.2
 	var a := func(x: float, z: float, up := 0.0) -> Vector3: return (g.call("at", Vector2(x, z)) as Vector3) + Vector3(0, up, 0)
-	player.global_position = a.call(-3.0, 4.6, 0.2)
-	_from(a.call(-1.2, 7.4, 2.3), a.call(-4.0, 2.4, 1.0))
-	await _wait(1.5)
+	player.global_position = gate + outw * 1.4 + side * 1.2 + Vector3(0, 0.2, 0)
+	_from(gate + outw * 3.4 + side * 1.6 + Vector3(0, 2.4, 0), a.call(0.0, -2.0, 0.9))
+	await _wait(3.0)
 	await _snap("she waits, laid %s" % g.get("state"))
 	if bool(g.call("alone")):
-		_from(a.call(-2.6, 4.9, 1.7), a.call(-3.7, 2.7, 0.7))
+		_from(a.call(0.6, 0.4, 1.9), a.call(-1.0, -2.8, 0.7))
 		await _wait(0.5)
-		await _snap("alone, offer '%s'" % g.call("offer", a.call(-3.7, 3.4)))
+		await _snap("alone, offer '%s'" % g.call("offer", gate))
 		return
-	g.call("use")
-	player.global_position = a.call(0.4, 4.8, 0.2)
-	var every := 0.0
+	print("HOMEFILM offer '%s' used %s" % [g.call("offer", player.global_position), g.call("use")])
+	var every := 0.6
 	var clock := 0.0
-	while bool(g.get("busy")) and clock < 75.0 and n < 40:
+	var since := 0.0
+	var dealt := 0.0
+	var cut: Variant = null
+	while bool(g.get("busy")) and clock < 75.0 and n < 56:
 		await physics_frame
 		clock += 1.0 / 60.0
 		every -= 1.0 / 60.0
+		since += 1.0 / 60.0
 		var st: StringName = g.get("step")
 		var o: Dictionary = g.get("_s")
+		var go := bool(o.get("go", false))
 		match st:
 			&"mud":
-				_from(a.call(1.3, 3.0, 1.9), a.call(-0.7, -1.0, 1.3))
-				if o.get("go", false) and fmod(clock, 0.9) < 0.017:
-					var i := -1
-					for k in (g.get("cast") as Array).size():
-						var p: Node3D = g.get("cast")[k]
-						if not (g.get("masks") as Dictionary).has(p) or (g.get("masks") as Dictionary).size() >= (g.get("cast") as Array).size() and not (o.sliced as Array).has(k):
-							i = k
-							break
-					if i >= 0:
-						player.global_position = (g.get("cast")[i] as Node3D).global_position + outw * 2.0
-						g.call("_lay_on", i)
-				if (g.get("masks") as Dictionary).has(player):
-					var vis: Node3D = player.get_node(^"Visuals")
-					_from(player.global_position - vis.global_basis.z * 2.0 + vis.global_basis.x * 0.8 + Vector3(0, 1.8, 0), player.global_position + Vector3(0, 1.3, 0))
+				if go and since > 1.1:
+					since = 0.0
+					g.call("use")
 			&"pillows":
-				_from(a.call(-0.4, 8.4, 3.5), a.call(-0.8, 1.0, 1.0))
-				player.global_position = a.call(0.8 + 1.6 * sin(clock * 1.3), 4.4, 0.1)
-				if o.get("go", false) and float(o.load) <= 0.0 and fmod(clock, 1.1) < 0.017:
-					g.call("_throw")
-			&"story":
-				_from(a.call(1.4, 6.6, 2.3), a.call(-3.4, 1.6, 1.3))
+				if go:
+					player.global_position = a.call(0.3 + 1.9 * sin(clock * 1.3), 1.5 + 0.8 * cos(clock * 0.9), 0.05)
+					if float(o.load) <= 0.0 and since > 0.9:
+						since = 0.0
+						g.call("_throw")
 			&"dare":
-				_from(a.call(3.6, 7.6, 2.8), a.call(-0.8, 1.0, 0.9))
+				if go and o.get("kind") == &"hop":
+					if player.is_on_floor():
+						Input.action_press(&"jump")
+					else:
+						Input.action_release(&"jump")
+				elif go and o.get("kind") == &"fetch":
+					# (Your own eyes, then: from behind you.)
+					var to: Vector3 = gate if o.has("got") else (o.it as Node3D).global_position
+					var way := (to - player.global_position) * Vector3(1, 0, 1)
+					player.global_position += way.limit_length(5.0 / 60.0)
+					if way.length() > 0.3:
+						_from(player.global_position - way.normalized() * 4.5 + Vector3(0, 2.4, 0), player.global_position + Vector3(0, 1.4, 0))
+					if way.length() < 1.2 and g.call("offer", player.global_position) != "":
+						g.call("use")
 			&"branch":
-				_from(a.call(4.2, 8.8, 3.2), a.call(-1.4, 3.0, 0.7))
-				if o.get("go", false):
-					player.global_position = a.call(1.6, 5.6, 0.1)
-					if float(o.beat) > 0.1:
-						g.call("_heave")
-			_:
-				_from(a.call(-1.6, 5.6, 1.9), a.call(-4.1, 2.4, 1.1))
+				if go and float(o.beat) > 0.1 and since > 0.3:
+					since = 0.0
+					g.call("_heave")
 		var cards: Variant = g.get("cards")
-		if cards != null and cards.visible and fmod(clock, 2.0) < 0.017:
+		dealt = dealt + 1.0 / 60.0 if cards != null and cards.visible else 0.0
+		if dealt > 1.8:
+			dealt = 0.0
 			g.call("_pick", int(cards.get("at")))
+		# (Just after every cut, and now and then between.)
+		if cut != g.get("_shot_from"):
+			cut = g.get("_shot_from")
+			every = minf(every, 0.45)
 		if every <= 0.0:
-			every = 1.25
-			await _snap(String(st))
+			every = 1.3
+			await _snap("%s %s" % [st, g.get("_cut")])
+	Input.action_release(&"jump")
 	await _snap("over")

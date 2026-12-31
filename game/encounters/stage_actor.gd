@@ -100,12 +100,12 @@ func wear(body_path := "") -> void:
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i) as ShaderMaterial
 			if m != null and m.shader != null and m.shader.code.contains("band_softness"):
-				var w := m.duplicate() as ShaderMaterial
+				var w := (preload("res://systems/same_paint.gd")).of(m)
 				w.set_shader_parameter(&"band_softness", 0.3)
 				# (And the one without an ink line that she wears far off.)
 				var bare := m.get_meta(ToonStyler.BARE_META, null) as ShaderMaterial
 				if bare != null:
-					bare = bare.duplicate() as ShaderMaterial
+					bare = (preload("res://systems/same_paint.gd")).of(bare)
 					bare.set_shader_parameter(&"band_softness", 0.3)
 					w.set_meta(ToonStyler.BARE_META, bare)
 				mi.set_surface_override_material(i, w)

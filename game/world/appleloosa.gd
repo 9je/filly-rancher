@@ -731,7 +731,8 @@ func _stand_halt() -> void:
 	_halt = Node3D.new()
 	_halt.name = "Halt"
 	add_child(_halt)
-	rails(_halt, -132.0, -56.0, RAIL_Z, RAIL_Y)
+	# (The parked engine reaches to -56.6: the buffer begins a hoof after that, not in it.)
+	rails(_halt, -132.0, -54.7, RAIL_Z, RAIL_Y)
 	var stand := func(id: StringName, p: Vector3, yaw: float, hard := false, s := 1.0) -> Node3D:
 		var n := GameProps.make(id)
 		_halt.add_child(n)
@@ -741,7 +742,7 @@ func _stand_halt() -> void:
 		if hard:
 			solid(n, LayersScript.PROPS)
 		return n
-	stand.call(&"ap_buffer", Vector3(-56.0, RAIL_Y, RAIL_Z), PI, true)
+	stand.call(&"ap_buffer", Vector3(-54.7, RAIL_Y, RAIL_Z), PI, true)
 	stand.call(&"ap_platform", DECK, PI, true)
 	stand.call(&"ap_portal", Vector3(PORTAL_X, RAIL_Y - 0.2, RAIL_Z), 0.0, true)
 	var hill: Node3D = stand.call(&"ap_hill", Vector3(PORTAL_X - 1.0, RAIL_Y - 1.2, RAIL_Z), 0.0)

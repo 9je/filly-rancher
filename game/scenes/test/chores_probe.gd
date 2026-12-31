@@ -105,8 +105,8 @@ func _run() -> void:
 	pen.call("add_pony", _pony(1))
 	ranch.set("_interactive", true)
 	await _clock(2, 300.0)
-	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "beds"]:
-		if only.is_empty() or only.has(name):
+	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "slumber7", "beds"]:
+		if only.is_empty() and name != "slumber7" or only.has(name):
 			Cinematic.shared(self).skip()
 			await _shut()
 			await call("_" + name)
@@ -410,12 +410,16 @@ func _pass() -> void:
 
 
 ## Six slumber parties, with nothing but keys: played by somepony who tries, and (the last two) by somepony who stands about.
-func _slumber() -> void:
+func _slumber7() -> void:
+	await _slumber(7)
+
+
+func _slumber(first := 0) -> void:
 	var g: Node = ranch.get("_home_slumber")
 	if g == null:
 		return
 	pen.set("capacity", 4)
-	for n in 8:
+	for n in range(first, 8):
 		var lazy := n > 5
 		var day := 10 + 4 * n
 		(ranch.call("get_story") as Object).call("set_var", "slumber_day", -9)
@@ -431,19 +435,23 @@ func _slumber() -> void:
 		if int(g.get("state")) == 0:
 			print("CHORE slumber | NEVER LAID: evening %s where %s made %s pen %s phase %s quiet %s" % [g.call("evening", day), g.call("_where"), g.get("_made"), g.get("pen"), g.get("_phase"), g.call("_fine")])
 			continue
-		await _stand(g.call("at", Vector2(-3.7, 4.0)))
+		await _stand((pen.call("gate_point") as Vector3) + (_dirs().gate as Vector3) * 0.9)
 		var said := _prompt()
 		await _tap()
 		var heard: Array[String] = []
 		var steps := {}
 		var hits := 0
+		var at_once := 0
 		s = 0.0
 		while bool(g.get("busy")) and s < 200.0:
 			await physics_frame
 			s += 1.0 / 60.0
 			var st: String = String(g.get("step"))
 			steps[st] = snappedf(float(steps.get(st, 0.0)) + 1.0 / 60.0, 0.01)
+			var now := 0
 			for b: Node in get_nodes_in_group(&"barks"):
+				now += 1 if not b.is_queued_for_deletion() and (b as Label3D).visible else 0
+				at_once = maxi(at_once, now)
 				var w := String((b as Label3D).text)
 				if not heard.has(w):
 					heard.append(w)
@@ -459,10 +467,8 @@ func _slumber() -> void:
 				continue
 			match st:
 				"mud":
-					for p: Node3D in g.get("cast"):
-						if o.get("go", false):
-							await _stand(p.global_position + (_dirs().gate as Vector3) * 1.9)
-							await _tap()
+					if o.get("go", false):
+						await _tap()
 				"pillows":
 					if o.get("go", false) and float(o.load) <= 0.0:
 						R.press(&"move_left" if int(s) % 4 < 2 else &"move_right")
@@ -471,18 +477,18 @@ func _slumber() -> void:
 						R.release(&"move_right")
 				"branch":
 					if o.get("go", false):
-						if player.global_position.distance_to((o.it as Node3D).global_position) > 3.0:
-							await _stand((o.it as Node3D).global_position + (_dirs().gate as Vector3) * 2.0)
 						if float(o.beat) > 0.05:
 							await _tap()
 				"dare":
 					if o.get("go", false) and o.get("kind") == &"hop" and player.call("is_on_floor"):
 						await _tap(&"jump")
 					elif o.get("go", false) and o.get("kind") == &"fetch":
-						await _stand((o.it as Node3D).global_position if not o.has("got") else (g.get("her") as Node3D).global_position + (_dirs().gate as Vector3) * 1.5)
+						await _stand((o.it as Node3D).global_position if not o.has("got") else (pen.call("gate_point") as Vector3) + (_dirs().gate as Vector3) * 0.9)
 						await _tap()
-		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
-			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
+		if String(g.get("broke")) != "":
+			print("CHORE slumber | party %d BROKE OFF: %s" % [n, g.get("broke")])
+		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, %d lines at once at most, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
+			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), at_once, ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
 	print("CHORE slumber | day after: open again %s" % g.call("evening", int(g.get("_day")) + 1))
 
 
@@ -518,6 +524,7 @@ func _beds() -> void:
 		var beds: Array = []
 		for s: Dictionary in ((l.get("lamps") as Dictionary).get(pen.get_instance_id(), {"sleepers": []}).sleepers as Array):
 			beds.append({"id": s.id, "pose": s.pose, "place": s.place, "like": s.like, "way": s.get("way", 0.0), "hull": _outline(s.p), "has": is_instance_valid(s.get("has")), "p": s.p})
+			print("CHORE back | %s %s" % [s.id, _back(s.p)])
 		for inst: Variant in pen.call("ponies"):
 			var p: Variant = pen.call("body_for", inst.uid)
 			if not beds.any(func(b: Dictionary) -> bool: return is_same(b.p, p)):
@@ -540,6 +547,55 @@ func _beds() -> void:
 		_say("beds", "%s pen %d/%d, used %s" % [row[0], (pen.call("ponies") as Array).size(), row[1], used], "%d lie, %d pairs overlap, least gap %.2f m (%s), rail %.2f m, badge %s, %s" % [
 			beds.size(), inside, least, who, rail, (pen.get_node_or_null(^"PenReadout") != null and pen.get_node(^"PenReadout").call("badge").visible),
 			beds.map(func(b: Dictionary) -> String: return "%s:%s@%d%s %.1fs %s" % [b.id, b.pose, b.place, "+thing" if b.has else "", b.way, b.like])])
+
+
+## Her back as she lies: for slices from her chest to her rump, how high and how wide she is (no head, hair, tail).
+func _back(p: Node3D) -> String:
+	var vis: Node3D = p.get("visuals")
+	var inv := Transform3D(Basis(Vector3.UP, vis.global_rotation.y), p.global_position).affine_inverse()
+	var tops := {}
+	var wide := {}
+	var hips := []
+	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree() or mi.skin == null or mi.mesh == null:
+			continue
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if sk == null:
+			continue
+		if hips.is_empty():
+			for n in ["DEF_Hip", "Pelvis", "DEF_Chest1", "DEF_Chest2", "Chest", "Spine", "Spine1", "Spine2"]:
+				if sk.find_bone(n) >= 0:
+					hips.append("%s %s" % [n, (inv * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin).snapped(Vector3.ONE * 0.01)])
+		var bones: Array[Transform3D] = []
+		var ok: Array[bool] = []
+		for b in mi.skin.get_bind_count():
+			var id := mi.skin.get_bind_bone(b)
+			if id < 0:
+				id = sk.find_bone(mi.skin.get_bind_name(b))
+			bones.append(inv * sk.global_transform * sk.get_bone_global_pose(maxi(id, 0)) * mi.skin.get_bind_pose(b))
+			var nm := sk.get_bone_name(maxi(id, 0)).to_lower()
+			ok.append(not (nm.contains("head") or nm.contains("neck") or nm.contains("mane") or nm.contains("hair") or nm.contains("tail") or nm.contains("ear") or nm.contains("jaw") or nm.contains("eye") or nm.contains("lid")))
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if vs.is_empty() or a[Mesh.ARRAY_BONES] == null:
+				continue
+			var per: int = (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size()
+			for i in vs.size():
+				var at := Vector3.ZERO
+				var mine := 0.0
+				for k in per:
+					var w: float = a[Mesh.ARRAY_WEIGHTS][i * per + k]
+					if w > 0.0:
+						at += bones[a[Mesh.ARRAY_BONES][i * per + k]] * vs[i] * w
+						mine += w if ok[a[Mesh.ARRAY_BONES][i * per + k]] else 0.0
+				if mine > 0.7:
+					var z := snappedf(at.z, 0.2)
+					tops[z] = maxf(float(tops.get(z, 0.0)), at.y)
+					wide[z] = maxf(float(wide.get(z, 0.0)), absf(at.x))
+	var zs := tops.keys()
+	zs.sort()
+	return "scale %.2f %s | %s" % [vis.scale.y, hips, ", ".join(zs.map(func(z: float) -> String: return "z%.1f h%.2f w%.2f" % [z, tops[z], wide[z]]))]
 
 
 func _outline(p: Node3D) -> PackedVector2Array:

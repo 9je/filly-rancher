@@ -14,9 +14,13 @@ idle_s() {
 	echo $(( ${ms:-0} / 1000 ))   # (No answer counts as here.)
 }
 
+mouse() { DISPLAY=${DISPLAY:-:1} timeout 3 xdotool getmouselocation 2>/dev/null | cut -d' ' -f1,2; }
+# Said good night, and the mouse lies where it lay when it was last away: half a minute is enough (a film's start and end set the clock back).
+untouched() { [ -n "$(find "$S/GOOD_NIGHT" -mmin -600 2>/dev/null)" ] && [ -s "$S/away_mouse" ] && [ "$(mouse)" = "$(cat "$S/away_mouse")" ]; }
+
 why_here() {   # empty when away
 	[ -e "$S/STAY_QUIET" ] && { echo "STAY_QUIET"; return; }
-	local i; i=$(idle_s); [ "$i" -lt "$AFTER" ] && { echo "a key or the mouse ${i} s ago"; return; }
+	local i; i=$(idle_s); local after=$AFTER; [ "$i" -lt "$AFTER" ] && untouched && after=30; [ "$i" -lt "$after" ] && { echo "a key or the mouse ${i} s ago"; return; }
 	# (Three hours of nothing: whatever is still open was left open. And when the owner has said good night: scratchpad/GOOD_NIGHT,
 	# good for ten hours. A video left open in a chat had the screen kept awake, 2026-12-31.)
 	[ "$i" -gt 10800 ] && return
@@ -51,7 +55,9 @@ still_away() {
 		touches=$(( touches + 1 )); [ $touches = 1 ] && say "one touch (mouse $(DISPLAY=${DISPLAY:-:1} xdotool getmouselocation 2>/dev/null | cut -d' ' -f1,2))"
 	fi
 	before=$i
-	[ $touches -lt 3 ] || [ $(( SECONDS - since )) -gt 30 ]
+	# (A mouse that has not moved: three quick starts of films did that, 2026-12-31. Somebody typing makes nearly every look a touch.)
+	local many=3; [ "$(mouse)" = "$(cat "$S/away_mouse" 2>/dev/null)" ] && many=8
+	[ $touches -lt $many ] || [ $(( SECONDS - since )) -gt 30 ]
 }
 say() { echo "$(date '+%m-%d %T') $*" | tee -a "$S/away.log"; }
 halt() {   # the film under way, and all it started
@@ -77,7 +83,7 @@ while [ ! -e "$S/AWAY_STOP" ]; do
 			done
 		fi
 	else
-		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; quiet=; before=$(idle_s); touches=0; since=-99; say "AWAY"; }
+		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; quiet=; before=$(idle_s); touches=0; since=-99; mouse > "$S/away_mouse"; say "AWAY"; }
 		if [ -n "$job" ] && ! kill -0 "$job" 2>/dev/null; then
 			wait "$job"; c=$?; [ $c = 0 ] && mv "$Q/$name" "$Q/done/" || mv "$Q/$name" "$Q/failed/"
 			say "DONE $name exit $c"; job=

@@ -137,13 +137,18 @@ func _watch() -> void:
 			_card_t = 0.0
 			_tap_key(KEY_E)
 	var on := _seen()
+	if args.has("words") and Engine.get_physics_frames() % 300 == 0:
+		print("HOMEAT %.0f plan %s at %s prompt '%s' party %s/%s game %s free %s story %s" % [t, plan, player.global_position.snapped(Vector3.ONE * 0.1), ranch.call("current_prompt") if ranch.has_method("current_prompt") else "",
+			pa.get("state") if pa != null else -1, pa.get("step") if pa != null else "", enc.call("any_live"), ranch.call("_nothing_on"), ranch.call("mid_story")])
+		for b: Node in get_nodes_in_group(&"barks"):
+			print("HOMEWORDS %.0f %s: %s" % [t, b.get_parent().name, (b as Label3D).text])
 	for k: String in on:
 		if not _h_on.has(k):
 			_h_n[k] = int(_h_n.get(k, 0)) + 1
 			if t - _h_last > 0.5 and _h_on.is_empty():
 				_h_gaps.append(t - _h_last)
 				if t - _h_last > 20.0:
-					print("HOMEGAP %.0f from %.0f to %.0f, then %s" % [t - _h_last, _h_last, t, k])
+					print("HOMEGAP %.0f from %.0f to %.0f, then %s; %.0f m from the pens" % [t - _h_last, _h_last, t, k, CharGame.flat(player.global_position, _yard)])
 			print("HOME %.1f %s" % [t, k])
 	if not on.is_empty():
 		_h_last = t

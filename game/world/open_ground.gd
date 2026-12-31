@@ -160,13 +160,29 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 		return out
 	var all: Array = []
 	var n := int(reach)
+	# (Only the kept places that reach this far, and room() written out: over a thousand places are looked at.)
+	var keep: Array[Vector3] = []
+	for k in KEPT:
+		if Vector2(from.x - k.x, from.z - k.y).length() < k.z + radius + reach + 1.0:
+			keep.append(k)
 	for dj in range(-n, n + 1):
 		for di in range(-n, n + 1):
 			var far := sqrt(float(di * di + dj * dj))
 			if far > reach:
 				continue
-			var r := room(from.x + di, from.z + dj)
-			if r > 2.0 and r != INF and not kept(from.x + di, from.z + dj, radius):
+			var x := from.x + di
+			var z := from.z + dj
+			var i := floori((x - CORNER.x) / CELL)
+			var j := floori((z - CORNER.y) / CELL)
+			if i < 0 or j < 0 or i >= W or j >= H or _room[j * W + i] <= 20:
+				continue
+			var r := minf(_room[j * W + i] * 0.1, maxf(0.0, Vector2(x - PUMP.x, z - PUMP.y).length() - PUMP.z))
+			var free := r > 2.0
+			for k in keep:
+				if Vector2(x - k.x, z - k.y).length() < k.z + radius:
+					free = false
+					break
+			if free:
 				# (As one number with its place in it, so that the engine sorts them: the best first.)
 				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
 	all.sort()

@@ -450,7 +450,7 @@ static func smitten(a: StageActor, on := true) -> void:
 				if m == null or m.shader != PonyFace.EYE_SHADER:
 					continue
 				mi.set_meta(key, mi.get_surface_override_material(i))
-				var h := m.duplicate() as ShaderMaterial
+				var h := (preload("res://systems/same_paint.gd")).of(m)
 				h.set_shader_parameter(&"eye_texture", heart_eye())
 				h.set_shader_parameter(&"recolor", false)
 				h.set_shader_parameter(&"gaze", Vector2.ZERO)
@@ -474,7 +474,7 @@ static func wild(a: StageActor, times := 3.6) -> void:
 			var m := mi.get_active_material(i) as ShaderMaterial
 			if m != null and m.shader == PonyFace.EYE_SHADER:
 				var is_: Variant = m.get_shader_parameter(&"iris_scale")
-				var w := m.duplicate() as ShaderMaterial
+				var w := (preload("res://systems/same_paint.gd")).of(m)
 				w.set_shader_parameter(&"iris_scale", (float(is_) if is_ != null else 1.0) * times)
 				w.set_shader_parameter(&"lid", 0.0)
 				w.set_shader_parameter(&"rest_lid", 0.0)

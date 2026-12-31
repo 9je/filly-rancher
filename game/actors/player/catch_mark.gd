@@ -31,7 +31,8 @@ func follow(player: Node3D, who: Callable, delta: float) -> void:
 		var n: Node3D = null
 		if i < _on.size() and is_instance_valid(_on[i]):
 			n = _on[i]
-		_marks[i].visible = n != null and n.is_visible_in_tree()
+		# (Nor over a slumber party: world/home_slumber.gd.)
+		_marks[i].visible = n != null and n.is_visible_in_tree() and PlaceSign.under == Vector3.INF
 		if _marks[i].visible:
 			# A little bigger far away, so it is still a heart at thirty metres.
 			var k := clampf(player.global_position.distance_to(n.global_position) / 11.0, 1.0, 3.0)

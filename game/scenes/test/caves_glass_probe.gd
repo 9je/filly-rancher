@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE ONE IN THE GLASS, by the real keys (world/caves_copy.gd, caves_again.gd): the wall, her faces, who is in
 ## the last room, let her out / home / back / break it, and the two later visits.
-##   -- [--skip] [--out=<abs>] [--parts=wall,faces,nook,out,pen,back,buck,dark,early,press] [--gone=octavia,lyra]   CGP_DONE
+##   -- [--skip] [--out=<abs>] [--parts=wall,faces,nook,out,pen,back,buck,dark,early,press,past] [--gone=octavia,lyra]   CGP_DONE
 var ranch: Node
 var player: CharacterBody3D
 var rig: Node3D
@@ -162,6 +162,68 @@ func _put(x: float, z: float) -> void:
 	await _wait(0.6)
 
 
+## Along the pane by the rails on her own hooves, the lens on the glass: walk, stop, turn back, run, hop. Every frame
+## drawn: how far her image's bones are from where a mirror would have them ("delayed and bugged").
+var _off: Array[float] = []
+
+
+func _measure() -> void:
+	var me := tale.get("_me") as Node3D
+	var her := tale.call("_herself") as Node3D
+	if me == null or her == null or not me.is_visible_in_tree():
+		_off.append(-1.0)
+		return
+	var a := her.find_child("Skeleton3D", true, false) as Skeleton3D
+	var b := me.find_child("Skeleton3D", true, false) as Skeleton3D
+	var worst := 0.0
+	for bone in ["DEF_Head", "DEF_Hoof_F_L", "DEF_Hoof_F_R", "DEF_Hoof_B_L"]:
+		var i := a.find_bone(bone)
+		var k := b.find_bone(bone)
+		if i < 0 or k < 0:
+			continue
+		var p: Vector3 = caves.call("local", a.global_transform * a.get_bone_global_pose(i).origin)
+		var q: Vector3 = caves.call("local", b.global_transform * b.get_bone_global_pose(k).origin)
+		p.x = 2.0 * -8.5 - p.x
+		worst = maxf(worst, p.distance_to(q))
+	if worst > 0.05:
+		print("CGP   off by %.3f m at z %.2f, drawn frame %d, shown since %s" % [worst, _here().z, Engine.get_process_frames(), _off.size() - _off.rfind(-1.0)])
+	_off.append(worst)
+
+
+func _past() -> void:
+	story.call("set_var", "caves_step", 12)
+	if not bool(caves.get("_built")):
+		caves.call("_build")
+	await _put(-4.6, 11.5)
+	light.set("_step", 12)
+	# (Her bones have ended up, and the glass has copied them: caves_story.gd _pose hangs on the same signal, before this.)
+	var bones := (tale.call("_herself") as Node3D).find_child("Skeleton3D", true, false) as Skeleton3D
+	bones.skeleton_updated.connect(_measure)
+	for leg: Array in [["walk", &"move_right", false], ["back", &"move_left", false], ["run", &"move_right", true], ["hop", &"move_left", false]]:
+		_off.clear()
+		if leg[2]:
+			ev.press(&"sprint")
+		ev.press(leg[1])
+		for i in 14:
+			if leg[0] == "hop" and i in [3, 9]:
+				ev.press(&"jump")
+			for f in 9:
+				_look(_in(-1, 0) - _in(0, 0), 0.4)
+				await physics_frame
+			ev.release(&"jump")
+			await _shot("past_%s" % leg[0])
+		ev.release(leg[1])
+		if leg[2]:
+			ev.release(&"sprint")
+		for i in 3:
+			await _wait(0.12)
+			await _shot("past_%s_stop" % leg[0])
+		var seen := _off.filter(func(x: float) -> bool: return x >= 0.0)
+		print("CGP past %s: %d frames, no image in %d, worst %.3f m, she is at %s" % [leg[0], _off.size(), _off.size() - seen.size(), seen.max() if not seen.is_empty() else -1.0, _here()])
+		_check(seen.size() > 20 and float(seen.max()) < 0.05, "the glass keeps up: %s" % leg[0])
+	bones.skeleton_updated.disconnect(_measure)
+
+
 func _hid(tag: String) -> void:
 	await _wait(0.4)
 	await _shot(tag)
@@ -234,6 +296,8 @@ func _run() -> void:
 			await _wait(1.2)
 			await _shot("face_%d" % f)
 			print("CGP face %d %s '%s'" % [f, tale.get("_hiding"), tale.call("_line", f)])
+	if "past" in parts:
+		await _past()
 	if "nook" in parts:
 		story.call("set_var", "caves_step", (light.STEPS as Array).size())
 		if not bool(caves.get("_built")):

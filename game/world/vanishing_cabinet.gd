@@ -449,7 +449,7 @@ static func drain(n: Node3D, on: bool) -> void:
 			if not on:
 				mi.set_surface_override_material(i, GameProps.palette())
 				continue
-			var d := GameProps.palette().duplicate() as ShaderMaterial
+			var d := (preload("res://systems/same_paint.gd")).of(GameProps.palette())
 			d.set_shader_parameter(&"albedo_texture", _gray_palette)
 			mi.set_surface_override_material(i, d)
 
@@ -470,7 +470,7 @@ func _gray_her(on: bool) -> void:
 			if m == null or mi.has_meta(&"was%d" % i) and mi.get_surface_override_material(i) != mi.get_meta(&"was%d" % i):
 				continue
 			mi.set_meta(&"was%d" % i, m)
-			var d := m.duplicate() as ShaderMaterial
+			var d := (preload("res://systems/same_paint.gd")).of(m)
 			d.set_shader_parameter(&"use_texture", false)
 			d.set_shader_parameter(&"use_blend", false)
 			d.set_shader_parameter(&"albedo", Color(0.56, 0.56, 0.58))
