@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# TURNS AT THE GAME (owner 2026-12-31: many agents at once; and 12-23: "you crashed my pc!"). Every headless run of the game that
+# boots the ranch goes through here, whoever starts it:   tools/slot.sh <command...>
+# SLOTS at once (4), each started only with 4.5 GB free, one start at a time.   SLOT_ALONE=1: all of them, for measuring lag:
+# waits till nobody else runs and lets nobody else begin. At the desk (scratchpad/OWNER_PLAYING) tools/quiet.sh takes over.
+S=/home/admin/Documents/filly-rancher/scratchpad/slots; N=${SLOTS:-4}; mkdir -p "$S"
+say() { echo "slot: $* ($(date +%T))" >&2; }
+free() { awk '/^MemAvailable/{print int($2/1024)}' /proc/meminfo; }
+exec 7>"$S/gate"
+if [ -n "${SLOT_ALONE:-}" ]; then
+	flock 7; say "alone: waiting for the others to end"
+	for i in 1 2 3 4 5 6; do eval "exec 1$i>\"$S/$i\""; flock 1$i; done
+	say "alone"; exec nice -n 5 "$@"
+fi
+while true; do
+	flock -s 7
+	for i in $(seq "$N"); do
+		exec 9>"$S/$i"
+		if flock -n 9; then
+			flock -u 7
+			exec 8>"$S/start"; flock 8
+			while [ "$(free)" -lt "${SLOT_MB:-4500}" ]; do sleep 3; done
+			( sleep 14 ) 9>&- 7>&- &
+			exec 7>&-
+			[ -e /home/admin/Documents/filly-rancher/scratchpad/OWNER_PLAYING ] && exec 8>&- "$(dirname "$(readlink -f "$0")")/quiet.sh" "$@"
+			exec nice -n 10 "$@" 8>&-
+		fi
+	done
+	flock -u 7; sleep 2
+done
