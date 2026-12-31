@@ -1,6 +1,6 @@
 extends SceneTree
 ## TWITCHY TAIL (world/twitchy_tail.gd) with the real keys. --miss lets the first three go.
-##   -- [--from=0..2] [--only] [--miss]   TWP_DONE
+##   -- [--from=0..2] [--only] [--miss] [--pause] (Esc while the first one falls)   TWP_DONE
 var ranch: Node
 var player: CharacterBody3D
 var s: Node3D
@@ -117,6 +117,13 @@ func _run() -> void:
 					break
 				var it: Node3D = s.get("falling")
 				seen += 1
+				if args.has("--pause") and seen == 1:
+					ranch.set("_interactive", true)
+					await _wait(0.3)
+					var a: Array = [s.get("state"), it.global_position, player.global_position]
+					var held: bool = await (load("res://scenes/test/pause_keys.gd") as Script).call("menu", self)
+					var same: bool = held and is_instance_valid(it) and s.get("falling") == it and int(s.get("state")) == a[0]
+					_ok(same and it.global_position.distance_to(a[1]) < 3.0 and player.global_position.distance_to(a[2]) < 1.0, "the menu in the middle of a fall: held %s, before %s, after %s" % [held, a, [s.get("state"), it.global_position if is_instance_valid(it) else null, player.global_position]])
 				var to: Vector3 = s.get("lands")
 				var what: StringName = it.get_meta(&"id")
 				var back := [false]
