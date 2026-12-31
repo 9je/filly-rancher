@@ -731,10 +731,10 @@ func count() -> String:
 
 func task() -> String:
 	if phase == &"show":
-		return "Pick up the rock with E"
+		return "Carry rock to blue cushion: E"
 	match st:
 		&"lie":
-			return "Pick up the rock with E" if good == 0 else "Find the collared rock, press E"
+			return "Carry rock to blue cushion: E" if good == 0 else "Find the collared rock, press E"
 		&"back":
 			return "Put him on the cushion: E"
 		&"up", &"wait":

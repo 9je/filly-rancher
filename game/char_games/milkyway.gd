@@ -513,7 +513,7 @@ func count() -> String:
 
 func task() -> String:
 	# (What for, from the first: "Run onto the bottle" said nothing of the berries, 2026-12-31.)
-	return "Ride the bottle over strawberries"
+	return "Roll over the strawberries" if riding else "Get on, roll over the strawberries"
 
 
 func bot(want_win: bool) -> Dictionary:

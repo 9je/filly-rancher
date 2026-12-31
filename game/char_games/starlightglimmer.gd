@@ -193,6 +193,11 @@ func _equals(at: Vector3) -> void:
 func _streak(delta: float) -> void:
 	var k := clampf(st_t / FLY, 0.0, 1.0)
 	_glint_t -= delta
+	# (A bright head on it: which end was the end nobody could say. It is gone once it is down.)
+	if _head == null:
+		_head = glow_sprite(&"star", from, 2.4, Color(1.0, 0.95, 0.7))
+	_head.visible = k < 1.0
+	_head.global_position = _along(k)
 	if k < 1.0:
 		while _glint_t <= 0.0:
 			_glint_t += 0.016
@@ -209,6 +214,9 @@ func _streak(delta: float) -> void:
 
 func _along(k: float) -> Vector3:
 	return from.lerp(spots[true_i], k) + Vector3(0, 1.0 + 1.5 * sin(k * PI) - 0.6 * k, 0)
+
+
+var _head: Sprite3D
 
 
 func _bit(at: Vector3, color: Color) -> void:
@@ -642,7 +650,7 @@ func task() -> String:
 			return "Run where she went before"
 		&"kite":
 			return "Look at her kite"
-	return "Run to the star trail's end"
+	return "Run where her trail lands"
 
 
 func bot(want_win: bool) -> Dictionary:

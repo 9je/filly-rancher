@@ -166,6 +166,7 @@ func _serve(x: float, hold: float, color: Color) -> Dictionary:
 	var cue := ground_cue(to, Color(1.0, 0.85, 0.3), 1.05, 2.4)
 	b.merge({"from": from, "to": to, "t": 0.0, "len": flat(from, to) / speed, "st": &"wait", "ring": cue, "hold": hold, "x": x})
 	balls.append(b)
+	_last_to = to
 	return b
 
 
@@ -417,6 +418,7 @@ func demo_reset() -> void:
 
 ## Where you play from: lit till a stone has a ring of its own.
 var _place: Node3D
+var _last_to := Vector3.INF
 ## Where the first stone will come: its ring is there before it.
 var _first_x := INF
 
@@ -439,7 +441,10 @@ func step(delta: float, _dist: float) -> void:
 	var near := flat(player.global_position, home) < TOO_NEAR
 	# (Strangers saw no light at all as their turn began, and walked up to her: 2026-12-31.)
 	if is_instance_valid(_place):
-		_place.visible = _first_x != INF
+		# (Between two stones it lies where the last one came: the words say "ring", and there was none.)
+		_place.visible = _first_x != INF or balls.is_empty() and geode == null and not _hiding
+		if _first_x == INF and _last_to != Vector3.INF:
+			_place.global_position = _last_to
 	if geode != null:
 		_geode(delta)
 		return
@@ -560,7 +565,7 @@ func count() -> String:
 func task() -> String:
 	if phase == &"play" and _hiding:
 		return "Step back, she is shy"
-	return "Wait for the big stone" if geode != null else "Stand in the ring, stop stones"
+	return "Wait for the big stone" if geode != null else "Stand in the ring: block stones"
 
 
 func bot(want_win: bool) -> Dictionary:

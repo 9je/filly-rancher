@@ -167,6 +167,21 @@ func _wants(p: Dictionary) -> void:
 	add_child(icon)
 	icon.global_position = (p.at as Vector3) + Vector3(0, 1.9, 0)
 	part(ITEMS[p.want], icon, Vector3.ZERO, 1.9)
+	# (In a bubble: a splint loose in the air was a thing lying about. Two rounds of strangers, 2026-12-31.)
+	for b: Array in [[Vector3(0, 0, -0.3), 0.78], [Vector3(-0.3, -0.86, -0.3), 0.15], [Vector3(-0.16, -1.1, -0.3), 0.09]]:
+		var m := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = b[1]
+		s.height = float(b[1]) * 2.0
+		m.mesh = s
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(1.0, 0.99, 0.95)
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		icon.add_child(m)
+		m.position = b[0]
+		m.scale.z = 0.06
 	icon.scale = Vector3.ONE * 0.01
 	icon.create_tween().tween_property(icon, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	p.icon = icon
@@ -447,7 +462,7 @@ func task() -> String:
 			return "Push the pink pony away"
 		&"dose":
 			return "Get the mattress under them"
-	return "Take the matching cure with E" if held < 0 or phase == &"show" else "Match it to a patient's bubble"
+	return "Fetch what their bubble shows: E" if held < 0 or phase == &"show" else "Bring it to the matching bubble"
 
 
 func bot(want_win: bool) -> Dictionary:

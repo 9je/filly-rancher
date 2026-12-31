@@ -829,7 +829,7 @@ func task() -> String:
 			return "Push against the light beam"
 		&"over":
 			return "Watch the dome"
-	return "Stand in yellow rings, block bolts"
+	return "Shield him: stand in yellow rings"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -867,4 +867,14 @@ const FIRST_LOOK := 3.0
 func play_shot() -> Array:
 	if part_now != &"bolts" or bolts.is_empty() and not has_meta(&"look_a"):
 		return []
-	return LookHere.wide(self, home, home + _way(float(bolts[0].ang)) * 4.5 if not bolts.is_empty() else home, FIRST_LOOK)
+	if play_t >= FIRST_LOOK:
+		return []
+	# (From the side: the bolt, the ring it comes over, and him.)
+	if not has_meta(&"look_a"):
+		var way := _way(float(bolts[0].ang))
+		var across := way.cross(Vector3.UP)
+		set_meta(&"look_a", home + way * 2.8)
+		set_meta(&"look_b", across if across.dot(player.global_position - home) >= 0.0 else -across)
+	shot_fades = false
+	var on: Vector3 = get_meta(&"look_a")
+	return [on + (get_meta(&"look_b") as Vector3) * 8.0 + Vector3(0, 4.2, 0), on + Vector3(0, 0.8, 0)]

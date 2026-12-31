@@ -216,12 +216,13 @@ func start_play() -> void:
 
 
 ## The lap to run, in arrows on the grass, the way the wind goes round.
-var _lap_marks: Array[Decal] = []
+var _lap_marks: Array[Sprite3D] = []
 func _draw_lap() -> void:
 	for k in 9:
-		var d := ground_cue(home, Color(1.0, 0.85, 0.3), 0.62, 0.0)
-		d.texture_albedo = GroundCueScript.picture(&"arrow")
-		d.texture_emission = null
+		# (A hand over the grass, not on it: half of each was between the blades.)
+		var d := glow_sprite(&"arrow", home, 1.9, Color(1.0, 0.8, 0.2))
+		d.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		d.axis = Vector3.AXIS_Y
 		_lap_marks.append(d)
 	_turn_lap(1.0)
 
@@ -229,7 +230,7 @@ func _draw_lap() -> void:
 func _turn_lap(way: float) -> void:
 	for k in _lap_marks.size():
 		var a := TAU * k / _lap_marks.size()
-		_lap_marks[k].global_position = _ring(a, RING)
+		_lap_marks[k].global_position = _ring(a, RING) + Vector3(0, 0.42, 0)
 		_lap_marks[k].rotation.y = atan2(-sin(a) * way, cos(a) * way)
 
 
@@ -356,7 +357,8 @@ func _let_go() -> void:
 	sound(&"boom_launch", home)
 	say("WOOOOO!")
 	for d in _lap_marks:
-		d.visible = false
+		if is_instance_valid(d):
+			d.visible = false
 	for b in barrels:
 		(b["cue"] as Node3D).queue_free()
 		var n: Node3D = b["node"]
@@ -438,7 +440,8 @@ func _loose(delta: float) -> void:
 	_whirl(delta)
 	_turn_lap(-1.0)
 	for d in _lap_marks:
-		d.visible = st != &"calm"
+		if is_instance_valid(d):
+			d.visible = st != &"calm"
 	match st:
 		&"wake":
 			_roll(delta)
@@ -816,7 +819,7 @@ func can_ask() -> bool:
 func count() -> String:
 	match part_now:
 		&"wind":
-			return "%d%%" % (10 * int(clampf(power, 0.0, 1.0) * 10.0))
+			return "" if phase == &"show" else "%d%%" % (10 * int(clampf(power, 0.0, 1.0) * 10.0))
 		&"loose":
 			return "%d%%" % (10 * int(clampf(1.0 - power, 0.0, 1.0) * 10.0))
 	return ""
@@ -827,7 +830,7 @@ func task() -> String:
 		return "Run back round, jump barrels"
 	if part_now == &"rocket":
 		return "Get on her rocket" if st == &"come" else ("Steer between the fires" if st in [&"lit", &"ride"] else "Hold on tight")
-	return "Run with the arrows, jump barrels"
+	return "Run laps with arrows: grow tornado"
 
 
 func bot(want_win: bool) -> Dictionary:

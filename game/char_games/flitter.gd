@@ -730,6 +730,10 @@ func demo_focus() -> Vector3:
 	return c + Vector3(0, 0.9, 0) if _built else Vector3.INF
 
 
+func show_from() -> Vector3:
+	return LookHere.over(self, c, 9.0, 5.0) if _built else Vector3.INF
+
+
 ## She has wings: straight there, whatever a shore or a stone has to say about it.
 func _go(to: Vector3, delta: float) -> void:
 	pony_to(to, 8.0)

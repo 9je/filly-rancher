@@ -800,7 +800,10 @@ func task() -> String:
 			return "Jump into the small clouds"
 		&"pin":
 			return "Stand still for your wings"
-	return "Copy Spitfire's moves one by one"
+	# (The first is a cone. "Moves" alone had strangers look for keys to pose with: 2026-12-31.)
+	if phase == &"play" and drill == 0:
+		return "Run to the cone she lights"
+	return "Copy her: run, jump or freeze"
 
 
 func bot(want_win: bool) -> Dictionary:

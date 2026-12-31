@@ -823,7 +823,7 @@ func _exit_tree() -> void:
 
 
 func count() -> String:
-	if phase != &"play" or not _high or surge >= 0.0 or _end >= 0.0 or cells.size() < 9:
+	if phase != &"play" or surge >= 0.0 or _end >= 0.0 or cells.size() < 9:
 		return ""
 	# (Of the best row on the card.)
 	var most := 0
@@ -836,13 +836,10 @@ func task() -> String:
 	if surge >= 0.0 or _end >= 0.0:
 		return "Hold on tight"
 	if phase == &"play" and (riding or flying):
-		# (One thing at a time: how to get it going, and then what for.)
-		_high = _high or _amp() > MAX_A * 0.55 or _leaps > 1
-		return "Jump, stamp three in a row" if _high else "Lean forward and back to swing"
+		return "Swing high, jump: stamp a row"
 	return "Climb on the moon swing"
 
 
-var _high := false
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -819,7 +819,7 @@ func task() -> String:
 			return "Jump on the towels"
 		&"boom", &"pruney":
 			return "Watch the door"
-	return "Stand on the steaming hole" if stage == 0 else "Stand on each steaming hole"
+	return "Stand on hole, stop the lumps" if stage == 0 else "Stand on each steaming hole"
 
 
 func bot(want_win: bool) -> Dictionary:

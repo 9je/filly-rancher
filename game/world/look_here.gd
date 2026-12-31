@@ -109,6 +109,24 @@ static func _eye(you: Vector3, thing: Vector3, way: Vector3, from: Vector2) -> V
 	return you - way * (4.2 + 0.3 * far) + way.cross(Vector3.UP) * from.x * 2.6 + Vector3(0, 3.0 + 0.12 * far + from.y, 0)
 
 
+## For show_from(): one place for all of her show, far and high enough that she never walks into it, with `mid` in plain sight and you
+## out of the way. (Flitter flies round the pool: three rounds of strangers saw the inside of her head.) INF: the usual one.
+static func over(game: Node3D, mid: Vector3, far: float, up: float) -> Vector3:
+	if game.has_meta(&"look_over"):
+		return game.get_meta(&"look_over")
+	var you: Node3D = game.get(&"player")
+	var way := (you.global_position - mid) * Vector3(1, 0, 1)
+	way = way.normalized() if way.length() > 0.5 else Vector3.BACK
+	var best := Vector3.INF
+	for more: float in [0.0, 2.0]:
+		for turn: float in [0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.7, -2.7]:
+			var at := mid + way.rotated(Vector3.UP, turn) * far + Vector3(0, up + more, 0)
+			if best == Vector3.INF and flat_far(at, you.global_position) > 3.0 and bool(game.call("_sees", at, mid)) and not bool(game.call("_in_wall", at)):
+				best = at
+	game.set_meta(&"look_over", best)
+	return best
+
+
 ## You begin where the thing can be done: clear of what she has set out, with it before you. A hop there, and only if you are not
 ## well placed already (the caller asks).
 static func stand(game: Node3D, spot: Vector3, to: Vector3) -> void:

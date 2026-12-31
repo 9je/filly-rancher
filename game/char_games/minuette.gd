@@ -517,7 +517,6 @@ func _run() -> void:
 		# You stood at the camera, with your back to the place.
 		_first_run = false
 		_look_till = play_t + 1.6
-		remove_meta(&"look_way")
 		LookHere.at(self, your_mark())
 	fill = drop_cue(your_mark(), true, NEAR_MARK + (0.25 if stage == 3 else 0.0))
 	for d: Node in [fill] + fill.find_children("*", "Decal", true, false):
@@ -995,7 +994,9 @@ func play_shot() -> Array:
 	if st == &"ask" and good == 0:
 		return LookHere.opening(self, cam.global_position)
 	if st == &"run" and _look_till > play_t:
-		return LookHere.opening(self, your_mark(), _look_till)
+		# (From over the camera, as it looks: she stood before the ring.)
+		shot_fades = false
+		return [cam.global_position - facing * 2.6 + Vector3(0, 4.4, 0), your_mark() + Vector3(0, 0.4, 0)]
 	return []
 
 
@@ -1036,10 +1037,10 @@ func task() -> String:
 		return "Follow it, stand in red corners"
 	match st:
 		&"run":
-			return "Jump in the ring at flash" if high > 0.0 else "Stand still in the yellow ring"
+			return "Jump in the ring at flash" if high > 0.0 else "Freeze in the yellow ring"
 		&"look", &"reveal", &"album":
 			return "Look at your picture"
-	return "E when the walking pony fits" if stage == 1 and turn_kind == &"moon" else "Start the camera with E"
+	return "E when the walking pony fits" if stage == 1 and turn_kind == &"moon" else "E, then run into the picture"
 
 
 func bot(want_win: bool) -> Dictionary:

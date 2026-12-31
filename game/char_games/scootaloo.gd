@@ -499,7 +499,7 @@ func task() -> String:
 			return "Press E at bottom and top" if st in [&"ride", &"her"] else "Get on her scooter"
 		&"bowl":
 			return "Line up behind her, press E"
-	return "Jump off the ramp with E"
+	return "E at ramp top, clear crates"
 
 
 func bot(want_win: bool) -> Dictionary:

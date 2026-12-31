@@ -200,7 +200,7 @@ func count() -> String:
 
 func task() -> String:
 	if g_state == &"":
-		return "Shoo hens into the coop: E"
+		return "Get behind hens: E shoos home"
 	if turn_kind == &"gladys":
 		return "Dodge so she hits the coop"
 	if g_state == &"hatch":

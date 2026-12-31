@@ -549,7 +549,9 @@ func play_shot() -> Array:
 	if t < _shot_until:
 		return _shot
 	if st == &"round" and wave <= 1 and got == 0:
-		return LookHere.opening(self, (drops[0].land as Vector3) + Vector3(0, 1.2, 0) if not drops.is_empty() and wave == 1 else c, 3.0)
+		if drops.is_empty() and not has_meta(&"look_a"):
+			return []
+		return LookHere.wide(self, player.global_position, (drops[0].land as Vector3) + Vector3(0, 1.6, 0) if not drops.is_empty() else c, 3.2)
 	return []
 
 
@@ -622,7 +624,8 @@ func _mail(delta: float, most: int) -> void:
 		if d.which >= 0:
 			at = _spot(d.land, 2.6, 4.2)
 			secs = maxf(secs, float(d.fall) - float(d.t) + maxf(0.0, flat(at, d.land) - CATCH) / 5.2 + by_tier(SPARE + 0.2, SPARE, SPARE - 0.25) + 0.5 * turn_secs(at))
-	_throw(at, _whose(), secs)
+	# (The first from no higher than the picture is: strangers saw a ring and no letter. It is as long on its way.)
+	_throw(at, _whose(), secs, on_ground(at) + Vector3(0.6, 4.6, 0.6) if wave == 1 else Vector3.INF)
 	if st != &"round":
 		return
 	# And what else: first where you stand, then in your way as well.
@@ -1268,7 +1271,7 @@ func task() -> String:
 			return "Get out of the big shadow"
 	if not mine.is_empty() and phase == &"play":
 		return "Bring letters to matching boxes"
-	return "Catch letters in yellow rings" if wave < 2 else "Catch letters, dodge red rings"
+	return "Catch her falling letters" if wave < 2 else "Catch letters, dodge red rings"
 
 
 func bot(want_win: bool) -> Dictionary:

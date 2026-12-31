@@ -194,7 +194,8 @@ func _make_ball() -> void:
 
 
 func _color() -> void:
-	tint(ball, PINK if turn_kind == &"pink" else GRAY)
+	# (The one you push is the pale one, or the dark one: never as the small ones are.)
+	tint(ball, PINK.lightened(0.7) if turn_kind == &"pink" else GRAY)
 
 
 func _seat_ball() -> void:
@@ -273,7 +274,7 @@ func _puffs(delta: float) -> void:
 			p.t = minf(p.t + delta / 0.95, 1.0)
 			var k: float = p.t
 			n.global_position = (p.from as Vector3).lerp(p.at, k) + Vector3(0, 11.0 * k * (1.0 - k) + 0.3 * k, 0)
-			n.scale = Vector3.ONE * (0.35 + 0.65 * k)
+			n.scale = Vector3.ONE * (0.35 + 0.37 * k)
 			continue
 		n.global_position.y = p.at.y + 0.34 + 0.05 * sin(t * 3.0 + p.at.x)
 		if flat(p.at, at) < r + 0.42:
@@ -300,7 +301,7 @@ func _blow(spot := Vector3.INF) -> void:
 	var from := m.global_position + Vector3(0, 1.9, 0)
 	var n := model(&"cc_puff", from, 0.35, dir)
 	n.rotation.y = randf() * TAU
-	tint(n, PINK if turn_kind == &"pink" else GRAY.lightened(0.2))
+	tint(n, Color(1.0, 0.56, 0.76) if turn_kind == &"pink" else GRAY.lightened(0.5))
 	puffs.append({"n": n, "at": to, "from": from, "t": 0.0})
 	scene_cue(&"cc_spout", -3.0, randf_range(0.9, 1.15))
 	puff(from, 1.1, Color(1.0, 0.85, 0.92, 0.7) if turn_kind == &"pink" else Color(0.7, 0.72, 0.8, 0.7))

@@ -515,7 +515,7 @@ func count() -> String:
 
 
 func task() -> String:
-	return "Stand still!" if phase == &"play" and st in [&"wind", &"turn", &"hold", &"wary", &"count"] else "Follow Bon Bon. She looks? Freeze!"
+	return "Stand still!" if phase == &"play" and st in [&"wind", &"turn", &"hold", &"wary", &"count"] else "Tail Bon Bon, freeze each look"
 
 
 func bot(want_win: bool) -> Dictionary:

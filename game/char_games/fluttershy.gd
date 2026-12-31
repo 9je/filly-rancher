@@ -1531,12 +1531,12 @@ func task() -> String:
 	if sub != &"" or safe >= NEED:
 		return "Watch the bush"
 	if phase == &"show":
-		return "Bunny ring green: go, yellow: stop"
+		return "Creep to bunny, freeze on yellow"
 	if got > safe:
 		return "Carry the bunny to her"
 	if _nearest().is_empty():
 		return "Give the bunny his treat" if _has_treat else "Fetch what the bunny wants"
-	return "Bunny ring green: go, yellow: stop"
+	return "Creep to bunny, freeze on yellow"
 
 
 func bot(want_win: bool) -> Dictionary:

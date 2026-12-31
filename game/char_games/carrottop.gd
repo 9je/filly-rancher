@@ -283,7 +283,8 @@ func count() -> String:
 
 func task() -> String:
 	if big == &"":
-		return "Grab a carrot with E" if cur < 0 or phase == &"show" else "E when the carrot turns gold"
+		# (One line for both: they change hands quicker than it can be read.)
+		return "E: grab carrot, pull when gold"
 	if turn_kind == &"under":
 		return "Grab shivering carrots with E"
 	return "Grab the giant carrot with E" if big in [&"rise", &"free"] else "Back up, stop when bunnies look"

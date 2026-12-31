@@ -176,6 +176,10 @@ func demo_focus() -> Vector3:
 	return spots[0].lerp(c, 0.4) + Vector3(0, 0.7, 0) if not spots.is_empty() else super()
 
 
+func show_from() -> Vector3:
+	return LookHere.over(self, demo_focus(), 7.0, 3.6) if not spots.is_empty() else Vector3.INF
+
+
 # --- the wolf -----------------------------------------------------------------------------
 
 ## A wolf's print, dark and pressed in: a pad and four toes.
@@ -661,7 +665,7 @@ func count() -> String:
 func task() -> String:
 	if st in [&"up", &"ride", &"calm"]:
 		return "Lean away from the tilt"
-	return "Follow paw prints to a bush"
+	return "Track the pup: follow paw prints"
 
 
 func bot(want_win: bool) -> Dictionary:

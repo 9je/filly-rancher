@@ -263,7 +263,7 @@ func _next_jet() -> void:
 		if flat(at, c) > R - 1.0:
 			continue
 		var d := flat(at, player.global_position)
-		var v := randf() * 0.5 - float(s["amt"]) * 0.6 - absf(d - 3.0) * 0.4 - (3.0 if d < 1.7 else 0.0)
+		var v := randf() * 0.5 - float(s["amt"]) * (0.6 if lit > 0 or part_now != &"bath" else 2.0) - absf(d - 3.0) * 0.4 - (3.0 if d < 1.7 else 0.0)
 		if v > score:
 			score = v
 			best = at
@@ -642,7 +642,7 @@ func task() -> String:
 	var out := part_now == &"plug" and _in < _hits
 	# (One order while you learn it: up on the water, and down where there is no foam yet. It said "Land" to who had not found the way up.)
 	if part_now == &"bath" and lit < 4:
-		return "Ride jets, land in the bath"
+		return "Ride jet up, splash into bath"
 	if flying:
 		return "Land on the plug" if out else "Land in the bath, make foam"
 	return "Ride the jet to the plug" if out else "Run onto the bubbling jet"

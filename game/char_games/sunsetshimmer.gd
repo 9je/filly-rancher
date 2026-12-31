@@ -109,8 +109,12 @@ var _that_one: Node3D
 
 
 func start_play() -> void:
-	# (The near one: she is in the picture, and so is it when it opens behind her.)
-	_run_to(0)
+	# (The far one: she is in the picture still when you have read whom to follow. The near one had her gone in a second.)
+	var far := 0
+	for i in MIRRORS:
+		if flat(_front(i), pony.global_position) > flat(_front(far), pony.global_position):
+			far = i
+	_run_to(far)
 	_that_one = marker(_front(cur))
 	LookHere.at(self, mirrors[cur])
 
@@ -617,7 +621,7 @@ func task() -> String:
 			return "Bump her, take the crown" if st == &"gloat" else "Escape through the open mirror"
 		&"fall":
 			return "Steer into the mirror below" if st in [&"down", &"both", &"end"] else "Jump into the mirror below"
-	return "Follow Sunset into the mirror"
+	return "Follow Sunset into the lit mirror"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -708,7 +712,7 @@ func _animate() -> void:
 		if cam != null:
 			var rel := cam.global_position - mirrors[i]
 			_aside(i, rel.dot(faces[i]) < 0.3 and flat(cam.global_position, mirrors[i]) < 4.0)
-		var on := i == cur and st == &"open" and phase == &"play"
+		var on := i == cur and (st == &"open" and phase == &"play" or phase == &"show" and _shown == 1)
 		var w := waves[i]
 		w.visible = on
 		if on:

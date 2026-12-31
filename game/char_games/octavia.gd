@@ -1028,9 +1028,9 @@ func hint_point() -> Vector3:
 func task() -> String:
 	match st:
 		&"", &"find":
-			return "Pick up the lost bow"
+			return "Bring Octavia her cello bow"
 		&"bring":
-			return "Take the bow to Octavia"
+			return "Give Octavia her bow"
 	return "Run along inside the light"
 
 
