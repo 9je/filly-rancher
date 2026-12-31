@@ -16,6 +16,7 @@ extends "res://char_games/char_game.gd"
 ## it, and the shyest guest sits up to her nose in the foam.
 ## (2026-12-30: it was the first part and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const R := 3.6
 const WATER := 0.24
 const CELL := 1.12
@@ -310,6 +311,7 @@ func start_play() -> void:
 		v.position.y = 0.0
 	pony_to(seat, 5.0)
 	_next_jet()
+	LookHere.at(self, c)
 
 
 func _in_bath(p: Vector3, more := 0.0) -> bool:
@@ -626,6 +628,15 @@ func _on_plug(p: Vector3) -> void:
 
 func can_ask() -> bool:
 	return part_now == &"bath" and super()
+
+
+func task() -> String:
+	if _faller != null:
+		return "Dodge the big shadow"
+	var out := part_now == &"plug" and _in < _hits
+	if flying:
+		return "Land on the plug" if out else "Land in the bath, make foam"
+	return "Ride the jet to the plug" if out else "Run onto the bubbling jet"
 
 
 func bot(want_win: bool) -> Dictionary:
