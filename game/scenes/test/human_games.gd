@@ -91,6 +91,12 @@ func _run() -> void:
 	ranch.set("_interactive", true)
 	print("HUMAN_SEES %d things" % Human.stand_up_drawn(String(args.get("drawn", "/home/admin/Documents/filly-rancher/scratchpad/feel_ground2")), ranch))
 	Human.eyes_map(String(args.get("eyes", "")))
+	# (`--skills=u` once played twelve games with a player who had none, and measured nothing: 2026-12-31.)
+	for skill in String(args.get("skills", "new,usual,good")).split(","):
+		if not Human.SKILLS.has(StringName(skill)):
+			print("HUMAN_BAD no such skill: %s, only %s" % [skill, Human.SKILLS.keys()])
+			quit(2)
+			return
 	var n := 0
 	for id in _ids():
 		for spot in range(int(args.get("from", "0")), int(args.get("spots", "3"))):
