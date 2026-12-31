@@ -123,7 +123,8 @@ func step(delta: float, _dist: float) -> void:
 		return
 	_follow_ring()
 	var inside := flat(player.global_position, pony.global_position) < ring_r
-	GroundCueScript.set_color(ring as Decal, Color(1.0, 0.85, 0.3) if inside or not walking else Color(1.0, 0.35, 0.25))
+	# (Green, you are with him; gold, come in. It went red when you were out of it, and that said "keep out": 2026-12-31.)
+	GroundCueScript.set_color(ring as Decal, Color(0.45, 1.0, 0.5) if inside or not walking else Color(1.0, 0.85, 0.3))
 	if presenting > 0.0:
 		presenting -= delta
 		if leg > 0 and not _rung and flat(player.global_position, marks[_stop(leg - 1)].global_position) < MARK_NEAR:
@@ -173,6 +174,20 @@ func make_easier() -> void:
 	ring_r = 5.0
 	ring.scale = Vector3(5.2, 1.0, 5.2)
 	speed = 2.4
+
+
+func act_word() -> String:
+	return "Kick"
+
+
+func task() -> String:
+	if part_now == &"cart":
+		if st in [&"switch", &"ride", &"flung", &"done"]:
+			return "Jump for the gold apples"
+		return "Pull to the ring, dodge cactus" if st == &"pull" else "Stand in front of the cart"
+	if part_now == &"ball":
+		return "Kick it into his basket: E" if st == &"bounce" else "Run under the falling ball"
+	return "Follow him, stay in his ring"
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -45,7 +45,7 @@ of 2026-10-24 to match the manifest: the list it replaced named an OpenGameArt a
 swap that was planned and then reverted, and never named the BBC rows the game ships.)
 
 **CC0 (public domain dedication), Kenney (kenney.nl):**
-- Impact Sounds: every hoofstep (grass, dirt, wood, stone and metal sets), the delivery
+- Impact Sounds: smashing barrels, every hoofstep (grass, dirt, wood, stone and metal sets), the delivery
   thud, the mail stamp, the reel stop.
 - RPG Audio: the gate creak, the letterbox clack, the letter's paper and the page turn.
 - Casino Audio: the chips, the cards, the coin grant, the roulette ball settling.

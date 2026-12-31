@@ -119,7 +119,7 @@ func tick(phase: int, day: int) -> void:
 		if phase != 3 and state != BUSY:
 			_gone()
 		return
-	if phase != 3 or not _due(day) or not bool(ranch.call("scene_free")):
+	if phase != 3 or not _due(day) or not bool(ranch.call("by_itself")):
 		return
 	var w := _whom()
 	if not w.is_empty() and _out(w[0], w[1]):

@@ -2,7 +2,7 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
-## RESUME HERE (2026-12-31, 09:50) -- THE OWNER'S NEW WORK RULES
+## RESUME HERE (2026-12-31, 11:42) -- THE OWNER'S NEW WORK RULES
 Read docs/WORK_RULES.md (the owner's words) and docs/AGENT_BRIEF.md first, at the start of each work block. docs/REPEATS.md is the nightly checklist.
 **Order today:** the watch (systems/watch) and the soak bot first, beside the open 12-24 notes; then the rest of today's list. Feature freeze at the end of Jan 1.
 Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs in scratchpad/gpu_queue/alone (measured with nobody else running: SLOT_ALONE=1).
@@ -11,13 +11,19 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | Agent | Worktree, branch | Its files |
 |---|---|---|
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
-| soak | sky, wt31-soak | tools/soak*.sh, tools/night*.sh, tools/gate/soak.gd |
-| ponies (rules 2, 8) | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled; actors/pony/*, world/spawner.gd, world/herd.gd, pen code |
-| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, systems/open_ground, world/hunt.gd, encounters |
-| scenes, stuck, pause (5, 7, 11) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, story_calendar, human pauses |
-| frames, low preset, friend log (4) | films, wt31-low | rule_frame; systems/auto_quality, perf_log, render_budget, graphics settings |
-| smash | wild, wt31-smash | the barrels and crates it is building |
-| dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_* |
+| soak: MERGED 45ef6fab, on its second part (jumps, debug build, report) by 17:00 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
+| ponies (rules 2, 8): 80bcd677 in review; goes on with ponies shaking in their games, test_spawner's 12 | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
+| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
+| scenes, stuck, pause (5, 7, 11): 59e7c97c in review; must merge wt-ground2 (led_out.gd conflicts) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, pause_menu, stage_actor, heist_board, human_days, story timers |
+| frames, low preset, friend log (4): befedcfb in review; its agent is done | films, wt31-low | rule_frame, frame_notes; auto_quality, perf_log, render_budget, settings |
+| words (1), round 3: films 01_ask_r3a_0/1 | words, wt31-words | char_games/* words and counts, look_here |
+| smash: MERGED a449b6ef; still to be seen: the pony in the barrel | wild, wt31-smash | world/barrels.gd, encounters/smash_pose.gd |
+| dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; on the hats' wind, two probes, the parade you walk away from, clips cut off | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
+
+**Merge of wt31-ponies takes along:** ranch.gd _gate_lures: `if not spawner.stand_by_gate(p, gate, side): break` for the block that sets p's place.
+**Pushed:** 747fd514 (tw56). **Running:** tw57 on a7f7cd5c (361 of 453 at 11:40; test_color_drag_cost passes alone). Next: tw58 on af8d9aa6 or later.
+**Tonight:** pack from the merged code about 18:00 (tools/soak_build.sh), the lag jobs alone (gpu_queue/alone), then the bots: tools/soak.sh 8 2 linux & tools/soak.sh 8 1 wine.
+**No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).

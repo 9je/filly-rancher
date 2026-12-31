@@ -86,3 +86,23 @@ func test_the_sky_goes_there_by_steps_and_comes_back() -> void:
 	assert_ne(half, Color.RED)
 	sky.set("_desert", 0.0)
 	assert_eq(sky.call("_as_seen")["sky_top"], Color.RED)
+
+
+## Something in the town always says what there is to do, and nothing done says it again (owner 2026-12-24: "idk if there's more to do").
+func test_what_there_is_to_do_is_lit() -> void:
+	var done := {}
+	var has := func(f: String) -> bool: return done.has(f)
+	assert_eq(Story.to_do("lead", has).size(), 4, "the judge's three, and the salt")
+	for f: String in ["apple_hats", "apple_weeds", "apple_photo"]:
+		done[f] = true
+	assert_has(Story.to_do("lead", has), Story.TO_NOON, "then high noon")
+	assert_eq(Story.to_do("ready", has), [Story.TO_CAR] as Array[Vector2])
+	for m: String in ["duel", "run", "cart", "roofs", "lever"]:
+		assert_eq(Story.to_do(m, has).size(), 0, m)
+	done["apple_done"] = true
+	assert_does_not_have(Story.to_do("", has), Story.TO_TRAIN)
+	done["apple_salt"] = true
+	done["herd_done"] = true
+	done["apple_dust"] = true
+	for m: String in ["", "wait"]:
+		assert_eq(Story.to_do(m, has), [Story.TO_TRAIN] as Array[Vector2], "all done: home")

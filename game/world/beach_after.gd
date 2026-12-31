@@ -133,7 +133,7 @@ func tick(phase: int, day: int) -> void:
 		_light_the_box()
 	elif kind != LANTERNS:
 		_strike_box()
-	if kind != &"" and _told_day != day and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
+	if kind != &"" and _told_day != day and bool(ranch.call("by_itself")) and not Cinematic.is_playing():
 		_told_day = day
 		_toast("There's a light down by the river" if kind == LANTERNS else "That gull is back. It wants you to follow")
 

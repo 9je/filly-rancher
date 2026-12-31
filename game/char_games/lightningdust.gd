@@ -15,6 +15,7 @@ extends "res://char_games/char_game.gd"
 ## over a row of carts and through fire. Nopony is to say "safe".
 ## (2026-12-30: it was the first part and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const TWISTER := preload("res://shaders/twister.gdshader")
 const RING := 4.3
 const IN := 1.9
@@ -209,6 +210,7 @@ func start_play() -> void:
 		b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.8, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		barrels.append({"node": b, "a": from + TAU * (k + 0.6) / n, "r": RING + [0.0, 0.9, -0.8][k], "roll": 0.0,
 			"cue": drop_cue(home, false, BARREL_R / 0.9)})
+	LookHere.at(self, home)
 
 
 func _airborne() -> bool:
@@ -783,6 +785,14 @@ func play_shot() -> Array:
 
 func can_ask() -> bool:
 	return part_now == &"wind" and super()
+
+
+func task() -> String:
+	if part_now == &"loose":
+		return "Now circle the other way"
+	if part_now == &"rocket":
+		return "Get on her rocket" if st == &"come" else ("Steer between the fires" if st in [&"lit", &"ride"] else "Hold on tight")
+	return "Circle with the wind, jump barrels"
 
 
 func bot(want_win: bool) -> Dictionary:

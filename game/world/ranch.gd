@@ -3002,6 +3002,19 @@ func valley_places() -> Node3D:
 	return _valley
 
 
+## BARRELS AND CRATES THAT SMASH (world/barrels.gd): lifted and thrown, bucked, or blown over, by what you are.
+const BarrelsScript := preload("res://world/barrels.gd")
+var _barrels: Node3D = null
+
+
+func barrels() -> Node3D:
+	if _barrels == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_barrels = BarrelsScript.new()
+		add_child(_barrels)
+		_barrels.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _barrels
+
+
 ## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
 const PenHabitsScript := preload("res://world/pen_habits.gd")
 var _pen_habits: Node3D = null
@@ -3280,6 +3293,13 @@ func _came_for_it() -> bool:
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return (room_since() or _came_for_it()) and _nothing_on()
+
+
+## FOR WHAT HAPPENS WHEREVER YOU ARE (Tumble's paper, somepony being led away, a word that comes): the pause after the last thing holds for it
+## always. scene_free() waives it on the ground of a story, for the story you came for; and these went first there, 0.03 to 0.4 s after a
+## scene had ended (owner: "all fired at once"; found by systems/watch/rule_scene.gd, 2026-12-31).
+func by_itself() -> bool:
+	return room_since() and scene_free()
 
 
 func _nothing_on() -> bool:
@@ -4289,6 +4309,11 @@ func _bind_pause_menu() -> void:
 	add_child(pl)
 	# THE GAME WATCHES ITSELF, for us and never for a player (systems/watch/watch.gd; docs/WORK_RULES.md).
 	(load("res://systems/watch/watch.gd") as GDScript).call("begin", self)
+	# (./play.sh jump: every story and game one click away, on F10.)
+	if OS.get_cmdline_user_args().has("--jumps"):
+		var jp: Node = (load("res://ui/jump_panel.gd") as GDScript).new()
+		jp.set("ranch", self)
+		add_child(jp)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.
@@ -4589,7 +4614,7 @@ func _statue_moment(decor_id: StringName, set_name: String) -> void:
 		await get_tree().create_timer(0.5).timeout
 		if not is_inside_tree():
 			return
-		var free: bool = people != null and player != null and scene_free() \
+		var free: bool = people != null and player != null and by_itself() \
 			and not Cinematic.shared(get_tree()).playing and (player as CharacterBody3D).is_on_floor()
 		quiet = quiet + 0.5 if free else 0.0
 	var statue := _statue_node(decor_id)
@@ -8258,7 +8283,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		# (All of it: before her show has begun, in its middle, and nopony else's talk either. Owner 2026-12-24:
 		# "tumble ate an input".)
 		var game := hunt != null and hunt.encounters != null
-		other = other or (game and hunt.encounters.any_near(at))
+		other = other or (game and hunt.encounters.any_near(at)) or _barrels != null and String(_barrels.call("offer", at)) != ""
 		if game and hunt.encounters.any_live():
 			talk = []
 		# (On the cushion at a pen's gate E is the cushion's: Old Fennel, who stands by, took it.)
@@ -8628,6 +8653,11 @@ func _update_interaction() -> void:
 		_card_said = ""
 		_card(hud, "")
 		return
+	# (She has a barrel up, or a leg back: E is that till it is done.)
+	if _barrels != null and bool(_barrels.get("busy")):
+		var throws := String(_barrels.call("offer", player.global_position))
+		_card(hud, "" if throws == "" else "%s: %s" % [InputDeviceScript.hint(&"interact"), throws])
+		return
 	# (At somepony you keep who waits with her story, or in the middle of it, E is hers: Sweetie Belle's rings beside Twilight took it and
 	# said nothing, 2026-12-31. A key that the running game itself asks for still goes first, until you are in the story.)
 	var kept := _kept_offers(action)
@@ -8653,6 +8683,14 @@ func _update_interaction() -> void:
 			_card(hud, offer)
 			act3.work(get_process_delta_time(), Input.is_action_pressed(&"interact"),
 				fresh)
+			return
+	# A barrel to smash (world/barrels.gd) comes last of all.
+	if action.is_empty() and _barrels != null and _no_other_menu_open():
+		var barrel := String(_barrels.call("offer", player.global_position))
+		if barrel != "":
+			_card(hud, "%s: %s" % [InputDeviceScript.hint(&"interact"), barrel])
+			if fresh and bool(_barrels.call("use")):
+				_card_at = -CARD_LINGERS
 			return
 	_card(hud, InteractionScript.prompt_for(action, InputDeviceScript.hint(&"interact")))
 	if action.is_empty() or not fresh:
@@ -8838,9 +8876,19 @@ static func group_thousands(n: int) -> String:
 	return ("-" if n < 0 else "") + digits + out
 
 
+## Day 1, and you have not been shown the Market yet, the last of the three (the first letter is posted before the tour is even on).
+func _touring() -> bool:
+	return _game_state != null and _world != null and _world.cycle_index() == 0 and not _game_state.story.flags.has("tour_market")
+
+
+var _mail_unsaid := false
 func _toast(text: String) -> void:
 	# (Nopony hears the mailbox from inside the works.)
 	if text == MAIL_ARRIVED and in_factory():
+		return
+	# (Nor while Tumble shows you round: "Follow me!" and "Post!" came in one breath. It is said when the tour is over.)
+	if text == MAIL_ARRIVED and _touring():
+		_mail_unsaid = true
 		return
 	var hud := get_node_or_null(^"HUD")
 	if hud != null and hud.has_method("toast"):
@@ -13290,7 +13338,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw", &"magic_duel", &"dragonshy",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_slumber", &"home_pass", &"home_evening", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_slumber", &"home_pass", &"home_evening", &"rematch", &"valley_places", &"barrels"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
@@ -13732,7 +13780,7 @@ func _tour_tick() -> void:
 
 
 ## THE FIRST PONY IS NEVER FAR (first_minutes.gd, 2026-12-22: after the Market every pony in open
-## country was 95 m off, past the guide's reach, so "Find a pony" pointed nowhere). While the tour
+## country was 95 m off, past the guide's reach, so "Find a pony, win her over" pointed nowhere). While the tour
 ## runs, Carrot Top grazes in the home pasture between the pens and the Market. She comes with the
 ## Market's beat, behind the camera: earlier, her game took the player off the walk to the pens.
 const FIRST_PONY := &"carrottop"
@@ -13993,7 +14041,7 @@ func _derpy_find() -> void:
 		return
 	if Vector2(player.global_position.x, player.global_position.z).distance_to(DERPY_FIND_AT) > DERPY_FIND_RADIUS:
 		return
-	if Cinematic.shared(get_tree()).playing or not scene_free():
+	if Cinematic.shared(get_tree()).playing or not by_itself():
 		return
 	_game_state.story.set_flag(flag)
 	# South-west of the Market's south wall, facing it: in the scene's wide shots, and Derpy
@@ -14489,6 +14537,9 @@ func _gift(gear: StringName, label: String, food: String = "", n: int = 0) -> vo
 ## BRAMBLE'S NEW STOCK, said out loud: an item whose story flag just went up is news.
 func _announce_stock() -> void:
 	if _shop == null or market_menu == null:
+		return
+	# (Not on Day 1: "New at Bramble's: Steward's Monocle" came half a minute in, before you knew who Bramble is. 2026-12-31.)
+	if _world != null and _world.cycle_index() < 1:
 		return
 	var seen: Array = _game_state.story.get_var("stock_seen", [])
 	for it: ShopItem in (market_menu.get("_all_items") as Array):
@@ -15398,6 +15449,7 @@ func _guide_state() -> Dictionary:
 	s["pen_room"] = room
 	s["pens"] = _built_pen_count()
 	s["friends"] = RnlLayout.active
+	s["sent_none"] = get_story() != null and int(get_story().get("deliveries")) == 0
 	s["playing"] = hunt != null and hunt.encounters != null and hunt.encounters.any_live()
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
@@ -15819,7 +15871,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 	if spawner == null or player == null:
 		return null
 	var best: Node3D = null
-	# The nearest, however far: a cap of 70 m left "Find a pony" pointing at nothing right after
+	# The nearest, however far: a cap of 70 m left "Find a pony, win her over" pointing at nothing right after
 	# the first delivery, the next pony in open country being 95 m off (first_minutes.gd).
 	var best_d := INF
 	for p: Node3D in spawner.call("get_spawned"):
@@ -15885,8 +15937,13 @@ func _update_guide(delta: float) -> void:
 	_note_place(there)
 	var away := there != null
 	# (Nor through a slumber party: world/home_slumber.gd.)
-	_guide_trail.visible = not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
+	var playing := _game_on()
+	_guide_trail.visible = playing == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
+	_show_task(playing)
+	if _mail_unsaid and playing == null and by_itself() and not _touring():
+		_mail_unsaid = false
+		_toast(MAIL_ARRIVED)
 	_guide_t -= delta
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
@@ -15900,10 +15957,11 @@ func _update_guide(delta: float) -> void:
 		_guide_goal = goal if place[0] != null else &""
 		_guide_node = Alive.or_null(place[0]) as Node3D
 		if compass != null:
-			compass.call("set_goal", _guide_node, int(place[1]))
+			# (Not while you play somepony's game: the arrow pulled you out of it. A stranger to the game, 2026-12-31.)
+			compass.call("set_goal", _guide_node if playing == null else null, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
-			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
+			# (In the clouds or the caves the valley's chores wait: "Walk her to a pen" stood over Cloudsdale, 2026-12-27.)
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
 				if on and not _in_palace and not away else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
@@ -15944,11 +16002,83 @@ func _update_guide(delta: float) -> void:
 			# GOALS LIVE IN THE WORLD (owner 2026-12-18: "not in a quest line"): the compass,
 			# the trail and the ponies themselves; the card stays hidden.
 			card.call("show_objective", {}, d)
+			_goal_words = String(o.get("words", ""))
 			_explain_once(String(o.get("words", "")))
 			_say_step(o)
 	var target := guide_target()
 	_guide_trail.point(player.global_position,
 		walkable_aim(player.global_position, target.global_position) if target != null else Vector3.INF)
+
+
+## WHAT THIS PONY'S GAME WANTS OF YOU, while you play it (char_game.gd task(); owner 2026-12-31). Nowhere else: the valley's goals
+## live in the world ("not in a quest line", 2026-12-18).
+const CatchMarkScript := preload("res://actors/player/catch_mark.gd")
+var _task_card: Control
+var _goal_words := ""
+var _just_won := false
+
+
+func _show_task(g: Node3D) -> void:
+	if _task_card == null:
+		var hud := get_node_or_null(^"HUD")
+		if hud == null:
+			return
+		_task_card = (load("res://ui/task_card.gd") as GDScript).new()
+		_task_card.name = "TaskCard"
+		hud.add_child(_task_card)
+	var words := ""
+	var count := ""
+	get_node(^"HUD").set("in_game", g != null)
+	CatchMarkScript.hushed = g != null
+	if g != null and not Cinematic.is_playing() and _no_other_menu_open():
+		words = String(g.call("task"))
+		count = String(g.call("count")) if words != "" else ""
+	elif g == null and not Cinematic.is_playing() and _won_now() != null:
+		_just_won = true
+		# (Nothing said so: "I think I won her".)
+		words = "%s is yours!" % _won_now().call("get_data").display_name
+	# THE FIRST TWO DAYS, WHAT IS NEXT AS WELL: with a pony just penned a stranger to the game saw nothing but "That sun again." and
+	# a price, and did not know what to do (2026-12-31). After that you know the round, and goals live in the world again.
+	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and _nothing_on() \
+			and not Cinematic.is_playing() and not _intro_on:
+		# (Asked anew once her ending is over: for half a second it told you again to find a pony.)
+		if _just_won:
+			_just_won = false
+			_goal_words = ""
+			_guide_t = 0.0
+		words = _goal_words
+	_task_card.call("say", words, count)
+
+
+## Whose game you have just won, while her ending plays.
+func _won_now() -> Node3D:
+	if hunt == null or not is_instance_valid(hunt) or hunt.encounters == null:
+		return null
+	for g: Variant in (hunt.encounters.get("_games") as Dictionary).values():
+		if g != null and is_instance_valid(g) and bool((g as Node).get(&"won")):
+			var her: Variant = (g as Node).get(&"pony")
+			if is_instance_valid(her) and (her as Node).call("get_data") != null and not (her as Node).has_meta(&"plays_again"):
+				return her
+	return null
+
+
+## The game you are in, shown or being played: the nearest there is.
+func _game_on() -> Node3D:
+	if hunt == null or not is_instance_valid(hunt) or hunt.encounters == null or not at_a_game():
+		return null
+	var best: Node3D = null
+	var near := 30.0
+	for g: Variant in (hunt.encounters.get("_games") as Dictionary).values():
+		if g == null or not is_instance_valid(g) or bool((g as Node).call("waiting")) or bool((g as Node).get(&"won")):
+			continue
+		var her: Variant = (g as Node).get(&"pony")
+		if not is_instance_valid(her):
+			continue
+		var d := player.global_position.distance_to((her as Node3D).global_position)
+		if d < near:
+			near = d
+			best = g
+	return best
 
 
 ## THROUGH THE GATE, NOT OVER THE FENCE (P8 S7, playtest 2026-11-08 item 27: "a sighting trail

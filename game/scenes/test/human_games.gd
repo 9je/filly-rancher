@@ -6,6 +6,7 @@ extends SceneTree
 ##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often)
 ##        [--turn=N] (which turn of events, for a game that has several) [--all=1] (film the show and six seconds of the end
 ##        as well) [--big=1] (at full size) [--after=S --till=S] (only that stretch, seconds of play)
+##        [--ask=/abs/dir] (two pictures of each game's start, her show and two seconds of play, with every word on the screen: ASK lines)
 ##        With --trace=1, and in a game of several events, "PART <seconds> <event> <where in it> misses <n>" as each begins.
 ##   HUMAN {json}   one a game          HUMAN_DONE <n>
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -13,6 +14,9 @@ const Human := preload("res://scenes/test/human_player.gd")
 const CharGame := preload("res://char_games/char_game.gd")
 const OpenGround := preload("res://world/open_ground.gd")
 
+const ScreenText := preload("res://scenes/test/screen_text.gd")
+
+var _asked: Array[String] = []
 var args := {}
 var ranch: Node
 var sp: Node
@@ -279,6 +283,15 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 			_wall = now
 		h.tick(dt)
 		_through(g, dt)
+		if args.has("ask"):
+			for when: Array in [["show", g.phase == &"show" and t > 2.5], ["play", g.play_t > 2.0]]:
+				if when[1] and not _asked.has("%s_%s" % [id, when[0]]):
+					_asked.append("%s_%s" % [id, when[0]])
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.ask, _asked[-1]], 0.9)
+					print("ASK %s %s" % [_asked[-1], JSON.stringify(ScreenText.of(self))])
+			if g.play_t > 2.0:
+				break
 		if args.has("tumble") and g.phase == &"play":
 			var by: Node3D = ranch.get("people").call("npc", &"tumble")
 			if by != null and CharGame.flat(by.global_position, player.global_position) < 1.0:

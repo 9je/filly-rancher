@@ -13,6 +13,7 @@ extends "res://char_games/char_game.gd"
 ## A round reservoir at sunset, pegasi circling low; the water comes up in a lump, falls back in splashes, and then goes up
 ## in a teal spout and bursts at the top. Ours: seven meters and not a mile, and nopony is flying it.
 
+const LookHere := preload("res://world/look_here.gd")
 const R := 5.4
 const GAP := 0.5
 const HIGH := 0.55
@@ -777,6 +778,7 @@ func start_play() -> void:
 	pony_to(seat, 5.0)
 	_next_perch()
 	_next_perch()
+	LookHere.at(self, perches[-1]["at"])
 
 
 func step(delta: float, _dist: float) -> void:
@@ -864,6 +866,17 @@ func make_easier() -> void:
 	bite = 0.28
 	goal = maxi(7, goal - 4)
 	laps *= 0.75
+
+
+func task() -> String:
+	match st:
+		&"spin":
+			return "Circle the water, jump what comes"
+		&"grab":
+			return "Jump and grab the pony"
+		&"up", &"rain":
+			return "Hold on tight"
+	return "Get dragonflies, jump their trail"
 
 
 func bot(want_win: bool) -> Dictionary:

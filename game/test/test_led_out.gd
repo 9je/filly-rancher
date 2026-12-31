@@ -12,7 +12,6 @@ class Book extends RefCounted:
 class Yard extends Node3D:
 	var room := false
 	var book := Book.new()
-	var asked := 0
 
 	func get_story() -> Object:
 		return book
@@ -20,8 +19,7 @@ class Yard extends Node3D:
 	func scene_free() -> bool:
 		return true
 
-	func room_since() -> bool:
-		asked += 1
+	func by_itself() -> bool:
 		return room
 
 

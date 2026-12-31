@@ -62,6 +62,13 @@ func test_mail_beats_news_and_news_beats_the_later_lessons() -> void:
 	assert_eq(GuideScript.pick(_state({"news": true, "tasks": tasks})), &"talk")
 
 
+func test_the_first_pony_you_pen_is_seen_home_before_the_mail() -> void:
+	var s := _state({"mail": true, "news": true, "objective_goal": &"depot", "friends": true, "sent_none": true})
+	assert_eq(GuideScript.pick(s), &"depot", "a letter cut in between the pen and Sunny Acres, the one time the round is learned")
+	s["sent_none"] = false
+	assert_eq(GuideScript.pick(s), &"mail")
+
+
 func test_gems_and_the_sell_lesson_point_at_the_market() -> void:
 	var tasks := [_task("tutorial_catch", true), _task("tutorial_pen", true), _task("tutorial_sell")]
 	assert_eq(GuideScript.pick(_state({"tasks": tasks})), &"catch",

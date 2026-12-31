@@ -66,7 +66,7 @@ static func by_id(id: StringName) -> Dictionary:
 
 
 ## It is also over on the morning of Day 3 for whoever has been to every place and kept her pony: until 2026-12-25 it
-## never ended without sending somepony, and the trail said "Take her to Sunny Acres" for ever.
+## never ended without sending somepony, and the trail said "Find her a home at Sunny Acres" for ever.
 static func over_by_itself(flags: Array, deliveries: int, day: int) -> bool:
 	return deliveries == 0 and day >= 2 and active(flags) and step(flags).is_empty()
 

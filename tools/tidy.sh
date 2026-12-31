@@ -9,7 +9,7 @@ set -u
 M=$(cd "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)/.." && pwd) || exit 1
 [ -f "$M/MISSION.md" ] && [ -d "$M/scratchpad" ] || { echo "tidy: not the project: $M"; exit 1; }
 cd "$M" || exit 1
-DO=${1:-}; LIMIT_GB=${TIDY_LIMIT_GB:-130}
+DO=${1:-}
 KEEP=" save-backups weston_root gate installer_art owner_review_1223 owner_fix takes tmp "
 KEEP_COPIES=" ground2 hurricane "   # (the one worked in, and the one the suite runs in)
 
@@ -43,14 +43,23 @@ while IFS= read -r -d '' p; do
 done < <(find scratchpad -mindepth 1 -maxdepth 1 \( -type d -o -name '*.out' -o -name '*.log' -o -name '*.glog' \) -mtime +2 -print0; find scratchpad/look -mindepth 1 -maxdepth 1 -mtime +2 -print0 2>/dev/null)
 echo "TIDY $old old things in scratchpad"
 
+# The session's own temp folder: every test and probe leaves a home there (725 of them, 5 GB, 2026-12-31). Untouched for a day: gone.
+# (win: what the Windows machine is handed.)
+if [ -n "${CLAUDE_JOB_DIR:-}" ] && [ -d "$CLAUDE_JOB_DIR/tmp" ]; then
+	old=0
+	while IFS= read -r -d '' p; do
+		[ "$(basename "$p")" = win ] && continue
+		[ -n "$(find "$p" -xdev -type f -mtime -1 -print -quit)" ] && continue
+		old=$((old + 1)); [ "$DO" = --do ] && rm -rf -- "${CLAUDE_JOB_DIR:?}/tmp/$(basename "${p:?}")"
+	done < <(find "$CLAUDE_JOB_DIR/tmp" -mindepth 1 -maxdepth 1 -type d -print0)
+	echo "TIDY $old old test homes in the session's temp folder"
+fi
+
 for v in $(ls build/patches 2>/dev/null | grep -E '^[0-9.]+$' | sort -V | head -n -4); do gone "update pack $v" "build/patches/$v"; done
 # (Every update is laid on the base game, 0.1.3.)
 for d in build/v*/ build/friends*/; do [ -d "$d" ] && [ "$d" != build/v0.1.3/ ] && gone "build $d" "$d"; done
 
-gb=$(($(du -xsk . 2>/dev/null | cut -f1) / 1048576))
-echo "TIDY $gb GB of $LIMIT_GB$([ "$DO" = --do ] || echo ', nothing removed: tools/tidy.sh --do')"
-if [ "$gb" -gt "$LIMIT_GB" ]; then
-	echo "TIDY_TOO_BIG: say so to the owner, and find what grew:"; du -xh --max-depth=2 . 2>/dev/null | sort -rh | sed -n 2,9p
-	exit 2
-fi
+# No size it has to stay under (owner, 2026-12-31: "I don't wanna set an arbitrary size cap that will cause issues I just want it to be
+# efficient as can be and not leave lingering files to clean up"). It only says how big it is.
+echo "TIDY $(($(du -xsk . 2>/dev/null | cut -f1) / 1048576)) GB$([ "$DO" = --do ] || echo ', nothing removed: tools/tidy.sh --do')"
 exit 0

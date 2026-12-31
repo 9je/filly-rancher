@@ -21,6 +21,8 @@ const YOU := Vector2(-13.79, 0.36)
 const HIM := Vector2(-16.14, 1.2)
 const HIS := Vector2(-16.12, 2.3)
 const NEAR := 1.75
+## As far off the bar as somebody stops who has walked up to it (at -12.6 one run in three stood there with nothing to press).
+const BAR_REACH := -12.1
 const PRIZE := 150
 
 const ROUNDS := 3
@@ -29,6 +31,7 @@ const ROUND_SECS := 5.2
 const TIP := 2.6
 const PUSH := 5.1
 const DRAG := 3.2
+const SAVE := 4.4
 const SALTY := [1.0, 1.25, 1.5]
 ## Most of a lean, as how far her withers go sideways for each metre up.
 const LEAN := 0.42
@@ -139,7 +142,7 @@ func _awake(on: bool) -> void:
 
 ## Never while the town has something of its own to say, nor once there is a train to catch.
 func free_now() -> bool:
-	return act == "" and keep != null and not bool(story.get("_busy")) and story.get("mode") in ["", "lead", "wait"] and not Cinematic.is_playing()
+	return act == "" and _floored <= 0.0 and keep != null and not bool(story.get("_busy")) and story.get("mode") in ["", "lead", "wait"] and not Cinematic.is_playing()
 
 
 func offer() -> String:
@@ -149,7 +152,7 @@ func offer() -> String:
 	if absf(player.global_position.y - _floor(p).y) > 0.9:
 		return ""
 	var at_salt := p.distance_to(YOU) < NEAR
-	var at_bar := p.x < -12.6 and p.x > -14.7 and p.y > -1.2 and p.y < 5.4
+	var at_bar := p.x < BAR_REACH and p.x > -14.7 and p.y > -1.2 and p.y < 5.4
 	if not at_salt and not at_bar:
 		return ""
 	if not bool(story.call("flag", "apple_lick")):
@@ -222,14 +225,52 @@ func _hit() -> void:
 
 ## Again: she knows now, and does it anyway.
 func _short() -> void:
-	_begin("short")
+	_begin("short", false)
 	player.set_physics_process(false)
+	if not await _step_up():
+		_end()
+		return
 	_take_lick(_lick, _face, 0.8)
 	_after(0.95, func() -> void: _hit())
 	await _secs(2.2)
 	_n += 1
 	_end()
 	Bark.pop(keep, ["Still salt.", "That's eleven bits of salt.", "Horses do that."][_n % 3], 2.4)
+
+
+## TO THE BLOCK ON HER OWN HOOVES. (Set down at it she jumped up to a meter and a half in one frame with the lens on her: half
+## of what was jank here, played 2026-12-31. The other half is in _contest's end.)
+func _step_up() -> bool:
+	var vis := player.get("visuals") as Node3D
+	var from := player.global_position
+	var to := _floor(YOU) + Vector3(0, 0.02, 0)
+	# Along the stools first, then in between two of them.
+	var by := Vector3(maxf(from.x, to.x + 0.55), to.y, to.z)
+	var long := from.distance_to(by) + by.distance_to(to)
+	var secs := clampf(long / 2.4, 0.25, 1.6)
+	if long > 0.25:
+		story.call("your_clip", &"walk")
+	var t := 0.0
+	var yaw := vis.rotation.y
+	while t < secs:
+		await get_tree().process_frame
+		if not _here():
+			return false
+		var d := get_process_delta_time()
+		t += d
+		var gone := smoothstep(0.0, 1.0, minf(t / secs, 1.0)) * long
+		var first := from.distance_to(by)
+		var at := from.move_toward(by, gone) if gone < first else by.move_toward(to, gone - first)
+		var way := at - player.global_position
+		player.global_position = at
+		# Where she goes, and at last the salt.
+		var want := PI * 0.5 if long - gone < 0.7 or Vector2(way.x, way.z).length() < 0.001 else atan2(-way.x, -way.z)
+		yaw = lerp_angle(yaw, want, 1.0 - exp(-11.0 * d))
+		vis.rotation.y = yaw
+		player.call("reset_tick_blend")
+	player.call("face", PI * 0.5)
+	story.call("your_clip", &"idle")
+	return true
 
 
 ## A real one: her tongue out to the foot of it and all the way up.
@@ -292,8 +333,9 @@ func _contest() -> void:
 					story.call("snd", "thud", player.global_position, -8.0)
 					_face.express(&"wince", 0.05)
 					Bark.pop(keep, "That's one.", 1.3)
-					lean = 0.45 * signf(lean)
-					_v = -1.2 * signf(lean)
+					# (Pushed off it: set upright in one frame she jumped 0.3 m.)
+					lean = 0.97 * signf(lean)
+					_v = -SAVE * signf(lean)
 				else:
 					how = "lost"
 		standing = false
@@ -308,6 +350,11 @@ func _contest() -> void:
 			await _he_goes()
 		"lost":
 			await _she_goes()
+	if how in ["left", "lost"]:
+		await _steady()
+	# He is down there, and stays there a while: the lens went back to her and he stood at the bar as if nothing had been.
+	if how == "":
+		_floored = FLOOR_SECS
 	if cam.current and is_instance_valid(was):
 		was.current = true
 	cam.queue_free()
@@ -317,6 +364,40 @@ func _contest() -> void:
 	story.call("set_flag", "apple_salt_try")
 	if how == "left":
 		Bark.pop(keep, "Smart.", 1.8)
+
+
+## On all fours again and straight, before the lens lets go of her.
+func _steady() -> void:
+	story.call("your_clip", &"idle")
+	_face.express(&"neutral", 0.2)
+	var tw := _tween()
+	tw.tween_property(self, "lean", 0.0, 0.3)
+	tw.parallel().tween_property(self, "_his", 0.0, 0.3)
+	await _secs(0.4, false)
+
+
+## He is under the bar for this long, and then he gets up. Nothing to press at him till then.
+const FLOOR_SECS := 3.4
+const RISE := 1.1
+var _floored := 0.0
+
+
+func _get_up(delta: float) -> void:
+	var was := _floored
+	_floored = maxf(0.0, _floored - delta)
+	if was > RISE and _floored <= RISE:
+		story.call("snd", "creak", keep.global_position, -4.0)
+		keep.express(&"dazed", 0.1)
+	keep.body.transform = _fallen(smoothstep(0.0, 1.0, _floored / RISE)) * _keep_was
+	if _floored <= 0.0:
+		keep.body.transform = _keep_was
+		keep.express(&"deadpan", 0.4)
+		Bark.pop(keep, "Where were we.", 2.0)
+
+
+## 0 on his hooves, 1 flat on his back.
+static func _fallen(k: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.BACK, -1.5 * k), Vector3(0, 0.12 * k, 0))
 
 
 ## Not a flicker. Then all of him at once, like a door.
@@ -333,7 +414,7 @@ func _he_goes() -> void:
 	story.call("snd", "creak", keep.global_position, 0.0)
 	var tw := _tween()
 	tw.tween_method(func(k: float) -> void:
-		keep.body.transform = Transform3D(Basis(Vector3.BACK, -1.5 * k), Vector3(0, 0.12 * k, 0)) * _keep_was, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		keep.body.transform = _fallen(k) * _keep_was, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await _secs(0.55, false)
 	story.call("snd", "thud", keep.global_position, 4.0)
 	_face.express(&"grin", 0.12)
@@ -367,7 +448,10 @@ func _from_below(text: String) -> void:
 ## Straight down where she stood.
 func _she_goes() -> void:
 	_face.express(&"dazed", 0.05)
-	story.call("your_clip", &"lie")
+	# (Down in a fifth of a second: in a tenth of it she was simply on the floor.)
+	var an: AnimationPlayer = player.call("get_animation_player")
+	if an != null and an.has_animation(&"lie"):
+		an.play(&"lie", 0.22)
 	var tw := _tween()
 	tw.tween_property(self, "lean", 0.0, 0.3)
 	tw.parallel().tween_property(self, "_his", 0.0, 0.6)
@@ -391,7 +475,7 @@ static func air_at(t: float, n: int) -> float:
 
 # --- shared ---------------------------------------------------------------------------------------------
 
-func _begin(what: String) -> void:
+func _begin(what: String, there := true) -> void:
 	act = what
 	story.set("_busy", true)
 	Bark.hush(keep)
@@ -404,7 +488,10 @@ func _begin(what: String) -> void:
 	_v = 0.0
 	_his = 0.0
 	_roll = 0.0
-	(story.get("ranch") as Node3D).call("_place_player", _floor(YOU) + Vector3(0, 0.02, 0), PI * 0.5)
+	_floored = 0.0
+	if there:
+		# (Behind a cut of the lens.)
+		(story.get("ranch") as Node3D).call("_place_player", _floor(YOU) + Vector3(0, 0.02, 0), PI * 0.5)
 	story.call("your_clip", &"idle")
 
 
@@ -430,9 +517,10 @@ func _end() -> void:
 	_body = null
 	_his_lick.out = 0.0
 	keep.visible = true
-	keep.body.transform = _keep_was
+	keep.body.transform = _keep_was if _floored <= 0.0 else _fallen(1.0) * _keep_was
 	keep.clip(&"idle")
-	keep.express(&"deadpan", 0.1)
+	if _floored <= 0.0:
+		keep.express(&"deadpan", 0.1)
 	if is_instance_valid(player):
 		(player.get("visuals") as Node3D).process_mode = Node.PROCESS_MODE_INHERIT
 		player.set_physics_process(true)
@@ -492,6 +580,9 @@ func _process(delta: float) -> void:
 	if near != (keep.process_mode != Node.PROCESS_MODE_DISABLED):
 		_awake(near)
 	if not near:
+		return
+	if act == "" and _floored > 0.0:
+		_get_up(delta)
 		return
 	if act == "":
 		_keep_bar(delta, gap)

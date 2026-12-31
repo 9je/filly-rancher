@@ -529,8 +529,17 @@ static func blown(gust: float, p: float) -> float:
 	return gust * (0.25 + 0.75 * p)
 
 
+## MISSED AND MISSED: the wind drops and the cacti stand still for it. (It blows a hat up to two meters off a cactus one wide:
+## somebody who never thinks of the wind could throw all day and never dress the last three.) How much wind is left, and how wide a cactus is, after so many misses in a row.
+static func luck(misses: int) -> Vector2:
+	var k := clampf((misses - 1) / 5.0, 0.0, 1.0)
+	return Vector2(1.0 - 0.85 * k, 1.0 + 0.45 * k)
+
+
+var _missed := 0
 func _pitch() -> void:
 	_begin("hats")
+	_missed = 0
 	_hats_off()
 	ranch.call("_place_player", at(MARK, 0.1), -PI * 0.5)
 	player.set_physics_process(false)
@@ -598,9 +607,11 @@ func _pitch() -> void:
 		if charging and not on:
 			charging = false
 			ring.visible = false
-			var to := _aim_at(aim, power) + Vector2(0, blown(wind, power))
+			var to := _aim_at(aim, power) + Vector2(0, blown(wind * luck(_missed).x, power))
+			var were := bare.size()
 			await _toss(next, to)
 			next = null
+			_missed = _missed + 1 if bare.size() == were else 0
 			ring.visible = true
 	ring.queue_free()
 	if next != null:
@@ -633,7 +644,7 @@ func _toss(h: Node3D, to: Vector2) -> void:
 	var hit := -1
 	var over := false
 	for i in bare:
-		if to.distance_to(xz(cacti[i])) < LANDS * (0.85 if i == 4 else 1.0):
+		if to.distance_to(xz(cacti[i])) < LANDS * (0.85 if i == 4 else 1.0) * luck(_missed).y:
 			hit = i
 	if hit == 4 and bare.size() > 1:
 		# A grown one's hat goes right down over it.
