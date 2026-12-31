@@ -499,6 +499,7 @@ func stop() -> void:
 		p.set(&"scene_hold", false)
 		p.set(&"posed", false)
 		p.set(&"scene_pose", &"")
+		p.remove_meta(&"meant_to_touch")
 		if a.get("wings", false):
 			PonyWings.set_spread(p.get(&"visuals"), false)
 		if a.get("said", false):
@@ -715,6 +716,8 @@ func _do_copycat(t: float, _delta: float) -> void:
 	if _once(9.6):
 		# Come here, kid.
 		_walk(0, _at(1) + (now.side as Vector3) * 0.62, 1.2)
+		# (Chin on her head: they are to touch, and systems/watch/rule_overlap.gd is told so.)
+		(now.acts[0].p as Node3D).set_meta(&"meant_to_touch", now.acts[1].p)
 		now.acts[1].look = you
 	if t > 9.7 and now.acts[0].goal == Vector3.INF and _once(9.7):
 		now.acts[0].look = _at(0) + (you - _at(1)) * Vector3(1, 0, 1)
