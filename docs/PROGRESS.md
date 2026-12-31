@@ -2,7 +2,15 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
-## 2026-12-31, 05:45 -- newest (later than any "RESUME HERE" below)
+## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
+- Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).
+- Pushed since 05:45: the half-second stop of a fresh install (Winsome Falls on the loading tour), 1432 hill trees set on the ground, the caves' mirror exact, quilts on the ponies in the pens, unseen ponies rest.
+- On wt30-all, not tested as a whole yet: no word of the gala's dance where the arrows fly, the ink line in the first picture after a cut, docs/LAG.md.
+- Helpers: wt30-dragon (.worktrees/games: Dragonshy, three camera shots left after dragon_c), wt30-life (.worktrees/life: the slumber party's shots through a head, the masks, the lantern), wt30-lag (.worktrees/wild).
+- 12-24 notes: what is left wants ears or a play, but P24, P34, P51 (films in the queue) and P3 (measure).
+- Before a release: scenes/test/bake_valley.gd (rnl.res is stale), tools/looks_note.sh.
+
+## 2026-12-31, 05:45
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: all of wt30-all, tests clean (tw49: the usual three; Octavia's test fixed after it and run alone).
 - In since 03:50: "Magic Duel" (Day 16, world/magic_duel.gd), the slumber party with the yard to itself (world/ slumber party, its last films still to be seen), a second day in the wood, crab day, the round one felt all the way, the camera in rooms below ground.
 - Helpers: wt30-lag (.worktrees/wild: every frame's cost; unseen ponies posed in full are the largest part), wt30-life (.worktrees/life), wt30-games (.worktrees/games: second rounds for Marble Pie and Milky Way).
