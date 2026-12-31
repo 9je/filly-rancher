@@ -1,6 +1,8 @@
 extends SceneTree
 ## THE FOUR NEW THINGS OF 12-30 IN THE BEACH, THE CAVES AND THE WOOD, played with real keys.
 ##   -- --people --what=hydra|roll|turtles|organ [--as=good|bad|leave] [--twist=0..2] [--gone=maudpie,...] [--out=<abs>] [--every=0.5]
+##   --skip: every film is skipped 0.6 s in.   --away=<secs>: that long into it she is out of the place altogether.   --what=meets: who is
+##   met on the way into the wood, two days running.
 ##                                                                                                     WILD_PLAY_DONE
 var ranch: Node
 var player: CharacterBody3D
@@ -89,6 +91,9 @@ func _go(to: Vector3, near: float, limit: float) -> bool:
 		await physics_frame
 		t += 1.0 / 60.0
 	hold(&"move_forward", false)
+	if t >= limit:
+		for i in player.get_slide_collision_count():
+			print("WILD   on the way to %s, at %s, against %s of layer %d, %s" % [(to - (place.get("o") as Vector3)).round(), _here(), (player.get_slide_collision(i).get_position() - (place.get("o") as Vector3)), (player.get_slide_collision(i).get_collider() as CollisionObject3D).collision_layer, (player.get_slide_collision(i).get_collider() as Node).get_path()])
 	return t < limit
 
 
@@ -150,6 +155,9 @@ func _run() -> void:
 			it = tale.get(what)
 			words = "take the frogs home" if what == "hydra" else "open it"
 			at = Vector2(5, 58) if what == "hydra" else Vector2(-2, 148)
+	if what == "meets":
+		it = tale.get("meets")
+		at = Vector2(0, 28)
 	tale.call("tick", 1, today)
 	place.call("_build")
 	if place.has_method("step_in"):
@@ -160,6 +168,17 @@ func _run() -> void:
 		ranch.call("in_the_wood", true)
 	ranch.call("_place_player", place.call("at", at.x, at.y, 0.2), PI)
 	var t := 0.0
+	if what == "meets":
+		while not bool(it.get("_up")) and t < 60.0:
+			await _wait(0.2)
+			t += 0.2
+		_film()
+		await _meets(today)
+		if out != "":
+			preload("res://scenes/test/shot_image.gd").of(root).save_jpg(out.path_join("end.jpg"), 0.86)
+		print("WILD_PLAY_DONE")
+		quit()
+		return
 	while not (bool(it.call("done_laying")) if it.has_method("done_laying") else bool(it.get("_laid"))) and t < 60.0:
 		await _wait(0.2)
 		t += 0.2
@@ -191,6 +210,10 @@ func _run() -> void:
 		print("WILD_PLAY_DONE")
 		quit()
 		return
+	if "--skip" in OS.get_cmdline_user_args():
+		_skips()
+	if _arg("away", "") != "":
+		_goes(_arg("away", "6").to_float())
 	if what != "organ":
 		await _press(&"interact")
 	match what:
@@ -413,3 +436,70 @@ func _organ(_how: String) -> void:
 		await physics_frame
 		t += 1.0 / 60.0
 	hold(&"move_forward", false)
+
+
+func _skips() -> void:
+	while true:
+		await process_frame
+		if Cinematic.is_playing():
+			await _wait(0.6)
+			if Cinematic.is_playing():
+				print("WILD   skipped a film, state %s" % it.get("state"))
+				Cinematic.shared(self).skip()
+				await _wait(0.2)
+
+
+func _goes(secs: float) -> void:
+	await _wait(secs)
+	while Cinematic.is_playing():
+		await process_frame
+	print("WILD   away with her, state %s" % it.get("state"))
+	if place.has_method("step_in"):
+		place.call("step_in", false)
+	else:
+		place.set("inside", false)
+		(place.get("rnl") as Node3D).visible = true
+		ranch.call("in_the_wood", false)
+	ranch.call("_place_player", Vector3(0, float(ranch.get("rnl_world").call("surface_at", 0.0, 0.0)) + 0.2, 0), 0.0)
+
+
+func _meets(today: int) -> void:
+	_check(it.get("manti") != null and it.get("pool") != null, "both are there, the pool at %s; she is at %s" % [(it.get("pool").global_position - (place.get("o") as Vector3)).round(), _here().round()])
+	for day in 2:
+		var manti: Node3D = it.get("manti")
+		await _go(manti.global_position + manti.global_basis.z.normalized() * 3.6, 0.9, 20.0)
+		await _wait(4.0)
+		var word := String(tale.call("offer", player.global_position))
+		_check(word == ("look at his paw" if day == 0 else "scratch his ear"), "day %d, E says '%s', %.1f m off" % [day, word, _flat(manti.global_position)])
+		if "--skip" in OS.get_cmdline_user_args() and day == 0:
+			_skips()
+		await _press(&"interact")
+		await _wait(0.5)
+		while Cinematic.is_playing():
+			await process_frame
+		await _wait(3.5)
+		_check(bool(story.call("has_flag", "wood_thorn")) and is_equal_approx(manti.rotation.x, 0.0), "the thorn is out, he sits straight")
+		_check(player.is_physics_processing(), "she is her own again, at %s" % _here().round())
+		for w: Variant in place.WAY:
+			if w.y > 46.0 and w.y < 94.0:
+				await _go(place.call("at", w.x, w.y), 1.8, 14.0)
+		var pool: Node3D = it.get("pool")
+		await _go(pool.global_position + Vector3(5.0, 0, 0), 1.0, 14.0)
+		await _go(pool.global_position, 3.2, 20.0)
+		word = String(tale.call("offer", player.global_position))
+		_check(word == "knock", "E says '%s', %.1f m off" % [word, _flat(pool.global_position)])
+		await _press(&"interact")
+		_check((it.get("_knocks") as Array).size() == day + 1, "%d knocks to come back" % (it.get("_knocks") as Array).size())
+		await _wait(3.5)
+		await _go(place.call("at", 0.0, 104.0), 2.0, 14.0)
+		await _wait(6.0)
+		_check(&"mist" in it.get("met"), "met: %s" % [it.get("met")])
+		if day == 0:
+			world.call("set_elapsed", 1200.0 * 15 + 430.0)
+			tale.call("tick", 1, today + 1)
+			place.set("inside", false)
+			await _wait(0.4)
+			place.set("inside", true)
+			ranch.call("_place_player", place.call("at", 0.0, 28.0, 0.2), PI)
+			await _wait(3.0)
+	print("WILD worst frame of ours %.1f ms; fails=%d" % [worst, fails])

@@ -151,7 +151,7 @@ func use() -> bool:
 			caught += 1
 			_dirt(HOLES[_hole])
 			_reach_out(HOLES[_hole])
-			say(_hump, HUFFS[mini(caught, HUFFS.size()) - 1], 1.7, 1.0)
+			say(_hump, HUFFS[mini(caught, HUFFS.size()) - 1], 1.7, 0.2)
 			if caught >= CATCHES:
 				_holds()
 			else:
@@ -175,9 +175,12 @@ func _dirt(at: Vector2) -> void:
 func _reach_out(at: Vector2) -> void:
 	if _tween != null:
 		_tween.kill()
-	var y := g(at.x, at.y)
+	# (To the right of you, at the hole's edge: straight ahead your own head was in the way.)
+	var ahead := Vector2(at.x - player.global_position.x, at.y - player.global_position.z).normalized()
+	var beside := at + Vector2(-ahead.y, ahead.x) * 1.0
+	var y := g(beside.x, beside.y)
 	var hand := _paw.find_child("Hand", true, false) as Node3D
-	_paw.position = y + Vector3(0, -1.3, 0)
+	_paw.position = y
 	_paw.rotation.y = atan2(player.global_position.x - at.x, player.global_position.z - at.y)
 	_paw.show()
 	hand.rotation = Vector3.ZERO

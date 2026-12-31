@@ -705,7 +705,7 @@ func _what_hands() -> void:
 		# (One line at a time: they sit side by side, and the words lay over each other.)
 		BarkScript.hush(pony)
 		if bon != null:
-			BarkScript.pop(bon, "Lyra. What are THOSE?")
+			BarkScript.game_line(bon, "Lyra. What are THOSE?")
 	if _said == 1 and st_t > 2.0:
 		_said = 2
 		pony.call("show_face", &"coy", 2.6)
@@ -743,7 +743,7 @@ func _come_case() -> void:
 	_wrong = 0
 	if bon != null:
 		bon.express(&"oh")
-		BarkScript.pop(bon, "My CANDY! Quietly!")
+		BarkScript.game_line(bon, "My CANDY! Quietly!")
 	_to(&"there")
 
 
@@ -803,7 +803,7 @@ func _no_candy() -> void:
 		sound(&"gate_latch", case_.global_position)
 	if _said == 2 and st_t > 1.2:
 		_said = 3
-		BarkScript.pop(bon if bon != null else pony, "I'm a secret agent.")
+		BarkScript.game_line(bon if bon != null else pony, "I'm a secret agent.")
 		if bon != null:
 			bon.express(&"worried")
 		pony.call("show_face", &"gasp", 1.6)

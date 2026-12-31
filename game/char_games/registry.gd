@@ -29,6 +29,7 @@ static func keep_all() -> void:
 	for f in ResourceLoader.list_directory(DIR.get_base_dir()):
 		if f.ends_with(".gd"):
 			_kept.append(load(DIR.get_base_dir().path_join(f)))
+	(load(DIR % "char_game") as GDScript).call("warm_at_load", (Engine.get_main_loop() as SceneTree).root)
 
 
 static func make(pony_id: StringName) -> Node3D:

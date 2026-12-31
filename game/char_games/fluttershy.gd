@@ -226,6 +226,7 @@ func _make_fan() -> void:
 		add_child(mi)
 		if i == 0:
 			_fan = mi
+			mi.mesh = ArrayMesh.new()
 		else:
 			_rays = mi
 	_rays.visible = false
@@ -1173,16 +1174,20 @@ func _round_it(delta: float) -> void:
 
 ## What it sees, on the grass: a fan that lies on the ground, and stops at a rock.
 func _draw_fan(k: float, color: Color) -> void:
-	var im := _fan.mesh as ImmediateMesh
+	var im := _fan.mesh as ArrayMesh
 	im.clear_surfaces()
 	if k <= 0.01:
 		return
 	const ACROSS := 14
 	const OUT := 6
+	const ROW := OUT + 1
 	var o := beast.global_position
 	var rim := Color(color, 0.62 * k)
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var row: Array[PackedVector3Array] = []
+	# (In one go, not a corner at a time: 4 to 10 ms a tick, 2026-12-31.)
+	var at := PackedVector3Array()
+	var hue := PackedColorArray()
+	at.resize((ACROSS + 1) * ROW)
+	hue.resize(at.size())
 	for i in ACROSS + 1:
 		var a := look_yaw + lerpf(-SPREAD, SPREAD, float(i) / ACROSS)
 		var d := Vector3(sin(a), 0, cos(a))
@@ -1192,19 +1197,26 @@ func _draw_fan(k: float, color: Color) -> void:
 			var along := to.dot(d)
 			if along > 0.0 and (to - d * along).length() < 0.7:
 				far = minf(far, along)
-		var pts := PackedVector3Array()
-		for j in OUT + 1:
+		var edge := 1.0 if i == 0 or i == ACROSS else 0.55
+		for j in ROW:
 			var p := o + d * lerpf(0.55, far, float(j) / OUT)
 			p.y = ground(p.x, p.z) + 0.07
-			pts.append(p)
-		row.append(pts)
-	for i in ACROSS:
-		for j in OUT:
-			for v: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
-				var edge := 1.0 if v.x == 0 or v.x == ACROSS else 0.55
-				im.surface_set_color(Color(rim, rim.a * edge * (1.0 - 0.75 * v.y / OUT)))
-				im.surface_add_vertex(row[v.x][v.y])
-	im.surface_end()
+			at[i * ROW + j] = p
+			hue[i * ROW + j] = Color(rim, rim.a * edge * (1.0 - 0.75 * j / OUT))
+	if _fan_order.is_empty():
+		for i in ACROSS:
+			for j in OUT:
+				var p := i * ROW + j
+				_fan_order.append_array(PackedInt32Array([p, p + ROW, p + ROW + 1, p, p + ROW + 1, p + 1]))
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = at
+	all[Mesh.ARRAY_COLOR] = hue
+	all[Mesh.ARRAY_INDEX] = _fan_order
+	im.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+
+
+var _fan_order := PackedInt32Array()
 
 
 # --- the Stare ------------------------------------------------------------------------------

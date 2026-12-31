@@ -378,7 +378,7 @@ func _paradox(g: Dictionary) -> void:
 	jolt(0.3)
 	_boom = 0.6
 	scene_cue(&"whoosh_by", -3.0)
-	BarkScript.pop(player, "AAAH! It's ME!")
+	BarkScript.game_line(player, "AAAH! It's ME!")
 	pony_act(&"startle")
 	if misses < 2:
 		say("Never bump into yourself!")
@@ -499,7 +499,7 @@ func demo(_delta: float, s: float) -> void:
 		2:
 			if s > 0.75:
 				_demo = 3
-				BarkScript.pop(future, "Whatever you do, DON'T--", 1.2)
+				BarkScript.game_line(future, "Whatever you do, DON'T--", 1.2)
 				var a := _anim_of(future)
 				if a != null and a.has_animation(&"rear"):
 					a.play(&"rear")
@@ -844,7 +844,7 @@ func _fireworks() -> void:
 		if player.has_method("face"):
 			var to := future.global_position - player.global_position
 			player.call("face", atan2(-to.x, -to.z))
-		BarkScript.pop(future, "DON'T-- oh. You did it.", 1.5)
+		BarkScript.game_line(future, "DON'T-- oh. You did it.", 1.5)
 	elif _demo == 23 and st_t > 3.7:
 		_demo = 24
 		_leave()
@@ -880,12 +880,14 @@ func _between() -> Vector3:
 	var off := ((a - you) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP)
 	var best := _late_mid + off * 3.6 + Vector3(0, 0.5, 0)
 	var most := -INF
-	for turn: float in [0.0, PI, 0.5, PI - 0.5, -0.5, PI + 0.5]:
+	for turn: float in [0.0, PI, 0.3, -0.3, 0.6, PI - 0.3, PI + 0.3, -0.6, PI - 0.6, PI + 0.6]:
 		var at := _late_mid + off.rotated(Vector3.UP, turn) * 4.0 + Vector3(0, 0.5, 0)
 		var room := minf(flat(at, c) - 1.3, 1.0)
 		for q in posts + [c]:
-			var s := Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(at.x, at.z), Vector2(_late_mid.x, _late_mid.z))
-			room = minf(room, s.distance_to(Vector2(q.x, q.z)) - (0.9 if q == c else 0.2))
+			# (To each of you, not to between you: a glass stood before you for all of it.)
+			for to: Vector3 in [you, a]:
+				var s := Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(at.x, at.z), Vector2(to.x, to.z))
+				room = minf(room, s.distance_to(Vector2(q.x, q.z)) - (0.9 if q == c else 0.5))
 		if not clear_view(at, _late_mid):
 			room -= 2.0
 		# (The side the eyepatch is on.)

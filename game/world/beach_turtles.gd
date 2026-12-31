@@ -9,7 +9,8 @@ extends "res://world/valley_place.gd"
 ## another: a shadow by a turtle, then feathers. RUN AT A GULL and it thinks better of it. One that has a turtle already is slow to
 ## climb: under it, and jump, and it lets go. A turtle on its back wants a nose. The first wave has them.
 ## WHAT IS DIFFERENT, by how often you have been: PLAIN; ALL (all of them at once); CRABS (the crabs in the party hats have got
-## sentimental: they come up the beach, take one on their back each, and run it down sideways. Gulls do not argue with them.).
+## sentimental: they come up the beach, take one on their back each, and run it down sideways. The gulls want the hats. A crab
+## without his hat sits down where he is and will not do a thing till somepony has got it back.).
 ## THE THIRTEENTH, once: when it is all over there is one egg left. What comes out has a sun on its back, and does not want the sea. It
 ## goes up the river. The gulls stop, and watch it, and none comes down. (flag beach_turtle_sun)
 ## In the story: beach_turtle_n, beach_turtle_day, beach_turtle_best, beach_turtle_paid.
@@ -30,7 +31,9 @@ const GULLS := 4
 const PACE := 1.05
 const SCARES := 3.1
 const RIGHTS := 1.25
-const PAY := 4
+const PAY := 7
+## So many get there by themselves, more or less, if you only stand and watch.
+const ALONE := 6
 const ALL := 16
 const AFTER := 2
 ## The sea stands here while they cross: they start at z 20, and it is at about z 44.
@@ -104,7 +107,7 @@ func today_is() -> int:
 
 
 static func worth(home_: int) -> int:
-	return home_ * PAY + (ALL if home_ >= MANY else 0)
+	return mini(home_, ALONE) + maxi(home_ - ALONE, 0) * PAY + (ALL if home_ >= MANY else 0)
 
 
 func _at(q: Vector2, up := 0.0) -> Vector3:
@@ -154,7 +157,7 @@ func _lay_gull(i: int) -> void:
 	n.global_position = tide.call("_over", Vector2(8.0 * i - 14.0, 52.0), 9.0 + i)
 	n.call("start", n.global_position, i * 1.4)
 	n.visible = false
-	gulls.append({"n": n, "s": "round", "who": -1, "t": 0.0})
+	gulls.append({"n": n, "s": "round", "who": -1, "crab": -1, "t": 0.0})
 
 
 func _lay_four(from: int) -> void:
@@ -170,9 +173,9 @@ func _lay_crabs() -> void:
 	for i in 4:
 		var n := small(GameProps.make(&"bch_crab"), 70.0)
 		add_child(n)
-		tale.call("_hat", n, [Color(0.95, 0.45, 0.6), Color(0.4, 0.75, 0.95), Color(1.0, 0.8, 0.35), Color(0.6, 0.85, 0.5)][i], Vector3(0, 0.42, 0), 0.9)
+		var hat: Node3D = tale.call("_hat", n, [Color(0.95, 0.45, 0.6), Color(0.4, 0.75, 0.95), Color(1.0, 0.8, 0.35), Color(0.6, 0.85, 0.5)][i], Vector3(0, 0.42, 0), 0.9)
 		n.visible = false
-		crabs.append({"n": n, "who": -1, "t": 0.0, "at": Vector2(-14.0 + 7.0 * i, 46.0), "s": 0})
+		crabs.append({"n": n, "hat": hat, "hat_at": hat.transform, "bare": false, "who": -1, "t": 0.0, "at": Vector2(-14.0 + 7.0 * i, 46.0), "s": 0})
 
 
 func _want_host() -> void:
@@ -237,9 +240,11 @@ func begin() -> void:
 		(g_.n as Node3D).visible = true
 		g_.s = "round"
 		g_.who = -1
+		g_.crab = -1
 	for c in crabs:
 		c.who = -1
 		c.s = 0
+		_hat_on(c)
 		(c.n as Node3D).visible = twist == CRABS
 	_host_says(["Mind the gulls! Please.", "Oh my. All of them. Now.", "Are those... party hats?"][twist], &"happy" if twist != ATONCE else &"worried")
 
@@ -278,7 +283,7 @@ func _process(delta: float) -> void:
 		if _todo.is_empty() and not _asked:
 			for id in MODELS:
 				ReaderScript.ask("res://assets/models/games/%s.glb" % id)
-			_sounds.ask(HEARD)
+			_sounds.ask(HEARD, HOSTS)
 			_todo = pieces()
 			return
 		if not _asked and MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
@@ -470,8 +475,17 @@ func _gull(g_: Dictionary, delta: float) -> void:
 			n.call("wheel", tide.call("_over", Vector2(-4.0 + 3.0 * sin(i * 2.0), 32.0), 6.0 + 0.8 * i), 9.0 + 1.6 * i, 7.0)
 			_next -= delta / gulls.size()
 			if state == ON and _next <= 0.0 and int(n.get("state")) == GullScript.FLY:
-				var k := _pick(q)
-				if k >= 0:
+				var cr := _pick_hat()
+				var k := _pick(q) if cr < 0 else -1
+				if cr >= 0:
+					g_.s = "down"
+					g_.crab = cr
+					g_.who = -1
+					g_.t = 0.0
+					n.call("land", _at(crabs[cr].at, 0.55))
+					n.call("call_out", "gull_%d" % (1 + randi() % 6), 2.0)
+					_next = 0.8
+				elif k >= 0:
 					var u := turtles[k]
 					g_.s = "down"
 					g_.who = k
@@ -485,8 +499,9 @@ func _gull(g_: Dictionary, delta: float) -> void:
 			# It comes down where the turtle has got to, not where it was.
 			var k := int(g_.who)
 			var curve: Array[Vector3] = n.get("_curve")
-			if k >= 0 and curve.size() == 4 and int(n.get("state")) == GullScript.LAND:
-				var on := _at((turtles[k].at as Vector2) + Vector2(0.45, 0.2))
+			var cr := int(g_.crab)
+			if (k >= 0 or cr >= 0) and curve.size() == 4 and int(n.get("state")) == GullScript.LAND:
+				var on := _at((turtles[k].at as Vector2) + Vector2(0.45, 0.2)) if cr < 0 else _at(crabs[cr].at, 0.55)
 				curve[2] += on - curve[3]
 				curve[3] = on
 			if q.distance_to(beach.call("here")) < SCARES and n.global_position.y - _at(q).y < 3.6:
@@ -495,6 +510,8 @@ func _gull(g_: Dictionary, delta: float) -> void:
 			if bool(n.call("is_down")):
 				if g_.has("shy"):
 					_off_it_goes(g_)
+				elif cr >= 0:
+					_takes_hat(g_)
 				elif float(g_.t) > 0.0 and _grabs(g_, q):
 					pass
 				else:
@@ -503,7 +520,9 @@ func _gull(g_: Dictionary, delta: float) -> void:
 						_off_it_goes(g_)
 		"up":
 			var k := int(g_.who)
-			if k >= 0:
+			if int(g_.crab) >= 0:
+				_with_hat(g_, q)
+			elif k >= 0:
 				var u := turtles[k]
 				var m: Node3D = u.n
 				m.global_position = n.global_position + Vector3(0, -0.42, 0)
@@ -585,7 +604,80 @@ func _off_it_goes(g_: Dictionary) -> void:
 	n.call("up")
 	g_.s = "up"
 	g_.who = -1
+	g_.crab = -1
 	g_.t = 0.0
+
+
+# --- the hats ------------------------------------------------------------------------------------------------------
+
+## A crab with a turtle on it and a hat on, that no gull has its eye on yet.
+func _pick_hat() -> int:
+	if twist != CRABS:
+		return -1
+	for j in crabs.size():
+		if int(crabs[j].who) >= 0 and not bool(crabs[j].bare) and not gulls.any(func(o: Dictionary) -> bool: return int(o.crab) == j):
+			return j
+	return -1
+
+
+func _takes_hat(g_: Dictionary) -> void:
+	var c := crabs[int(g_.crab)]
+	var n: Node3D = g_.n
+	if bool(c.bare) or int(c.who) < 0:
+		_off_it_goes(g_)
+		return
+	c.bare = true
+	# He puts it down to say something about it. It lands on its back.
+	var u := turtles[int(c.who)]
+	u.s = BACK
+	u.t = 0.0
+	u.tip = 0.0
+	c.who = -1
+	snd("beach/snip", (c.n as Node3D).global_position, 4.0, 1.3)
+	snd("beach/snip", (c.n as Node3D).global_position, 4.0, 1.5)
+	g_.s = "up"
+	g_.t = 0.0
+	n.call("up")
+	var q: Vector2 = c.at
+	n.call("go", tide.call("_over", q + Vector2(24.0 if q.x < 0.0 else -24.0, -4.0), 6.5), 4.0)
+	if not _said.has("hat"):
+		_said["hat"] = true
+		_host_says("Oh no. Not his hat!", &"worried")
+
+
+func _with_hat(g_: Dictionary, q: Vector2) -> void:
+	var c := crabs[int(g_.crab)]
+	var n: Node3D = g_.n
+	var hat: Node3D = c.hat
+	hat.global_position = n.global_position + Vector3(0, -0.38, 0)
+	var p := player.global_position
+	if Vector2(p.x - n.global_position.x, p.z - n.global_position.z).length() < 2.6 and not player.is_on_floor() and n.global_position.y - _at(q).y < 5.5:
+		g_.crab = -1
+		g_.t = 0.0
+		snd("beach/gull_%d" % (1 + randi() % 6), n.global_position, 4.0)
+		burst(&"puff", n.global_position, Color(1, 1, 1), 6, 0.9, 0.6, 0.8, 0.3)
+		# Back to him, by air.
+		var from := hat.global_position
+		var tw := hat.create_tween()
+		tw.tween_method(func(k: float) -> void:
+			hat.global_position = from.lerp((c.n as Node3D).global_position + Vector3(0, 0.5, 0), k) + Vector3(0, sin(PI * k) * 1.8, 0)
+			hat.rotation.y = k * TAU * 2.0, 0.0, 1.0, 0.7)
+		tw.tween_callback(func() -> void:
+			_hat_on(c)
+			snd("vegas/ding", (c.n as Node3D).global_position, -3.0, 1.5)
+			burst(&"heart", (c.n as Node3D).global_position + Vector3(0, 0.9, 0), Color(1.0, 0.6, 0.72), 2, 0.4, 0.7, 0.9, 0.3))
+	elif float(g_.t) > 5.0:
+		# It suits the gull.
+		g_.crab = -1
+		g_.t = 0.0
+		hat.visible = false
+
+
+func _hat_on(c: Dictionary) -> void:
+	c.bare = false
+	var hat: Node3D = c.hat
+	hat.transform = c.hat_at
+	hat.visible = true
 
 
 # --- the crabs -----------------------------------------------------------------------------------------------------
@@ -598,6 +690,11 @@ func _crab(c: Dictionary, delta: float) -> void:
 	var q: Vector2 = c.at
 	var to := q
 	var k := int(c.who)
+	if bool(c.bare):
+		# Down on his plate, eyes on the sky, claws going.
+		n.global_position = _at(q, -0.05)
+		n.rotation.y += 0.5 * sin(_beat * 9.0) * delta
+		return
 	if k < 0:
 		for j in turtles.size():
 			if int(turtles[j].s) in [WALK, REST, BACK] and not crabs.any(func(o: Dictionary) -> bool: return int(o.who) == j) and not gulls.any(func(o: Dictionary) -> bool: return int(o.who) == j):
@@ -626,7 +723,7 @@ func _crab(c: Dictionary, delta: float) -> void:
 	var moving := d.length() > 0.3
 	if moving:
 		# (Sideways, and in fits: two seconds on, one to think.)
-		var v := 3.0 if fposmod(_beat + i * 0.8, 2.6) < 1.9 else 0.0
+		var v := (3.0 if k < 0 else 2.0) if fposmod(_beat + i * 0.8, 2.6) < 1.9 else 0.0
 		c.at = q + d.normalized() * minf(v * delta, d.length())
 		if v > 0.0 and fposmod(_beat, 0.4) < delta:
 			snd("beach/scuttle", n.global_position, -12.0)
@@ -680,6 +777,7 @@ func _thirteenth(delta: float) -> void:
 		# Down they come, all four, in a row, and only look.
 		for i in gulls.size():
 			gulls[i].s = "watch"
+			gulls[i].crab = -1
 			(gulls[i].n as Node3D).call("land", _at(Vector2(-0.6 + 1.5 * i, 24.6 + 0.3 * (i % 2))))
 		tide.set("quiet", 0.8)
 	var s := float(_gone.get_meta(&"s")) + delta * 0.95
@@ -730,11 +828,14 @@ func stop() -> void:
 	for u in turtles:
 		if int(u.s) != HOME:
 			(u.n as Node3D).hide()
+	for c in crabs:
+		_hat_on(c)
 	for g_ in gulls:
 		var n: Node3D = g_.n
 		for k: String in ["had", "sat", "shy"]:
 			g_.erase(k)
 		g_.who = -1
+		g_.crab = -1
 		n.hide()
 	for c in crabs:
 		(c.n as Node3D).hide()

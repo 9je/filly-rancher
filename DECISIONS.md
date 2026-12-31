@@ -2010,3 +2010,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Wood, caves, beach, later visits:** each has one thing to do again from a scene in the show, a different kind of day each visit, bits once a day. The hydra throws you to its wrong side, so the way out is past it. The boulder follows your own top speed: sprinting does not outrun it. The hydra and the zap apples never run at once; the boat waits while turtles cross.
 - **Never explained in words:** the turtle with a sun on its shell; the organ that plays with Pinkie sent; the yellow drum's colors in the snowball.
 - **tools/away.sh** films only while the owner is away. One touch of the idle clock is nobody (it went back to 0 by itself after each film); three in half a minute are.
+- Pony games, round two: seven more have a second turn (captions only, no new voices). A pony hidden by her own game is shown again however it ends. A game is never saved: loading puts you at home.
+- Berry's tub fills from 1.0 m and stops at 1.5 m. Redheart's mattress swings under a faller once, within 2.1 m. Carrot Top's snapped vine costs 0.45, so holding on does not win.
+- What a Diamond Dog holds up comes out of the ground BESIDE you, on the right: straight ahead your own head hid it.
+- Winsome Falls: the edge of the old Everfree backdrop is cut out of the hill behind it, and the tree in front of the falls stands on the left bank.
+- **Home:** each pony ties one strip a day on her pen's top rail, kept by her uid; nopony ties beside those of one who was sent. A lamp at the gate from dusk: down, and that pen goes to bed (+0.05 happiness once an evening, no bits). It lights itself the night a pony is sent from there and every third night after; nothing explains it. "Pass It On" at the gate is ours, not the show's.
+- **Home:** gems lie in a heap by the gate and are yours when you walk up; the Market and the chute still collect the rest. By day food goes before a hello. With a pony following you, E at a gate puts her in before it touches the lamp.
+- Braeburn's buckball clears the tour's tower and cart off the field; pulling his cart, the lens stands back.

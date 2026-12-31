@@ -25,6 +25,8 @@ const RED := Color(1.0, 0.25, 0.2)
 const PROPS: Array[StringName] = [&"cone", &"cone_lamp", &"find_dizzy", &"cc_puff", &"sf_pin", &"vg_shades"]
 ## The line you are to run: how far to the end of it, cones either side, this far apart.
 const LINE := 9.6
+## From the wheel to where the line begins: nearer, and your own lens had the wheel's rim in it all the way (film, 2026-12-31).
+const CLEAR := 2.4
 const STEP := 1.9
 
 var dir := Vector3.BACK
@@ -354,7 +356,7 @@ func _rise() -> void:
 	_step += 1
 	if i < TURNS.size() * 2:
 		var d := (right * (1.0 if i % 2 == 0 else -1.0)).rotated(Vector3.UP, TURNS[i / 2])
-		var bad := _in_the_way(c, d, 5.6, 5.8, _least) + TURNS[i / 2] * TURNS[i / 2] * 0.05
+		var bad := _in_the_way(c, d, 6.2, 6.2, _least) + TURNS[i / 2] * TURNS[i / 2] * 0.05
 		if bad < _least:
 			_least = bad
 			along = d
@@ -364,7 +366,7 @@ func _rise() -> void:
 		var front := along.cross(Vector3.UP)
 		if front.dot(player.global_position - c) < 0.0:
 			front = -front
-		wheel = model(&"find_dizzy", on_ground(c - along * 5.2 - front * 0.6), 1.0, front)
+		wheel = model(&"find_dizzy", on_ground(c - along * 6.2 - front * 0.6), 1.0, front)
 		_disc = wheel.find_child("Wheel", true, false) as Node3D
 		_cage = wheel.find_child("Cage", true, false) as Node3D
 		foot = on_ground(wheel.global_position + front * 1.5)
@@ -402,9 +404,9 @@ func _aside() -> Vector3:
 	return along.cross(Vector3.UP).normalized()
 
 
-## `s` metres along the line, from its beginning at the foot of the wheel.
+## `s` metres along the line, from its beginning, CLEAR of the wheel.
 func _line(s: float) -> Vector3:
-	return on_ground(foot + along * s)
+	return on_ground(foot + along * (CLEAR + s))
 
 
 func _dizzy(delta: float) -> void:
@@ -787,7 +789,7 @@ func bot(want_win: bool) -> Dictionary:
 				return {"to": foot}
 			if sub != &"run":
 				return {}
-			var s := (player.global_position - foot).dot(along)
+			var s := (player.global_position - foot).dot(along) - CLEAR
 			return {"to": _line(clampf(s + (1.6 if _far else -1.6), 0.0, LINE + 0.6)) - _aside() * sin(_sway + 0.5) * _level * 1.2}
 		&"sky":
 			var best := {}

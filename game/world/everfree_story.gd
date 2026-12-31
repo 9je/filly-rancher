@@ -24,6 +24,7 @@ const TurnScript := preload("res://world/everfree_turn.gd")
 const ZapScript := preload("res://world/everfree_zap.gd")
 const HydraScript := preload("res://world/everfree_hydra.gd")
 const FacesScript := preload("res://world/everfree_faces.gd")
+const MeetsScript := preload("res://world/everfree_meets.gd")
 const JokeScript := preload("res://world/everfree_joke.gd")
 const OrganScript := preload("res://world/everfree_organ.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -97,6 +98,8 @@ var organ: Node3D
 var joke: Node3D
 ## The trees that have faces (world/everfree_faces.gd).
 var faces: Node3D
+## Who is met on the way in (world/everfree_meets.gd).
+var meets: Node3D
 var _scrap: Control
 var _camp_s := 0.0
 var _len := 0.0
@@ -137,6 +140,9 @@ func setup(deep_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	faces = FacesScript.new()
 	add_child(faces)
 	faces.call("setup", self)
+	meets = MeetsScript.new()
+	add_child(meets)
+	meets.call("setup", self)
 	_shut()
 
 
@@ -840,12 +846,18 @@ func _bridge_run(q: Vector2) -> void:
 		turn.call("start", _pack)
 
 
+## (Every half metre of the way's z, once: walked from the mouth each time it was asked, it was 2 to 4 ms.)
+var _zs := PackedFloat32Array()
 func _s_at(z: float) -> float:
-	var o: Vector3 = deep.get("o")
-	var s := 0.0
-	while s < _len and along(s).z - o.z < z:
-		s += 0.5
-	return s
+	if _zs.size() != int(ceilf(_len / 0.5)):
+		_zs.clear()
+		var o: Vector3 = deep.get("o")
+		for i in int(ceilf(_len / 0.5)):
+			_zs.append(along(0.5 * i).z - o.z)
+	for i in _zs.size():
+		if _zs[i] >= z:
+			return 0.5 * i
+	return 0.5 * _zs.size()
 
 
 ## Those who came with you, behind you, not in the lens.
@@ -1246,13 +1258,15 @@ func offer(p: Vector3) -> String:
 	if word != "" or int(hydra.get("state")) != 0:
 		return word
 	word = hydra.call("offer", p)
-	return word if word != "" else zap.call("offer", p)
+	if word == "":
+		word = zap.call("offer", p)
+	return word if word != "" or int(zap.get("state")) != 0 else String(meets.call("offer", p))
 
 
 func use() -> bool:
 	if int(organ.get("state")) != 0:
 		return bool(organ.call("use"))
-	return bool(after.call("use")) or bool(hydra.call("use")) or int(hydra.get("state")) == 0 and bool(zap.call("use"))
+	return bool(after.call("use")) or bool(hydra.call("use")) or int(hydra.get("state")) == 0 and (bool(zap.call("use")) or int(zap.get("state")) == 0 and bool(meets.call("use")))
 
 
 func lead() -> Node3D:

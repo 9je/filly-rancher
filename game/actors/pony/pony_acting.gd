@@ -269,6 +269,18 @@ static func envelope_of(path: String) -> PackedFloat32Array:
 	return out
 
 
+## The same on a worker, for whoever can wait a frame or two. (With no picture: at once.)
+static func envelope_soon(path: String, tree: SceneTree) -> PackedFloat32Array:
+	if tree == null or preload("res://systems/reader.gd").no_picture:
+		return envelope_of(path)
+	var out: Array[PackedFloat32Array] = []
+	var id := WorkerThreadPool.add_task(func() -> void: out.append(envelope_of(path)), false, "a line's loudness")
+	while not WorkerThreadPool.is_task_completed(id):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
+	return out[0]
+
+
 ## Slide the irises (eye-shader UV, about -0.08..0.08), on top of her own gaze.
 func gaze(offset: Vector2) -> void:
 	if _face != null:

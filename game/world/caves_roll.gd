@@ -288,7 +288,7 @@ func _process(delta: float) -> void:
 				_asked = true
 				for id in MODELS:
 					ReaderScript.ask("res://assets/models/games/%s.glb" % id)
-				_sounds.ask(HEARD)
+				_sounds.ask(HEARD, [&"maudpie"])
 			elif not MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 				_lay()
 		return

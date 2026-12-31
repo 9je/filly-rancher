@@ -34,6 +34,6 @@ One night it is night here, for the lanterns: `night` in tide_beach.gd, 0 to 1. 
 **Look at it.** `scenes/test/beach_cams.gd` (pictures from anywhere, any water), `scenes/test/beach_play.gd` (played with keys, from any turn; `--saved` saves and reloads in the middle), `scenes/test/beach_after_probe.gd` (the choice and the two visits, with real keys), `scenes/test/beach_side.gd` (one pony in the valley, at the arch, in the Everfree and here), `scenes/test/beach_boat_probe.gd` (the boat trip: `--as=good|bad|none|leave --twist=0..3 --gone=... --heart`), `test/test_beach_story.gd`, `test/test_beach_boat.gd`.
 
 **The nest** (2026-12-30, `world/beach_turtles.gd`). Every other day from the second after the last tide. E, "tap on an egg": twelve turtles go down the sand, and four gulls want them. Run at a gull and it goes; one that has a turtle is slow to climb, and lets go if you jump under it; one on its back wants a nose.
-- Days: **plain**; **all at once**; **crabs** (the ones in the party hats carry them down, sideways). 4 bits each, 16 more for all.
+- Days: **plain**; **all at once**; **crabs** (the ones in the party hats carry them down, sideways; the gulls take the hats, and a crab without his hat sits down till you jump and get it back). 4 bits each, 16 more for all.
 - Once, there is a thirteenth egg. What comes out has a sun on it and goes up the river. The gulls come down in a row and watch. Nopony says why. State beach_turtle_n, _day, _best, _paid, flag beach_turtle_sun.
 - The boat waits while they cross.

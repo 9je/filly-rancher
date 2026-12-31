@@ -83,10 +83,15 @@ const ANIMATION_PLAYER_PATH := ^"AnimationPlayer"
 ##     is not something anything downstream can use)
 ##
 ## A body ordered ahead (order()) is handed over as it is, already put together.
-static func build(data: PonyData, model_path_override: String = "", parts: Dictionary = {}) -> Node3D:
+## `on_stage`: her paint may be on already (ordered_painted()).
+static func build(data: PonyData, model_path_override: String = "", parts: Dictionary = {}, on_stage := false) -> Node3D:
 	var job: Dictionary = _collect(_order_key(data, model_path_override)) \
 		if parts.values().all(func(k: Variant) -> bool: return k == &"") and data != null and not _orders.is_empty() else {}
 	var pony: Node3D = job.get("body")
+	if pony != null and job.has("plain") and (not on_stage or not job.get("painted", false)):
+		for was: Array in job["plain"]:
+			(was[0] as MeshInstance3D).set_surface_override_material(was[1], was[2])
+		pony.remove_meta(ToonStyler.MARK_BODY)
 	if pony == null:
 		pony = _put_together(data, model_path_override, parts)
 	if pony != null:
@@ -181,6 +186,26 @@ static func _plain(model_path: String) -> Node3D:
 	PonyParts.wear(body, model_path, true)
 	PonyRigScript.attach_hair_simulation(body)
 	return body
+
+
+## AN ORDERED BODY PAINTED TOO, for whoever stands her on a stage (StageActor.at_hand; lag 1A, 2026-12-31: ToonStyler.style()
+## was 10 to 33 ms of the frame a guest came in, the first time for each): a bit a call, true when there is no more to do. A
+## pony of the ranch paints herself her own way (pony.gd), so if it is she who takes this body, it comes off again.
+const PAINT_USEC := 1500
+
+
+static func ordered_painted(data: PonyData, model_path_override: String = "") -> bool:
+	var job: Variant = _orders.get(_order_key(data, model_path_override))
+	if job == null or job["body"] == null or job.get("painted", false):
+		return true
+	if not job.has("paints"):
+		job["paints"] = {}
+		job["plain"] = []
+		for mi: MeshInstance3D in (job["body"] as Node).find_children("*", "MeshInstance3D", true, false):
+			for i in mi.get_surface_override_material_count():
+				job["plain"].append([mi, i, mi.get_surface_override_material(i)])
+	job["painted"] = ToonStyler.style(job["body"], &"pony", job["paints"], -1.0, Time.get_ticks_usec() + PAINT_USEC) >= 0
+	return job["painted"]
 
 
 ## `data` null: a plain body.

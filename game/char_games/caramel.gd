@@ -6,7 +6,7 @@ extends "res://char_games/char_game.gd"
 ##   2. GLADYS: she is the size of a cart and nothing scares her. She looks at you, scrapes the
 ##      ground, and comes: dead straight, and she cannot turn. Stand so that the coop door is behind
 ##      you, and be somewhere else when she gets there. In she goes; and straight out again through
-##      the roof, crosser. The second time she stays. Caramel is behind the coop.
+##      the roof, crosser. The second time she stays. Caramel peeks round the coop.
 ##   Or, the next time (turn_kind, never the same one twice running), THE SEEDS: he had one sack to look after. She has her head
 ##      in it. She cannot see a thing, but she hears hooves, and runs where she last heard them. Creep and she hears nothing; E is
 ##      a good loud stamp. Three stacks of hay: be behind one, and loud, and then not there. Each takes a third of the sack off
@@ -358,7 +358,8 @@ func _gladys(delta: float) -> void:
 		if turn_kind == &"seeds":
 			_sack_on()
 		pony_act(&"startle")
-		pony_to(on_ground(coop - toward * 2.4), 6.5)
+		# (Not right behind it: he peeks round its corner, where you can see him do it.)
+		pony_to(on_ground(coop - toward * 1.4 + toward.cross(Vector3.UP) * 2.5), 6.5)
 	show_mood(&"oh", 0.5)
 	var at := gladys.global_position
 	match g_state:

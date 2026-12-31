@@ -337,7 +337,8 @@ func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 		# (Seven a frame: the cake with its cherries, its puffs and all twenty of these in one was 38 ms.)
 		if i % 7 == 6:
 			await get_tree().process_frame
-		var c := Color.from_hsv(randf(), 0.7, 1.0)
+		# (A dozen colors, so that each is mixed once: tint_alike().)
+		var c := Color.from_hsv((randi() % 12) / 12.0, 0.7, 1.0)
 		var bit := model(&"confetti", p, 1.1)
 		tint(bit, c, 0.2)
 		bit.rotation = Vector3(randf(), randf(), randf()) * TAU
