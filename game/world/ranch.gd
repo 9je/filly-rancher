@@ -3002,6 +3002,19 @@ func valley_places() -> Node3D:
 	return _valley
 
 
+## BARRELS AND CRATES THAT SMASH (world/barrels.gd): lifted and thrown, bucked, or blown over, by what you are.
+const BarrelsScript := preload("res://world/barrels.gd")
+var _barrels: Node3D = null
+
+
+func barrels() -> Node3D:
+	if _barrels == null and player != null and _game_state != null and rnl_world != null and is_instance_valid(rnl_world):
+		_barrels = BarrelsScript.new()
+		add_child(_barrels)
+		_barrels.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _barrels
+
+
 ## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
 const PenHabitsScript := preload("res://world/pen_habits.gd")
 var _pen_habits: Node3D = null
@@ -8263,7 +8276,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		# (All of it: before her show has begun, in its middle, and nopony else's talk either. Owner 2026-12-24:
 		# "tumble ate an input".)
 		var game := hunt != null and hunt.encounters != null
-		other = other or (game and hunt.encounters.any_near(at))
+		other = other or (game and hunt.encounters.any_near(at)) or _barrels != null and String(_barrels.call("offer", at)) != ""
 		if game and hunt.encounters.any_live():
 			talk = []
 		# (On the cushion at a pen's gate E is the cushion's: Old Fennel, who stands by, took it.)
@@ -8633,6 +8646,11 @@ func _update_interaction() -> void:
 		_card_said = ""
 		_card(hud, "")
 		return
+	# (She has a barrel up, or a leg back: E is that till it is done.)
+	if _barrels != null and bool(_barrels.get("busy")):
+		var throws := String(_barrels.call("offer", player.global_position))
+		_card(hud, "" if throws == "" else "%s: %s" % [InputDeviceScript.hint(&"interact"), throws])
+		return
 	# (At somepony you keep who waits with her story, or in the middle of it, E is hers: Sweetie Belle's rings beside Twilight took it and
 	# said nothing, 2026-12-31. A key that the running game itself asks for still goes first, until you are in the story.)
 	var kept := _kept_offers(action)
@@ -8658,6 +8676,14 @@ func _update_interaction() -> void:
 			_card(hud, offer)
 			act3.work(get_process_delta_time(), Input.is_action_pressed(&"interact"),
 				fresh)
+			return
+	# A barrel to smash (world/barrels.gd) comes last of all.
+	if action.is_empty() and _barrels != null and _no_other_menu_open():
+		var barrel := String(_barrels.call("offer", player.global_position))
+		if barrel != "":
+			_card(hud, "%s: %s" % [InputDeviceScript.hint(&"interact"), barrel])
+			if fresh and bool(_barrels.call("use")):
+				_card_at = -CARD_LINGERS
 			return
 	_card(hud, InteractionScript.prompt_for(action, InputDeviceScript.hint(&"interact")))
 	if action.is_empty() or not fresh:
@@ -13305,7 +13331,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw", &"magic_duel", &"dragonshy",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_slumber", &"home_pass", &"home_evening", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_slumber", &"home_pass", &"home_evening", &"rematch", &"valley_places", &"barrels"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
