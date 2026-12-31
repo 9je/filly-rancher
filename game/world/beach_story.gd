@@ -24,6 +24,7 @@ const Bark := preload("res://ui/bark.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const AfterScript := preload("res://world/beach_after.gd")
 const BoatScript := preload("res://world/beach_boat.gd")
+const TurtlesScript := preload("res://world/beach_turtles.gd")
 
 const TOLL := 25
 ## The third day (the first is 0).
@@ -78,6 +79,8 @@ var _tune: StringName = &"hush"
 var after: Node3D
 ## The boat trip, on any later day (world/beach_boat.gd).
 var boat: Node3D
+## The nest, every other later day (world/beach_turtles.gd).
+var turtles: Node3D
 
 
 func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -94,6 +97,9 @@ func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	boat = BoatScript.new()
 	add_child(boat)
 	boat.call("setup", self)
+	turtles = TurtlesScript.new()
+	add_child(turtles)
+	turtles.call("setup", self)
 	_gate()
 
 
@@ -2343,7 +2349,10 @@ func offer(from: Vector3) -> String:
 				return "Show her the cord"
 			if q.y > 38.0 and float(tide.call("depth", q.x, q.y + 1.6)) > 0.0:
 				return "Give it to the sea"
-	return boat.call("offers", q)
+	if int(turtles.get("state")) != 0:
+		return ""
+	var egg: String = turtles.call("offers", q)
+	return egg if egg != "" else boat.call("offers", q)
 
 
 func use() -> bool:
@@ -2372,6 +2381,8 @@ func use() -> bool:
 			_let_go()
 		"the boat trip":
 			boat.call("go")
+		"tap on an egg":
+			turtles.call("begin")
 		_:
 			return pay()
 	return true
