@@ -333,11 +333,24 @@ func _sound_call(method: StringName, args: Array) -> void:
 func open() -> bool:
 	if _open:
 		return false
-	# Escape held over a scene is its skip (Cinematic's pill), not a pause.
-	if Cinematic.is_playing():
+	# OVER A SCENE TOO (owner 2026-12-31: "Pause works in every state"). It said no there, so a press of Esc in a scene did nothing at all.
+	# (The ranch's own can_open says no to every menu over a scene; what else could be up is asked here.)
+	_over_scene = Cinematic.is_playing()
+	if _over_scene:
+		if not _nothing_up():
+			return false
+	elif can_open.is_valid() and not bool(can_open.call()):
 		return false
-	if can_open.is_valid() and not bool(can_open.call()):
-		return false
+	_want = 0.0
+	_tap = false
+	Cinematic.held = true
+	_layer_was = layer
+	layer = OVER_ALL
+	_step_up()
+	if _over_scene:
+		_rows_were = hidden_rows
+		# (Nor saved, loaded or set free in the middle of one: half of it is on its marks.)
+		hidden_rows = hidden_rows + ([Row.SAVE, Row.LOAD, Row.UNSTUCK] as Array[int])
 	if settings == null:
 		settings = SettingsScript.new()
 	_page = Page.MAIN
@@ -401,7 +414,43 @@ func close() -> void:
 		_settings_menu.discard_and_close()
 	visible = false
 	set_process(false)
+	Cinematic.held = false
+	layer = _layer_was
+	_step_up()
+	if _over_scene:
+		_over_scene = false
+		hidden_rows = _rows_were
 	closed.emit()
+
+
+## A PAUSE IS ALWAYS SEEN: while it is up it is drawn over a scene's bars (90) and over any sheet the ranch or a story goes black with (80 to 91), which
+## stands still with the world: Esc while asleep was a black screen with no way out. Loading and the epilogue (120) stay over it.
+const OVER_ALL := 96
+## It was opened over a scene (without the rows that would pull the set from under it).
+var _over_scene := false
+var _layer_was := 3
+var _rows_were: Array[int] = []
+## Esc went down over a scene: let go, it was a tap, and that is a pause; held, it skips (systems/cinematic.gd SKIP_HOLD).
+var _tap := false
+## A press that found the screen black (a door, a bed): answered as soon as there is something to see.
+var _want := 0.0
+const WANT := 4.0
+
+
+func _exit_tree() -> void:
+	if _open:
+		Cinematic.held = false
+
+
+func _step_up() -> void:
+	if _settings_menu != null and _settings_menu.get_parent() is CanvasLayer:
+		(_settings_menu.get_parent() as CanvasLayer).layer = layer + 1
+
+
+## None of the ranch's other menus (a talk is not one: the pause goes over it).
+func _nothing_up() -> bool:
+	var r := get_parent()
+	return r == null or not r.has_method(&"blocking_menu") or String(r.call(&"blocking_menu")) in ["", "talk"]
 
 
 func is_open() -> bool:
@@ -420,6 +469,12 @@ func selected_index() -> int:
 ## page is actually up, so a paused ranch with the compendium open costs nothing.
 func _process(delta: float) -> void:
 	_anim_t += delta
+	if not _open:
+		_want -= delta
+		if _want <= 0.0 or open():
+			_want = 0.0
+			set_process(_open)
+		return
 	if _open and _page == Page.MAIL and _stage != null:
 		_stage.queue_redraw()
 
@@ -621,9 +676,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if settings_menu_open():
 		return
 	if not _open:
-		if event.is_action_pressed(&"pause"):
-			if open():
+		if event.is_action_released(&"pause") and _tap:
+			_tap = false
+			# (Not when it was the skip, and the bars are going: held a second and a bit, it did both.)
+			if Cinematic.is_playing() and Cinematic.shared(get_tree()).may_be_skipped():
+				open()
+		elif event.is_action_pressed(&"pause"):
+			if Cinematic.is_playing() and event.is_action(&"ui_cancel") and Cinematic.shared(get_tree()).may_be_skipped():
+				_tap = true
+			elif open():
 				get_viewport().set_input_as_handled()
+			elif _nothing_up() and get_parent() != null and get_parent().get("boot_done") != false:
+				_want = WANT
+				set_process(true)
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause"):
 		back()

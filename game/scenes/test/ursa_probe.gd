@@ -88,7 +88,7 @@ func _run() -> void:
 	story = ranch.call("get_story")
 	world = ranch.get("_world")
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "late_cart_seen", "tumble_joined",
-			"stray_down", "rec_done", "lz_done", "saw_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", (load("res://world/first_sight.gd") as Script).get("DONE")]:
+			"stray_down", "rec_done", "lz_done", "saw_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", "swarm_done", (load("res://world/first_sight.gd") as Script).get("DONE")]:
 		story.call("set_flag", f)
 	story.call("set_var", "cal_rainbow_run", 11)
 	# (Day 13 has had its story: with all the others over, hers would come that very morning.)
@@ -228,6 +228,10 @@ func _morning() -> void:
 	_ok(n.get("_town").find_children("*", "Node3D", false, false).size() >= 5, "the print, the tag, the tank")
 	_stand(-13.0, -29.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 3, 20.0), "she measures it")
+	if int(n.get("state")) != 3:
+		var h: Object = ranch.get("happenings")
+		print("URSA WHY state %s far %.1f floor %s film %s scene_free %s out %s sleeping %s phase %s at %s" % [n.get("state"), n.call("_far", n.SQUARE), player.is_on_floor(),
+			Cinematic.is_playing(), ranch.call("scene_free"), h.call("out_and_free"), ranch.get("_sleeping"), world.call("phase"), player.global_position])
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 0 and not Cinematic.is_playing(), 30.0), "and goes on with it")
 	_ok(bool(story.call("has_flag", "ursa_seen")), "ursa_seen")
 	_stand(60.0, 20.0)

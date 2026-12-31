@@ -133,7 +133,7 @@ func tick(phase: int, day: int) -> void:
 		_light_the_box()
 	elif kind != LANTERNS:
 		_strike_box()
-	if kind != &"" and _told_day != day and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
+	if kind != &"" and _told_day != day and bool(ranch.call("by_itself")) and not Cinematic.is_playing():
 		_told_day = day
 		_toast("There's a light down by the river" if kind == LANTERNS else "That gull is back. It wants you to follow")
 
@@ -180,7 +180,7 @@ func _go_ahead() -> void:
 	h.face(player.global_position)
 	h.express(&"happy", 0.2)
 	Bark.pop(h, "It's a very low tide. Come on!", 3.0, h.id)
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	if not is_instance_valid(h) or h.is_queued_for_deletion():
 		return
 	var m: Vector3 = tale.beach.get("MOUTH")
@@ -190,6 +190,9 @@ func _go_ahead() -> void:
 	h.clip(&"trot")
 	for p in way:
 		while is_instance_valid(h) and not h.is_queued_for_deletion():
+			if get_tree().paused:
+				await get_tree().process_frame
+				continue
 			var a := h.global_position
 			var d := (p - a) * Vector3(1, 0, 1)
 			var dt := get_process_delta_time()
@@ -714,7 +717,7 @@ func _one_for_each() -> void:
 
 ## THEY ALL GO. Over the dry sand, off the flats, out; and you see where to.
 func _all_go() -> void:
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	if state != BUSY or not is_instance_valid(_set):
 		return
 	tale.set_flag(LIT)

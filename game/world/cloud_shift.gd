@@ -10,6 +10,7 @@ extends Node3D
 ## cloud_done (the first shift is over), cloud_hers (she is yours); vars cloud_order [cycle, Weather, snow],
 ## cloud_flakes, cloud_day (the last day worked), cloud_her (who winds the winch).
 
+const HeldStill := preload("res://world/held_still.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -492,9 +493,13 @@ func _seat_on(n: Node3D) -> void:
 	player.set_physics_process(false)
 	if not get_tree().process_frame.is_connected(_ride_frame):
 		get_tree().process_frame.connect(_ride_frame)
+	# (On it now, not with the next frame: the ride home began with one picture of her standing six meters off it.)
+	_ride_frame()
 
 
 func _ride_frame() -> void:
+	if get_tree().paused:
+		return
 	if _seat_node == null:
 		return
 	var delta := get_process_delta_time()
@@ -545,7 +550,7 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float)
 	var at := Node3D.new()
 	_seat_node.add_child(at)
 	at.position = look
-	get_tree().create_timer(time + 4.0).timeout.connect(func() -> void:
+	get_tree().create_timer(time + 4.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(eye):
 			eye.queue_free()
 		if is_instance_valid(at):
@@ -597,14 +602,15 @@ func _ride_up() -> void:
 				snd("wind_loop", seat.global_position, -6.0, 30.0)},
 		{"time": 4.4, "setup": func() -> Dictionary:
 			_streaks = true
-			return _aboard(Vector3(2.6, 0.6, 6.0), Vector3(1.8, 0.2, 5.2), Vector3(0, 3.6, -1.0), 4.4, 62.0), "call": func() -> void:
+			return _aboard(Vector3(2.6, 0.6, 6.0), Vector3(1.8, 0.2, 5.2), Vector3(0.6, 2.2, -1.0), 4.4, 62.0), "call": func() -> void:
 				Cinematic.cue(self).tween_method(_fog, 0.0, 1.0, 3.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 				if guide != null and first:
 					say(guide, "white", "Eyes open. This is the good bit.")},
 		# In the white, the one place for the other.
 		{"time": 3.0, "setup": func() -> Dictionary:
 			_over_there()
-			return _aboard(Vector3(1.6, 1.5, -3.6), Vector3(1.2, 1.4, -3.2), Vector3(0.6, 1.15, 0), 3.0, 46.0)},
+			# (From her other side: from the right one, all there was of Dash was a wing.)
+			return _aboard(Vector3(-1.9, 1.5, -4.3), Vector3(-1.6, 1.4, -4.0), Vector3(0.7, 1.35, 0), 3.0, 50.0)},
 		{"time": 8.5, "setup": func() -> Dictionary:
 			Cinematic.cue(self).tween_method(_fog, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE)
 			_streaks = false
@@ -682,6 +688,8 @@ func _arrive(first: bool) -> void:
 		her.set_yaw(120.0)
 		her.clip(&"sit")
 		her.express(&"deadpan", 0.0)
+		# (A heart over her: she is the one up here who comes home with you. actors/player/catch_mark.gd)
+		her.add_to_group(&"can_win")
 	if first:
 		await _hello()
 	mode = "climb"
@@ -762,6 +770,11 @@ func here() -> Vector3:
 ## round you that is wider than the lens stands off, beyond you and to the right; when you turn about she goes round it, and what
 ## of it lies behind the lens is behind the lens. Over your head at all times.
 const RING := 7.0
+## She picks up speed (she stood at the dock, and in the next frame she was going 42 m/s: played, 2026-12-31), and tops out at a
+## bit more than you can run.
+const PICKS_UP := 26.0
+const TOP := 17.0
+var _pace := 0.0
 const ASIDE := 0.62
 static func beside_you(at: Vector3, you: Vector3, lens: Vector3, ahead: Vector3, delta: float) -> Vector3:
 	var off := at - you
@@ -779,6 +792,14 @@ static func beside_you(at: Vector3, you: Vector3, lens: Vector3, ahead: Vector3,
 	return you + Vector3(cos(now) * far, up, sin(now) * far)
 
 
+func _flies(to: Vector3, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var way := to - guide.global_position
+	_pace = minf(way.length() / delta, minf(TOP, _pace + PICKS_UP * delta))
+	guide.global_position += way.limit_length(_pace * delta)
+
+
 ## Flying along with you, where you can see her.
 func _escort(delta: float) -> void:
 	if guide == null or not guide.visible:
@@ -787,7 +808,7 @@ func _escort(delta: float) -> void:
 	if cam == null:
 		return
 	if mode != "climb":
-		guide.global_position = beside_you(guide.global_position, player.global_position, cam.global_position, -cam.global_basis.z, delta)
+		_flies(beside_you(guide.global_position, player.global_position, cam.global_position, -cam.global_basis.z, delta), delta)
 		_turn(guide, player.global_position, 1.0 - exp(-5.0 * delta))
 		return
 	var p := here()
@@ -796,7 +817,7 @@ func _escort(delta: float) -> void:
 	while i < steps.size() and p.z < (steps[i] as Vector3).z + 2.4:
 		i += 1
 	var goal: Vector3 = city.call("at", (steps[i] as Vector3) + Vector3(2.8, 2.0, -1.0) if i < steps.size() else Vector3(2.5, 9.6, 19.0))
-	guide.global_position = guide.global_position.lerp(goal, 1.0 - exp(-2.6 * delta))
+	_flies(guide.global_position.lerp(goal, 1.0 - exp(-2.6 * delta)), delta)
 	_turn(guide, player.global_position, 1.0 - exp(-5.0 * delta))
 
 
@@ -1566,7 +1587,7 @@ static func key(action: StringName) -> String:
 
 
 func secs(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await HeldStill.secs(self, s)
 
 
 var _timers: Array[Tween] = []
@@ -1595,9 +1616,13 @@ static func yaw_to(a: Vector3, b: Vector3) -> float:
 	return atan2(-(b.x - a.x), -(b.z - a.z))
 
 
+## Kept once heard: read from the disk again for every hoof and bounce it was a file read in the middle of play.
+var _heard := {}
 func snd(id: String, at: Vector3, db := 0.0, reach := 9.0, pitch := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load("res://assets/audio/scenes/%s.wav" % (id if "/" in id else "cloud/" + id))
+	if not _heard.has(id):
+		_heard[id] = load("res://assets/audio/scenes/%s.wav" % (id if "/" in id else "cloud/" + id))
+	p.stream = _heard[id]
 	p.volume_db = db
 	p.unit_size = reach
 	p.max_distance = reach * 8.0

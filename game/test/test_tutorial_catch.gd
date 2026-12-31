@@ -36,5 +36,5 @@ func test_a_drifter_caught_ticks_the_first_lesson() -> void:
 	assert_true(drifter.is_stock(), "sanity: one of the crowd")
 	ranch._on_pony_captured(drifter)
 	var first: Dictionary = ranch._board.tutorial_rows()[0] if not ranch._board.tutorial_rows().is_empty() else {}
-	assert_true(first.is_empty() or String(first.get("id", "")) != "tutorial_catch",
-		"the catch lesson is done and paid, so it has left the list")
+	assert_eq(String(first.get("id", "")), "tutorial_catch")
+	assert_true(bool(first.get("done", false)) and bool(first.get("paid", false)), "the catch lesson is done, paid, and ticked")

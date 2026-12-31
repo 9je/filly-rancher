@@ -606,14 +606,18 @@ func test_a_finished_tutorial_row_says_so_but_stays_pinned_until_it_is_claimed()
 	assert_false(bool(rows[0]["paid"]))
 
 
-func test_a_claimed_tutorial_row_comes_off_the_list() -> void:
+func test_a_paid_tutorial_row_stays_ticked_until_all_three_are_paid() -> void:
 	var board: RequestBoard = _board()
 	board.seed_tutorial()
 	board.on_caught(_any_data(), &"ranch")
 	board.claim(RequestBoardScript.TUTORIAL_IDS[0])
 	var rows: Array[Dictionary] = board.tutorial_rows()
-	assert_eq(rows.size(), 2)
-	assert_eq(String(rows[0]["id"]), RequestBoardScript.TUTORIAL_IDS[1])
+	assert_eq(rows.size(), 3, "it does not vanish: you see the tick")
+	assert_true(bool(rows[0]["done"]) and not bool(rows[1]["done"]))
+	for r in board._requests:
+		(r as Dictionary)["done"] = true
+		(r as Dictionary)["paid"] = true
+	assert_eq(board.tutorial_rows().size(), 0, "with the third they all go")
 
 
 func test_the_tutorial_ids_are_the_ids_seed_tutorial_actually_writes() -> void:

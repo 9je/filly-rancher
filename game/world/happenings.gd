@@ -730,7 +730,7 @@ func _rainbow_ring(at: Vector3) -> void:
 		ring.global_position = at
 		ring.look_at(_player().global_position, Vector3.UP)
 		ring.emitting = true
-		get_tree().create_timer(3.0).timeout.connect(ring.queue_free)
+		get_tree().create_timer(3.0, false).timeout.connect(ring.queue_free)
 
 
 ## DERPY'S MAIL MIX-UP: she drops in at the mailbox with a letter that is not yours (it is

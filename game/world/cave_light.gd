@@ -697,7 +697,7 @@ func _light_mark(k: int) -> void:
 
 
 func _hand_later() -> void:
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	if is_instance_valid(caves):
 		_hand_on(false)
 

@@ -11,6 +11,7 @@ extends Node3D
 ## State is in the story: flags apple_ticket, apple_met, apple_duel, apple_tags (the scooter),
 ## apple_done (she is out), apple_hers (she is yours). The days after that: world/apple_station.gd.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const ChaseScript := preload("res://world/apple_chase.gd")
@@ -21,6 +22,7 @@ const FunScript := preload("res://world/apple_fun.gd")
 const DaysScript := preload("res://world/apple_station.gd")
 const HerdScript := preload("res://world/apple_herd.gd")
 const HayScript := preload("res://world/apple_hay.gd")
+const GroundCue := preload("res://world/ground_cue.gd")
 
 const HOST := &"braeburn"
 const HER := &"scootaloo"
@@ -618,7 +620,7 @@ func _round(n: int) -> String:
 	var t := 0.0
 	var ticked := 0.0
 	while t < wait:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		var d := get_process_delta_time()
 		t += d
 		ticked -= d
@@ -648,7 +650,7 @@ func _round(n: int) -> String:
 	var his: float = [0.85, 0.72, 0.62][mini(n, 2)]
 	t = 0.0
 	while t < his:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		t += get_process_delta_time()
 		if Input.is_action_just_pressed(&"interact"):
 			bell_on = false
@@ -1113,6 +1115,8 @@ func ride_talk() -> void:
 
 func home() -> void:
 	mode = ""
+	for p in _pools:
+		p.visible = false
 	for f in _folk:
 		_awake(f.n, false)
 	fun.call("leave")
@@ -1163,6 +1167,7 @@ func _process(delta: float) -> void:
 		_run(delta)
 	elif mode == "run":
 		freight.global_position.x += FREIGHT_V * delta
+	_light_pools(delta)
 	if _busy or Cinematic.is_playing():
 		return
 	match mode:
@@ -1189,6 +1194,59 @@ func _chatter(delta: float) -> void:
 			f.k += 1
 			_say_t = 6.0
 			return
+
+
+# --- what there is to do -----------------------------------------------------------------------------------
+
+## A POOL OF GOLD LIGHT AT EVERYTHING HERE YOU HAVE NOT DONE (owner 2026-12-24: "idk if there's more to do in the applaoza place"):
+## the judge's three things, the barkeep, the dinner bell; the handcar when it waits; and when it is all done, the train home.
+const TO_CAR := Vector2(-17.2, -29.6)
+const TO_BAR := Vector2(-13.5, 0.36)
+const TO_NOON := Vector2(1.0, 12.0)
+const TO_TRAIN := Vector2(26.0, -31.4)
+
+
+static func to_do(at_: String, has: Callable) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if at_ == "ready":
+		return [TO_CAR] as Array[Vector2]
+	if at_ not in ["", "wait", "lead"]:
+		return out
+	if not has.call("apple_dust"):
+		for job: Array in [["apple_hats", FunScript.MARK], ["apple_weeds", FunScript.MOUTH + Vector2(0.9, 0)], ["apple_photo", FunScript.CAMERA]]:
+			if not has.call(job[0]):
+				out.append(job[1])
+	if out.is_empty() and at_ == "lead":
+		out.append(TO_NOON)
+	if not has.call("apple_salt"):
+		out.append(TO_BAR)
+	if has.call("apple_done") and not has.call("herd_done"):
+		out.append(HerdScript.BELL)
+	if out.is_empty() and has.call("apple_done"):
+		out.append(TO_TRAIN)
+	return out
+
+
+var _pools: Array[Decal] = []
+var _pools_t := 0.0
+func _light_pools(delta: float) -> void:
+	_pools_t -= delta
+	if _pools_t > 0.0:
+		return
+	_pools_t = 0.4
+	var on := not _busy and not Cinematic.is_playing() and String(fun.get("act")) == "" and String(days.get("act")) == ""
+	var all: Array[Vector2] = []
+	if on:
+		all = to_do(mode, flag)
+	while _pools.size() < all.size():
+		var p := GroundCue.make(Color(1.0, 0.82, 0.32), 1.15, 1.5)
+		add_child(p)
+		_pools.append(p)
+	for i in _pools.size():
+		_pools[i].visible = i < all.size()
+		if i < all.size():
+			# (In the saloon on its floor, not on the ground under it.)
+			_pools[i].global_position = salt.call("_floor", all[i]) if all[i] == TO_BAR else on_ground(all[i].x, all[i].y)
 
 
 # --- shared with the chase -------------------------------------------------------------------------------------
@@ -1228,7 +1286,7 @@ static func key(action: StringName) -> String:
 
 
 func secs(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await HeldStill.secs(self, s)
 
 
 ## Cues are tweens on one node: a skipped scene takes its unplayed ones with it.
@@ -1297,13 +1355,17 @@ const SOUNDS := {"skid": "strays/pat", "pop": "strays/pop", "jingle": "strays/ji
 	"ursa/crash": "ursa/crash", "ursa/far_step": "ursa/far_step", "ursa/sniff": "ursa/sniff"}
 
 
+## Kept once heard: read from the disk again for every hoof and bounce it was a file read in the middle of play.
+var _heard := {}
 func snd(id: String, at: Vector3, db := 0.0, reach := 9.0, pitch := 0.0) -> void:
 	var path := "res://assets/audio/scenes/%s.wav" % SOUNDS.get(id, "apple/" + id)
 	if not ResourceLoader.exists(path):
 		push_warning("apple_story: no sound %s" % path)
 		return
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load(path)
+	if not _heard.has(path):
+		_heard[path] = load(path)
+	p.stream = _heard[path]
 	p.volume_db = db
 	p.unit_size = reach
 	p.max_distance = reach * 8.0

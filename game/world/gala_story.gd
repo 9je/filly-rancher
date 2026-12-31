@@ -2235,7 +2235,7 @@ func _hold_you(on: bool) -> void:
 	else:
 		# A film that comes next takes the camera itself.
 		var n := _lens_n
-		get_tree().create_timer(0.12).timeout.connect(func() -> void:
+		get_tree().create_timer(0.12, false).timeout.connect(func() -> void:
 			if n == _lens_n:
 				_no_lens())
 		var v := player.get_node(^"Visuals") as Node3D
@@ -2343,7 +2343,7 @@ func hint(text: String) -> void:
 
 
 func secs(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout
 
 
 var _timers: Array[Tween] = []

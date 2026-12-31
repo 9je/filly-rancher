@@ -47,6 +47,9 @@ What was done then: gems worth 2 / 3 / 4 / 7 (were 4 / 10 / 26 / 85), a color qu
 | the Mayor's side: gold paint, 8 | 17,850 (and lens, lamp, lure, chute 3,160) |
 | the debt | 25,000, may be paid, need not be. Grows about 1,700 a day if you send nopony; over 40,000 (about Day 10) the Collectors fine you 500, then shut a gate, a pen, the beam |
 
+Barrels and crates (world/barrels.gd): 16 of them, about 2 bits each, 34 if you smash all of them on one day and 58 at the very most. A
+broken one is back two days later, so 17 a day in the long run. The same for all three kinds of pony. Not in the table below.
+
 ## Three players (none sends anypony; sets, tables and the debt left out)
 
 Income on the day / bought so far, in bits. A day is 20 minutes; two are awake for 15 of them, the third for 19.

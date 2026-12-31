@@ -554,7 +554,6 @@ func _snd(id: String, at: Vector3, db := 0.0) -> void:
 
 ## The first time out of the cleft: all of it at once, and what lives in it.
 func _first_look() -> void:
-	set_flag("gorge_seen")
 	var e: Node3D = (race.get("upper") as Array)[4]
 	for u: Node3D in race.get("upper"):
 		_eel(u, EelScript.GONE, 0.0)
@@ -592,6 +591,8 @@ func _first_look() -> void:
 	])
 	if is_instance_valid(bird):
 		bird.queue_free()
+	# (Once it has been seen: quit in the middle of it, and it never came again.)
+	set_flag("gorge_seen")
 
 
 func _eel(e: Node3D, out: float, jaw: float) -> void:

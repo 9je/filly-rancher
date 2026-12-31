@@ -1197,7 +1197,7 @@ func celebrate(player_at: Vector3) -> void:
 	_say(&"cheer", ROAR_AT)
 	if not is_inside_tree():
 		return
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(4.0, false).timeout
 	if is_instance_valid(self) and is_inside_tree():
 		for i in all.size():
 			if is_instance_valid(all[i]):
