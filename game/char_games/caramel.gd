@@ -567,7 +567,9 @@ func hint_point() -> Vector3:
 func play_shot() -> Array:
 	if g_state == &"" and got == 0:
 		# (The hens and where they are to go, in one picture, from behind the hens.)
-		return LookHere.wide(self, (chicks[1].global_position + chicks[2].global_position) * 0.5, door, 2.8)
+		# (From well behind the hens: they run off from you, and were under the edge of it.)
+		var hens := (chicks[1].global_position + chicks[2].global_position) * 0.5
+		return LookHere.wide(self, hens - _flat(door - hens) * 3.0, door, 2.8)
 	if gladys == null:
 		return []
 	if g_state == &"hatch" and g_t > 0.9:
