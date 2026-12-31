@@ -36,7 +36,7 @@ const WAY: Array[Vector3] = [Vector3(0, -2, 3.0), Vector3(0, 6, 4.0), Vector3(3,
 	Vector3(-2, 150, 15.0), Vector3(-2, 172, 15.0)]
 const BOG := Vector3(10, 77, 9.0)
 ## Kept clear of ferns and caps, x, z and how far round: where the manticore sits and where the mirror pool was (everfree_meets.gd).
-const CLEARINGS: Array[Vector3] = [Vector3(-2.2, 83.0, 5.6), Vector3(8.1, 20.0, 4.6)]
+const CLEARINGS: Array[Vector3] = [Vector3(-2.2, 83.0, 5.6), Vector3(9.6, 16.0, 4.6)]
 const BOG_WATER := -0.55
 const GORGE := Vector2(111.0, 130.0)
 const GORGE_DEEP := 24.0

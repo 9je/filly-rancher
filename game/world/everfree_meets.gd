@@ -19,7 +19,7 @@ const PINKIE := &"pinkiepie"
 ## Where (deep_everfree.gd CLEARINGS), clear of its trunks: his face can be seen from twelve metres before him.
 const MANTI := Vector2(-2.2, 83.0)
 const MANTI_LOOKS := Vector2(0.6, -0.8)
-const POOL := Vector2(8.1, 20.0)
+const POOL := Vector2(9.6, 16.0)
 const MIST_Z := 100.0
 const NEAR := 4.2
 const MOST_KNOCKS := 7
@@ -76,7 +76,7 @@ func _pieces() -> Array[Callable]:
 func _lay_manti() -> void:
 	if manti != null and is_instance_valid(manti):
 		manti.queue_free()
-	for id: String in ["Body", "Head", "Jaw", "Paw", "Thorn", "Tail"]:
+	for id: String in ["Body", "Head", "Jaw", "Paw", "Thorn", "Tail", "Cross", "Glad"]:
 		_parts.erase(id)
 	_naps = bool(tale.call("_flag", "wood_thorn")) or _sold()
 	var at: Vector3 = deep.call("at", MANTI.x, MANTI.y, -0.04)
@@ -87,6 +87,12 @@ func _lay_manti() -> void:
 		if n != null:
 			_parts[id] = n
 			n.set_meta(&"home", n.transform)
+	if not _naps:
+		for id: String in ["Cross", "Glad"]:
+			var eyes := manti.find_child(id + "*", true, false) as Node3D
+			eyes.reparent(_parts.Head)
+			_parts[id] = eyes
+			eyes.visible = id == "Cross"
 	if _sold():
 		manti.visible = false
 		var m := GameProps.make(&"wd_manti")
@@ -155,6 +161,8 @@ func offer(_p: Vector3) -> String:
 	if not _up or _busy > 0.0 or Cinematic.is_playing():
 		return ""
 	if manti.visible and _far(manti) < NEAR + 0.6:
+		if not _naps and bool(tale.call("_flag", "wood_thorn")):
+			return ""
 		return "scratch his ear" if _naps else "look at his paw"
 	if _far(pool) < 3.6 and _knocks.is_empty():
 		return "knock"
@@ -320,7 +328,10 @@ func _paw() -> void:
 	var turn := Basis(side, up, fwd)
 	var wide := _lens(base, turn, [Vector3(-1.9, 2.1, 6.4), Vector3(-3.4, 2.3, 5.4), Vector3(-0.4, 2.5, 7.2), Vector3(4.6, 2.6, 5.6)], [face_, pad, stand + up], stand)
 	var roars := _lens(base, turn, [Vector3(0.4, 1.9, 6.6), Vector3(-1.6, 1.9, 6.0), Vector3(4.0, 2.1, 6.4), Vector3(-3.2, 2.2, 5.0)], [face_, face_ + up * 0.8], stand)
-	var licks := _lens(base, turn, [Vector3(-3.6, 2.0, 4.8), Vector3(-2.6, 2.4, 6.0), Vector3(4.8, 2.4, 5.0), Vector3(-1.2, 2.4, 6.8)], [face_, stand + up * 1.3], stand)
+	# (Right under his chin for the last of it.)
+	var close_ := base + fwd * 2.75 - side * 0.35
+	close_.y = stand.y
+	var licks := _lens(base, turn, [Vector3(-4.4, 1.9, 4.4), Vector3(-3.4, 2.2, 5.8), Vector3(4.8, 2.2, 4.8), Vector3(-1.2, 2.4, 7.0)], [face_, close_ + up * 1.3], close_)
 	var out := func() -> void:
 		snd("beach/pull", pad, 4.0, 1.3)
 		snd("strays/pop", pad, 5.0, 1.2)
@@ -358,18 +369,21 @@ func _paw() -> void:
 				tw.parallel().tween_property(jaw, "rotation", h0 + Vector3(0.95, 0.12, 0), 0.14)
 				tw.tween_interval(0.95)
 				tw.tween_property(jaw, "rotation", h0 + Vector3(0.34, 0.12, 0), 0.25)},
-		{"from": licks, "look": face_.lerp(stand + up * 1.3, 0.5), "time": 3.2, "fov": 48.0,
+		{"from": licks, "look": close_ + up * 1.75 - fwd * 0.5, "time": 3.4, "fov": 48.0,
 			"call": func() -> void:
+				ranch.call("_place_player", close_, atan2(fwd.x, fwd.z))
+				(_parts.Cross as Node3D).visible = false
+				(_parts.Glad as Node3D).visible = true
 				var tw := Cinematic.cue(self)
-				tw.tween_property(manti, "rotation:x", 0.16, 0.45).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(manti, "rotation:x", 0.24, 0.45).set_trans(Tween.TRANS_SINE)
 				for i in 3:
-					tw.tween_property(head, "rotation", h0 + Vector3(0.62, 0.10, 0.10), 0.22)
-					tw.parallel().tween_property(jaw, "rotation", h0 + Vector3(0.80, 0.10, 0.10), 0.22)
+					tw.tween_property(head, "rotation", h0 + Vector3(0.80, -0.10, 0.12), 0.22)
+					tw.parallel().tween_property(jaw, "rotation", h0 + Vector3(1.05, -0.10, 0.12), 0.22)
 					tw.tween_callback(func() -> void:
-						snd("beach/pat_1", stand, 4.0, 0.62 + 0.05 * i)
-						burst(&"heart", stand + up * 1.9, Color(1.0, 0.55, 0.62), 2, 0.6, 0.9, 1.1, 0.35))
-					tw.tween_property(head, "rotation", h0 + Vector3(0.22, 0.10, -0.06), 0.28)
-					tw.parallel().tween_property(jaw, "rotation", h0 + Vector3(0.30, 0.10, -0.06), 0.28)
+						snd("beach/pat_1", close_, 4.0, 0.62 + 0.05 * i)
+						burst(&"heart", close_ + up * 2.2, Color(1.0, 0.55, 0.62), 2, 0.6, 0.9, 1.1, 0.35))
+					tw.tween_property(head, "rotation", h0 + Vector3(0.42, -0.10, -0.08), 0.28)
+					tw.parallel().tween_property(jaw, "rotation", h0 + Vector3(0.55, -0.10, -0.08), 0.28)
 				tw.tween_property(manti, "rotation:x", 0.0, 0.4)},
 	]
 	tale.set("_busy", true)
@@ -378,6 +392,12 @@ func _paw() -> void:
 	tale.set("_busy", false)
 	if not is_instance_valid(manti):
 		return
+	# (Back where there is room behind her for the lens.)
+	var back := base + fwd * 4.0 - side * 0.5
+	back.y = stand.y
+	ranch.call("_place_player", back, atan2(fwd.x, fwd.z))
+	(_parts.Cross as Node3D).visible = false
+	(_parts.Glad as Node3D).visible = true
 	manti.rotation.x = 0.0
 	th.visible = false
 	_story().call("set_flag", "wood_thorn")
@@ -451,7 +471,7 @@ func _pool(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 4.0)
 	var rock := _parts.Rock as Node3D
 	var home: Transform3D = rock.get_meta(&"home")
-	rock.transform = home.translated(Vector3(0, 0.24 * _shake, 0))
+	rock.transform = home.translated(Vector3(0, 0.36 * _shake, 0))
 	rock.rotation.z = 0.05 * _shake * sin(_t * 50.0)
 	(_parts.Glow as Node3D).scale = Vector3.ONE * (0.93 + 0.04 * sin(_t * 1.7) + 0.10 * _shake)
 

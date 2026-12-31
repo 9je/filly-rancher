@@ -504,29 +504,38 @@ def _manti_head(p, at, shut, tilt=0.0):
             c, s = math.cos(a), math.sin(a)
             p.tube(key, [q(c * r * .7, s * r * .7, zz), q(c * r * 1.15, s * r * 1.15, zz - .04), q(c * (r + l) + .10 * s, s * (r + l) - .16, zz - .20)], [.27, .22, .03], 8, 3)
     # The face.
-    p.ball("crust", (.60, .62, .46), q(0, .02, .22), (tilt, 0, 0), 18, 11)
-    p.tube("crust", [q(0, .42, .50), q(0, .10, .74), q(0, -.12, .92)], [.20, .20, .19], 11, 3, .8)
+    p.ball("carrot", (.60, .62, .46), q(0, .02, .22), (tilt, 0, 0), 18, 11)
+    p.tube("carrot", [q(0, .42, .50), q(0, .10, .74), q(0, -.12, .92)], [.20, .20, .19], 11, 3, .8)
     p.ball("maroon_d", (.17, .10, .11), q(0, -.06, 1.05), (tilt, 0, 0), 12, 7)
     for s in (-1, 1):
-        p.ball("crust_l", (.27, .19, .24), q(s * .19, -.24, .78), (tilt, 0, 0), 13, 8)
+        p.ball("crust", (.27, .19, .24), q(s * .19, -.24, .78), (tilt, 0, 0), 13, 8)
         p.tube("white", [q(s * .26, -.34, .92), q(s * .27, -.58, .93)], (.055, .006), 7, 2)
         for k in range(3):
             p.tube("white", [q(s * .36, -.18 - .06 * k, .88), q(s * .92, -.08 - .15 * k, .80)], (.012, .004), 4, 2)
         # Ears, out of the mane, dark inside.
-        p.tube("crust", [q(s * .52, .62, -.02), q(s * .72, 1.02, -.02), q(s * .86, 1.42, -.06)], [.23, .20, .02], 9, 3, .55)
+        p.tube("carrot", [q(s * .52, .62, -.02), q(s * .72, 1.02, -.02), q(s * .86, 1.42, -.06)], [.23, .20, .02], 9, 3, .55)
         p.tube("maroon_d", [q(s * .55, .74, .09), q(s * .71, 1.02, .08), q(s * .81, 1.28, .02)], [.11, .10, .01], 7, 3, .5)
+    p.tube("carrot_d", [q(0, -.62, .46), q(.03, -.88, .52), q(.0, -1.02, .44)], [.17, .10, .01], 8, 3)
+
+
+def _manti_eyes(p, at, shut, tilt=0.0):
+    x0, y0, z0 = at
+    ca, sa = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+
+    def q(x, y, z):
+        return (x0 + x, y0 + y * ca - z * sa, z0 + y * sa + z * ca)
+    for s in (-1, 1):
         if shut:
             p.tube("maroon_d", [q(s * .14, .22, .665), q(s * .28, .15, .655), q(s * .43, .23, .58)], .025, 6, 3)
         else:
             p.ball("white", (.155, .17, .08), q(s * .29, .24, .60), (tilt, s * 20, 0), 14, 8)
             p.ball("black", (.05, .07, .035), q(s * .25, .22, .675), (tilt, s * 16, 0), 9, 6)
             p.tube("maroon_d", [q(s * .10, .34, .71), q(s * .28, .47, .69), q(s * .46, .40, .57)], .04, 6, 3)
-    p.tube("crust_d", [q(0, -.62, .46), q(.03, -.88, .52), q(.0, -1.02, .44)], [.17, .10, .01], 8, 3)
 
 
 def _manti_jaw(p, at, tilt=0.0):
     x0, y0, z0 = at
-    p.ball("crust", (.30, .13, .36), (x0, y0 - .46, z0 + .60), (tilt, 0, 0), 14, 7)
+    p.ball("carrot", (.30, .13, .36), (x0, y0 - .46, z0 + .60), (tilt, 0, 0), 14, 7)
     p.ball("cherry", (.22, .05, .28), (x0, y0 - .36, z0 + .64), (tilt, 0, 0), 12, 5)
     for s in (-1, 1):
         p.tube("white", [(x0 + s * .21, y0 - .40, z0 + .82), (x0 + s * .22, y0 - .16, z0 + .86)], (.05, .006), 7, 2)
@@ -541,9 +550,9 @@ def _bat_wing(p, root, s, spread):
     else:
         el = (x + s * .55, y + .55, z - .5)
         tips = [(x + s * .85, y + .62, z - 1.25), (x + s * .98, y + .20, z - 1.9), (x + s * 1.02, y - .25, z - 1.75), (x + s * .95, y - .5, z - 1.2)]
-    p.tube("crust_d", [root, ((x + el[0]) / 2, (y + el[1]) / 2 + .10, (z + el[2]) / 2), el], [.17, .13, .11], 8, 3)
+    p.tube("carrot_d", [root, ((x + el[0]) / 2, (y + el[1]) / 2 + .10, (z + el[2]) / 2), el], [.17, .13, .11], 8, 3)
     for t in tips:
-        p.tube("crust_d", [el, tuple((a + b) / 2 + d for a, b, d in zip(el, t, (0, .07, 0))), t], [.085, .055, .012], 6, 3)
+        p.tube("carrot_d", [el, tuple((a + b) / 2 + d for a, b, d in zip(el, t, (0, .07, 0))), t], [.085, .055, .012], 6, 3)
     # The skin between them, sagging at the edge; seen from both sides.
     def mid(a, b, k, sag):
         m = [a[i] + (b[i] - a[i]) * k for i in range(3)]
@@ -574,29 +583,34 @@ def _sting(p, pts, r0):
 
 @model("wd_manti")
 def _():
-    """The manticore, sat up, 4.4 to the ears, its face to +z. Parts: Body (with the wings out); Head (about y 2.75, z .45); Jaw; Paw, the one
+    """The manticore, sat up, 4.4 to the ears, its face to +z. Parts: Body (with the wings out); Head (about y 2.75, z .45); Cross and Glad, its two pairs of eyes; Jaw; Paw, the one
     it holds up (about y 1.9, z .55); Thorn, in the pad of it; Tail (about y .5, z -1.0)."""
     b = Part("Body", sharp=64)
-    b.tube("crust", [(0, .55, -.75), (0, 1.15, -.45), (0, 2.0, .10), (0, 2.75, .30)], [1.0, 1.05, .92, .62], 18, 4)
-    b.ball("crust_l", (.60, .95, .40), (0, 1.65, .72), (-20, 0, 0), 14, 9)
+    b.tube("carrot", [(0, .55, -.75), (0, 1.15, -.45), (0, 2.0, .10), (0, 2.75, .30)], [1.0, 1.05, .92, .62], 18, 4)
+    b.ball("crust", (.60, .95, .40), (0, 1.65, .72), (-20, 0, 0), 14, 9)
     for s in (-1, 1):
-        b.ball("crust", (.62, .72, .95), (s * .85, .66, -.45), (0, s * 8, 0), 15, 9)
-        b.ball("crust", (.40, .24, .62), (s * 1.0, .22, .42), (0, s * 10, 0), 13, 7)
+        b.ball("carrot", (.62, .72, .95), (s * .85, .66, -.45), (0, s * 8, 0), 15, 9)
+        b.ball("carrot", (.40, .24, .62), (s * 1.0, .22, .42), (0, s * 10, 0), 13, 7)
         for k in (-1, 0, 1):
             b.tube("tint_l", [(s * 1.0 + .20 * k + s * .08, .20, .96), (s * 1.0 + .23 * k + s * .09, .06, 1.14)], (.055, .006), 6, 2)
         _bat_wing(b, (s * .42, 2.25, -.45), s, 1)
     # The leg it stands on.
-    b.tube("crust", [(-.55, 2.05, .35), (-.72, 1.15, .72), (-.70, .28, .92)], [.44, .34, .30], 13, 3)
-    b.ball("crust", (.42, .24, .50), (-.70, .22, 1.08), (0, 0, 0), 13, 7)
+    b.tube("carrot", [(-.55, 2.05, .35), (-.72, 1.15, .72), (-.70, .28, .92)], [.44, .34, .30], 13, 3)
+    b.ball("carrot", (.42, .24, .50), (-.70, .22, 1.08), (0, 0, 0), 13, 7)
     for k in (-1, 0, 1):
         b.tube("tint_l", [(-.70 + .22 * k, .20, 1.50), (-.70 + .25 * k, .06, 1.68)], (.055, .006), 6, 2)
     h = Part("Head", pivot=(0, 2.75, .30), sharp=60)
     _manti_head(h, (0, 3.05, .62), False)
+    # Cross; and what is under that.
+    c = Part("Cross", pivot=(0, 2.75, .30), sharp=60)
+    _manti_eyes(c, (0, 3.05, .62), False)
+    g = Part("Glad", pivot=(0, 2.75, .30), sharp=60)
+    _manti_eyes(g, (0, 3.05, .62), True)
     j = Part("Jaw", pivot=(0, 2.68, .80), sharp=60)
     _manti_jaw(j, (0, 3.05, .62))
     a = Part("Paw", pivot=(.55, 2.0, .45), sharp=64)
-    a.tube("crust", [(.55, 2.05, .35), (.90, 1.45, .85), (.78, 1.35, 1.45)], [.44, .34, .29], 13, 3)
-    a.ball("crust", (.44, .46, .26), (.76, 1.42, 1.72), (-14, 0, 0), 14, 9)
+    a.tube("carrot", [(.55, 2.05, .35), (.90, 1.45, .85), (.78, 1.35, 1.45)], [.44, .34, .29], 13, 3)
+    a.ball("carrot", (.44, .46, .26), (.76, 1.42, 1.72), (-14, 0, 0), 14, 9)
     a.ball("maroon_d", (.20, .15, .06), (.76, 1.32, 1.965), (-10, 0, 0), 11, 6)
     for k in (-1, 0, 1):
         a.ball("maroon_d", (.075, .085, .045), (.76 + .20 * k, 1.61 - .05 * abs(k), 1.945), (0, 0, 0), 9, 5)
@@ -607,7 +621,7 @@ def _():
     pts = [(0, .55, -1.3), (.25, .42, -1.85), (.75, .45, -2.35), (1.35, .70, -2.55), (1.80, 1.20, -2.45), (1.98, 1.85, -2.2), (1.85, 2.45, -1.95)]
     l.tube("maroon", pts, [.24, .23, .21, .19, .17, .15, .13], 10, 3)
     _sting(l, pts, .29)
-    return [b, h, j, a, t, l]
+    return [b, h, c, g, j, a, t, l]
 
 
 @model("wd_manti_nap")
@@ -615,20 +629,21 @@ def _():
     """The same one asleep: on its side of the way, chin on its paws, wings shut, 1.9 high at the mane, 4.6 long, face to +z. Parts: Body
     (breathes); Head (about y .95, z 1.1); Paw, that twitches; Tail."""
     b = Part("Body", sharp=64)
-    b.ball("crust", (1.05, .86, 1.55), (0, .80, -.55), (0, 0, 0), 18, 11)
+    b.ball("carrot", (1.05, .86, 1.55), (0, .80, -.55), (0, 0, 0), 18, 11)
     for s in (-1, 1):
-        b.ball("crust", (.52, .55, .82), (s * .95, .52, -1.15), (0, s * 14, 0), 14, 8)
-        b.ball("crust", (.33, .20, .52), (s * 1.18, .19, -.42), (0, s * 10, 0), 12, 7)
+        b.ball("carrot", (.52, .55, .82), (s * .95, .52, -1.15), (0, s * 14, 0), 14, 8)
+        b.ball("carrot", (.33, .20, .52), (s * 1.18, .19, -.42), (0, s * 10, 0), 12, 7)
         _bat_wing(b, (s * .45, 1.45, .05), s, 0)
-    b.tube("crust", [(-.72, .62, .35), (-.72, .26, 1.1), (-.42, .20, 1.85)], [.36, .27, .25], 12, 3)
-    b.ball("crust", (.34, .20, .40), (-.40, .19, 2.0), seg=12, rings=7)
+    b.tube("carrot", [(-.72, .62, .35), (-.72, .26, 1.1), (-.42, .20, 1.85)], [.36, .27, .25], 12, 3)
+    b.ball("carrot", (.34, .20, .40), (-.40, .19, 2.0), seg=12, rings=7)
     a = Part("Paw", pivot=(.7, .5, .4), sharp=64)
-    a.tube("crust", [(.72, .62, .35), (.80, .26, 1.1), (.62, .20, 1.85)], [.36, .27, .25], 12, 3)
-    a.ball("crust", (.34, .20, .40), (.60, .19, 2.02), seg=12, rings=7)
+    a.tube("carrot", [(.72, .62, .35), (.80, .26, 1.1), (.62, .20, 1.85)], [.36, .27, .25], 12, 3)
+    a.ball("carrot", (.34, .20, .40), (.60, .19, 2.02), seg=12, rings=7)
     # A clean pad, and a bow of leaf round it.
     a.tube("leaf_d", [(.60 + .30 * math.cos(q), .22 + .24 * math.sin(q), 1.72) for q in [math.tau * i / 10 for i in range(10)]], .05, 5, 1, 1.0, True)
     h = Part("Head", pivot=(0, .95, .9), sharp=60)
     _manti_head(h, (0, 1.02, 1.12), True)
+    _manti_eyes(h, (0, 1.02, 1.12), True)
     _manti_jaw(h, (0, 1.10, 1.10))
     l = Part("Tail", pivot=(0, .5, -2.0), sharp=60)
     pts = [(0, .55, -1.9), (.45, .30, -2.4), (1.15, .24, -2.5), (1.75, .24, -2.1), (2.05, .26, -1.45), (2.0, .30, -.85)]

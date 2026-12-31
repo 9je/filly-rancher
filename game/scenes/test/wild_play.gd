@@ -525,6 +525,7 @@ func _meets(today: int) -> void:
 			await _watch("his face in the film", func() -> Dictionary: return {"face": face.call()}, not_)
 		await _wait(3.5)
 		_check(bool(story.call("has_flag", "wood_thorn")) and is_equal_approx(manti.rotation.x, 0.0), "the thorn is out, he sits straight")
+		_check(day == 1 or String(tale.call("offer", player.global_position)) == "", "and there is nothing more to look at")
 		_check(player.is_physics_processing(), "she is her own again, at %s" % _here().round())
 		await _go(place.call("at", 0.0, 104.0), 2.0, 14.0)
 		await _wait(6.0)

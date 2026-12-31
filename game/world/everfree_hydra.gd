@@ -363,6 +363,12 @@ func _draw_necks() -> void:
 		# Up out of the body, over, and into the back of its head.
 		var c1 := a + Vector3(0, 1, 0) * long_ * 0.42 + (b - a) * 0.08
 		var c2 := b + back * minf(3.0, long_ * 0.34) + Vector3(0, minf(1.6, long_ * 0.16), 0)
+		# Down on you from over your head, the neck in a hoop: straight from the hill to the ground before you it went through the lens.
+		h.arch = move_toward(float(h.get("arch", 0.0)), 1.0 if state == CHASE and i != SMALL and int(h.s) in [1, 2, 4] else 0.0, get_process_delta_time() * 2.5)
+		var arch := smoothstep(0.0, 1.0, float(h.arch))
+		if arch > 0.0:
+			c1.y += 5.0 * arch
+			c2 = c2.lerp(b + Vector3(0, 7.5, 0) + (a - b).normalized() * 1.0, arch)
 		var was := a
 		for k in SEGS:
 			var u := float(k + 1) / SEGS
@@ -648,9 +654,13 @@ func _bog(delta: float) -> void:
 				_said["rise%d" % i] = true
 				snd("wild/snore", _w(HILL), 2.0, 0.85 + 0.12 * i)
 	else:
+		# (The small one watches from before her: over her shoulder, it was all there was in the picture.)
+		var cam := get_viewport().get_camera_3d()
+		var ahead := (p - cam.global_position) * Vector3(1, 0, 1) if cam != null else Vector3.BACK
+		ahead = ahead.normalized()
 		for i in heads.size():
 			var h := heads[i]
-			h.to = _rest(i) if i != SMALL else p + Vector3(1.2 * sin(_t), 3.0, 1.4)
+			h.to = _rest(i) if i != SMALL else p + ahead * 4.6 + ahead.cross(Vector3.UP) * (1.6 + 0.9 * sin(_t)) + Vector3(0, 2.6, 0)
 			h.quick = 1.6
 			h.look = p + Vector3(0, 1.2, 0)
 			h.to_open = 0.25 if i != SMALL else 0.0
@@ -854,8 +864,9 @@ func _chase(delta: float) -> void:
 	# Up out of the bog and after you, along the way.
 	var run := TuningScript.f(&"player.run_speed")
 	var here := _s_z(q.y)
+	# (Never nearer than nine metres after you: the lens is four behind you, and it was in the thing's stomach.)
 	var behind := here - _s
-	var speed := run * (1.18 if behind > 17.0 else 0.94 if behind > 8.0 else 0.55)
+	var speed := run * (1.18 if behind > 17.0 else 0.94 if behind > 11.0 else 0.55 if behind > 9.0 else 0.0)
 	if _sneeze < 0.0:
 		speed = 0.0
 	var o: Vector3 = deep.get("o")
@@ -976,6 +987,13 @@ func _heads_after_you(delta: float, p: Vector3, q: Vector2) -> void:
 						_toss(h)
 				if float(h.t) > 0.65:
 					h.erase("hit")
+					h.s = 4
+					h.t = 0.0
+			4:
+				# Straight up again first, not home through the lens.
+				h.to = (h.aim as Vector3) + Vector3(0, 9.5, 0)
+				h.quick = 6.0
+				if float(h.t) > 0.5:
 					h.s = 0
 			3:
 				m.visible = false
@@ -993,6 +1011,8 @@ func _toss(h: Dictionary) -> void:
 	say(player, ["Put me down!", "Not the mane!", "I'm mostly bone!"][mini(hits - 1, 2)], 1.8, 1.4)
 	_fling(_p(SHORE if _q().y < 86.0 else HALF_WAY, 0.1), 1.25)
 	_safe_for = 2.6
+	# (Whoever only ever runs straight is let get a little further each time: sixteen times back to the shore is no chase.)
+	_next = minf(1.4 + 0.8 * hits, 5.4)
 	var s0 := _s_z(77.0)
 	_s = minf(_s, s0)
 	h.to_open = 0.6
