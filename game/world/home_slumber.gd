@@ -1222,6 +1222,11 @@ func _run_branch(delta: float) -> void:
 		_their(k, "HEAVE!", 0.8)
 		_moments().call("_clip", k, &"hop")
 	if float(_s.beat) > 0.85:
+		# (You let three go by: they pull without you.)
+		_s["miss"] = int(_s.get("miss", 0)) + 1
+		if int(_s.miss) >= 3:
+			_heave()
+			return
 		_s.beat = -randf_range(0.7, 1.7)
 		_s.said = false
 

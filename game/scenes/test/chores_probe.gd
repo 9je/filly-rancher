@@ -499,6 +499,8 @@ func _beds() -> void:
 		var row: Array = sets[n]
 		for inst: Variant in (pen.call("ponies") as Array).duplicate():
 			pen.call("remove_pony", inst.uid)
+		await _clock(20 + n, 400.0)
+		await _clock(20 + n, 850.0)
 		pen.set("capacity", row[1])
 		if (row[2] as Array).is_empty():
 			await _fill(row[1])
@@ -506,8 +508,6 @@ func _beds() -> void:
 			var inst := PonyInstance.create(id)
 			(ranch.get("_game_state") as Object).call("add_pony", inst)
 			pen.call("add_pony", inst)
-		await _clock(20 + n, 400.0)
-		await _clock(20 + n, 860.0)
 		await _stand(pen.global_position + (_dirs().gate as Vector3) * 7.0)
 		await _wait(6.0)
 		l.call("stirred", pen)

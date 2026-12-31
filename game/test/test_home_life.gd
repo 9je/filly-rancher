@@ -322,3 +322,121 @@ func test_the_evenings_storm_is_only_that_evenings() -> void:
 	w.order([5, World.Weather.CLEAR, false])
 	w.set_elapsed(1200.0 * 5 + 700.0)
 	assert_eq(w.weather(), World.Weather.CLEAR, "a day made to order goes before it")
+
+
+class PartyStory extends "res://test/test_pen_moments.gd".FakeStory:
+	func has_flag(_f: String) -> bool: return false
+
+
+class PartyRanch extends HomeRanch:
+	func _init() -> void: story = PartyStory.new()
+	var paid := 0
+	func home_slumber() -> Node3D: return null
+	func homes_real() -> bool: return false
+	func crusader_camp() -> Object: return self
+	func somepony(_d: int, _p: int) -> bool: return false
+	func crusaders() -> Object: return self
+	var pay := func(n: int) -> void: paid += n
+	func _toast(_t: String) -> void: pass
+
+
+class You extends CharacterBody3D:
+	var held := false
+	func carry_to(at: Vector3, _still := false) -> void:
+		held = true
+		global_position = at
+	func let_go() -> void: held = false
+
+
+## From the book to "Have fun: CHECK.", all six of them: by one who does it all, and by one who stands there and does nothing.
+func test_every_party_comes_to_its_end() -> void:
+	ranch.queue_free()
+	ranch = add_child_autofree(PartyRanch.new())
+	pen = Pen.new()
+	pen.capacity = 8
+	pen.slot_id = &"slot_1"
+	ranch.add_child(pen)
+	pen.set_physics_process(false)
+	ranch.slot.pen = pen
+	var p := You.new()
+	ranch.add_child(p)
+	m = Moments.new()
+	ranch.moments = m
+	ranch.add_child(m)
+	m.call("setup", ranch, p)
+	m.set_physics_process(false)
+	lamps = Lamps.new()
+	ranch.lamps = lamps
+	ranch.add_child(lamps)
+	lamps.call("setup", ranch, p)
+	lamps.set_process(false)
+	_put([&"applejack", &"berrypunch", &"cheerilee"])
+	var g := Slumber.new()
+	ranch.add_child(g)
+	g.setup(ranch, p)
+	g.set_process(false)
+	g.set_physics_process(false)
+	for n in 12:
+		var lazy := n > 5
+		ranch.paid = 0
+		ranch.story.call("set_var", "slumber_n", n % 6)
+		ranch.story.call("set_var", "slumber_day", -9)
+		m.call("tick", 2, 10 + n)
+		lamps.call("tick", 2, 10 + n)
+		g.tick(2, 10 + n)
+		p.global_position = pen.call("gate_point") + Vector3(0, 0, 3)
+		for i in 60:
+			g._process(0.11)
+		assert_eq(g.state, Slumber.LAID, "party %d is laid" % n)
+		p.global_position = g.at(Slumber.BOOK) + Vector3(0, 0, 1)
+		assert_eq(g.offer(p.global_position), "open the book")
+		assert_true(g.use())
+		var seen := {}
+		var secs := 0.0
+		while g.busy and secs < 240.0:
+			secs += STEP
+			seen[g.step] = true
+			m.call("_physics_process", STEP)
+			g._physics_process(STEP)
+			g._process(STEP)
+			if lazy or int(secs / STEP) % 12 != 0:
+				continue
+			if g.step == &"mud" and g._s.get("go", false):
+				p.global_position = (g.cast[int(secs) % g.cast.size()] as Node3D).global_position + Vector3(0, 0, 1.8)
+			elif g.step == &"branch" and g._s.get("go", false):
+				p.global_position = (g._s.it as Node3D).global_position
+				if float(g._s.beat) < 0.0:
+					continue
+			g.use()
+		assert_false(g.busy, "party %d is over (%.0f s, at %s)" % [n, secs, g.step])
+		for step: StringName in Slumber.PARTIES[n % 6]:
+			assert_true(seen.has(step), "%s was done" % step)
+		assert_eq(ranch.paid, Slumber.PAY, "paid once")
+		assert_false(p.held, "on her own feet after it")
+		assert_eq(g.offer(p.global_position), "", "not twice in an evening")
+		assert_true((m.get("now") as Dictionary).is_empty(), "they are let go")
+		g.tick(0, 11 + n)
+		g._process(0.11)
+		assert_eq(g.state, Slumber.OFF, "gone by morning")
+
+
+func test_a_place_for_everypony() -> void:
+	var ps := _put([&"octavia", &"applejack", &"vinylscratch", &"berrypunch", &"twilight", &"cheerilee", &"lyra", &"bonbon"])
+	_tick(3, 3)
+	_run(1.0)
+	you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
+	assert_true(_turn_down())
+	assert_true(pen.has_meta(&"in_bed"), "no badge over sleepers")
+	_look(pen.global_position)
+	_run(30.0)
+	var at := {}
+	for s: Dictionary in (lamps.get("lamps") as Dictionary).values()[0].sleepers:
+		assert_false(at.values().has(s.place), "one to a place")
+		at[s.id] = s.place
+		assert_lt(Yard._flat(s.p.global_position, Lamps.place(pen, s.place)), 0.1, "%s is in it" % s.id)
+	assert_eq(at.size(), ps.size())
+	assert_eq(int(at[&"octavia"]) / 2, int(at[&"vinylscratch"]) / 2, "best friends side by side")
+	assert_eq(int(at[&"lyra"]) / 2, int(at[&"bonbon"]) / 2)
+	_tick(0, 4)
+	_run(0.1)
+	assert_false(pen.has_meta(&"in_bed"))
