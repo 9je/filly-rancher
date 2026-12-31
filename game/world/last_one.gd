@@ -616,7 +616,7 @@ func _somepony_new() -> void:
 	print("STEWARD_END")
 	if BootIntent.driven:
 		return
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	get_tree().change_scene_to_file("res://ui/title_screen.tscn")
 
 

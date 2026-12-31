@@ -143,6 +143,11 @@ func _run() -> void:
 	print("SWARM the film: %.1f s" % t)
 	if s.get("state") != s.MARCH:
 		print("BAD it does not begin: ", Boot.why(ranch))
+	if arg("off") != "":
+		await _walks_off()
+		print("SWARM_DONE")
+		quit(0)
+		return
 	var began := Time.get_ticks_msec()
 	var total := 0.0
 	for i in 4:
@@ -171,3 +176,37 @@ func _run() -> void:
 	await wait(0.5)
 	print("SWARM_DONE")
 	quit(0)
+
+
+## --off: she says hello to it, takes the first instrument or not, and walks away over the fields. Is she let go, and can the
+## hello be had again?
+func _walks_off() -> void:
+	await wait(3.0)
+	for to: Vector2 in [Vector2(-56, -34), Vector2(-61, -56), Vector2(-60, -71)]:
+		await go(func() -> Vector3: return s.call("_g", to), 4.0, 40.0, "away %s" % to)
+	var t := 0.0
+	while bool(ranch.call("mid_story")) and t < 60.0:
+		await wait(1.0)
+		t += 1.0
+	print("%s let go after %.0f s more: state %s, mid_story %s, at %.0v" % ["SWARM" if t < 60.0 else "BAD not", t, s.get("state"), ranch.call("mid_story"), player.global_position])
+	await wait(10.0)
+	print("SWARM ten seconds on: state %s, on a back: %d, music %s" % [s.get("state"), get_nodes_in_group(&"swarm_band").size(), s.get("_music")])
+	for to: Vector2 in [Vector2(-61, -56), Vector2(-56, -34)]:
+		await _back_to(to)
+	await _back_to(s.SPOT)
+	t = 0.0
+	while s.get("state") != s.BUSY and t < 25.0:
+		await wait(0.2)
+		t += 0.2
+	print("%s the hello again: state %s after %.0f s" % ["SWARM" if s.get("state") == s.BUSY else "BAD no", s.get("state"), t])
+	t = 0.0
+	while s.get("state") != s.MARCH and t < 25.0:
+		await wait(0.2)
+		t += 0.2
+	print("%s it marches again, instruments %s" % ["SWARM" if s.get("state") == s.MARCH else "BAD not", s.get("has")])
+
+
+func _back_to(to: Vector2) -> void:
+	player.global_position = s.call("_g", to, 0.3)
+	player.velocity = Vector3.ZERO
+	await wait(2.0)

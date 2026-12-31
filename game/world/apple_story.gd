@@ -11,6 +11,7 @@ extends Node3D
 ## State is in the story: flags apple_ticket, apple_met, apple_duel, apple_tags (the scooter),
 ## apple_done (she is out), apple_hers (she is yours). The days after that: world/apple_station.gd.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const ChaseScript := preload("res://world/apple_chase.gd")
@@ -619,7 +620,7 @@ func _round(n: int) -> String:
 	var t := 0.0
 	var ticked := 0.0
 	while t < wait:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		var d := get_process_delta_time()
 		t += d
 		ticked -= d
@@ -649,7 +650,7 @@ func _round(n: int) -> String:
 	var his: float = [0.85, 0.72, 0.62][mini(n, 2)]
 	t = 0.0
 	while t < his:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		t += get_process_delta_time()
 		if Input.is_action_just_pressed(&"interact"):
 			bell_on = false
@@ -1285,7 +1286,7 @@ static func key(action: StringName) -> String:
 
 
 func secs(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await HeldStill.secs(self, s)
 
 
 ## Cues are tweens on one node: a skipped scene takes its unplayed ones with it.

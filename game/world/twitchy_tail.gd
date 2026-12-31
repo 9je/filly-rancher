@@ -8,6 +8,7 @@ extends Node3D
 ## She leaves the mattress there. It stays there.
 ## vars tail_n (days done), tail_day; flags tail_done.
 
+const HeldStill := preload("res://world/held_still.gd")
 const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
@@ -352,7 +353,7 @@ func _speak(take: String, text: String) -> void:
 
 
 func _wait(secs: float) -> bool:
-	await get_tree().create_timer(secs, false).timeout
+	await HeldStill.secs(self, secs)
 	return state == PLAY and her != null
 
 
@@ -443,7 +444,11 @@ func _fall(id: StringName, hang: float) -> void:
 	var t := 0.0
 	var got := false
 	while t < hang:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
+		if not is_inside_tree():
+			return
+		if get_tree().paused:
+			continue
 		if not is_instance_valid(m) or state != PLAY:
 			return
 		t += get_process_delta_time()
@@ -587,7 +592,7 @@ func _listen() -> void:
 	her.face(spot)
 	her.clip(&"idle")
 	_bed.global_position = _g(LAWN + Vector2(-3, -4))
-	var stack: Node3D = ranch.find_child("SunnyBack", true, false)
+	var stack: Node3D = ranch.get("_sunny_back")
 	var top := stack.to_global(Vector3(-1.5, 15.2, 1.5)) if stack != null else _g(UNDER + Vector2(14, 0), 15.0)
 	var cams: Array[Vector3] = [spot + Vector3(-2.6, 0.9, 2.6), spot + Vector3(-5.5, 1.5, 3.6), spot + Vector3(-9.0, 1.4, 2.0)]
 	var hidden := StageActor.clear_view(ranch, cams, spot + Vector3(0, 0.6, 0), [self, player, stack] if stack != null else [self, player])

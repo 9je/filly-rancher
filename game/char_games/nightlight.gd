@@ -498,7 +498,7 @@ func play_shot() -> Array:
 		return []
 	if riding or flying or surge >= 0.0 or _end >= 0.0 and _end < 3.4:
 		return [_view, c + dir * (2.0 if card == 0 or surge >= 0.0 else 2.3) + Vector3(0, 3.0 if card == 0 else 3.7, 0)]
-	return []
+	return LookHere.opening(self, c + dir * 0.5) if _leaps == 0 else []
 
 
 ## How the leap goes: (along, up) speed for a jump off now. A big swing, let go on the way up,
@@ -822,10 +822,24 @@ func _exit_tree() -> void:
 				v.rotation.x = 0.0
 
 
+func count() -> String:
+	if phase != &"play" or surge >= 0.0 or _end >= 0.0 or cells.size() < 9:
+		return ""
+	# (Of the best row on the card.)
+	var most := 0
+	for l: Array in LINES:
+		most = maxi(most, l.filter(func(i: int) -> bool: return cells[i].on).size())
+	return "%d/3" % most
+
+
 func task() -> String:
 	if surge >= 0.0 or _end >= 0.0:
 		return "Hold on tight"
-	return "Swing higher, jump at the squares" if phase == &"play" and (riding or flying) else "Climb on the moon swing"
+	if phase == &"play" and (riding or flying):
+		return "Swing high, jump: stamp a row"
+	return "Climb on the moon swing"
+
+
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -148,9 +148,11 @@ func _mind_the_smoke() -> void:
 	_smoky = on
 	if on and _lid == null:
 		_lid = Smoke.lid(430.0, 42.0)
-		_lid.there = 0.0
+		# (Loaded in the middle of that day: it has lain there since dawn.)
+		_lid.there = 0.0 if _looked else 1.0
 		add_child(_lid)
 		_lid.global_position = Vector3(-10, 84, 0)
+	_looked = true
 	set_process(_lid != null or _line_n != null or state == BUSY)
 
 
@@ -158,6 +160,8 @@ func _mind_the_smoke() -> void:
 ## find, 2026-12-31.) How much of it lies there is how dark the day is: one number for both.
 const DRIFT := 7.0
 var _smoky := false
+## The sky has been looked at once since the game was loaded.
+var _looked := false
 var _blown := false
 
 

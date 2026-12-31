@@ -1525,6 +1525,15 @@ func act_word() -> String:
 	return "Kick"
 
 
+func count() -> String:
+	if phase != &"play":
+		return ""
+	if st == &"doze" and _step >= 3 and not _woke and my_kicks < kicks_to_wake:
+		return "%d/%d" % [my_kicks, kicks_to_wake]
+	var i := _tub_now()
+	return "%d/%d" % [mini(int(tubs[i].have) + load, int(tubs[i].need)), int(tubs[i].need)] if i >= 0 and i < 2 else ""
+
+
 func task() -> String:
 	if st == &"carry":
 		return "Walk slowly to the gold cup"

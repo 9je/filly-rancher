@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 		burst(&"star", player.global_position + Vector3(0, 0.8, 0), Color(0.5, 0.68, 1.0), 8, 1.3, 1.0, 0.9, 0.35)
 		_size(1.0, SMALL, 0.45)
 		(func() -> void:
-			await get_tree().create_timer(1.3).timeout
+			await get_tree().create_timer(1.3, false).timeout
 			if small_now:
 				say(player, "Did everything get bigger?", 2.6, 0.6)).call()
 	elif small_now and t > WAITS + LASTS:

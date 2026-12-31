@@ -507,9 +507,13 @@ func _blow(delta: float) -> void:
 		win()
 
 
+func count() -> String:
+	return "%d/%d" % [mini(got, total), total] if phase == &"play" else ""
+
+
 func task() -> String:
-	var up := phase == &"play" and riding or _burst >= 0.0
-	return "Roll over the strawberries" if up else "Run onto the big milk bottle"
+	# (What for, from the first: "Run onto the bottle" said nothing of the berries, 2026-12-31.)
+	return "Roll over the strawberries" if riding else "Get on, roll over the strawberries"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -537,3 +541,7 @@ func bot(want_win: bool) -> Dictionary:
 	# Lean where the roll is off the line, not only at the berry.
 	var lean := way.normalized() * minf(TOP, way.length() * 1.6 + 1.6) - vel
 	return {"to": p + lean.normalized() * 3.0 if lean.length() > 0.3 else p + way.normalized() * 3.0}
+
+
+func play_shot() -> Array:
+	return LookHere.opening(self, home + Vector3(0, 0.8, 0)) if got == 0 and not riding else []

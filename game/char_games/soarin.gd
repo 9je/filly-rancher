@@ -500,18 +500,21 @@ func _look(at: Vector3, to: Vector3, secs: float) -> void:
 
 
 func play_shot() -> Array:
-	return _shot if t < _shot_until else []
+	if t < _shot_until:
+		return _shot
+	# (Him in front, the stand beyond: where from and where to.)
+	return LookHere.wide(self, home, stand + face * 1.0, 2.8) if trips == 0 and st == &"run" and phase == &"play" else []
 
 
 func can_ask() -> bool:
-	return play_shot().is_empty() and st == &"run" and super()
+	return t >= _shot_until and st == &"run" and super()
 
 
 func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	_fly(delta, player)
 	if sign_n != null:
-		sign_n.visible = play_shot().is_empty()
+		sign_n.visible = t >= _shot_until
 	if done:
 		return
 	match st:
@@ -1147,6 +1150,10 @@ func act_word() -> String:
 	return "Pull" if st == &"thieves" else "Take"
 
 
+func count() -> String:
+	return "%d/%d" % [mini(eaten, need), need] if not st in [&"thieves", &"hot", &"sky", &"giant"] else ""
+
+
 func task() -> String:
 	match st:
 		&"thieves":
@@ -1154,8 +1161,8 @@ func task() -> String:
 		&"hot", &"sky":
 			return "Get under the falling pie"
 		&"giant":
-			return "Take the giant pie with E" if pie.is_empty() else "Run it to him, dodge birds"
-	return "Take a pie with E" if pie.is_empty() or phase == &"show" else "Run it to him, dodge birds"
+			return "Take the giant pie with E" if pie.is_empty() else "Run it to Soarin, dodge birds"
+	return "Take pies to Soarin: E" if pie.is_empty() or phase == &"show" else "Run it to Soarin, dodge birds"
 
 
 func bot(want_win: bool) -> Dictionary:

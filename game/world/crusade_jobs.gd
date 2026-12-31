@@ -488,6 +488,9 @@ class Cannon extends Job:
 	const GUN := Vector2(0.0, -6.0)
 	const TELL := 3.3
 	const FLIGHT := 1.35
+	## How high the burst mattress is: they sit on it. (Thrown to 0.4 they sat a hoof's width over it, and put there later, 0.2, in it.)
+	const FLAT := 0.35
+	const ON_BED := 0.3
 
 	func _init() -> void:
 		title = "CANNONBALLS"
@@ -635,7 +638,7 @@ class Cannon extends Job:
 				var a := crew()[i]
 				a.clip(&"jump", 0.05)
 				a.express(&"gasp")
-				throw(a, at(0.4 + 0.75 * (i - (crew().size() - 1) * 0.5), 2.6, 0.4), 7.0, 1.7, Vector3(TAU, 0, 0)))
+				throw(a, at(0.4 + 0.75 * (i - (crew().size() - 1) * 0.5), 2.6, ON_BED), 7.0, 1.7, Vector3(TAU, 0, 0)))
 		later(3.35, func() -> void:
 			snd("visits/pomf.wav", at(0.4, 2.6), 4.0, 0.7)
 			_burst()
@@ -646,7 +649,7 @@ class Cannon extends Job:
 		return 7.0
 
 	func _burst() -> void:
-		bed.scale = Vector3(1.05, 0.35, 1.0)
+		bed.scale = Vector3(1.05, FLAT, 1.0)
 		for k in 26:
 			_feather(at(0.4, 2.6, 0.8), 1.9)
 
@@ -658,7 +661,7 @@ class Cannon extends Job:
 			gun.global_position = at(GUN.x - 1.0, GUN.y - 1.6, 0.35)
 			gun.rotation = Vector3(-PI * 0.9, 0.3, 0.2)
 			for i in crew().size():
-				pose_at(i, 0.4 + 0.75 * (i - (crew().size() - 1) * 0.5), 2.6, at(0, 9), &"sit", &"dazed_goofy", 0.2)
+				pose_at(i, 0.4 + 0.75 * (i - (crew().size() - 1) * 0.5), 2.6, at(0, 9), &"sit", &"dazed_goofy", ON_BED)
 
 	func lie_about() -> void:
 		pass

@@ -8,6 +8,15 @@ const Traits := preload("res://systems/pony_traits.gd")
 const NOT_GAMES: Array[String] = ["char_game", "registry", "tumble_helper", "kerfuffle"]
 const MOST_WORDS := 6
 const MOST_LETTERS := 34
+## How far you are with it, beside the line (char_game.gd count(): "how many?" was asked of nearly every game, 2026-12-31): what in each
+## game it goes by. Set one further, it says one more.
+const COUNTS := {"aloeblossom": "lit", "berrypunch": "got", "bonbon": "fooled", "braeburn": "leg", "caramel": "got",
+	"carrottop": "got", "cheerilee": "question", "cloudchaser": "got", "derpyhooves": "got", "fluttershy": "safe", "lotusblossom": "got",
+	"mane_allgood": "finds", "marblepie": "hits", "maudpie": "good", "milkyway": "got", "pinkiepie": "hits", "pokeypierce": "next_i",
+	"rainbowdash": "next", "rarity": "got", "redheart": "given", "scootaloo": "cleared", "shiningarmor": "blocks", "soarin": "eaten",
+	"spitfire": "drill", "starlightglimmer": "hits", "sunsetshimmer": "hops", "sweetiebelle": "next", "trixie": "found", "twilight": "next"}
+## Nothing to count as they begin: one thing to do.
+const NO_COUNT: Array[String] = ["applebloom", "octavia", "cocopommel", "minuette", "nightlight"]
 
 
 class Meadow extends Node3D:
@@ -63,6 +72,14 @@ func _says_what_e_does(id: String, g: Node3D) -> void:
 		assert_between(w.split(" ", false).size(), 1, 2, "%s: E does \"%s\"" % [id, w])
 
 
+## "2/5" or "40%", and never more than there are.
+func _is_count(s: String) -> bool:
+	if s.ends_with("%"):
+		return s.trim_suffix("%").is_valid_int()
+	var two := s.split("/")
+	return two.size() == 2 and two[0].is_valid_int() and two[1].is_valid_int() and int(two[0]) >= 0 and int(two[0]) <= int(two[1])
+
+
 ## Every game with an E of its own has that word, whatever part it is for.
 func test_every_e_has_a_word() -> void:
 	var n := 0
@@ -88,32 +105,79 @@ func test_every_line_there_is_fits() -> void:
 			_fits(id, l)
 
 
+## Her game, not begun, on level ground with nothing else on it.
+func _in_a_meadow(id: String) -> Node3D:
+	var world: Node3D = add_child_autofree(Meadow.new())
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(200, 1, 200)
+	shape.shape = box
+	shape.position.y = -0.5
+	body.add_child(shape)
+	world.add_child(body)
+	var you := You.new()
+	world.add_child(you)
+	you.global_position = Vector3(0, 0.05, 6)
+	var pony: Node3D = PonyScene.instantiate()
+	world.add_child(pony)
+	pony.call("setup", load("res://data/ponies/%s.tres" % ("pinkiepie" if id == "pinkamena" else id)))
+	pony.set(&"trust_engaged", true)
+	pony.set(&"scene_hold", true)
+	var g: Node3D = Reg.make(StringName(id))
+	g.set(&"pony", pony)
+	g.set(&"player", you)
+	g.set(&"world", world)
+	world.add_child(g)
+	return g
+
+
+## THE PAUSE MENU STOPS HER GAME, all of it: Rainbow Dash scored while you were in it (2026-12-31). What you left is what you find.
+func test_nothing_goes_on_while_it_is_paused() -> void:
+	for f in DirAccess.get_files_at("res://char_games"):
+		if f.ends_with(".gd") and f != "tumble_helper.gd":
+			var n := 0
+			for line in FileAccess.get_file_as_string("res://char_games/" + f).split("\n"):
+				n += 1
+				if line.contains("create_timer("):
+					assert_true(line.contains(", false)"), "%s:%d runs on while it is paused" % [f, n])
+	var g := _in_a_meadow("rainbowdash")
+	g.call("begin")
+	for i in 60 * 24:
+		if i % 6 == 0:
+			await get_tree().physics_frame
+		g.call("_process_game", 1.0 / 60.0, 2.0)
+		if float(g.get(&"play_t")) > 1.0:
+			break
+	assert_eq(g.get(&"phase"), &"play")
+	# (You have won her race; a second later she gives herself the point for it.)
+	g.call("_next_stage")
+	var was := _state_of(g)
+	get_tree().paused = true
+	await get_tree().create_timer(3.0, true).timeout
+	var now := _state_of(g)
+	get_tree().paused = false
+	assert_eq(now, was)
+	await get_tree().create_timer(1.6, true).timeout
+	assert_ne(_state_of(g), was, "and it goes on after")
+
+
+func _state_of(g: Node3D) -> Dictionary:
+	var out := {}
+	for p in g.get_property_list():
+		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and int(p.type) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_STRING_NAME, TYPE_VECTOR3]:
+			out[p.name] = g.get(p.name)
+	return out
+
+
 ## Set up in an empty meadow, shown, and then your turn with nobody doing anything.
 func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 	var was_night: bool = Traits.night
 	for id in _ids():
-		var world: Node3D = add_child_autofree(Meadow.new())
-		var body := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(200, 1, 200)
-		shape.shape = box
-		shape.position.y = -0.5
-		body.add_child(shape)
-		world.add_child(body)
-		var you := You.new()
-		world.add_child(you)
-		you.global_position = Vector3(0, 0.05, 6)
-		var pony: Node3D = PonyScene.instantiate()
-		world.add_child(pony)
-		pony.call("setup", load("res://data/ponies/%s.tres" % ("pinkiepie" if id == "pinkamena" else id)))
-		pony.set(&"trust_engaged", true)
-		pony.set(&"scene_hold", true)
-		var g: Node3D = Reg.make(StringName(id))
-		g.set(&"pony", pony)
-		g.set(&"player", you)
-		g.set(&"world", world)
-		world.add_child(g)
+		var g := _in_a_meadow(id)
+		var world: Node3D = g.get(&"world")
+		var you: CharacterBody3D = g.get(&"player")
+		var pony: Node3D = g.get(&"pony")
 		Traits.night = id == "twilight"  # (Her stars are out at night only.)
 		g.call("begin")
 		var was := ""
@@ -121,6 +185,7 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 		var dt := 1.0 / 60.0
 		var in_play := 0.0
 		var short := 0
+		var counted := false
 		for i in 60 * 24:
 			if i % 6 == 0:
 				await get_tree().physics_frame
@@ -141,11 +206,23 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 				was = line
 			held += dt
 			_says_what_e_does(id, g)
+			var far := String(g.call("count"))
+			if far != "" and not _is_count(far):
+				assert_true(false, "%s counts \"%s\"" % [id, far])
+				break
 			if g.get(&"phase") == &"play":
+				counted = counted or far != ""
 				in_play += dt
 				if in_play > 8.0:
 					break
 		assert_gt(in_play, 0.0, "%s never got to your turn (%s, %s s)" % [id, g.get(&"phase"), g.get(&"t")])
+		assert_true(counted or id in NO_COUNT, id + " never says how far you are")
+		if COUNTS.has(id):
+			var by := String(COUNTS[id])
+			g.set(by, 0)
+			var none := String(g.call("count"))
+			g.set(by, 1)
+			assert_ne(String(g.call("count")), none, "%s: one more %s, and it still says \"%s\"" % [id, by, none])
 		assert_lte(short, 0, "%s changes its mind: last \"%s\"" % [id, was])
 		world.free()
 	Traits.night = was_night

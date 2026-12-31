@@ -143,3 +143,53 @@ func test_night_falls_on_half_a_line() -> void:
 	assert_eq(s.get("state"), s.CLOSED)
 	s.call("tick", WorldStateScript.Phase.DAY, 16)
 	assert_eq(s.get("state"), s.WAIT, "there again in the morning")
+
+
+## Started, and walked away from (2026-12-31: it marched on till dusk, and no other story could begin).
+func test_walked_off_it_ends_by_itself_and_can_be_had_again() -> void:
+	var got := []
+	s.set("pay", func(n: int) -> void: got.append(n))
+	_settle(s.call("here"))
+	for i in 2:
+		s.call("tick", WorldStateScript.Phase.DAY, 15)
+	assert_eq(s.get("state"), s.MARCH)
+	s.set_physics_process(false)
+	s.set_process(false)
+	_settle(Vector3(90, 0, 30))
+	var t := 0.0
+	while s.get("state") == s.MARCH and t < 30.0:
+		s.call("_physics_process", 0.1)
+		t += 0.1
+	assert_between(t, 3.0, 10.0, "let go, but not for one step too far")
+	for i in 40:
+		s.call("_physics_process", 0.1)
+		s.call("tick", WorldStateScript.Phase.DAY, 15)
+	assert_ne(s.get("state"), s.MARCH)
+	await get_tree().process_frame
+	assert_eq(get_tree().get_nodes_in_group(&"swarm_band").size(), 0, "nothing left on a back")
+	assert_false(home._game_state.story.has_flag("swarm_done"))
+	assert_eq(got, [])
+	_settle(s.call("_g", s.SPOT + Vector2(20, 0)))
+	s.call("tick", WorldStateScript.Phase.DAY, 15)
+	assert_eq(s.get("state"), s.WAIT, "there again")
+	_settle(s.call("here"))
+	s.call("tick", WorldStateScript.Phase.DAY, 15)
+	assert_eq(s.get("state"), s.MARCH, "and again")
+
+
+## Stood about in the middle of it, or gone about your own things in town: the same, only later.
+func test_nothing_done_for_two_minutes_lets_go() -> void:
+	_settle(s.call("here"))
+	for i in 2:
+		s.call("tick", WorldStateScript.Phase.DAY, 15)
+	s.set_physics_process(false)
+	s.set_process(false)
+	var t := 0.0
+	while s.get("state") == s.MARCH and t < 200.0:
+		s.call("_physics_process", 0.1)
+		t += 0.1
+	assert_between(t, 100.0, 130.0)
+	for i in 40:
+		s.call("_physics_process", 0.1)
+		s.call("tick", WorldStateScript.Phase.DAY, 15)
+	assert_ne(s.get("state"), s.MARCH, "nor does it begin again over your head")

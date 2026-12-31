@@ -480,10 +480,14 @@ var _bot_way := 0.0
 var _bot_go := false
 
 
+func count() -> String:
+	return "%d/%d" % [stacks.filter(func(s: Dictionary) -> bool: return not s["up"]).size(), stacks.size()] if phase == &"play" and not stacks.is_empty() else ""
+
+
 func task() -> String:
 	if phase == &"play" and wave_i > 0 and wave_i + 1 >= waves.size():
 		return "Hit stacks, not the fenced rock"
-	return "Ram the boulder into the stacks"
+	return "Run into the boulder, hit stacks"
 
 
 func bot(want_win: bool) -> Dictionary:

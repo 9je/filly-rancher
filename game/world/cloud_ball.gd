@@ -21,6 +21,7 @@ extends Node3D
 ## In the story: flag cloud_ball_done; vars cloud_ball_day, cloud_ball_size (dm), cloud_ball_best (dm), cloud_ball_drum,
 ## cloud_ball_paid, cloud_ball_paid_had. world/cloud_shift.gd owns it.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const ReaderScript := preload("res://systems/reader.gd")
@@ -160,7 +161,7 @@ func _read(paths: Array[String]) -> void:
 		ReaderScript.ask(p)
 	for p in paths:
 		while ReaderScript.status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 		_held.append(ReaderScript.take(p))
 
 
@@ -265,14 +266,14 @@ func _scatter() -> void:
 		var row: Array = small[i % small.size()]
 		put.call("scrap", row[0], p, row[1], row[2])
 		if i % 4 == 3:
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 	for i in 10:
 		var f := FLOORS[[0, 3, 0, 2, 0][i % 5]]
 		var a := i * 2.4 + rng.randf()
 		var d := rng.randf_range(5.0, f.z - 4.5)
 		put.call("loose", &"cl_loose_a" if i % 2 else &"cl_loose_b", Vector3(f.x + sin(a) * d, 8, f.y + cos(a) * d), rng.randf_range(0.75, 1.0), 0.7)
 		if i % 4 == 3:
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 	for i in 3:
 		var a := i * TAU / 3.0 + rng.randf()
 		put.call("storm", &"cl_loose_b", Vector3(35 + sin(a) * 8.0, 8, 8 + cos(a) * 8.0), 1.25, 1.0)
@@ -282,7 +283,7 @@ func _scatter() -> void:
 	var gag: Array = GAGS[int(shift.get("_day")) % GAGS.size()]
 	put.call("gag", gag[0], Vector3(6.0, 8, 15.0), 1.0, 0.0, false)
 	things[-1]["says"] = gag[1]
-	await get_tree().process_frame
+	await HeldStill.frame(self)
 	# The city's own. What is drawn as many goes from its place while a copy of it goes round on the ball.
 	for f: Dictionary in shift.get("_folk"):
 		if not bool(f.works):
@@ -1106,7 +1107,7 @@ func _stand_relic(size: float) -> void:
 	for b: Array in bits:
 		if size < float(b[3]):
 			continue
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		if not is_instance_valid(_relic):
 			return
 		var n := GameProps.make_cloud(b[0])

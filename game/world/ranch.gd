@@ -1943,7 +1943,8 @@ func _on_menu_closed() -> void:
 		if talk != null and people.is_talking():
 			# Back on screen; a conversation does not pause the world, so neither does this
 			# (checkpoint review: returning here left the ranch frozen after the talk ended).
-			talk.visible = true
+			# (Not over a film that began on top of it: that one gives it back at its end, cinematic.gd _show_layers.)
+			talk.visible = not Cinematic.is_playing()
 	get_tree().paused = false
 	_set_cursor_captured(true)
 	_set_hud_overlay(false)
@@ -4611,7 +4612,7 @@ func _statue_moment(decor_id: StringName, set_name: String) -> void:
 		waiting.visible = false
 	var quiet := 0.0
 	while quiet < 3.0:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		if not is_inside_tree():
 			return
 		var free: bool = people != null and player != null and by_itself() \
@@ -5256,7 +5257,7 @@ func _apply_permits() -> void:
 			_region_reveals.append(fence)
 			fence.set_open(true, true)
 			# The ring's colliders go off when it has sunk: route ponies through again then.
-			get_tree().create_timer(RegionFenceScript.SINK_SECONDS + 0.2).timeout.connect(_nav_changed)
+			get_tree().create_timer(RegionFenceScript.SINK_SECONDS + 0.2, false).timeout.connect(_nav_changed)
 		else:
 			fence.set_open(open)
 	# A gate that swung is a way through (or not) for a pony walking home (world/pony_nav.gd).
@@ -6393,7 +6394,7 @@ func _poof_to_coins(body: Node3D) -> void:
 		add_child(burst)
 		burst.global_position = at
 		burst.emitting = true
-		get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
+		get_tree().create_timer(1.6, false).timeout.connect(burst.queue_free)
 		_sound_call(&"play_at", [&"coins_grant", at])
 		# (At the counter, where you are: she herself was still in her pen. High, over your own head and the sign.)
 		_leave_her_tag(crate_position() + Vector3(0, 3.0, 0))
@@ -6417,7 +6418,7 @@ func _leave_her_tag(at: Vector3) -> void:
 	var turn := _left_tag.create_tween().set_loops()
 	turn.tween_property(_left_tag, ^"rotation:y", TAU, 1.6).from(0.0)
 	while not _no_other_menu_open() or Cinematic.is_playing():
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 		if not is_instance_valid(_left_tag):
 			return
 	var sun := get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
@@ -7418,20 +7419,20 @@ func _canon_drip() -> void:
 		await _canon_body_ready()
 		# Not in the same moment as the herd's own newcomers (dawn 2026-12-22: 129 ms).
 		while is_inside_tree() and spawner != null and int(spawner.call("pending_arrivals")) > 0:
-			await get_tree().create_timer(CANON_DRIP).timeout
+			await get_tree().create_timer(CANON_DRIP, false).timeout
 		if not is_inside_tree():
 			break
 		# (While it waited, another's turn may have come: hers is not the body put together, and on the spot that was 140 ms.)
 		if _canon_next != null and _canon_model_due() != _canon_next_model and not preload("res://systems/reader.gd").no_picture:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)
-			await get_tree().create_timer(CANON_DRIP).timeout
+			await get_tree().create_timer(CANON_DRIP, false).timeout
 			continue
 		var placed := _place_canon_ponies(1)
 		if _canon_next != null:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)  # only if she was not the one
 		if placed <= 0:
 			break
-		await get_tree().create_timer(CANON_DRIP).timeout
+		await get_tree().create_timer(CANON_DRIP, false).timeout
 	_canon_dripping = false
 
 
@@ -8071,7 +8072,7 @@ func _launch_into_pen(pen: Pen, instance: PonyInstance, start: Vector3 = Vector3
 		add_child(puff)
 		puff.global_position = to + Vector3(0, 0.25, 0)
 		puff.emitting = true
-		get_tree().create_timer(1.2).timeout.connect(puff.queue_free))
+		get_tree().create_timer(1.2, false).timeout.connect(puff.queue_free))
 
 
 ## EVERYTHING E COULD MEAN WHERE THE PLAYER IS STANDING, unranked. The world half of the
@@ -9239,6 +9240,7 @@ func _sleep_with_fade() -> void:
 	else:
 		sleep_till_dawn()
 		await _dream()
+	# (Runs on under a pause: the new day's card may hold the world by now, and your eyes would stay shut behind it.)
 	await get_tree().create_timer(0.4).timeout
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
@@ -9277,9 +9279,9 @@ func _woken_by(caller: StringName) -> void:
 	_pass_time(_to_nightfall() + 0.5, false, true)
 	if caller == &"late_cart":
 		_game_state.story.set_var("cart_woke", _world.cycle_index())
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	SceneSound.play(self, &"cart_bell" if caller == &"late_cart" else &"rump_thud", -8.0, 0.8 if caller == &"late_cart" else 0.6)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	var lids: Array[ColorRect] = []
 	for top: bool in [true, false]:
 		var lid := ColorRect.new()
@@ -13064,10 +13066,11 @@ func _clear_for_shot(body: Node3D, flank: Vector3, side: Vector3, lift: float) -
 	var lenses: Array[Vector3] = []
 	for stop: Array in BLOOM_STOPS:
 		lenses.append(flank + side * float(stop[0]) + Vector3.UP * (float(stop[1]) + lift))
-	var started := Time.get_ticks_msec()
+	# (The film's own time, not the wall's: under a pause menu the film stood still, and they came back into it.)
+	var gone_by := {"t": 0.0}
 	var tree := get_tree()
 	var watch := func() -> void:
-		var done := Time.get_ticks_msec() - started > int((BLOOM_SHOT_SECONDS + 0.3) * 1000.0)
+		var done := float(gone_by.t) > BLOOM_SHOT_SECONDS + 0.3
 		if not done:
 			for o: Node3D in _shot_candidates(body):
 				if o.visible and _in_shot(o, lenses, flank):
@@ -13080,8 +13083,11 @@ func _clear_for_shot(body: Node3D, flank: Vector3, side: Vector3, lift: float) -
 		gone.clear()
 	var holder := {"cb": Callable()}
 	holder["cb"] = func() -> void:
+		if Cinematic.held:
+			return
+		gone_by.t += tree.root.get_process_delta_time()
 		watch.call()
-		if Time.get_ticks_msec() - started > int((BLOOM_SHOT_SECONDS + 0.3) * 1000.0):
+		if float(gone_by.t) > BLOOM_SHOT_SECONDS + 0.3:
 			if tree.process_frame.is_connected(holder["cb"]):
 				tree.process_frame.disconnect(holder["cb"])
 	tree.process_frame.connect(holder["cb"])
@@ -14234,7 +14240,6 @@ func _out_of_shot(at: Vector3, r: float) -> Array:
 
 ## SPIKE'S BONG (world/spike_bong.gd): once, the first time she asks him after dark.
 func play_spike_bong() -> void:
-	_game_state.story.set_flag(SpikeBongScript.FLAG)
 	spike.staged = true
 	var c := spike.global_position
 	var fwd := spike.global_basis.z
@@ -14242,7 +14247,7 @@ func play_spike_bong() -> void:
 	var face := c + Vector3.UP * 0.6
 	# Bowed over the piece: his mouth on it is at about knee height to a pony.
 	var low := c + fwd * 0.3 + Vector3.UP * 0.38
-	var later := func(sec: float, f: Callable) -> void: get_tree().create_timer(sec).timeout.connect(f)
+	var later := func(sec: float, f: Callable) -> void: get_tree().create_timer(sec, false).timeout.connect(f)
 	# Nopony between him and the lens (owner 2026-12-24: "my character standing in front, blocking it").
 	var gone := _out_of_shot(c, 5.0)
 	await Cinematic.shared(get_tree()).play([
@@ -14280,8 +14285,10 @@ func play_spike_bong() -> void:
 			(n as Node3D).visible = true
 	spike.bong_away()
 	spike.staged = false
+	# Told once it has been seen: with the game quit in the middle of it, it never came again.
+	_game_state.story.set_flag(SpikeBongScript.FLAG)
 	# Red-eyed till he sleeps it off.
-	get_tree().create_timer(90.0).timeout.connect(func() -> void:
+	get_tree().create_timer(90.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(spike):
 			spike.red_eyes(false))
 var _spike_asks := 0
@@ -14291,7 +14298,7 @@ func ask_spike() -> bool:
 	if spike == null:
 		return false
 	var dark := _world != null and _world.phase() in [WorldStateScript.Phase.DUSK, WorldStateScript.Phase.NIGHT]
-	if SpikeBongScript.due(_game_state.story, dark) and not Cinematic.shared(get_tree()).playing:
+	if SpikeBongScript.due(_game_state.story, dark) and not spike.staged and not Cinematic.shared(get_tree()).playing:
 		play_spike_bong()
 		return true
 	spike.asked()

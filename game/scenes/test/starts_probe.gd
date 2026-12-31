@@ -280,6 +280,8 @@ func _start(at: Vector3, side: int, hills: bool) -> Vector3:
 func _one(id: String, setup: String, side: int) -> void:
 	var c := "%s:%s:%d" % [id, setup, side]
 	print("STP LOAD ", c)
+	# (Another save each time: nothing in it has been told before.)
+	(load("res://systems/watch/rule_scene.gd") as GDScript).get("told").clear()
 	(load("res://world/kept_turns.gd") as GDScript).set("looked_at", LED.get(id, {}).get("key", ""))
 	_write(id, setup)
 	await _load()
@@ -396,12 +398,14 @@ func _one(id: String, setup: String, side: int) -> void:
 			_node(id).get("state"), held, asked, other.keys(), legs.log.by, _why()])
 	legs = null
 	# (The film it began has to be over before the ranch goes: a real quit ends both.)
+	# --whole: it plays to its end, up to 75 s of it, with systems/watch/rule_scene.gd looking on.
 	var quiet := 0
-	for i in 1800:
+	var whole := 2250 if "--whole" in OS.get_cmdline_user_args() else 0
+	for i in 1800 + whole:
 		await process_frame
 		_shut()
 		quiet = 0 if Cinematic.is_playing() or (ranch.get("people") as Object).call("is_talking") else quiet + 1
-		if Cinematic.is_playing() and i % 15 == 0:
+		if Cinematic.is_playing() and i >= whole and i % 15 == 0:
 			Cinematic.shared(self).skip()
 		if (ranch.get("people") as Object).call("is_talking") and i % 15 == 0:
 			(ranch.get("people") as Object).call("_on_advanced")

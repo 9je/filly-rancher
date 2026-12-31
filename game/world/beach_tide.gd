@@ -241,6 +241,8 @@ func carry_in(to_x := NAN) -> void:
 		await get_tree().physics_frame
 		if not is_inside_tree() or not is_instance_valid(player):
 			return
+		if get_tree().paused:
+			continue
 		var d := get_physics_process_delta_time()
 		k.t = minf(k.t + d / secs, 1.0)
 		var u: float = k.t
@@ -293,7 +295,7 @@ func _drops(at: Vector3, n: int, up: float) -> void:
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.6, false).timeout.connect(p.queue_free)
 
 
 # --- the bell and the gulls --------------------------------------------------------------------------

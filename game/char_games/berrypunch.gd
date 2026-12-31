@@ -236,8 +236,24 @@ func make_easier() -> void:
 	window = 0.32
 
 
+## Both tubs from the side, once you are in yours: over your shoulder it was her head before the rings (2026-12-31).
+func play_shot() -> Array:
+	if not _in_tub() or geyser >= 0.0:
+		return []
+	shot_fades = false
+	var between := her_tub.lerp(my_tub, 0.62)
+	var way := (her_tub - my_tub).cross(Vector3.UP).normalized()
+	if way.dot(her_tub - her_jug.global_position) < 0.0:
+		way = -way
+	return [between + way * 6.0 + Vector3(0, 3.8, 0), between + Vector3(0, 0.8, 0)]
+
+
 func act_word() -> String:
 	return "Stomp"
+
+
+func count() -> String:
+	return "%d/%d" % [mini(got, sober_need + tipsy_need), sober_need + tipsy_need] if phase == &"play" and kind != &"big" and geyser < 0.0 else ""
 
 
 func task() -> String:

@@ -59,6 +59,8 @@ static func card(names: Array) -> String:
 
 
 func tick(phase: int) -> void:
+	# (It comes to her wherever she is, so scene_free() is not enough: that also says yes, with no wait, to whatever she walked up to, and
+	# this began on the heels of that one.)
 	if _busy or phase > 1 or _story() == null or not bool(ranch.call("by_itself")) or Cinematic.is_playing():
 		return
 	var q: Array = _story().call("get_var", VAR, [])
@@ -105,12 +107,12 @@ func _show(q: Array) -> void:
 		{"from": _g(a.lerp(b, 0.8) + out * 0.9, 1.5), "to": _g(a.lerp(b, 0.76) + out * 0.8, 1.45), "look": _g(a + way * 3.0, 1.1), "time": 4.2, "fov": 40.0,
 			"call": func() -> void:
 				walk.call(0.0, 0.34, 4.2)
-				get_tree().create_timer(0.8).timeout.connect(func() -> void:
+				get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
 					# (Skipped, he is gone, and it may be another film that plays by now.)
 					if cin.playing and is_instance_valid(him):
 						cin.line(WHY)
 						him.set_talking(true, 0.55)
-						get_tree().create_timer(1.8).timeout.connect(func() -> void:
+						get_tree().create_timer(1.8, false).timeout.connect(func() -> void:
 							if is_instance_valid(him):
 								him.set_talking(false)))},
 		# Past you.
@@ -120,7 +122,7 @@ func _show(q: Array) -> void:
 				var turn: Node = HeadTurn.attach(her.body)
 				if turn != null:
 					turn.create_tween().tween_property(turn, "yaw", 0.6 * signf(way.cross(out)), 0.8).set_delay(0.9)
-				get_tree().create_timer(1.2).timeout.connect(func() -> void:
+				get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 					if cin.playing and is_instance_valid(her):
 						her.speak("none", HERS, cin))},
 		{"from": _g(a - way * 2.0 + out * 1.2, 1.7), "to": _g(a - way * 1.6 + out * 1.1, 1.65), "look": _g(b, 0.9), "time": 3.6, "fov": 40.0, "ease": "linear",

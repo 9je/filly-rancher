@@ -786,6 +786,10 @@ func can_ask() -> bool:
 	return part_now == &"drill" and super()
 
 
+func count() -> String:
+	return "%d/%d" % [mini(drill, need), need] if part_now == &"drill" and phase == &"play" else ""
+
+
 func task() -> String:
 	match part_now:
 		&"dizzy":
@@ -796,7 +800,10 @@ func task() -> String:
 			return "Jump into the small clouds"
 		&"pin":
 			return "Stand still for your wings"
-	return "Copy her: run, jump, stop"
+	# (The first is a cone. "Moves" alone had strangers look for keys to pose with: 2026-12-31.)
+	if phase == &"play" and drill == 0:
+		return "Run to the cone she lights"
+	return "Copy her: run, jump or freeze"
 
 
 func bot(want_win: bool) -> Dictionary:
