@@ -319,7 +319,8 @@ func walk(x: float, z: float, near := 0.9, limit := 20.0, stop := Callable()) ->
 
 
 func until(f: Callable, limit := 90.0) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	# (By the clock on the wall: a film being taken runs slower than play.)
+	var end := Time.get_ticks_msec() + int(limit * 3000.0)
 	while Time.get_ticks_msec() < end:
 		await process_frame
 		if bool(f.call()):

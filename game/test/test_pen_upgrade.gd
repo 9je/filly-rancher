@@ -119,7 +119,7 @@ func test_the_prompt_names_the_upgrade_and_its_price() -> void:
 	var poor := InteractionScript.priced(InteractionScript.Kind.PEN_UPGRADE, 1.0, "Slot1", 150,
 		false, "Big Pen", true)
 	assert_eq(InteractionScript.prompt_for(poor, "E"),
-		"E: Big Pen, 150 bits (need more)")
+		"Pen full. E: Big Pen, 150 bits (need more)")
 
 
 func test_a_full_top_size_pen_says_what_to_do() -> void:

@@ -122,8 +122,10 @@ static var _shared: Dictionary = {}
 ## one, or omit for the process-wide shared cache).
 ## `lift` brightens the albedo (FAMILY_LIFT); left below zero it is the model's own, from the
 ## scene file `root` was instanced from, so no caller can miss it (the bought decorations did).
+## `till` (Time.get_ticks_usec()): no further than this moment; -1 is told if something is left, and the next call goes on
+## from there (with the same `cache`).
 static func style(root: Node, category: StringName = &"prop", cache: Variant = null,
-		lift: float = -1.0) -> int:
+		lift: float = -1.0, till := 0) -> int:
 	if root == null or not shading_enabled:
 		return 0
 	if lift < 0.0:
@@ -134,7 +136,12 @@ static func style(root: Node, category: StringName = &"prop", cache: Variant = n
 	var meshes: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
 	if root is MeshInstance3D:
 		meshes.append(root)
-	var mark_body := _mark_body(meshes) if category == &"pony" else null
+	var mark_body: MeshInstance3D = null
+	if category == &"pony":
+		# (Found once: painted already, she is not known by her mark any more.)
+		mark_body = root.get_meta(MARK_BODY) if till > 0 and root.has_meta(MARK_BODY) else _mark_body(meshes)
+		if till > 0:
+			root.set_meta(MARK_BODY, mark_body)
 	for node: Node in meshes:
 		var mi: MeshInstance3D = node
 		if mi.mesh == null:
@@ -211,7 +218,12 @@ static func style(root: Node, category: StringName = &"prop", cache: Variant = n
 					store[key] = out
 				mi.set_surface_override_material(i, out)
 				touched += 1
+				if till > 0 and Time.get_ticks_usec() > till:
+					return -1
 	return touched
+
+
+const MARK_BODY := &"mark_body"
 
 
 ## THE MODEL'S BAKED AMBIENT OCCLUSION (P8; tools/blender_props/bake_ao.py): <model>_ao.png

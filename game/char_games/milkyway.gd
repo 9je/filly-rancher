@@ -8,6 +8,7 @@ extends "res://char_games/char_game.gd"
 ## and threw you off. Now it is only the berries that are hard to get: more of them run, and faster.
 ## SHOW: she rolls it over the first two. No button: get on, and lean.
 
+const PicturesScript := preload("res://systems/pictures.gd")
 const FIELD := 6.9
 const BR := 0.95
 const SIZE := 1.27
@@ -50,6 +51,7 @@ var _slosh := 0.0
 
 
 func begin() -> void:
+	PicturesScript.ahead({"milk splat": _draw_splat})
 	timeout = 38.0
 	show_seconds = 5.6
 	hoppers = by_tier(6, 7, 8)
@@ -198,8 +200,13 @@ static var _splat_tex: ImageTexture = null
 
 ## A burst of squashed berry: a wet middle, long uneven fingers, a few drops flung clear.
 static func _splat() -> ImageTexture:
-	if _splat_tex != null:
-		return _splat_tex
+	if _splat_tex == null:
+		_splat_tex = ImageTexture.create_from_image(PicturesScript.take("milk splat", _draw_splat)[0])
+	return _splat_tex
+
+
+## (Point by point, 40 ms: on a worker from begin() on.)
+static func _draw_splat() -> Array:
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	var drops: Array[Vector3] = []
@@ -216,8 +223,7 @@ static func _splat() -> ImageTexture:
 			for d in drops:
 				v = maxf(v, 1.0 - smoothstep(d.z - 0.02, d.z + 0.02, p.distance_to(Vector2(d.x, d.y))))
 			img.set_pixel(x, y, Color(1, 1, 1, v * 0.9))
-	_splat_tex = ImageTexture.create_from_image(img)
-	return _splat_tex
+	return [img]
 
 
 # --- show -----------------------------------------------------------------------------

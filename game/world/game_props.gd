@@ -16,8 +16,13 @@ static var _pal: ShaderMaterial = null
 
 
 static func make(id: StringName) -> Node3D:
-	var n := (load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D
+	var from := BootClock.now()
+	var read := load(DIR + id + ".glb") as PackedScene
+	from = BootClock.lap("read " + id if BootClock.on else "", from)
+	var n := read.instantiate() as Node3D
+	from = BootClock.lap("stand " + id if BootClock.on else "", from)
 	dress(n)
+	BootClock.lap("dress " + id if BootClock.on else "", from)
 	_mark(n, id)
 	return bright(n, _layers if id in IN_LAYERS else _bright) if id in STAYS_GOLD else n
 
@@ -214,12 +219,88 @@ static func glass() -> StandardMaterial3D:
 	return _glass
 
 
+## THE SAME FOR WHAT IS THROWN ABOUT BY THE DOZEN (drops, crumbs, stars; lag 1A, 2026-12-31: a splash of 48 drops made
+## itself 200 materials, 6 to 20 ms). All that are tinted alike, once, wear the same ones; tinted again, a node gets its own
+## from tint(). Nobody may change what a node wears by hand after this.
+const TINT_AS := &"tint_as"
+const TINT_OF := &"tint_of"
+const TINT_TURNS := &"tint_turns"
+const SWITCHES := 3
+static var _alike := {}
+
+
+static func tint_alike(root: Node3D, color: Color, glow := 0.0) -> void:
+	if root == null or not ToonStyler.shading_enabled:
+		return
+	if root.has_meta(TINT_AS) and root.get_meta(TINT_AS) == [color, glow]:
+		return
+	# (A pip that is dark, then bright, then dark again wears one of two; a thing that fades has a color of its own each tick.)
+	var turns: int = root.get_meta(TINT_TURNS, 0)
+	if turns >= SWITCHES or root.has_meta(&"tints"):
+		tint(root, color, glow)
+		return
+	root.set_meta(TINT_TURNS, turns + 1)
+	var of: Array = root.get_meta(TINT_OF, [])
+	if not root.has_meta(TINT_OF):
+		var parts := root.find_children("*", "MeshInstance3D", true, false)
+		if root is MeshInstance3D:
+			parts.append(root)
+		for mi: MeshInstance3D in parts:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(i) as ShaderMaterial
+				if m != null and m.resource_name.begins_with("m_tint"):
+					of.append([mi, i, m])
+		root.set_meta(TINT_OF, of)
+	if of.is_empty():
+		return
+	if _alike.size() > 160:
+		_alike.clear()
+	for s: Array in of:
+		var key := [s[2], color, glow]
+		if not _alike.has(key):
+			var own := _own(s[2])
+			_wash(own, color, glow)
+			_alike[key] = own
+		(s[0] as MeshInstance3D).set_surface_override_material(s[1], _alike[key])
+	root.set_meta(TINT_AS, [color, glow])
+
+
+static func _own(m: ShaderMaterial) -> ShaderMaterial:
+	var own := m.duplicate() as ShaderMaterial
+	if m.next_pass != null:
+		own.next_pass = m.next_pass.duplicate()
+	# And its far-off twin (ToonStyler.BARE_META): a shirt went black where its pony lost its lines.
+	if m.has_meta(ToonStyler.BARE_META):
+		own.set_meta(ToonStyler.BARE_META, (m.get_meta(ToonStyler.BARE_META) as Material).duplicate())
+	return own
+
+
+static func _wash(m: ShaderMaterial, color: Color, glow: float) -> void:
+	var c := color
+	if m.resource_name == "m_tint_l":
+		c = color.lerp(Color.WHITE, 0.45)
+	elif m.resource_name == "m_tint_d":
+		c = Color.from_hsv(color.h, minf(color.s * 1.12 + 0.03, 1.0), color.v * 0.76)
+	for each: Variant in [m, m.get_meta(ToonStyler.BARE_META) if m.has_meta(ToonStyler.BARE_META) else null]:
+		if each != null:
+			(each as ShaderMaterial).set_shader_parameter(&"albedo", c)
+			(each as ShaderMaterial).set_shader_parameter(&"emission", c)
+			(each as ShaderMaterial).set_shader_parameter(&"emission_energy", glow)
+	if m.next_pass != null:
+		(m.next_pass as ShaderMaterial).set_shader_parameter(&"albedo", color)
+
+
 ## Colour a prop's tintable parts, with `glow` light of its own. Cheap to call every frame: the
 ## first call gives the node its own copies, later ones only set their colours.
 static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 	if root == null or not ToonStyler.shading_enabled:
 		return
 	var mine: Array = root.get_meta(&"tints", [])
+	if root.has_meta(TINT_AS):
+		# (It wore what others of its color wear: now it gets its own.)
+		for s: Array in root.get_meta(TINT_OF):
+			(s[0] as MeshInstance3D).set_surface_override_material(s[1], s[2])
+		root.remove_meta(TINT_AS)
 	if mine.is_empty():
 		var parts := root.find_children("*", "MeshInstance3D", true, false)
 		if root is MeshInstance3D:
@@ -229,25 +310,9 @@ static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 				var m := mi.get_surface_override_material(i) as ShaderMaterial
 				if m == null or not m.resource_name.begins_with("m_tint"):
 					continue
-				var own := m.duplicate() as ShaderMaterial
-				if m.next_pass != null:
-					own.next_pass = m.next_pass.duplicate()
-				# And its far-off twin (ToonStyler.BARE_META): a shirt went black where its pony lost its lines.
-				if m.has_meta(ToonStyler.BARE_META):
-					own.set_meta(ToonStyler.BARE_META, (m.get_meta(ToonStyler.BARE_META) as Material).duplicate())
+				var own := _own(m)
 				mi.set_surface_override_material(i, own)
 				mine.append(own)
 		root.set_meta(&"tints", mine)
 	for m: ShaderMaterial in mine:
-		var c := color
-		if m.resource_name == "m_tint_l":
-			c = color.lerp(Color.WHITE, 0.45)
-		elif m.resource_name == "m_tint_d":
-			c = Color.from_hsv(color.h, minf(color.s * 1.12 + 0.03, 1.0), color.v * 0.76)
-		for each: Variant in [m, m.get_meta(ToonStyler.BARE_META) if m.has_meta(ToonStyler.BARE_META) else null]:
-			if each != null:
-				(each as ShaderMaterial).set_shader_parameter(&"albedo", c)
-				(each as ShaderMaterial).set_shader_parameter(&"emission", c)
-				(each as ShaderMaterial).set_shader_parameter(&"emission_energy", glow)
-		if m.next_pass != null:
-			(m.next_pass as ShaderMaterial).set_shader_parameter(&"albedo", color)
+		_wash(m, color, glow)

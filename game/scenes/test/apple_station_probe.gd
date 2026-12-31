@@ -19,6 +19,8 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	# (Without a picture the ranch hears no keys unless told to.)
+	ranch.set("_interactive", true)
 	player = ranch.get("player")
 	rig = ranch.get("_rig")
 	town = ranch.call("appleloosa")
@@ -219,6 +221,9 @@ func _do_photo() -> void:
 
 
 func _do_bank() -> void:
+	if here().y < -24.0:
+		await walk(Vector2(-9.5, -26.8), 0.9)
+		await walk(Vector2(-9.6, -21.0), 0.9)
 	await walk(Vector2(-2.5, -10.0), 1.0)
 	await walk(Vector2(-5.2, -10.5), 0.7, Callable(), 5.0)
 	mark("offer=%s" % town.call("offer", player.global_position))

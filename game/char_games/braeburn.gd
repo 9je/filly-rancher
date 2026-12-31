@@ -249,7 +249,13 @@ func _hitch_up() -> void:
 	_go_on(&"plant")
 
 
+## (He stands behind you in the cart: with the lens at its usual 3.5 m it was his hat you looked at. Filmed 2026-12-31.)
+func stands_back() -> float:
+	return 6.4 if part_now == &"cart" and st in [&"wait", &"pull", &"out"] else 0.0
+
+
 func _cart(delta: float) -> void:
+	_stand_back(true)
 	match st:
 		&"plant":
 			# (One a tick.)
@@ -603,6 +609,7 @@ var _bucked := false
 
 func _kick_off() -> void:
 	goals_need = by_tier(3, 4, 5)
+	_clear_field()
 	pail = model(&"basket", pony.global_position, 0.05)
 	ball = model(&"bb_ball", c + Vector3(0, 14, 0), 1.25)
 	ball.visible = false
@@ -614,6 +621,21 @@ func _kick_off() -> void:
 	scene_cue(&"g3_tweet", -6.0)
 	pony_to(_on_line(0.0), 7.0)
 	_go_on(&"ready")
+
+
+## What of the tour stands on your side of the field goes: the water tower stood between the lens and all of it (filmed
+## 2026-12-31).
+func _clear_field() -> void:
+	for m in marks:
+		if not is_instance_valid(m) or (m.global_position - c).dot(toward) < 0.5:
+			continue
+		puff(m.global_position + Vector3(0, 0.8, 0), 2.4, Color(0.85, 0.72, 0.5, 0.9), 0.5, 0.6)
+		var body: Node = m.get_meta(&"solid") if m.has_meta(&"solid") else null
+		if is_instance_valid(body):
+			body.queue_free()
+		var tw := m.create_tween()
+		tw.tween_property(m, "scale", Vector3.ONE * 0.02, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_callback(m.hide)
 
 
 ## On his line, `x` to the side of its middle.
@@ -776,7 +798,7 @@ func _over(_delta: float) -> void:
 	var k := clampf(st_t / 0.6, 0.0, 1.0)
 	var v: Node3D = pony.get(&"visuals")
 	var head := pony.global_position + Vector3(0, 1.55, 0) + (v.global_basis.z.normalized() * -0.45 if v != null else Vector3.ZERO)
-	pail.global_position = (pony.global_position + Vector3(0, 1.22, 0)).lerp(head + Vector3(0, 0.35, 0), k) + Vector3(0, sin(k * PI) * 1.6, 0)
+	pail.global_position = (pony.global_position + Vector3(0, 1.22, 0)).lerp(head + Vector3(0, 0.75, 0), k) + Vector3(0, sin(k * PI) * 1.6, 0)
 	pail.rotation.x = PI * k
 	pail.scale = Vector3.ONE * lerpf(1.0, 0.85, k)
 	if st_t < 1.0:
@@ -876,4 +898,6 @@ func _landmark(i: int, at: Vector3, front: Vector3) -> Node3D:
 	body.add_to_group(&"lens_passes")
 	add_child(body)
 	body.global_position = at + Vector3(0, 1.5, 0)
-	return model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)
+	var m := model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)
+	m.set_meta(&"solid", body)
+	return m

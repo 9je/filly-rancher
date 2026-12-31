@@ -43,7 +43,7 @@ func _the_cart() -> void:
 func _board() -> void:
 	var b := put(&"vp_notice", g(CART.x + 2.3, CART.y - 1.9), PI + 0.3, true, 1.1)
 	small(b)
-	letters(b, "TO FROGGY BOTTOM\nSix to a cart.\nWalk. They startle.  F.", Vector3(0, 0.93, 0.052), 0.096, Color(0.36, 0.20, 0.30), 0.05)
+	letters(b, "TO FROGGY BOTTOM\nSix to a cart.\nWalk. They startle. F.", Vector3(0, 0.93, 0.052), 0.096, Color(0.36, 0.20, 0.30), 0.05, 0.0, 0.78)
 
 
 func _reeds() -> void:

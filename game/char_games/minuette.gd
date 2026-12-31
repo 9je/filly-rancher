@@ -807,7 +807,7 @@ func _reveal() -> void:
 		if _pops_out == PINKIE:
 			scene_cue(&"pinkie_tag", -5.0)
 		burst(pinkie.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.5, 0.75), 16, 0.18)
-		BarkScript.pop(pinkie, "Say CHEESECAKE!")
+		BarkScript.game_line(pinkie, "Say CHEESECAKE!")
 		show_mood(&"laugh", 1.6)
 	if _shown == 1 and st_t > 1.3:
 		_shown = 2

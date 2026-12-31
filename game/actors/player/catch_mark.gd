@@ -4,6 +4,7 @@ extends Node3D
 ## there. hunt.gd feeds it the ones it would let you win; a story's own pony joins the group GROUP.
 ## The hearts are few, small far off, and gone within arm's reach (ui/world_marker.gd), where her ring takes over.
 
+const BarkScript := preload("res://ui/bark.gd")
 const WorldMarkerScript := preload("res://ui/world_marker.gd")
 const GROUP := &"can_win"
 const REACH := 38.0
@@ -15,6 +16,8 @@ const FLAG := "told_hearts"
 var _marks: Array[MeshInstance3D] = []
 var _on: Array[Node3D] = []
 var _t := 0.0
+## How far each heart is up out of the way of what she is saying.
+var _up: Array[float] = []
 static var _mat: ShaderMaterial
 
 
@@ -33,7 +36,24 @@ func follow(player: Node3D, who: Callable, delta: float) -> void:
 			# A little bigger far away, so it is still a heart at thirty metres.
 			var k := clampf(player.global_position.distance_to(n.global_position) / 11.0, 1.0, 3.0)
 			_marks[i].scale = Vector3.ONE * k
-			_marks[i].global_position = _foot(n) + Vector3(0, 2.4 * absf(n.global_basis.get_scale().y) + 0.3 * k + 0.05 * sin(Time.get_ticks_msec() * 0.003 + i), 0)
+			var at := _foot(n) + Vector3(0, 2.4 * absf(n.global_basis.get_scale().y) + 0.3 * k, 0)
+			_up[i] = lerpf(_up[i], over_words(n, at, k), 1.0 - exp(-14.0 * delta))
+			_marks[i].global_position = at + Vector3(0, _up[i] + 0.05 * sin(Time.get_ticks_msec() * 0.003 + i), 0)
+		else:
+			_up[i] = 0.0
+
+
+## ITS PLACE IS OVER HER WORDS, not across them: a line is as big far off as near, so out there it is as tall as she is.
+## How much higher than `at` a heart `k` times its size has to stand for that.
+static func over_words(n: Node3D, at: Vector3, k: float) -> float:
+	var l := BarkScript.line_over(n)
+	var cam := n.get_viewport().get_camera_3d()
+	if l == null or cam == null:
+		return 0.0
+	var far := cam.global_position.distance_to(l.global_position)
+	var words := l.font_size * l.pixel_size * far
+	var heart := SIZE * k * 0.5 * WorldMarkerScript.scale_at(far)
+	return maxf(0.0, l.global_position.y + words * 0.65 + heart + 0.05 - at.y)
 
 
 ## Where she is drawn: one in a fountain's top bowl stands well over her own spot.
@@ -66,6 +86,7 @@ func _pick(player: Node3D, who: Array) -> void:
 	_on = near.slice(0, MOST)
 	while _marks.size() < _on.size():
 		_marks.append(_make())
+		_up.append(0.0)
 
 
 func _make() -> MeshInstance3D:

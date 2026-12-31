@@ -68,6 +68,7 @@ var pump := 0.0
 var _said := 0
 var _shown := 0
 var _on_rig := false
+var rig_wall: StaticBody3D = null
 var _hang := 0.0
 var _toss_t := -1.0
 var _toss_from := Vector3.ZERO
@@ -213,6 +214,8 @@ func _build_pads() -> void:
 func _build_rig() -> void:
 	var at := on_ground(home - dir * 6.75)
 	rig_ = model(&"vs_rig", at, 1.0, dir)
+	# (On the far side of the record your camera stood behind her decks and saw their back.)
+	rig_wall = lens_wall(rig_)
 	for n: Node in rig_.find_children("Wheel*", "Node3D", true, false):
 		wheels.append(n as Node3D)
 	for s: float in [-1.0, 1.0]:
@@ -390,6 +393,7 @@ func _always(delta: float) -> void:
 	_needle()
 	_bow(delta)
 	_tavi_plays()
+	lens_wall_on(rig_wall, phase == &"play" and st in [&"split", &"fast"])
 	if _on_rig and pony != null:
 		pony.global_position = _rig_top() + Vector3(0, _hang, 0)
 		pony.set(&"velocity", Vector3.ZERO)
@@ -591,7 +595,7 @@ func step(delta: float, _dist: float) -> void:
 
 func _bark(text: String) -> void:
 	if tavi != null:
-		BarkScript.pop(tavi, text)
+		BarkScript.game_line(tavi, text)
 
 
 func _play_pads(delta: float) -> void:

@@ -51,7 +51,7 @@ func _ok() -> bool:
 
 func _bark(text: String) -> void:
 	if _ok():
-		(load("res://ui/bark.gd")).pop(tumble, text)
+		(load("res://ui/bark.gd")).game_line(tumble, text)
 
 
 ## The pony's show just started.

@@ -1323,8 +1323,9 @@ def _():
     p = Part("Board", sharp=36)
     p.tube("wood_dd", [(0, -.3, 0), (.02, .5, 0), (-.01, 1.24, 0)], (.05, .04), 7, 2)
     p.plate("plank", [(-.45, -.25), (.43, -.28), (.46, .22), (.10, .27), (-.43, .23)], .05, (0, .93, .02), (0, 0, 3), .02)
+    # (At the board's very edges: at .13 they sat on the letters.)
     for s in (-1, 1):
-        p.ball("iron_d", .02, (s * .02, .93 + s * .13, .048), seg=6, rings=4)
+        p.ball("iron_d", .015, (s * .012, .93 + s * .215, .048), seg=6, rings=4)
     return [p]
 
 

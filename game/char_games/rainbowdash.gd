@@ -348,7 +348,7 @@ func _line() -> void:
 	ring.visible = false
 	trail = MeshInstance3D.new()
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	trail.mesh = ImmediateMesh.new()
+	trail.mesh = ArrayMesh.new()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
@@ -564,21 +564,44 @@ func _ribbon(delta: float) -> void:
 		_pts.pop_back()
 	if _pts.size() > most:
 		_pts.pop_back()
-	var im := trail.mesh as ImmediateMesh
-	im.clear_surfaces()
+	var am := trail.mesh as ArrayMesh
+	am.clear_surfaces()
 	var n := _pts.size()
 	if n < 3:
 		return
-	# (A strip a color: until 2026-12-25 it was a triangle at a time through a SurfaceTool.)
-	for band in COLORS.size():
-		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		im.surface_set_color(COLORS[band])
-		for j in n:
-			var w := (0.105 if sub not in [&"tow", &"top", &"dive"] else 0.06) * minf(1.0, (n - j) / 14.0)
-			var p := _pts[j] + Vector3(0, 0.05 * sin(j * 0.5 - t * 9.0) + (2.5 - band) * w, 0)
-			im.surface_add_vertex(p + Vector3(0, w * 0.5, 0))
-			im.surface_add_vertex(p - Vector3(0, w * 0.5, 0))
-		im.surface_end()
+	# (All six colors in one go, 2026-12-31: a corner at a time it was 3 to 8 ms of every frame she led you.)
+	var bands := COLORS.size()
+	var corners := PackedVector3Array()
+	var hue := PackedColorArray()
+	corners.resize(bands * n * 2)
+	hue.resize(corners.size())
+	var thin := 0.105 if sub not in [&"tow", &"top", &"dive"] else 0.06
+	for j in n:
+		var w := thin * minf(1.0, (n - j) / 14.0)
+		var mid := _pts[j] + Vector3(0, 0.05 * sin(j * 0.5 - t * 9.0) + 3.0 * w, 0)
+		for band in bands:
+			var k := (band * n + j) * 2
+			corners[k] = mid - Vector3(0, band * w, 0)
+			corners[k + 1] = mid - Vector3(0, (band + 1) * w, 0)
+			hue[k] = COLORS[band]
+			hue[k + 1] = COLORS[band]
+	if _ribbon_n != n:
+		_ribbon_n = n
+		_ribbon_order.clear()
+		for band in bands:
+			for j in n - 1:
+				var k := (band * n + j) * 2
+				_ribbon_order.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2]))
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = corners
+	all[Mesh.ARRAY_COLOR] = hue
+	all[Mesh.ARRAY_INDEX] = _ribbon_order
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+
+
+var _ribbon_n := 0
+var _ribbon_order := PackedInt32Array()
 
 
 # --- show ---------------------------------------------------------------------------------

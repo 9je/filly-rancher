@@ -17,8 +17,10 @@ idle_s() {
 why_here() {   # empty when away
 	[ -e "$S/STAY_QUIET" ] && { echo "STAY_QUIET"; return; }
 	local i; i=$(idle_s); [ "$i" -lt "$AFTER" ] && { echo "a key or the mouse ${i} s ago"; return; }
-	# (Three hours of nothing: whatever is still open was left open.)
+	# (Three hours of nothing: whatever is still open was left open. And when the owner has said good night: scratchpad/GOOD_NIGHT,
+	# good for ten hours. A video left open in a chat had the screen kept awake, 2026-12-31.)
 	[ "$i" -gt 10800 ] && return
+	[ -n "$(find "$S/GOOD_NIGHT" -mmin -600 2>/dev/null)" ] && return
 	# A game with a gamepad touches neither.
 	ps -eo comm= | grep -qiE '^(sober|roblox|gamescope)' && { echo "Roblox is open"; return; }
 	# (431960 is Wallpaper Engine: the desktop's own picture, up for days.)
@@ -36,7 +38,18 @@ fi
 
 exec 7>"$S/away.lock"; flock -n 7 || { echo "a watcher is already up"; exit 1; }
 mkdir -p "$Q/done" "$Q/failed" "$S/loud"
-job=; name=; was=
+job=; name=; was=; before=0; touches=0; since=0
+# ONE TOUCH IS NOBODY (2026-12-31): the idle clock went back to 0 a second or two after three films had ended, the mouse where it was,
+# and every film after it waited seven minutes. Somebody at the desk touches things again and again: three times in 30 s.
+still_away() {
+	local i; i=$(idle_s)
+	if [ "$i" -lt "$before" ] || [ "$i" -lt 3 ]; then
+		[ $(( SECONDS - since )) -gt 30 ] && { touches=0; since=$SECONDS; }
+		touches=$(( touches + 1 )); [ $touches = 1 ] && say "one touch (mouse $(DISPLAY=${DISPLAY:-:1} xdotool getmouselocation 2>/dev/null | cut -d' ' -f1,2))"
+	fi
+	before=$i
+	[ $touches -lt 3 ] || [ $(( SECONDS - since )) -gt 30 ]
+}
 say() { echo "$(date '+%m-%d %T') $*" | tee -a "$S/away.log"; }
 halt() {   # the film under way, and all it started
 	[ -n "$job" ] || return
@@ -46,6 +59,7 @@ halt() {   # the film under way, and all it started
 trap 'halt; touch "$S/OWNER_PLAYING"; exit 0' TERM INT
 while [ ! -e "$S/AWAY_STOP" ]; do
 	w=$(why_here)
+	[ "$was" = away ] && [[ "$w" == "a key"* ]] && still_away && w=
 	if [ -n "$w" ]; then
 		if [ "$was" != here ]; then
 			touch "$S/OWNER_PLAYING"; halt; was=here; say "HERE: $w"
@@ -57,7 +71,7 @@ while [ ! -e "$S/AWAY_STOP" ]; do
 			done
 		fi
 	else
-		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; say "AWAY"; }
+		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; before=$(idle_s); touches=0; since=-99; say "AWAY"; }
 		if [ -n "$job" ] && ! kill -0 "$job" 2>/dev/null; then
 			wait "$job"; c=$?; [ $c = 0 ] && mv "$Q/$name" "$Q/done/" || mv "$Q/$name" "$Q/failed/"
 			say "DONE $name exit $c"; job=

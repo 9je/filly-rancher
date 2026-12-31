@@ -19,6 +19,8 @@ const LayersScript := preload("res://world/collision_layers.gd")
 const SaltBarScript := preload("res://world/salt_bar.gd")
 const FunScript := preload("res://world/apple_fun.gd")
 const DaysScript := preload("res://world/apple_station.gd")
+const HerdScript := preload("res://world/apple_herd.gd")
+const HayScript := preload("res://world/apple_hay.gd")
 
 const HOST := &"braeburn"
 const HER := &"scootaloo"
@@ -53,6 +55,10 @@ var chase: Node3D
 var salt: Node3D
 ## What the town does to be judged (world/apple_fun.gd).
 var fun: Node3D
+## The herd, and its dinner bell (world/apple_herd.gd).
+var herd: Node3D
+## The tower of bales by the corral (world/apple_hay.gd).
+var hay: Node3D
 ## The day of the judge, and the day of the names (world/apple_station.gd).
 var days: Node3D
 var host: StageActor
@@ -90,6 +96,12 @@ func setup(town_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	days = DaysScript.new()
 	add_child(days)
 	days.call("setup", self)
+	herd = HerdScript.new()
+	add_child(herd)
+	herd.call("setup", self)
+	hay = HayScript.new()
+	add_child(hay)
+	hay.call("setup", self)
 
 
 func _story() -> Object:
@@ -138,6 +150,7 @@ func pieces() -> Array[Callable]:
 	out.append_array(salt.call("pieces"))
 	out.append_array(chase.call("pieces"))
 	out.append_array(days.call("pieces"))
+	out.append_array(herd.call("pieces"))
 	return out
 
 
@@ -260,6 +273,8 @@ func arrived() -> void:
 		_awake(_folk[i].n, not _folk[i].has("off"))
 	falling.clear()
 	_say_t = 0.0
+	herd.call("dress")
+	hay.call("dress")
 	if flag("apple_done"):
 		# There is no 4:10 any more, for whoever threw the lever.
 		mode = "" if flag("apple_dust") else "wait"
@@ -295,6 +310,8 @@ func arrived() -> void:
 func tune() -> StringName:
 	if mode == "lever":
 		return &"hush"
+	if mode == "herd":
+		return &"stealth"
 	if mode == "cart" or mode == "roofs" and not bool(chase.get("_pulled")):
 		return &"stealth"
 	if flag("apple_done"):
@@ -477,6 +494,9 @@ func offer(_from: Vector3) -> String:
 	var pull: String = days.call("offer")
 	if pull != "":
 		return pull
+	var dinner: String = herd.call("offer")
+	if dinner != "":
+		return dinner
 	var game: String = fun.call("offer")
 	if game != "":
 		return game
@@ -506,7 +526,7 @@ func use() -> bool:
 		"":
 			return false
 		_:
-			return bool(days.call("use")) or bool(fun.call("use"))
+			return bool(days.call("use")) or bool(herd.call("use")) or bool(fun.call("use"))
 	return false
 
 
@@ -1092,6 +1112,8 @@ func home() -> void:
 		_awake(f.n, false)
 	fun.call("leave")
 	days.call("home")
+	herd.call("home")
+	hay.call("home")
 	if host != null:
 		host.visible = false
 		if host.is_in_group(&"has_his_job"):
@@ -1265,7 +1287,9 @@ func face_of(n: Node3D) -> Vector3:
 
 
 const SOUNDS := {"skid": "strays/pat", "pop": "strays/pop", "jingle": "strays/jingle", "slam": "strays/slam", "knock": "strays/knock", "creak": "strays/creak",
-	"lick": "strays/pat", "bonk": "derpy/bonk", "thud": "derpy/rump_thud", "tada": "cabinet/tada", "groan": "strays/groan"}
+	"lick": "strays/pat", "bonk": "derpy/bonk", "thud": "derpy/rump_thud", "tada": "cabinet/tada", "groan": "strays/groan",
+	"house_fall": "strays/house_fall", "gorge/cheer": "gorge/cheer", "ursa/roar": "ursa/roar", "ursa/huff": "ursa/huff", "ursa/gulp": "ursa/gulp", "ursa/hay": "ursa/hay",
+	"ursa/crash": "ursa/crash", "ursa/far_step": "ursa/far_step", "ursa/sniff": "ursa/sniff"}
 
 
 func snd(id: String, at: Vector3, db := 0.0, reach := 9.0, pitch := 0.0) -> void:

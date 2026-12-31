@@ -6,11 +6,21 @@ extends "res://char_games/char_game.gd"
 ## patient has a little faint (soft fail). See them all right.
 ## (Rewritten 2026-12-22: it was "fetch her the thing over her head", three times, two steps away.)
 ## SHOW: she sees to the first one herself.
+##
+## THEN, one of two (turn_kind, never the same one twice running):
+##    NAP TIME. They are all tucked up, and here comes Pinkie with her party horn. Get between, and shove her out: she goes the
+##    way you push her, so from the wrong side she lands on the beds. A baby carriage is not always a baby.
+##    MEDICINE TIME. It is the smell. They sway, and then they go over: have the mattress under them. Hers is the last nose.
+##
+## THE WIKI ("Baby Cakes" and its gallery, looked at 2026-12-30): two babies in cots, Pinkie in a striped party hat with a blue horn
+## between them, Redheart shushing her with a hoof up, three times, her brows down, and then pushing her out by the rump. "Nurse
+## Redheart": impatient with troublemakers and gentle with the sick; Ponyville Hospital's nurse for "sudden stampedes to baking gone
+## awry". (2026-12-30: it was the first part, the same three patients, and no more.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
 const ITEMS: Array[StringName] = [&"bandage", &"medicine", &"splint"]
 const NAMES := ["Bandage!", "Medicine!", "Splint!"]
-const NEED := 5
+const NEED := 3
 const PICK := 1.5
 const GIVE := 1.5
 ## This long beside one that wants something else is a wrong guess; less is running past it (2026-12-25: half the
@@ -46,8 +56,16 @@ var _beside := 0.0
 func begin() -> void:
 	timeout = 40.0
 	show_seconds = 4.8
-	need = by_tier(NEED, 6, 7)
+	need = by_tier(NEED, 4, 4)
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"hush", &"dose"][_last_turn]
 	patience = by_tier(13.0, 11.0, 9.0)
+
+
+static var _last_turn := -1
+var turn_kind: StringName = &"hush"
+## &"rounds", then turn_kind.
+var part_now: StringName = &"rounds"
 
 
 func arena_size() -> float:
@@ -106,7 +124,7 @@ func _her_post() -> Vector3:
 	return on_ground(c + cart_way.cross(Vector3.UP) * 2.7)
 
 
-func _bed(i: int) -> Vector3:
+func _bedside(i: int) -> Vector3:
 	# All round the cart, never two together.
 	var a: float = atan2(cart_way.x, cart_way.z) + [0.75, 1.75, 2.8, -2.6, 0.0, 1.2, -3.1, 2.3][i % 8]
 	return c + Vector3(sin(a), 0, cos(a)) * 5.4
@@ -115,7 +133,7 @@ func _bed(i: int) -> Vector3:
 func _patient(secs: float, asks := true) -> void:
 	var i := sent
 	sent += 1
-	var at := open_spot(_bed(i), 0.8, 3.0)
+	var at := open_spot(_bedside(i), 0.8, 3.0)
 	var n: Node3D
 	match i % 3:
 		0:
@@ -185,6 +203,7 @@ func _all_better(p: Dictionary) -> void:
 	ht.tween_callback(h.queue_free)
 	# Up it gets, and hops on the spot for joy.
 	var tw := n.create_tween()
+	p["joy"] = tw
 	tw.tween_property(n, "rotation:z", 0.0, 0.15)
 	for k in 5:
 		tw.tween_property(n, "global_position:y", (p.at as Vector3).y + 0.5, 0.15).set_ease(Tween.EASE_OUT)
@@ -269,6 +288,14 @@ func _worst() -> Dictionary:
 
 
 func step(delta: float, _dist: float) -> void:
+	_order()
+	if part_now != &"rounds":
+		st_t += delta
+		if part_now == &"hush":
+			_hush(delta)
+		else:
+			_dose(delta)
+		return
 	cool = maxf(0.0, cool - delta)
 	_tend(delta)
 	var open := _waiting_ones()
@@ -321,8 +348,7 @@ func _give(p: Dictionary) -> void:
 		given += 1
 		_all_better(p)
 		if given >= need:
-			say("Good as new. Thank you, dear.")
-			win()
+			_second_part()
 		return
 	var n: Node3D = p.node
 	var tw := n.create_tween()
@@ -356,7 +382,7 @@ func _near_item() -> int:
 
 
 func can_act() -> bool:
-	return cool <= 0.0 and _near_item() >= 0
+	return part_now == &"rounds" and cool <= 0.0 and _near_item() >= 0
 
 
 func act() -> void:
@@ -379,6 +405,8 @@ func make_easier() -> void:
 
 ## Every patient she has hops along to see you off.
 func ending(s: float, d: float) -> void:
+	if s == 0.0:
+		_on_her_hooves()
 	super(s, d)
 	if _on_beat(2, s, 1.3):
 		for p in patients:
@@ -395,6 +423,10 @@ func hop_once(n: Node3D) -> void:
 func bot(want_win: bool) -> Dictionary:
 	if not _set or phase != &"play":
 		return {}
+	if part_now == &"hush":
+		return _bot_hush(want_win)
+	if part_now == &"dose":
+		return _bot_dose(want_win)
 	var p := _worst()
 	if p.is_empty():
 		return {}
@@ -403,3 +435,716 @@ func bot(want_win: bool) -> Dictionary:
 		var at := homes[want] + cart_way * 0.9 * (1.0 if (player.global_position - c).dot(cart_way) > 0.0 else -1.0)
 		return {"to": at, "act": _near_item() == want}
 	return {"to": p.at}
+
+
+# --- the second part ------------------------------------------------------------------------------------
+
+const ACC := preload("res://systems/accessories.gd")
+const PESTS: Array[StringName] = [&"pinkiepie", &"vinylscratch", &"berrypunch", &"lyra", &"derpyhooves"]
+const FAINT: Array[StringName] = [&"rarity", &"octavia", &"caramel", &"lyra", &"minuette", &"bonbon", &"soarin", &"trixie"]
+var st: StringName = &""
+var st_t := 0.0
+var cast: Array[StringName] = []
+var _cast_done := false
+
+
+## Whoever has a part is put together while the first patients are seen to, one after another.
+func _order() -> void:
+	if not _cast_done:
+		_cast_done = true
+		var from := PESTS if turn_kind == &"hush" else FAINT.duplicate()
+		if turn_kind == &"dose":
+			from.shuffle()
+		for id in from:
+			if cast.size() < (2 if turn_kind == &"hush" else 3) and whoever([id]) != &"":
+				cast.append(id)
+	for id in cast:
+		if not StageActor.may_stand(id):
+			return
+
+
+func _go(to: StringName) -> void:
+	st = to
+	st_t = 0.0
+
+
+func _second_part() -> void:
+	for p: Dictionary in _waiting_ones():
+		_all_better(p)
+	if cast.is_empty():
+		# (Nopony left to be a nuisance, or ill.)
+		say("Good as new. Thank you, dear.")
+		win()
+		return
+	part_now = turn_kind
+	if turn_kind == &"hush":
+		say("Nap time. Not. A. Sound.")
+		scene_cue(&"hush", -6.0)
+		_go(&"tuck")
+	else:
+		say("Medicine time! Open wide!")
+		_go(&"open")
+
+
+func can_ask() -> bool:
+	return part_now == &"rounds" and super()
+
+
+# --- nap time ---------------------------------------------------------------------------------------------
+
+const SHOVE := 6.5
+const TOUCH := 1.35
+const OUT := 10.0
+## {"a": StageActor, "st", "t", "to" (which bed), "from", "land", "at", "horn", "pram"}
+var pests: Array[Dictionary] = []
+var beds: Array[Node3D] = []
+var pushes := 0
+var pushes_need := 6
+var _bed_cue: Decal
+var _z_t := 0.0
+
+
+func _tuck() -> void:
+	for i in patients.size():
+		var p := patients[i]
+		var b := model(&"sick_bed", p.at, 1.5, c - (p.at as Vector3))
+		b.scale = Vector3.ONE * 0.1
+		b.create_tween().tween_property(b, "scale", Vector3.ONE * 1.5, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		beds.append(b)
+		var n: Node3D = p.node
+		# (Still hopping for joy: it would have come down through the mattress.)
+		if p.get("joy") is Tween:
+			(p.joy as Tween).kill()
+		var tw := n.create_tween()
+		tw.tween_property(n, "global_position", (p.at as Vector3) + Vector3(0, 0.55, 0), 0.3).set_delay(0.3)
+		tw.parallel().tween_property(n, "rotation:z", 0.0, 0.2)
+	sound(&"cloud_soft", c)
+	pushes_need = by_tier(5, 6, 7)
+
+
+func _hush(delta: float) -> void:
+	_sleepers(delta)
+	match st:
+		&"tuck":
+			if beds.is_empty() and st_t > 0.9:
+				# (They have done hopping.)
+				_tuck()
+			if st_t > 2.2 and StageActor.may_stand(cast[0]):
+				_pest(cast[0])
+				_go(&"watch")
+		&"watch":
+			if pests.size() < 2 and cast.size() > 1 and pushes >= pushes_need - 3 and StageActor.may_stand(cast[1]):
+				_pest(cast[1])
+			for q in pests:
+				_pester(q, delta)
+			if pushes >= pushes_need and pests.all(func(q: Dictionary) -> bool: return q.st == &"wait"):
+				for q in pests:
+					(q.a as StageActor).visible = false
+					(q.horn as Node3D).visible = false
+				_go(&"quiet")
+		&"quiet":
+			_all_quiet()
+
+
+## Up and down with their breath, and a little of it to be seen.
+func _sleepers(delta: float) -> void:
+	if beds.is_empty() or st == &"tuck" and st_t < 1.8:
+		return
+	_z_t -= delta
+	for i in patients.size():
+		var n: Node3D = patients[i].node
+		if not patients[i].get("up", false):
+			n.rotation.x = 0.05 * sin(t * 2.0 + i)
+	if _z_t <= 0.0:
+		_z_t = 0.7
+		var p := patients[randi() % patients.size()]
+		if not p.get("up", false):
+			puff((p.at as Vector3) + Vector3(0.2, 1.3, 0), 0.5, Color(0.75, 0.85, 1.0, 0.8), 0.7, 1.1)
+
+
+func _pest(id: StringName) -> void:
+	var a := StageActor.spawn(self, id, c + cart_way * OUT)
+	a.visible = false
+	var hat: Node3D = ACC.put_on(a.body, {"id": &"mg_hat", "model": "res://assets/models/games/mg_hat.glb", "bone": "Head",
+		"at": Vector3(0.0, 1.84, -0.56), "rot": Vector3(-6, 0, -12), "scale": 0.85, "mane_reach": 0.2, "on_mane": 0.08}, &"PartyHat")
+	if hat != null:
+		GameProps.dress(hat)
+		tint(hat, Color(0.45, 0.85, 0.95) if pests.is_empty() else Color(1.0, 0.8, 0.3))
+	var horn := model(&"pk_party", a.global_position, 0.9)
+	horn.visible = false
+	pests.append({"a": a, "st": &"wait", "t": 0.4, "to": -1, "from": Vector3.ZERO, "land": Vector3.ZERO, "at": a.global_position, "horn": horn, "pram": null})
+
+
+## From the edge, at a bed on that side of the ring. (Never one that another is at.)
+func _sets_out(q: Dictionary) -> void:
+	var free := range(patients.size()).filter(func(i: int) -> bool:
+		return i != q.to and not patients[i].get("up", false) and not pests.any(func(o: Dictionary) -> bool: return o != q and o.to == i))
+	q.to = free.pick_random() if not free.is_empty() else randi() % patients.size()
+	var bed: Vector3 = patients[q.to].at
+	var out := ((bed - c) * Vector3(1, 0, 1)).normalized()
+	q.at = on_ground(c + out.rotated(Vector3.UP, randf_range(-0.7, 0.7)) * OUT)
+	q.st = &"come"
+	q.t = 0.0
+	# (Time to find her, if she comes up behind your back.)
+	# (And to get between: she jigs on the spot till you could be there with a breath to spare. She gave you a second for nine
+	# metres of it at first, 2026-12-31.)
+	var run := maxf(0.0, (OUT - flat(bed, c) - 1.15) / _pest_speed())
+	var need_secs: float = flat(player.global_position, (q.at as Vector3).lerp(bed, 0.6)) / 6.0 + 0.7 * turn_secs(q.at) + by_tier(1.1, 0.8, 0.6)
+	# (Two of them: the second one's turn comes when you could be back from the first.)
+	for o in pests:
+		if o != q and o.st == &"come":
+			var there: Vector3 = patients[o.to].at
+			var first: float = maxf(0.0, float(o.hold)) + maxf(0.0, flat(o.at, there) - 1.15) / _pest_speed()
+			need_secs = maxf(need_secs, first + flat(there, (q.at as Vector3).lerp(bed, 0.6)) / 6.0 + by_tier(1.0, 0.7, 0.5))
+	q["hold"] = maxf(0.35, need_secs - run)
+	var a: StageActor = q.a
+	a.visible = true
+	a.global_position = q.at
+	a.rotation = Vector3.ZERO
+	a.face(bed)
+	a.express(&"grin", 0.0)
+	a.clip(&"trot")
+	puff((q.at as Vector3) + Vector3(0, 0.8, 0), 1.8, Color(1.0, 0.75, 0.88, 0.9))
+	scene_cue(&"party_horn", -9.0, 1.2)
+	if pushes == 2 and q == pests[0]:
+		# A baby carriage. With a tail.
+		q.pram = model(&"sa_pram", q.at, 1.2, bed - (q.at as Vector3))
+		say("Oh! A new baby!")
+	if _bed_cue == null:
+		_bed_cue = ground_cue(bed, RED, 1.5, 1.8)
+	_bed_cue.visible = true
+	_bed_cue.global_position = bed
+
+
+func _pest_speed() -> float:
+	return by_tier(2.5, 2.9, 3.3) * (0.8 if eased else 1.0) + 0.08 * pushes
+
+
+func _pester(q: Dictionary, delta: float) -> void:
+	q.t += delta
+	var a: StageActor = q.a
+	var horn: Node3D = q.horn
+	match q.st:
+		&"wait":
+			if pushes < pushes_need and float(q.t) > 0.9:
+				_sets_out(q)
+			return
+		&"come":
+			var bed: Vector3 = patients[q.to].at
+			q.hold = float(q.hold) - delta
+			if float(q.hold) <= 0.0:
+				q.at = on_ground((q.at as Vector3).move_toward(Vector3(bed.x, (q.at as Vector3).y, bed.z), _pest_speed() * delta))
+			var up := absf(sin(float(q.t) * 5.5)) * 0.45
+			a.global_position = (q.at as Vector3) + Vector3(0, up, 0)
+			a.face(bed)
+			if q.pram != null:
+				a.visible = false
+				(q.pram as Node3D).global_position = q.at
+				(q.pram as Node3D).rotation.z = 0.07 * sin(t * 22.0)
+			if int(float(q.t) * 5.5 / PI) != int((float(q.t) - delta) * 5.5 / PI):
+				scene_cue(&"pinkie_boing" if q.pram == null else &"pinkie_squeak", -15.0, 1.3)
+			var you := player.global_position
+			if flat(you, q.at) < TOUCH:
+				_shoved(q, ((q.at as Vector3) - you) * Vector3(1, 0, 1))
+			elif flat(q.at, bed) < 1.15:
+				_blows(q)
+		&"fly":
+			var k := clampf(float(q.t) / 0.6, 0.0, 1.0)
+			a.global_position = (q.from as Vector3).lerp(q.land, k) + Vector3(0, sin(k * PI) * 1.5, 0)
+			a.rotation.y += delta * 14.0
+			if k >= 1.0:
+				q.at = q.land
+				a.rotation = Vector3.ZERO
+				if bool(q.get("in", false)):
+					a.global_position = q.at
+					_blows(q)
+				else:
+					puff(a.global_position + Vector3(0, 0.6, 0), 1.8, Color(1.0, 0.75, 0.88, 0.9))
+					scene_cue(&"pinkie_giggle", -8.0)
+					a.visible = false
+					q.st = &"wait"
+					q.t = 0.0
+		&"blow":
+			horn.scale = Vector3.ONE * (0.9 + 0.5 * maxf(0.0, sin(float(q.t) * 9.0)))
+			if float(q.t) > 1.1:
+				q["in"] = false
+				q.from = q.at
+				q.land = on_ground(c + (((q.at as Vector3) - c) * Vector3(1, 0, 1)).normalized() * OUT)
+				q.st = &"fly"
+				q.t = 0.0
+				_lies_down(int(q.to))
+	horn.visible = a.visible
+	if horn.visible:
+		horn.global_position = a.face_point() - a.global_basis.z * 0.42 + Vector3(0, -0.12, 0)
+		horn.rotation = Vector3(0, a.rotation.y + PI, 0)
+
+
+## Out she goes, the way you pushed her; and if that is over the beds, that is where she lands.
+func _shoved(q: Dictionary, way: Vector3) -> void:
+	way = way.normalized() if way.length() > 0.05 else ((q.at as Vector3) - c).normalized()
+	var a: StageActor = q.a
+	if q.pram != null:
+		(q.pram as Node3D).queue_free()
+		q.pram = null
+		a.visible = true
+		burst((q.at as Vector3) + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.8), 12, 0.1)
+		show_mood(&"oh", 1.5)
+	q.from = q.at
+	q.land = on_ground((q.at as Vector3) + way * SHOVE)
+	q["in"] = false
+	for i in patients.size():
+		var bed: Vector3 = patients[i].at
+		var near := Geometry3D.get_closest_point_to_segment(bed, q.from, q.land)
+		if flat(near, bed) < 0.95 and not patients[i].get("up", false) and way.dot(((q.at as Vector3) - c).normalized()) < 0.25:
+			q["in"] = true
+			q.land = on_ground(bed - way * 0.9)
+			q.to = i
+			break
+	q.st = &"fly"
+	q.t = 0.0
+	a.express(&"oh", 0.0)
+	a.clip(&"struggle")
+	scene_cue(&"pinkie_squeak", -4.0)
+	sound(&"scoop_pop", q.at)
+	jolt(0.08)
+	_bed_cue.visible = pests.any(func(o: Dictionary) -> bool: return o != q and o.st == &"come")
+	if not bool(q["in"]):
+		pushes += 1
+		sound(StringName("dig_gem_%d" % clampi(pushes, 1, 9)), q.at)
+		glint((q.at as Vector3) + Vector3(0, 1.4, 0), MINT)
+
+
+func _blows(q: Dictionary) -> void:
+	if q.pram != null:
+		(q.pram as Node3D).queue_free()
+		q.pram = null
+		(q.a as StageActor).visible = true
+	q.st = &"blow"
+	q.t = 0.0
+	var a: StageActor = q.a
+	a.face(patients[q.to].at)
+	a.clip(&"idle")
+	a.express(&"grin", 0.1)
+	scene_cue(&"party_horn", 0.0)
+	_bed_cue.visible = false
+	_wakes(int(q.to))
+	pony_face(q.at)
+	pony_act(&"startle")
+	if misses < 3:
+		say(["SHHH!", "What did I JUST say?", "OUT!"][misses])
+	fail()
+
+
+func _wakes(i: int) -> void:
+	var p := patients[i]
+	p["up"] = true
+	var n: Node3D = p.node
+	var y := (p.at as Vector3).y + 0.55
+	var tw := n.create_tween()
+	tw.tween_property(n, "global_position:y", y + 1.3, 0.18).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "global_position:y", y, 0.2).set_ease(Tween.EASE_IN)
+	for k in 6:
+		tw.tween_property(n, "rotation:z", 0.25 * (1 if k % 2 == 0 else -1), 0.07)
+	tw.tween_property(n, "rotation:z", 0.0, 0.1)
+
+
+func _lies_down(i: int) -> void:
+	patients[i]["up"] = false
+
+
+var _said_end := 0
+func _all_quiet() -> void:
+	if _bed_cue != null:
+		_bed_cue.visible = false
+	var a: StageActor = pests[0].a
+	if misses > 0:
+		# She has worn herself out. In she comes, and lies down among them.
+		var k := clampf(st_t / 1.3, 0.0, 1.0)
+		var from := on_ground(c + cart_way * 7.5)
+		var to := on_ground(c + cart_way * 2.6)
+		if _said_end == 0:
+			_said_end = 1
+			a.visible = true
+			a.rotation = Vector3.ZERO
+			a.express(&"asleep", 0.0)
+			a.clip(&"walk")
+		a.global_position = from.lerp(to, k)
+		if k < 1.0:
+			a.face(to)
+		elif _said_end == 1:
+			_said_end = 2
+			a.clip(&"sleep")
+			a.express(&"asleep", 0.0)
+			pony_face(a.global_position)
+			show_mood(&"happy", 4.0)
+		if st_t > 2.2 and _said_end == 2:
+			_said_end = 3
+			say("...Oh, let this one sleep.")
+			scene_cue(&"hush", -10.0)
+		if st_t > 3.4:
+			win()
+		return
+	if _said_end == 0:
+		_said_end = 1
+		pony_face(player.global_position)
+		show_mood(&"happy", 1.2)
+	if _said_end == 1 and st_t > 1.4:
+		# Not a sound. So she says so.
+		_said_end = 2
+		show_mood(&"angry", 1.6)
+		pony_act(&"rear")
+		say("SHHHHHHHHHHH!")
+		scene_cue(&"hush", 4.0, 0.75)
+		jolt(0.35)
+		for i in patients.size():
+			_wakes(i)
+		scene_cue(&"squawk", -6.0)
+	if _said_end == 2 and st_t > 2.8:
+		_said_end = 3
+		show_mood(&"wince", 1.5)
+		say("...Nap time is over.")
+	if st_t > 3.8:
+		win()
+
+
+func _bot_hush(want_win: bool) -> Dictionary:
+	if not want_win:
+		return {"to": on_ground(c + cart_way * 1.9)}
+	var best := {}
+	var near := INF
+	for q in pests:
+		if q.st == &"come":
+			var d := flat(q.at, patients[q.to].at)
+			if d < near:
+				near = d
+				best = q
+	if best.is_empty():
+		return {"to": Vector3.INF}
+	var bed: Vector3 = patients[best.to].at
+	var in_way: Vector3 = (best.at as Vector3) + ((bed - (best.at as Vector3)) * Vector3(1, 0, 1)).normalized() * 0.9
+	if flat(player.global_position, bed) > near + 1.5:
+		return {"to": bed}
+	return {"to": in_way, "eyes": best.at}
+
+
+# --- medicine time ------------------------------------------------------------------------------------------
+
+const GREEN := Color(0.55, 0.85, 0.35)
+const REACH := 1.35
+const BED_AHEAD := 1.9
+const SHOVE_IN := 2.1
+var _ahead := BED_AHEAD
+## {"a", "home", "st", "t", "secs", "land", "side", "cue"}
+var ill: Array[Dictionary] = []
+var bed: Node3D
+## The light under it till you have hold of it.
+var _cart_cue: Decal
+var bed_at := Vector3.ZERO
+var _bed_way := Vector3.FORWARD
+var _have_bed := false
+var caught := 0
+var catch_need := 6
+var _next_faint := 0.8
+var _last_ill := -1
+var _bottle: Node3D
+var _reek := 0.0
+var _hers := {}
+var _dip := 0.0
+
+
+func _dose(delta: float) -> void:
+	_bed(delta)
+	_reek -= delta
+	if _bottle != null and _reek <= 0.0 and st != &"open" and st != &"lies":
+		_reek = 0.45
+		puff(_bottle.global_position + Vector3(0, 0.4, 0), 0.8, Color(GREEN, 0.85), 1.0, 1.4)
+	match st:
+		&"open":
+			if _bottle == null:
+				catch_need = by_tier(5, 6, 7)
+				_bottle = model(&"medicine", pony.global_position + Vector3(0, 2.2, 0), 1.9)
+				bed_at = on_ground(c + cart_way * 3.0)
+				bed = model(&"tw_mattress", bed_at, 0.8, cart_way)
+				_bed_way = cart_way
+				_cart_cue = ground_cue(bed_at, MINT, 1.7, 1.8)
+			_bottle.global_position = pony.global_position + Vector3(0, 2.1 + 0.05 * sin(t * 3.0), 0)
+			if ill.size() < cast.size() and st_t > 0.3 + 0.35 * ill.size() and StageActor.may_stand(cast[ill.size()]):
+				_one_ill()
+			if st_t > 1.8 and ill.size() == cast.size():
+				scene_cue(&"party_pop", -3.0, 1.2)
+				for i in 6:
+					puff(_bottle.global_position + Vector3(randf_range(-0.5, 0.5), 0.3, randf_range(-0.5, 0.5)), 1.6, Color(GREEN, 0.95), 1.2, 1.2)
+				for q in ill:
+					(q.a as StageActor).express(&"wince", 0.1)
+				say("It only SMELLS like that.")
+				_go(&"catch")
+		&"catch":
+			_bottle.global_position = pony.global_position + Vector3(0, 2.1 + 0.05 * sin(t * 3.0), 0)
+			_next_faint -= delta
+			var down := 0
+			for q in ill:
+				_sick(q, delta)
+				down += 1 if q.st in [&"sway", &"fall"] else 0
+			if caught >= catch_need:
+				if down == 0 and ill.all(func(q: Dictionary) -> bool: return q.st == &"ok"):
+					say("Such babies! It's only...")
+					pony_face(player.global_position)
+					_go(&"sniff")
+			elif _next_faint <= 0.0 and _have_bed and down < (2 if caught >= 3 and cast.size() > 1 else 1) and caught + down < catch_need:
+				_sways()
+		&"sniff":
+			_bottle.global_position = _bottle.global_position.lerp(pony.global_position + way_of(pony) * 0.9 + Vector3(0, 1.5, 0), 1.0 - exp(-4.0 * delta))
+			if st_t > 1.1:
+				show_mood(&"dazed", 4.0)
+				scene_cue(&"dazed_stars", -8.0)
+				_hers = {"secs": by_tier(2.7, 2.3, 2.0) + 0.7 * turn_secs(pony.global_position)}
+				var side := cart_way if (player.global_position - pony.global_position).dot(cart_way) > 0.0 else -cart_way
+				_hers["from"] = pony.global_position
+				_hers["land"] = on_ground(pony.global_position + side * 2.1)
+				_hers["cue"] = drop_cue(_hers.land, true, 1.3)
+				_go(&"hers")
+		&"hers":
+			_her_turn()
+		&"flop":
+			if st_t > 1.7:
+				_on_her_hooves()
+				pony.global_position = _hers.from
+				say("I was... checking the grass.")
+				_go(&"sniff")
+				st_t = -0.4
+		&"lies":
+			_hold_nurse(bed_at + Vector3(0, 0.02, 0))
+			if st_t > 1.0 and _said_end == 0:
+				_said_end = 1
+				say("Tell. Nopony." if misses == 0 else "Five more minutes, dear.")
+				for q in ill:
+					(q.a as StageActor).express(&"laugh", 0.1)
+					(q.a as StageActor).clip(&"laugh")
+			if st_t > 2.3:
+				win()
+
+
+func _one_ill() -> void:
+	var i := ill.size()
+	var way := cart_way.rotated(Vector3.UP, [0.0, 2.1, -2.1][i])
+	var at := open_spot(c + way * 4.4, 0.9, 2.0)
+	var a := StageActor.spawn(self, cast[i], at)
+	a.face(c + cart_way * 1.0)
+	a.clip(&"idle")
+	a.express(&"worried", 0.0)
+	puff(at + Vector3(0, 0.8, 0), 1.8, Color(1, 1, 1, 0.9))
+	ill.append({"a": a, "home": at, "st": &"ok", "t": 0.0, "secs": 2.0, "land": at, "side": 1.0, "cue": null, "yaw": a.rotation.y})
+
+
+## Before your nose, and round after you: it is a bed on wheels, and swings wide.
+func _bed(delta: float) -> void:
+	if bed == null or st == &"lies":
+		return
+	var p := player.global_position
+	if not _have_bed:
+		if st != &"open" and flat(p, bed_at) < 1.9:
+			_have_bed = true
+			_cart_cue.queue_free()
+			_cart_cue = null
+			sound(&"gate_latch", bed_at)
+			_bed_way = ((bed_at - p) * Vector3(1, 0, 1)).normalized() if flat(bed_at, p) > 0.2 else _bed_way
+		return
+	var v := (player.get(&"velocity") as Vector3) * Vector3(1, 0, 1)
+	if v.length() > 0.6:
+		var off := _bed_way.signed_angle_to(v.normalized(), Vector3.UP)
+		_bed_way = _bed_way.rotated(Vector3.UP, clampf(off, -5.0 * delta, 5.0 * delta)).normalized()
+	# THE LAST SHOVE IS THE BED'S OWN (2026-12-31: somebody who stood on the very spot had it two metres past them, 24 times in a
+	# row): near where one is coming down it swings round to there, and no further ahead of you than that.
+	var due := _due_land()
+	var ahead := BED_AHEAD
+	if due != Vector3.INF and flat(p, due) < SHOVE_IN:
+		var to := (due - p) * Vector3(1, 0, 1)
+		ahead = clampf(to.length(), 0.75, BED_AHEAD)
+		if to.length() > 0.3:
+			_bed_way = _bed_way.slerp(to.normalized(), 1.0 - exp(-11.0 * delta)).normalized() if _bed_way.dot(to.normalized()) > -0.95 else _bed_way.rotated(Vector3.UP, 0.3)
+	_ahead = lerpf(_ahead, ahead, 1.0 - exp(-11.0 * delta))
+	bed_at = on_ground(p + _bed_way * _ahead)
+	bed.global_position = bed_at
+	bed.rotation.y = atan2(_bed_way.x, _bed_way.z)
+	_dip = maxf(0.0, _dip - delta * 3.0)
+	bed.scale = Vector3(0.8, 0.8 * (1.0 - 0.3 * _dip * absf(cos(_dip * 9.0))), 0.8)
+
+
+## Where the next of them comes down.
+func _due_land() -> Vector3:
+	if st == &"hers":
+		return _hers.land
+	var land := Vector3.INF
+	var least := INF
+	for q in ill:
+		if q.st in [&"sway", &"fall"] and float(q.secs) - float(q.t) < least:
+			least = float(q.secs) - float(q.t)
+			land = q.land
+	return land
+
+
+func _sways() -> void:
+	var ready := range(ill.size()).filter(func(i: int) -> bool: return ill[i].st == &"ok" and (i != _last_ill or ill.size() == 1))
+	if ready.is_empty():
+		return
+	_last_ill = ready.pick_random()
+	var q := ill[_last_ill]
+	var out := (((q.home as Vector3) - c) * Vector3(1, 0, 1)).normalized()
+	q.side = 1.0 if randf() < 0.5 else -1.0
+	q.land = on_ground((q.home as Vector3) + out.cross(Vector3.UP) * 2.0 * float(q.side))
+	q.secs = by_tier(2.7, 2.35, 2.05) * (1.3 if eased else 1.0) + 0.7 * turn_secs(q.land)
+	q.st = &"sway"
+	q.t = 0.0
+	q.cue = drop_cue(q.land, true, 1.25)
+	(q.a as StageActor).express(&"dazed", 0.1)
+	scene_cue(&"dazed_stars", -12.0, 1.2)
+	_next_faint = float(q.secs) * 0.62
+
+
+## The way she tips, in her own space: toward where she will land.
+func _tip(q: Dictionary, k: float) -> void:
+	var a: StageActor = q.a
+	var axis := Vector3.UP.cross(((q.land as Vector3) - (q.home as Vector3)).normalized()).normalized()
+	a.global_basis = Basis(axis, k) * Basis(Vector3.UP, float(q.yaw))
+
+
+func _sick(q: Dictionary, delta: float) -> void:
+	q.t += delta
+	var a: StageActor = q.a
+	var home: Vector3 = q.home
+	var land: Vector3 = q.land
+	match q.st:
+		&"sway":
+			var k := float(q.t) / float(q.secs)
+			drop_fill(q.cue, k)
+			_tip(q, 0.32 * k + 0.24 * sin(float(q.t) * 5.0) * (0.4 + k))
+			if k >= 0.82:
+				q.st = &"fall"
+		&"fall":
+			var k := clampf(float(q.t) / float(q.secs), 0.0, 1.0)
+			var f := clampf((k - 0.82) / 0.18, 0.0, 1.0)
+			drop_fill(q.cue, k)
+			_tip(q, lerpf(0.3, 1.5, f * f))
+			a.global_position = home.lerp(land, f) + Vector3(0, 0.55 * f, 0)
+			if k < 1.0:
+				return
+			(q.cue as Node3D).queue_free()
+			q.t = 0.0
+			if _have_bed and flat(bed_at, land) < REACH * (1.25 if eased else 1.0):
+				caught += 1
+				_dip = 1.0
+				q.st = &"boing"
+				scene_cue(&"pinkie_boing", -3.0)
+				sound(StringName("dig_gem_%d" % clampi(caught, 1, 9)), land)
+				a.express(&"oh", 0.0)
+				glint(land + Vector3(0, 1.4, 0), MINT)
+			else:
+				q.st = &"down"
+				a.global_position = land + Vector3(0, 0.25, 0)
+				scene_cue(&"rump_thud", -2.0)
+				puff(land + Vector3(0, 0.3, 0), 1.8, Color(0.86, 0.84, 0.74, 0.8), 0.4, 0.6)
+				a.express(&"dazed", 0.0)
+				if misses < 2:
+					say("The BED, dear! Under them!")
+				fail()
+		&"boing":
+			# Up off it, right over, and on to four hooves where she stood.
+			var k := clampf(float(q.t) / 0.85, 0.0, 1.0)
+			a.global_position = land.lerp(home, k) + Vector3(0, 0.6 * (1.0 - k) + sin(k * PI) * 2.3, 0)
+			_tip(q, lerpf(1.5, -TAU, k))
+			if k >= 1.0:
+				_stand_up(q, &"laugh")
+				a.clip(&"hop")
+		&"down":
+			if float(q.t) > 1.6:
+				_stand_up(q, &"wince")
+
+
+func _stand_up(q: Dictionary, face: StringName) -> void:
+	var a: StageActor = q.a
+	q.st = &"ok"
+	q.t = 0.0
+	a.global_basis = Basis(Vector3.UP, float(q.yaw))
+	a.global_position = q.home
+	a.clip(&"idle")
+	a.express(face, 0.1)
+
+
+func _hold_nurse(at: Vector3) -> void:
+	pony.global_position = at
+	if "velocity" in pony:
+		pony.set(&"velocity", Vector3.ZERO)
+
+
+var _tipped := false
+
+
+func _tip_her(k: float) -> void:
+	var v := pony.get(&"visuals") as Node3D
+	if v == null:
+		return
+	var way: Vector3 = ((_hers.land as Vector3) - (_hers.from as Vector3)).normalized()
+	# (Her body turns inside her; sideways as she stands.)
+	v.rotation.z = -k * signf(way.dot(v.global_basis.x) + 0.001)
+	_tipped = true
+
+
+func _on_her_hooves() -> void:
+	if not _tipped or not is_instance_valid(pony):
+		return
+	_tipped = false
+	pony.set(&"scene_pose", &"")
+	pony_up(0.0)
+	var v := pony.get(&"visuals") as Node3D
+	if v != null:
+		v.rotation.z = 0.0
+
+
+func _exit_tree() -> void:
+	_on_her_hooves()
+	super()
+
+
+func _her_turn() -> void:
+	var k := clampf(st_t / float(_hers.secs), 0.0, 1.0)
+	var f := clampf((k - 0.82) / 0.18, 0.0, 1.0)
+	drop_fill(_hers.cue, k)
+	_tip_her(lerpf(0.3 * k + 0.2 * sin(st_t * 5.0) * (0.4 + k), 1.4, f * f))
+	_hold_nurse((_hers.from as Vector3).lerp(_hers.land, f))
+	pony_up(0.5 * f)
+	if k < 1.0:
+		return
+	(_hers.cue as Node3D).queue_free()
+	if _bottle != null:
+		_bottle.queue_free()
+		_bottle = null
+	if flat(bed_at, _hers.land) < REACH * (1.25 if eased else 1.0):
+		scene_cue(&"pinkie_boing", -4.0, 0.7)
+		scene_cue(&"cc_poomf", -4.0)
+		jolt(0.12)
+		var v := pony.get(&"visuals") as Node3D
+		if v != null:
+			v.rotation.z = 0.0
+		pony_up(0.78)
+		pony.set(&"scene_pose", &"sleep")
+		show_mood(&"happy", 4.0)
+		_go(&"lies")
+	else:
+		scene_cue(&"rump_thud", 0.0)
+		jolt(0.15)
+		puff((_hers.land as Vector3) + Vector3(0, 0.3, 0), 1.8, Color(0.86, 0.84, 0.74, 0.8), 0.4, 0.6)
+		_go(&"flop")
+		_bottle = model(&"medicine", (_hers.from as Vector3) + Vector3(0, 2.1, 0), 1.9)
+		fail()
+
+
+func _bot_dose(want_win: bool) -> Dictionary:
+	if not _have_bed:
+		return {"to": bed_at if bed != null else Vector3.INF}
+	var land := _due_land()
+	if land == Vector3.INF:
+		return {"to": Vector3.INF}
+	if not want_win:
+		return {"to": c - (land - c)}
+	var off := (player.global_position - land) * Vector3(1, 0, 1)
+	return {"to": land + off.normalized() * 1.3 if off.length() > 1.5 else Vector3.INF, "eyes": land}

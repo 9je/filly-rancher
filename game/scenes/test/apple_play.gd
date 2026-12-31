@@ -46,6 +46,8 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	# (Without a picture the ranch hears no keys unless told to.)
+	ranch.set("_interactive", true)
 	player = ranch.get("player")
 	rig = ranch.get("_rig")
 	town = ranch.call("appleloosa")

@@ -1995,3 +1995,25 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Twilight's diary waits while the Las Pegasus balloon stands by it, as every small story does for a big one. Left so: its trail has not been looked at anywhere else.
 - **Films when the owner is away, by themselves** (owner 2026-12-30: "optimize GPU heavy work while im away while still staying productive while i game"): tools/away.sh watch asks the desktop how long no key and no mouse was touched. Seven minutes, no Roblox, no Steam game (Wallpaper Engine is none), nothing keeping the screen awake: away, scratchpad/OWNER_PLAYING goes and scratchpad/gpu_queue is worked through. The first key press stops the film within seconds and puts it back.
 - Angel's list begins at the wood's mouth without the 20 s pause, as the valley's stories do (ranch.gd `_kept_ground`): 15 s from 35 m off, was 27 to 29.
+
+## 2026-12-30, the push before the next playtest
+
+- **Gala, evenings in turn:** Smooze, lanterns, the crash, a sitting. The Smooze cannot be lost; 25 bits a pony kept out of it. Nopony says why it left the seven jars.
+- **Yonder's last night (Las Pegasus):** you ride backwards with Gladmane after you; 20 a star, 45 a bag. His hair ends up on your head and stays there until you are home. He keeps 6 to 8 m behind, not 12: from further he was a dot.
+- **The contest hop** comes in from the second round.
+- **Valley:** the rim is solid; eleven places to find, 200 bits at the eleventh; Steven's tree moved to (-6.3, 76.4).
+- **"What eel?"** cannot be lost: 120, then 60, 10 less a hit, never under 20. With Maud sent the camp stays, with her helmet in it. With Fluttershy sent the frogs wait round her cart. A frog gives up after three hops.
+- **Pony games made over:** on a rematch the first part is shorter and one of two second parts follows, by turns. Nopony you sent is a rider or a guest.
+- **A little easier than before, watch these:** Lightning Dust has two barrels, not three, at the second level; one cone may fall in Spitfire's straight line; Limestone's boulder may touch once. The owner wants clearer, never easier: put back if they say so.
+- **Appleloosa:** the buffalo herd by the dinner bell once the town is yours: 5 bales, 4 bits a buffalo, 4 a bale, 20 for the win, about 100 a day at most, a repeat pays a fifth. Three kinds of day. The herd runs beside the train until met, then on even days. The hay tower pays nothing: 9 bales, one more after each fall, 15 at most.
+- **Cloudsdale:** the snowball, once, on the first shift after the vat. No way to lose. 10 bits a meter, 20 for the Rainbow Room, a repeat a fifth. With Dash sent nopony takes her place at the press: Tank is alone and you kick it. A Wonderbolt who was sent leaves a gap in the formation, and it stays.
+- **Wood, caves, beach, later visits:** each has one thing to do again from a scene in the show, a different kind of day each visit, bits once a day. The hydra throws you to its wrong side, so the way out is past it. The boulder follows your own top speed: sprinting does not outrun it. The hydra and the zap apples never run at once; the boat waits while turtles cross.
+- **Never explained in words:** the turtle with a sun on its shell; the organ that plays with Pinkie sent; the yellow drum's colors in the snowball.
+- **tools/away.sh** films only while the owner is away. One touch of the idle clock is nobody (it went back to 0 by itself after each film); three in half a minute are.
+- Pony games, round two: seven more have a second turn (captions only, no new voices). A pony hidden by her own game is shown again however it ends. A game is never saved: loading puts you at home.
+- Berry's tub fills from 1.0 m and stops at 1.5 m. Redheart's mattress swings under a faller once, within 2.1 m. Carrot Top's snapped vine costs 0.45, so holding on does not win.
+- What a Diamond Dog holds up comes out of the ground BESIDE you, on the right: straight ahead your own head hid it.
+- Winsome Falls: the edge of the old Everfree backdrop is cut out of the hill behind it, and the tree in front of the falls stands on the left bank.
+- **Home:** each pony ties one strip a day on her pen's top rail, kept by her uid; nopony ties beside those of one who was sent. A lamp at the gate from dusk: down, and that pen goes to bed (+0.05 happiness once an evening, no bits). It lights itself the night a pony is sent from there and every third night after; nothing explains it. "Pass It On" at the gate is ours, not the show's.
+- **Home:** gems lie in a heap by the gate and are yours when you walk up; the Market and the chute still collect the rest. By day food goes before a hello. With a pony following you, E at a gate puts her in before it touches the lamp.
+- Braeburn's buckball clears the tour's tower and cart off the field; pulling his cart, the lens stands back.

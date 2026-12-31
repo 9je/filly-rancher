@@ -13,6 +13,7 @@ const CATCHES := 3
 ## How long he sits still under the hole he has come to, the first time and the last; and how fast he goes.
 const STAYS: Array[float] = [4.6, 3.8, 3.0]
 const PACE := 5.4
+const LONG_ARM := 1.55
 const HUFFS: Array[String] = ["Mine!", "No! Precious gem!", "Pony digs too good!"]
 
 enum { WAITS, RUNS, SITS, HOLDS, DONE }
@@ -86,7 +87,7 @@ func _wagon() -> void:
 func _board() -> void:
 	var b := put(&"vp_notice", g(WAGON.x + 1.9, WAGON.y + 2.6), 0.35, true, 1.1)
 	small(b)
-	letters(b, "PONY WANTED\nto pull. Quiet one.\nLast one was loud.", Vector3(0, 0.93, 0.052), 0.10, Color(0.24, 0.13, 0.10), 0.05)
+	letters(b, "PONY WANTED\nto pull. Quiet one.\nLast one was loud.", Vector3(0, 0.93, 0.052), 0.10, Color(0.24, 0.13, 0.10), 0.05, 0.0, 0.78)
 
 
 func _way_there() -> void:
@@ -109,6 +110,7 @@ func _as_it_is() -> void:
 		return
 	state = DONE if int(story("dogs_day", -1)) == day else WAITS
 	caught = 0
+	_paw.scale = Vector3.ONE
 	_paw.hide()
 	_hump.hide()
 	_gem.visible = state == WAITS
@@ -149,7 +151,7 @@ func use() -> bool:
 			caught += 1
 			_dirt(HOLES[_hole])
 			_reach_out(HOLES[_hole])
-			say(_hump, HUFFS[mini(caught, HUFFS.size()) - 1], 1.7, 1.6)
+			say(_hump, HUFFS[mini(caught, HUFFS.size()) - 1], 1.7, 0.2)
 			if caught >= CATCHES:
 				_holds()
 			else:
@@ -168,26 +170,35 @@ func _dirt(at: Vector2) -> void:
 	burst(&"puff", g(at.x, at.y) + Vector3(0, 0.25, 0), Color(0.48, 0.32, 0.20), 12, 1.3, 1.2, 0.7, 0.4)
 
 
-## Up, closed on the gem, and down again with it.
+## Up, closed on the gem, and down again with it. (Over her head, and slow enough to laugh at: it was over in half a second down
+## at the hole, behind your own pony, 2026-12-31.)
 func _reach_out(at: Vector2) -> void:
 	if _tween != null:
 		_tween.kill()
-	var y := g(at.x, at.y)
+	# (To the right of you, at the hole's edge: straight ahead your own head was in the way.)
+	var ahead := Vector2(at.x - player.global_position.x, at.y - player.global_position.z).normalized()
+	var beside := at + Vector2(-ahead.y, ahead.x) * 1.0
+	var y := g(beside.x, beside.y)
 	var hand := _paw.find_child("Hand", true, false) as Node3D
-	_paw.position = y + Vector3(0, -1.3, 0)
+	_paw.position = y
 	_paw.rotation.y = atan2(player.global_position.x - at.x, player.global_position.z - at.y)
 	_paw.show()
 	hand.rotation = Vector3.ZERO
+	_paw.scale = Vector3.ONE * LONG_ARM
+	_paw.position.y = y.y - 1.3 * LONG_ARM
 	_gem.position = y + Vector3(0, 0.45, 0)
 	_gem.show()
 	_tween = create_tween()
-	_tween.tween_property(_paw, "position:y", y.y, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_gem, "position:y", y.y + 1.35 * LONG_ARM, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_gem, "rotation:y", _gem.rotation.y + TAU, 0.5)
+	_tween.tween_property(_paw, "position:y", y.y, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(hand, "rotation:x", 0.9, 0.12)
 	_tween.tween_callback(func() -> void: snd("strays/pop", y, -2.0, 0.7))
-	_tween.tween_interval(0.12)
-	_tween.tween_property(_paw, "position:y", y.y - 1.4, 0.2)
+	_tween.tween_interval(0.32)
+	_tween.tween_property(_paw, "position:y", y.y - 1.4 * LONG_ARM, 0.2)
 	_tween.parallel().tween_property(_gem, "position:y", y.y - 1.0, 0.2)
 	_tween.tween_callback(func() -> void:
+		_paw.scale = Vector3.ONE
 		_paw.hide()
 		_gem.hide())
 
@@ -195,7 +206,7 @@ func _reach_out(at: Vector2) -> void:
 ## Under the ground, by way of the middle or straight, to another hole.
 func _goes(at: Vector2) -> void:
 	state = RUNS
-	_t = -0.55
+	_t = -1.0
 	var next := (_hole + 2 + (caught + day) % 2) % HOLES.size() if at != MIDDLE else day % HOLES.size()
 	if at != MIDDLE and next == _hole:
 		next = (next + 1) % HOLES.size()
@@ -234,6 +245,7 @@ func _holds() -> void:
 		_tween.kill()
 	var at := HOLES[_hole]
 	var y := g(at.x, at.y)
+	_paw.scale = Vector3.ONE
 	_paw.show()
 	_paw.position = y + Vector3(0, -0.15, 0)
 	(_paw.find_child("Hand", true, false) as Node3D).rotation = Vector3(0.5, 0, 0)

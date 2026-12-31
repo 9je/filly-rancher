@@ -619,7 +619,7 @@ func _too_big(delta: float) -> void:
 		scene_cue(&"lb_gulp", 0.0, 0.6)
 		jolt(0.2)
 		burst(lump_big.global_position + Vector3(0, 0.8, 0), CUE, 10, 0.0)
-		BarkScript.pop(lump_big, ["(oof)", "(yeah)", "(YEAH)", "(YEAH!)"][_big_i - 1], 1.0)
+		BarkScript.game_line(lump_big, ["(oof)", "(yeah)", "(YEAH)", "(YEAH!)"][_big_i - 1], 1.0)
 	elif stuck and st_t > 0.0:
 		_press = minf(_press + delta * 0.01, 0.9)
 
@@ -635,7 +635,7 @@ func _boom(delta: float) -> void:
 			scene_cue(&"lb_groan", 1.0, 1.4)
 			if aloe != null:
 				aloe.face(room.global_position)
-				BarkScript.pop(aloe, "Did somepony order a massage?")
+				BarkScript.game_line(aloe, "Did somepony order a massage?")
 				aloe.express(&"oh")
 		return
 	if _said == 1:
@@ -648,7 +648,7 @@ func _boom(delta: float) -> void:
 		door.visible = false
 		var hole := model(&"lb_bulk", room.global_transform * Vector3(0.0, 0.03, 1.68), 1.0, out)
 		_gone = hole.global_position + out * 0.6
-		BarkScript.pop(hole, "YEAH!!!", 1.4)
+		BarkScript.game_line(hole, "YEAH!!!", 1.4)
 		for i in 12:
 			puff(hole.global_position + Vector3(0, 0.3 + 0.2 * i, 0) + right * randf_range(-1.2, 1.2) + out * randf_range(0.1, 1.2), 1.7, Color(0.93, 0.88, 0.78, 0.8), 0.8, 1.3)
 		burst(hole.global_position + Vector3(0, 1.3, 0), Color(1.0, 0.85, 0.5), 14, 0.0)
@@ -669,7 +669,7 @@ func _boom(delta: float) -> void:
 		if aloe != null:
 			aloe.face(player.global_position)
 			aloe.express(&"deadpan")
-			BarkScript.pop(aloe, "I hate it when he does that.")
+			BarkScript.game_line(aloe, "I hate it when he does that.")
 		show_mood(&"coy", 2.0)
 	if st_t > 4.1:
 		win()
@@ -771,14 +771,14 @@ func _pruney() -> void:
 	if _said == 1 and st_t > 1.9:
 		_said = 2
 		if rarity != null:
-			BarkScript.pop(rarity, "Has it been an hour already?")
+			BarkScript.game_line(rarity, "Has it been an hour already?")
 	if _said == 2 and st_t > 3.9:
 		_said = 3
 		if rarity != null:
 			BarkScript.hush(rarity)
 		if aloe != null:
 			aloe.express(&"deadpan")
-			BarkScript.pop(aloe, "She will be all... pruney.")
+			BarkScript.game_line(aloe, "She will be all... pruney.")
 		show_mood(&"laugh", 2.0)
 	if st_t > 5.4:
 		win()

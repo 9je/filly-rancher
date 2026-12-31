@@ -769,3 +769,79 @@ def _():
             e = Vector((math.sin(a + s * .8), math.cos(a + s * .8), 0))
             p.beam("ice", d * .17, d * .17 + e * .12, .04, .05, .01)
     return [p]
+
+
+@cmodel("cl_ball")
+def _():
+    """The snowball ("Tanks for the Memories": lumpy, packed, wide as a street before it is done), radius 1 round the origin."""
+    rng = random.Random(8)
+    b = [((0, 0, 0), (.93, .93, .93))]
+    for i in range(46):
+        y = 1 - 2 * (i + .5) / 46
+        a = i * 2.39996
+        s = math.sqrt(1 - y * y)
+        r = rng.uniform(.17, .34)
+        k = 1.03 - r * .86
+        b.append(((s * math.cos(a) * k, y * k, s * math.sin(a) * k), (r, r, r)))
+    return [Cloud("Ball", b, .075, 5)]
+
+
+@cmodel("cl_arena")
+def _():
+    """The Cloudiseum, where the Best Young Flyer was judged (mlp.fandom.com, Cloudsdale's gallery, picture 21, looked at
+    2026-12-30: a bowl of three cloud tiers one over the other, pink pillars between them, and over the gate at its back a gold
+    sun and a white pony with its wings up). Open toward +z; 40 m across. Seen from the square, never walked in."""
+    p = Stone("Arena", sharp=42)
+    puffs = []
+    rng = random.Random(21)
+    tiers = [(17.0, 3.0), (18.6, 8.0), (20.2, 13.0)]
+
+    def on(a, r, y):
+        return (math.sin(math.radians(a)) * r, y, math.cos(math.radians(a)) * r)
+    for t, (r, y) in enumerate(tiers):
+        a = 62.0
+        while a <= 298.0:
+            if t == 2 or abs(a - 180) > 13:
+                puffs.append((on(a, r, y), (1.9, 1.05, 1.9)))
+                if rng.random() < .55:
+                    puffs.append((on(a + 3, r + 1.1, y + .75), (1.2, .8, 1.2)))
+            a += 5.4
+        # The lip of it, in ice, and the pillars up to the next.
+        for s in (-1, 1):
+            pts = [on(180 + s * (16 + i * 10), r - 1.75, y + .55) for i in range(11)]
+            p.tube("ice_d", pts, .2, 6)
+        if t < 2:
+            for i in range(8):
+                for s in (-1, 1):
+                    q = on(180 + s * (20 + i * 13.5), r + .6, y + .6)
+                    p.lathe("pink_l", [(.55, 0), (.55, .3), (.36, .5), (.33, 3.4), (.55, 3.7), (.55, 4.0)], 9, at=q)
+    # Two tall ones at the ends of the bowl.
+    for s in (-1, 1):
+        q = on(180 + s * 121, 18.6, 1.6)
+        p.lathe("pink_l", [(1.3, 0), (1.3, .5), (.9, .9), (.8, 14.6), (1.3, 15.2), (1.4, 15.9)], 12, at=q)
+        p.lathe("gold", [(.86, 13.4), (.98, 13.5), (.98, 14.0), (.86, 14.1)], 12, at=q)
+    # The gate at the back, its sun, and who stands over it.
+    z = -17.4
+    for s in (-1, 1):
+        p.lathe("w", [(1.0, 0), (1.0, .5), (.7, .8), (.65, 8.2), (1.0, 8.6), (1.0, 9.1)], 12, at=(s * 3.1, 2.4, z))
+    p.box("w", (8.6, 1.0, 2.2), (0, 11.9, z), bevel=.12)
+    p.box("navy_l", (5.0, 8.2, .4), (0, 6.6, z - .5), bevel=.05)
+    p.lathe("gold", [(0, -.25), (1.7, -.25), (1.9, 0), (1.7, .25), (0, .25)], 20, at=(0, 14.6, z + .6), rot=(90, 0, 0))
+    for i in range(12):
+        a = math.tau * i / 12
+        p.lathe("gold_l", [(.36, 0), (0, 1.15)], 4, at=(math.cos(a) * 1.95, 14.6 + math.sin(a) * 1.95, z + .6), rot=(0, 0, math.degrees(a) - 90))
+    p.ball("wl", (.75, 1.25, .75), (0, 18.0, z), seg=10, rings=8)
+    p.ball("wl", (.62, .62, .7), (0, 19.6, z + .25), seg=10, rings=8)
+    p.lathe("wl", [(1.6, 0), (1.1, .4), (.5, .9)], 12, at=(0, 16.4, z))
+    for s in (-1, 1):
+        for k in range(5):
+            a = .25 + k * .24
+            ln = 3.9 - k * .42
+            root = (s * .5, 18.3, z - .15)
+            p.tube("wl", [root, (s * (.5 + ln * .5 * math.cos(a)), 18.3 + ln * .62 * math.sin(a) + .5, z - .3), (s * (.5 + ln * math.cos(a)), 18.3 + ln * math.sin(a), z - .3)], (.42, .1), 6, flat=.5)
+    # What it all stands on.
+    for i in range(20):
+        a = 18.0 * i
+        puffs.append((on(a, rng.uniform(13.5, 17), rng.uniform(-.6, .8)), (4.6, rng.uniform(2.0, 2.8), 4.6)))
+    puffs.append(((0, -.6, 0), (15, 1.7, 15)))
+    return [p, Cloud("Bowl", puffs, .85, 2)]

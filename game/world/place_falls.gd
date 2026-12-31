@@ -122,7 +122,7 @@ func _stones_there() -> void:
 func _board() -> void:
 	var b := put(&"vp_notice", g(122.3, 80.0), -PI * 0.5 - 0.15, true, 1.15)
 	small(b)
-	letters(b, "WINSOME FALLS\nFresh color daily.\nCloudsdale Weather Co.", Vector3(0, 0.93, 0.052), 0.098, Color(0.25, 0.15, 0.32), 0.05)
+	letters(b, "WINSOME FALLS\nFresh color daily.\nCloudsdale Weather Co.", Vector3(0, 0.93, 0.052), 0.098, Color(0.25, 0.15, 0.32), 0.05, 0.0, 0.78)
 
 
 func _way_there() -> void:

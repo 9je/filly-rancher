@@ -25,6 +25,7 @@ const ReaderScript := preload("res://systems/reader.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
 const OpenGround := preload("res://world/open_ground.gd")
+const GamesNeed := preload("res://world/games_need.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
 
 var pony: Node3D
@@ -328,11 +329,18 @@ const TALLIES: Array[StringName] = [&"got", &"lit", &"found", &"hits", &"tags", 
 	&"round_i", &"leg", &"wave_i"]
 
 
+## (Which of them she has is asked once: 21 names looked up in 200, twice each, was 1 to 3 ms every tick. 2026-12-31)
+var _my_tallies: Array[StringName] = []
+var _tallies_known := false
+
+
 func _tally() -> int:
+	if not _tallies_known:
+		_tallies_known = true
+		_my_tallies = TALLIES.filter(func(k: StringName) -> bool: return k in self and get(k) is int)
 	var n := 0
-	for k in TALLIES:
-		if k in self and get(k) is int:
-			n += int(get(k))
+	for k in _my_tallies:
+		n += int(get(k))
 	return n
 
 
@@ -1659,9 +1667,22 @@ func _sky(on: bool) -> void:
 			remove_from_group(&"sky_games")
 
 
+## HER GAME IS OVER, WHEREVER IT WAS: whatever it hid is there again. (Sunset is out of sight behind a glass for a second at a
+## time; walk off then, or have a story take you away, and she was gone for the rest of the day with her name still on the
+## compass. 2026-12-30.) A film that has her put away is left to it, and gives her back seen.
+func _unhide() -> void:
+	if not is_instance_valid(pony) or pony.visible:
+		return
+	if pony.has_meta(StageActor.AWAY):
+		pony.get_meta(StageActor.AWAY)[1] = true
+	else:
+		pony.visible = true
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(pony) and pony.has_meta(StageActor.AT_HER_GAME):
 		pony.remove_meta(StageActor.AT_HER_GAME)
+	_unhide()
 	worked_ahead()
 	wears_no_more()
 	you_wear_no_more()
@@ -1803,6 +1824,21 @@ static func _spark_ahead(from: GDScript, root: Window) -> void:
 	spark.free()
 
 
+## All of it while the game loads (registry.gd keep_all()): the star's shader and picture were 8 to 25 ms of the first game
+## of every session, just as the pony began to show you.
+static func warm_at_load(root: Window) -> void:
+	if root.has_meta(CATCH_KEPT):
+		return
+	_spark_ahead(load("res://world/bloom_ceremony.gd"), root)
+	(load("res://world/smash.gd") as GDScript).call("warm", root)
+	var music := root.get_node_or_null(^"Music")
+	if music != null:
+		var tunes: Dictionary = (music.get_script() as Script).get_script_constant_map().get("STINGS", {})
+		for id: StringName in [&"rare", &"first_catch"]:
+			if tunes.has(id) and ResourceLoader.exists(tunes[id]):
+				_keep_on_root(root, [load(tunes[id])])
+
+
 static func _keep_on_root(root: Window, more: Array) -> void:
 	if is_instance_valid(root):
 		root.set_meta(CATCH_KEPT, (root.get_meta(CATCH_KEPT, []) as Array) + more)
@@ -1844,7 +1880,7 @@ func say(text: String) -> void:
 	if phase == &"show" and line == "":
 		line = text
 	if pony != null and is_instance_valid(pony) and pony.is_inside_tree():
-		(load("res://ui/bark.gd")).pop(pony, text)
+		(load("res://ui/bark.gd")).game_line(pony, text)
 	elif say_fn.is_valid():
 		say_fn.call(text)
 
@@ -2111,6 +2147,13 @@ const SURVEY_USEC := 1500
 
 
 func survey() -> bool:
+	var ground_known := _survey_ground()
+	return _hers_read() and ground_known
+
+
+func _survey_ground() -> bool:
+	if not _hers_asked:
+		_hers_ask()
 	var r := arena_size()
 	if _look_done or r <= 0.0 or pony == null:
 		return true
@@ -2119,6 +2162,47 @@ func survey() -> bool:
 		_trees()
 		return false
 	return _look_on(SURVEY_USEC)
+
+
+## EVERYTHING HER GAME READS IS READ BEFORE IT BEGINS, ON WORKERS, AND KEPT TILL IT IS OVER (lag 1A, 2026-12-31): the models
+## and sounds her file names (world/games_need.gd, made by tools/games_need.py). Each was read in the frame it was first
+## wanted, 5 to 20 ms, and again whenever the last of them had gone: a splash of Berry Punch's was 20 to 50 ms every time.
+## She waits for them a few tenths of a second at most.
+const HERS_WAIT := 90
+var _hers_asked := false
+var _hers_unasked: Array[String] = []
+var _hers_due: Array[String] = []
+var _hers_ticks := 0
+
+
+func _hers_ask() -> void:
+	_hers_asked = true
+	if ReaderScript.no_picture:
+		return
+	var me := StringName((get_script() as Script).resource_path.get_file().get_basename())
+	for id: StringName in GamesNeed.PROPS.get(me, []):
+		_hers_unasked.append(GameProps.DIR + id + ".glb")
+	for id: StringName in GamesNeed.CUES.get(me, []):
+		_hers_unasked.append(SceneSound.ROOT + String(SceneSound.CUES[id].path))
+
+
+func _hers_read() -> bool:
+	if _hers_due.is_empty() and _hers_unasked.is_empty():
+		return true
+	var from := Time.get_ticks_usec()
+	# (Asking takes its time too, 0.2 ms each.)
+	while not _hers_unasked.is_empty() and Time.get_ticks_usec() - from < 800:
+		var next: String = _hers_unasked.pop_front()
+		if ReaderScript.ask(next) == OK:
+			_hers_due.append(next)
+	for path in _hers_due.duplicate():
+		if ReaderScript.status(path) != ReaderScript.NEXT:
+			_hers_due.erase(path)
+			_props_kept.append(ReaderScript.take(path))
+			if Time.get_ticks_usec() - from > 1000:
+				break
+	_hers_ticks += 1
+	return _hers_due.is_empty() and _hers_unasked.is_empty() or _hers_ticks > HERS_WAIT
 
 
 ## Her surroundings, looked at in rings: which middle, how much of its ground so far, the best yet.
@@ -2541,6 +2625,21 @@ func solid(n: Node3D, inside := 0.8) -> Node3D:
 	return n
 
 
+## Solid to your camera and to nothing else: it comes in front of it, as it does of a wall, where it would have looked at the
+## back of it. lens_wall_on() while you play by it.
+func lens_wall(n: Node3D) -> StaticBody3D:
+	var before := get_child_count()
+	solid(n, 1.0)
+	var body := get_child(before) as StaticBody3D if get_child_count() > before else null
+	lens_wall_on(body, false)
+	return body
+
+
+func lens_wall_on(body: StaticBody3D, on: bool) -> void:
+	if body != null and (body.collision_layer != 0) != on:
+		body.collision_layer = CollisionLayers.CANOPY if on else 0
+
+
 ## The same, as a piece of another prop, `at` in its local metres.
 func part(id: StringName, parent: Node3D, at := Vector3.ZERO, size := 1.0) -> Node3D:
 	var n := GameProps.make(id)
@@ -2552,7 +2651,7 @@ func part(id: StringName, parent: Node3D, at := Vector3.ZERO, size := 1.0) -> No
 
 ## Colour a model's tintable parts; `glow` is light of its own ("look at me").
 func tint(n: Node3D, color: Color, glow := 0.0) -> void:
-	GameProps.tint(n, color, glow)
+	GameProps.tint_alike(n, color, glow)
 
 
 ## The flat way somepony is facing (her body turns, not her root).

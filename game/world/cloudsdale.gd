@@ -328,6 +328,10 @@ func _far_homes() -> void:
 			continue
 		var r := rng.randf_range(105, 175)
 		var p := round_at(Vector3(4, 0, -10), a, r, rng.randf_range(-14, 34))
+		# (The Cloudiseum's own piece of sky: cloud_arena.gd.)
+		if i == 1:
+			rng.randf()
+			continue
 		c.append(xf(p - Vector3(0, 0.5, 0), a, rng.randf_range(0.9, 1.5)))
 		if i % 3 == 1:
 			t.append(xf(p, a, 1.3))
