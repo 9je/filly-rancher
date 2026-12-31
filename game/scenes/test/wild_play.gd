@@ -178,6 +178,19 @@ func _run() -> void:
 	else:
 		_check(word == words, "E says '%s' at %s" % [word, _here().round()])
 	var bits := int(ranch.get("_economy").get("bits"))
+	if _arg("timed", "") != "":
+		# What starting it costs, by itself; and what this machine is worth just now.
+		var from := Time.get_ticks_usec()
+		var x := 0.0
+		for i in 100000:
+			x += sin(float(i))
+		var mill := Time.get_ticks_usec() - from
+		from = Time.get_ticks_usec()
+		it.call({"hydra": "begin", "roll": "go", "turtles": "begin", "organ": "_drop"}[what])
+		print("WILD starting it: %.1f ms (100 000 sines here: %.1f ms)" % [(Time.get_ticks_usec() - from) / 1000.0, mill / 1000.0])
+		print("WILD_PLAY_DONE")
+		quit()
+		return
 	if what != "organ":
 		await _press(&"interact")
 	match what:

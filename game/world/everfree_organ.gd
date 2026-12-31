@@ -16,6 +16,8 @@ extends "res://world/valley_place.gd"
 const DayPay := preload("res://systems/day_pay.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
 const ReaderScript := preload("res://systems/reader.gd")
+const SoundsScript := preload("res://world/wild_sounds.gd")
+const HEARD := "gorge/slide strays/creak strays/pat strays/pop strays/slam vegas/ding wild/key_1 wild/key_2 wild/key_3 wild/key_4 wild/key_5 wild/organ_alone wild/organ_dread wild/organ_glad wild/organ_stab"
 const MODELS: Array[StringName] = [&"or_hall", &"or_organ", &"or_cloak", &"or_sconce", &"or_hatch", &"or_key", &"bch_hat"]
 const PINKIE := &"pinkiepie"
 
@@ -354,7 +356,9 @@ func use() -> bool:
 # --- each frame ----------------------------------------------------------------------------------------------------
 
 var _away := true
+var _sounds := SoundsScript.new()
 func _process(delta: float) -> void:
+	_sounds.hold()
 	if player == null or deep == null:
 		return
 	var inside: bool = deep.get("inside")
@@ -390,6 +394,7 @@ func _come_up(inside: bool) -> void:
 		if _todo.is_empty():
 			for id in MODELS:
 				ReaderScript.ask("res://assets/models/games/%s.glb" % id)
+			_sounds.ask(HEARD)
 			_todo = pieces()
 			return
 		if MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):

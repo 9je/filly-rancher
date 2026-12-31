@@ -23,6 +23,8 @@ extends "res://world/valley_place.gd"
 const DayPay := preload("res://systems/day_pay.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
 const ReaderScript := preload("res://systems/reader.gd")
+const SoundsScript := preload("res://world/wild_sounds.gd")
+const HEARD := "gorge/cheer gorge/crack_1 gorge/crack_2 gorge/rumble gorge/snap_1 gorge/snap_2 gorge/snap_3 gorge/spit strays/creak strays/knock strays/pat strays/pop strays/slam wild/blub wild/boing wild/croak_1 wild/croak_2 wild/croak_3 wild/hiss wild/roar wild/sneeze wild/snore wild/squeak"
 const TuningScript := preload("res://systems/tuning.gd")
 const MODELS: Array[StringName] = [&"hy_head", &"hy_neck", &"hy_body", &"hy_pillar", &"hy_frog", &"hy_crate", &"back_basket", &"bubble"]
 
@@ -488,7 +490,9 @@ func _host_says(text: String, face := &"happy") -> void:
 
 # --- each frame ----------------------------------------------------------------------------------------------------
 
+var _sounds := SoundsScript.new()
 func _process(delta: float) -> void:
+	_sounds.hold()
 	if player == null or deep == null:
 		return
 	var inside: bool = deep.get("inside")
@@ -538,6 +542,7 @@ func _come_up(inside: bool) -> void:
 		if _todo.is_empty():
 			for id in MODELS:
 				ReaderScript.ask("res://assets/models/games/%s.glb" % id)
+			_sounds.ask(HEARD)
 			_todo = pieces()
 			return
 		if MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):

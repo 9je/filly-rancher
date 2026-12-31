@@ -16,10 +16,11 @@ extends "res://world/valley_place.gd"
 
 const DayPay := preload("res://systems/day_pay.gd")
 const ReaderScript := preload("res://systems/reader.gd")
+const SoundsScript := preload("res://world/wild_sounds.gd")
+const HEARD := "beach/gull_1 beach/gull_2 beach/gull_3 beach/gull_4 beach/gull_5 beach/pat_1 beach/pat_2 beach/pat_3 beach/scuttle beach/snip beach/splash beach/wing_1 gorge/cheer gorge/egg strays/pat vegas/ding wild/peep_1 wild/peep_2 wild/peep_3 wild/tap"
 const PiecePace := preload("res://world/piece_pace.gd")
 const GullScript := preload("res://world/gull.gd")
-const TagScript := preload("res://world/worn_tag.gd")
-const MODELS: Array[StringName] = [&"tt_turtle", &"tt_egg", &"tt_nest", &"bch_crab"]
+const MODELS: Array[StringName] = [&"tt_turtle", &"tt_egg", &"tt_nest", &"bch_crab", &"bch_hat", &"sun_tag"]
 
 const NEST := Vector2(-5.0, 20.5)
 const HOST := Vector2(-7.6, 20.2)
@@ -265,7 +266,9 @@ func _open_egg(e: Node3D) -> void:
 
 # --- each frame ----------------------------------------------------------------------------------------------------
 
+var _sounds := SoundsScript.new()
 func _process(delta: float) -> void:
+	_sounds.hold()
 	if player == null or beach == null:
 		return
 	var inside: bool = beach.get("inside")
@@ -275,6 +278,7 @@ func _process(delta: float) -> void:
 		if _todo.is_empty() and not _asked:
 			for id in MODELS:
 				ReaderScript.ask("res://assets/models/games/%s.glb" % id)
+			_sounds.ask(HEARD)
 			_todo = pieces()
 			return
 		if not _asked and MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
