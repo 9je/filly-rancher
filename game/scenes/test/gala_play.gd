@@ -5,7 +5,7 @@ extends SceneTree
 ##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--drop] (the whole cake) [--door] (with either: ends when you are back from it) [--n=<sent up>]
 ##      [--jar] (keep it) [--knot] (Sunset has seen the knot) [--day] (come by in the morning too)     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
-const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting", "lamps", "crash", "seat"]
+const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting", "lamps", "crash", "seat", "smooze"]
 const DAY := 16
 var out := ""
 var ranch: Node
@@ -121,7 +121,7 @@ func _run() -> void:
 	for a: StringName in _held.keys():
 		hold(a, false)
 	print("GALA worst frame %.0f ms, mean %.1f, most draws %s" % [_worst, _ms / maxf(_count, 1), _draws])
-	print("GALA flags %s n=%s day=%s falls=%s" % [["gala_met", "gala_hall", "gala_ball", "gala_done", "gala_luna", "gala_hers", "gala_sunset", "gala_dab", "gala_jar", "gala_dark", "gala_crash", "gala_sat"].filter(func(f: String) -> bool: return tale.call("flag", f)), tale.call("val", "gala_n"), tale.call("val", "gala_day"), tale.get("falls")])
+	print("GALA flags %s n=%s day=%s falls=%s" % [["gala_met", "gala_hall", "gala_ball", "gala_done", "gala_luna", "gala_hers", "gala_sunset", "gala_dab", "gala_jar", "gala_smooze", "gala_dark", "gala_crash", "gala_sat"].filter(func(f: String) -> bool: return tale.call("flag", f)), tale.call("val", "gala_n"), tale.call("val", "gala_day"), tale.get("falls")])
 	print("GALA_DONE")
 	quit()
 
@@ -153,20 +153,20 @@ func _jump_in(at: String) -> void:
 		tale.call("set_val", "gala_day", DAY)
 		return
 	tale.call("set_flag", "gala_met")
-	if at in ["lamps", "crash", "seat"]:
+	if at in ["lamps", "crash", "seat", "smooze"]:
 		# Straight to what comes after the dance.
 		tale.call("set_flag", "gala_done")
 		tale.call("set_flag", "gala_hers")
-		tale.call("set_val", "gala_n", 1 if at == "lamps" else 2)
+		tale.call("set_val", "gala_n", 1 if at in ["lamps", "smooze"] else 2)
 	tale.call("_over_there")
 	tale.call("_arrive")
 	match at:
-		"lamps", "crash", "seat":
+		"lamps", "crash", "seat", "smooze":
 			place.call("go", &"ball")
 			tale.call("_fill_ball")
 			tale.set("_busy", true)
 			(func() -> void:
-				await (tale.get({"lamps": "lamps", "crash": "crash", "seat": "sitting"}[at]) as Node).call("play")
+				await (tale.get({"lamps": "lamps", "crash": "crash", "seat": "sitting", "smooze": "smooze"}[at]) as Node).call("play")
 				tale.call("_no_lens")
 				tale.call("_gift")).call()
 		"hall":
@@ -400,6 +400,8 @@ func _garden() -> void:
 	for p: Array in [[-8.5, g + 17.0], [-8.5, g + 12.0], [8.5, g + 11.4], [8.5, g + 6.0], [-8.5, g + 5.4], [-8.5, g + 0.0], [8.5, g - 1.0], [8.5, g - 7.0], [0.0, g - 8.0]]:
 		await walk(p[0], p[1], 0.8, 14.0)
 		mark("tiers %s row %s lean %.2f" % [(tale.get("cake") as Object).get("left"), (tale.get("cake") as Object).get("row"), ((tale.get("cake") as Object).get("lean") as Vector2).length()])
+	var by: Node = tale.get_node(^"GalaSights")
+	mark("by the way: aj %s soarin %s pie down %s spike %s" % [by.get("aj") != null, by.get("so") != null, float(by.get("_pie_t")) > 1.0, by.get("spike") != null])
 	await walk(0.0, g - 11.0, 0.5, 8.0, func() -> bool: return not idle())
 
 
@@ -485,11 +487,13 @@ func _again() -> void:
 	await until(in_mode("ball"), 90.0)
 	await go_to((tale.get("prince") as Node3D).global_position, 2.4, 12.0)
 	await press_e()
-	await until(func() -> bool: return tale.get("mode") in ["after", "dark", "sit", "crash"] and idle(), 240.0)
+	await until(func() -> bool: return tale.get("mode") in ["after", "dark", "sit", "crash", "smooze"] and idle(), 240.0)
 	if tale.get("mode") == "dark":
 		await _put_out()
 	elif tale.get("mode") == "sit":
 		await _sit()
+	elif tale.get("mode") == "smooze":
+		await _ooze()
 	elif tale.get("mode") == "crash":
 		await _come_down()
 	await until(in_mode("after"), 120.0)
@@ -564,10 +568,70 @@ func _lamps_or_seat(what: String) -> void:
 		await _put_out()
 	elif what == "crash":
 		await _come_down()
+	elif what == "smooze":
+		await _ooze()
 	else:
 		await _sit()
 	await until(in_mode("after"), 60.0)
 	await create_timer(2.0).timeout
+
+
+func _smooze() -> void:
+	await _lamps_or_seat("smooze")
+
+
+## Goes round by the others with the tray, waits for it, and does each thing a tenth of a second after it is told. --bad: straight
+## for the door without a look behind, and then nothing at all. --lazy: stands there for a while first.
+func _ooze() -> void:
+	var g: Node3D = tale.get("smooze")
+	var was := ""
+	var keys: Array[StringName] = [&"move_left", &"move_right", &"move_back", &"move_forward", &"jump", &"sprint"]
+	var late := []
+	var said := 0.0
+	while tale.get("mode") == "smooze":
+		await process_frame
+		var part: String = g.get("part")
+		if part != was:
+			mark("part %s: eaten %s licks %s bumps %s most %s good %s steps %s" % [part, g.get("eaten"), g.get("licks"), g.get("bumps"), g.get("most"), g.get("good"), g.get("_step")])
+			was = part
+			late.clear()
+			for a in keys:
+				hold(a, false)
+		if not idle():
+			continue
+		said += root.get_process_delta_time()
+		if "--lazy" in OS.get_cmdline_user_args() and said < 9.0 and part == "lead":
+			continue
+		match part:
+			"lead":
+				var here: Vector2 = place.call("here")
+				var it: Vector2 = g.get("_p")
+				var door: Vector2 = g.get("DOOR") + Vector2(0, -2.2)
+				var goal := door
+				if not bad:
+					# Between the wall and them, or up the middle.
+					for p: Vector2 in [Vector2(9.4, -24.0), Vector2(10.2, -13.0), Vector2(3.4, -7.8)]:
+						if it.y < p.y - 1.5:
+							goal = p
+							break
+				var far := goal.distance_to(here) > 0.8 and (bad or here.distance_to(it) < 4.6)
+				aim(place.call("at", goal.x, goal.y))
+				hold(&"move_forward", far)
+			"surf":
+				late.append(g.get("_shown"))
+				var want: StringName = late[0] if late.size() > 6 else &""
+				if late.size() > 6:
+					late.pop_front()
+				for a in keys:
+					hold(a, a == want and not bad)
+			"rock":
+				var side: int = (g.get("SWAYS") as Array)[int(g.get("_step")) % 10]
+				var on: bool = float(g.get("t")) > 0.35 and float(g.get("t")) < 1.5 and not (bad and int(g.get("_step")) < 2)
+				hold(&"move_left", on and side < 0)
+				hold(&"move_right", on and side > 0)
+	for a in keys:
+		hold(a, false)
+	mark("out: eaten %s licks %s bumps %s most %s good %s" % [g.get("eaten"), g.get("licks"), g.get("bumps"), g.get("most"), g.get("good")])
 
 
 func _crash() -> void:

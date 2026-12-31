@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## State is in the story: flags gala_met (been), gala_hall, gala_ball (those rooms are behind you),
 ## gala_done (the first evening is over), gala_luna, gala_hers (Moondancer is yours), gala_sunset (they
-## have met), gala_dab or gala_jar (what became of the color: gala_box.gd), gala_dark (gala_dark.gd), gala_crash (gala_crash.gd), gala_sat
+## have met), gala_dab or gala_jar (what became of the color: gala_box.gd), gala_smooze (gala_smooze.gd), gala_dark (gala_dark.gd), gala_crash (gala_crash.gd), gala_sat
 ## (gala_sitting.gd); vars gala_day (the last evening), gala_n (how many), gala_gifts, gala_told (she has said when),
 ## gala_hue (what was in the jar).
 
@@ -23,6 +23,8 @@ const BoxScript := preload("res://world/gala_box.gd")
 const DarkScript := preload("res://world/gala_dark.gd")
 const SittingScript := preload("res://world/gala_sitting.gd")
 const CrashScript := preload("res://world/gala_crash.gd")
+const SmoozeScript := preload("res://world/gala_smooze.gd")
+const SightsScript := preload("res://world/gala_sights.gd")
 const SightWays := preload("res://world/sight_ways.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
@@ -58,6 +60,7 @@ var box: BoxScript
 var lamps: DarkScript
 var sitting: SittingScript
 var crash: CrashScript
+var smooze: SmoozeScript
 var guide: StageActor
 var her: StageActor
 var prince: StageActor
@@ -65,7 +68,7 @@ var dame: StageActor
 var celestia: StageActor
 var luna: StageActor
 var guards: Array[StageActor] = []
-## "", ride, court, door, hall, ball, dance, garden, box, dark, sit, after, home
+## "", ride, court, door, hall, ball, dance, garden, box, smooze, dark, crash, sit, after, home
 var mode := ""
 var card: String:
 	get:
@@ -419,6 +422,12 @@ func pieces() -> Array[Callable]:
 	crash = CrashScript.new()
 	add_child(crash)
 	crash.setup(self, player)
+	smooze = SmoozeScript.new()
+	add_child(smooze)
+	smooze.setup(self, player)
+	var sights := SightsScript.new()
+	add_child(sights)
+	sights.setup(self, player)
 	var out: Array[Callable] = crowd.call("pieces")
 	out.append(func() -> void: prince = _stand_in("blueblood"))
 	out.append(func() -> void: dame = _stand_in("dame"))
@@ -749,7 +758,7 @@ func CZ() -> float:
 	return place.get("CZ")
 
 
-const COURT_SAYS := [[0, "Is that a hat?"], [2, "It's THIS season's hat."], [4, "One simply sparkles tonight."], [6, "Somepony said a lamp got in."], [8, "Seven colors! It never runs dry."]]
+const COURT_SAYS := [[0, "Is that a hat?"], [2, "It's THIS season's hat."], [4, "One simply sparkles tonight."], [6, "Somepony said a lamp got in."], [8, "Seven colors! It never runs dry."], [9, "WHEREVER did you get that hat?"]]
 const COURT_GRAY := [[0, "It used to do colors."], [2, "I like your hat."], [4, "Do I look tired?"], [6, "Nopony's sure if we dance."], [8, "It's only water now."]]
 
 
@@ -1278,6 +1287,8 @@ func _danced() -> void:
 		await film(shots, true)
 		hush(false)
 		match _evening():
+			"smooze":
+				await smooze.play()
 			"dark":
 				await lamps.play()
 			"crash":
@@ -1304,14 +1315,14 @@ func _danced() -> void:
 
 
 ## What there is after the dance, the evenings you are asked back.
-static func evening(n: int, dull: bool, dark: bool, sat: bool, crashed := true) -> String:
+static func evening(n: int, dull: bool, dark: bool, sat: bool, crashed := true, oozed := true) -> String:
 	if dull or n < 1:
 		return ""
-	return "dark" if not dark else "crash" if not crashed else "sit" if not sat else ""
+	return "smooze" if not oozed else "dark" if not dark else "crash" if not crashed else "sit" if not sat else ""
 
 
 func _evening() -> String:
-	return evening(int(val("gala_n", 0)), gray(), flag("gala_dark"), flag("gala_sat"), flag("gala_crash"))
+	return evening(int(val("gala_n", 0)), gray(), flag("gala_dark"), flag("gala_sat"), flag("gala_crash"), flag("gala_smooze"))
 
 
 ## Everypony loves the dress. Rarity made it herself, of thread she bought in town.
@@ -2143,6 +2154,8 @@ func _process(delta: float) -> void:
 			sitting.run(delta)
 		"crash":
 			crash.run(delta)
+		"smooze":
+			smooze.run(delta)
 		"court":
 			_court(delta)
 		"ball":

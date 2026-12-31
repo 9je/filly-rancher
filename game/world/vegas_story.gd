@@ -1529,6 +1529,10 @@ const GOSSIP := {
 	&"arcade": [[0, "It's about to pay. It's been about to since spring."], [2, "Shh. I'm winning."], [3, "It wants a fifth hoof."]],
 	&"yonder": [[3, "I'm holding a place for my grandson. And his."]],
 }
+## Once the brothers have the place: "Friendship University" (S8E16). It costs nothing to join. The worksheets do.
+const GOSSIP_AFTER := {
+	&"hall": [[0, "Friendship U! In HALF the time!"], [2, "It's free. The worksheets aren't."], [4, "I majored in Sharing. Got a bit?"], [5, "One more worksheet and I'm a friend."]],
+}
 var _next_bit := 2.0
 ## None of them stands like a post: somepony shifts, looks up at the lights, laughs; the one on the dance machine dances.
 func _lively(delta: float) -> void:
@@ -1545,7 +1549,7 @@ func _lively(delta: float) -> void:
 
 
 func _gossip() -> void:
-	for r: Array in GOSSIP.get(place.get("room"), []):
+	for r: Array in (GOSSIP_AFTER if flag("vegas_done") and GOSSIP_AFTER.has(place.get("room")) else GOSSIP).get(place.get("room"), []):
 		var n: Node3D = crowd.get("who")[r[0]]
 		if n.visible and n.global_position.distance_to(player.global_position) < 3.4:
 			_once("g_%s%d" % [place.get("room"), r[0]], n, r[1])
