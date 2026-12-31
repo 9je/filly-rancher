@@ -1,0 +1,251 @@
+extends SceneTree
+## TUMBLE AS THE OWNER MET HER (docs/REPEATS.md 3), by real keys in the real ranch, with the watch on: WATCH_BAD lines are the
+## verdict.   -s res://scenes/test/tumble_rule_probe.gd -- [--cases=hop,run,talk,news,scene,tunnel,doors] [--secs=40]
+##   hop, run   across the valley, by autohop and at a gallop, from six places, turning, with stops
+##   talk       walked up to and E pressed, small talk; news: with something new to tell
+##   scene      a scene plays and is over; tunnel: into the wood and out again
+##   doors      stood where E is for something, with her news and the camera on her
+##   TRP {json}  what came of each        TRP_DONE
+const Boot := preload("res://scenes/test/ps_boot.gd")
+const DT := 1.0 / 60.0
+var args := {}
+var ranch: Node3D
+var player: CharacterBody3D
+var rig: Node3D
+var people: Node
+var watch: Node
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_run.call_deferred()
+
+
+func _her() -> CharacterBody3D:
+	return people.call("npc", &"tumble")
+
+
+func _run() -> void:
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
+	ranch = await Boot.boot(self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	Cinematic.shared(self).skip()
+	paused = false
+	player = ranch.get("player")
+	rig = ranch.get("_rig")
+	people = ranch.get("people")
+	watch = ranch.get_node("Watch")
+	ranch.set("_interactive", true)
+	for f in ["has_scoop", "met_fennel", "met_bramble", "met_pip", "depot_explained", "tumble_joined", "first_bloomed_delivery"]:
+		ranch.call("get_story").call("set_flag", f)
+	for f in ranch.call("get_region_fences"):
+		f.call("set_open", true)
+	people.call("populate")
+	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 + 200.0)
+	await _wait(1.0)
+	for c in String(args.get("cases", "hop,run,talk,news,scene,tunnel,doors")).split(","):
+		watch.set("doing", c)
+		await call("_run_" if c == "run" else "_" + c)
+	watch.set("doing", "")
+	print("TRP_DONE")
+	quit(0)
+
+
+func _wait(secs: float) -> void:
+	for i in int(secs / DT):
+		await physics_frame
+		if paused:
+			paused = false
+
+
+func _ground(x: float, z: float) -> Vector3:
+	return ranch.call("_ground_point", Vector3(x, 0, z)) as Vector3
+
+
+func _put(at: Vector3, yaw := 0.0) -> void:
+	ranch.call("_place_player", at + Vector3(0, 0.15, 0), yaw)
+	rig.call("reset_look", yaw)
+	var t := _her()
+	t.global_position = at + Vector3(1.8, 0.2, 1.4)
+	t.call("set_mode_follow", player)
+	await _wait(1.0)
+
+
+func _travel(hop: bool) -> void:
+	var secs := float(args.get("secs", "30"))
+	for from: Vector2 in [Vector2(-20, -96), Vector2(0, 14), Vector2(-60, 20), Vector2(50, -40), Vector2(-90, -30), Vector2(30, 60)]:
+		await _put(_ground(from.x, from.y), from.angle())
+		player.set("autohop", hop)
+		RealInput.press(&"move_forward")
+		if hop:
+			RealInput.press(&"jump")
+		else:
+			RealInput.press(&"sprint")
+		var far := 0.0
+		var stuck := 0.0
+		var turn := 0.0
+		var was := player.global_position
+		for i in int(secs / DT):
+			await physics_frame
+			# As anypony goes: a slow weave, a look over her shoulder, a sharp turn off a wall, a stop now and then.
+			var t := i * DT
+			if stuck > 0.3:
+				turn = 1.6
+				stuck = 0.0
+			var by := sin(t * 0.7) * 0.8 * DT + (signf(sin(t * 0.21)) * 5.0 * DT if fmod(t, 7.0) < 0.35 else 0.0)
+			if turn > 0.0:
+				by += 4.0 * DT
+				turn -= 4.0 * DT
+			rig.call("add_look_delta", by, 0.0)
+			stuck = stuck + DT if player.global_position.distance_to(was) < 1.0 * DT else 0.0
+			was = player.global_position
+			if i % 720 == 600:
+				RealInput.release(&"move_forward")
+			elif i % 720 == 700:
+				RealInput.press(&"move_forward")
+			far = maxf(far, _her().global_position.distance_to(player.global_position))
+		RealInput.release(&"move_forward")
+		RealInput.release(&"jump")
+		RealInput.release(&"sprint")
+		player.set("autohop", false)
+		await _wait(2.0)
+		print("TRP ", JSON.stringify({"case": "hop" if hop else "run", "from": from, "far": snappedf(far, 0.1), "end": snappedf(_her().global_position.distance_to(player.global_position), 0.1)}))
+
+
+func _hop() -> void:
+	await _travel(true)
+
+
+func _run_() -> void:
+	await _travel(false)
+
+
+func _look_at(p: Vector3) -> void:
+	# (The hand on the mouse, not the head on a pole.)
+	var cam := root.get_camera_3d()
+	var way := p - cam.global_position
+	var want := atan2(-way.x, -way.z)
+	rig.call("add_look_delta", clampf(wrapf(want - rig.global_rotation.y, -PI, PI), -3.0 * DT, 3.0 * DT), 0.0)
+
+
+## From `off` metres she is walked up to and talked to.
+func _talk_to_her(called_: String) -> void:
+	for from: Vector2 in [Vector2(-20, -96), Vector2(4, 18), Vector2(-60, 20), Vector2(-90, -30)]:
+		for off: float in [3.0, 7.0]:
+			await _put(_ground(from.x, from.y), 0.0)
+			var t := _her()
+			t.global_position = _ground(from.x + off, from.y) + Vector3(0, 0.1, 0)
+			await _wait(1.2)
+			var s := 0.0
+			var pressed := 0
+			var walked := 0.0
+			var was := t.global_position
+			while s < 15.0 and not bool(people.call("is_talking")):
+				await physics_frame
+				s += DT
+				walked += was.distance_to(t.global_position)
+				was = t.global_position
+				_look_at(t.global_position)
+				var gap := Vector2(t.global_position.x - player.global_position.x, t.global_position.z - player.global_position.z).length()
+				if gap > 2.0:
+					RealInput.press(&"move_forward")
+				else:
+					RealInput.release(&"move_forward")
+				var card := String(ranch.get_node("HUD").call("prompt_text"))
+				if card.contains("Tumble") and int(s * 60.0) % 45 == 0:
+					pressed += 1
+					RealInput.press(&"interact")
+					await physics_frame
+					await physics_frame
+					RealInput.release(&"interact")
+			RealInput.release(&"move_forward")
+			var got := bool(people.call("is_talking"))
+			print("TRP ", JSON.stringify({"case": called_, "from": from, "off": off, "talked": got, "after": snappedf(s, 0.1), "presses": pressed, "she_walked": snappedf(walked, 0.1), "card": ranch.get_node("HUD").call("prompt_text")}))
+			for i in 30:
+				if not bool(people.call("is_talking")):
+					break
+				RealInput.press(&"interact")
+				await _wait(0.1)
+				RealInput.release(&"interact")
+				await _wait(0.3)
+			await _wait(0.5)
+
+
+func _talk() -> void:
+	await _talk_to_her("talk")
+
+
+func _forget() -> void:
+	((people.get("library") as Object).get("seen") as Dictionary).clear()
+
+
+func _news() -> void:
+	_forget()
+	print("TRP news? ", people.call("has_news", &"tumble"))
+	await _talk_to_her("news")
+
+
+## A short scene of nothing, with her beside you, and what she does as it ends.
+func _scene() -> void:
+	for from: Vector2 in [Vector2(-20, -96), Vector2(4, 18), Vector2(-60, 20), Vector2(-90, -30), Vector2(50, -40)]:
+		await _put(_ground(from.x, from.y), from.angle())
+		var on := player.global_position
+		var fwd := -rig.global_basis.z
+		Cinematic.shared(self).play([{"dur": 1.2, "from": on - fwd * 6.0 + Vector3(2, 2.5, 0), "to": on - fwd * 5.0 + Vector3(2, 2.5, 0), "look": on + Vector3(0, 1, 0), "look_to": on + Vector3(0, 1, 0)}])
+		await _wait(0.6)
+		# (The picture you get back is often turned round.)
+		rig.call("reset_look", rig.global_rotation.y + 2.0)
+		while Cinematic.is_playing():
+			await process_frame
+		await _wait(3.0)
+		print("TRP ", JSON.stringify({"case": "scene", "from": from, "off": snappedf(_her().global_position.distance_to(player.global_position), 0.1)}))
+
+
+func _tunnel() -> void:
+	var deep: Node3D = ranch.get("_deep")
+	if deep == null:
+		print("TRP tunnel: no wood")
+		return
+	var c := deep.get_script() as GDScript
+	var mouth: Vector3 = c.get_script_constant_map()["MOUTH"]
+	var out := _ground(mouth.x, mouth.z - 7.0)
+	for k in 3:
+		await _put(out, PI)
+		print("TRP at the mouth ", out, " ", deep.get("inside"))
+		deep.call("_cross", c.get_script_constant_map()["AWAY"], true)
+		await _wait(6.0)
+		deep.call("_cross", -(c.get_script_constant_map()["AWAY"] as Vector3), false)
+		rig.call("reset_look", 0.0)
+		RealInput.press(&"move_forward")
+		await _wait(5.0 if k > 0 else 1.0)
+		RealInput.release(&"move_forward")
+		await _wait(6.0)
+		print("TRP ", JSON.stringify({"case": "tunnel", "off": snappedf(_her().global_position.distance_to(player.global_position), 0.1)}))
+
+
+## At whatever takes E, with her news, looking at her past it.
+func _doors() -> void:
+	var at: Array = []
+	for n: String in ["Mailbox", "Market", "Board", "Farmhouse", "Depot"]:
+		var b := ranch.get_node_or_null("Buildings/" + n) as Node3D
+		if b != null:
+			var z := float(b.call("apron_foot_z")) if b.has_method("apron_foot_z") else 1.0
+			at.append([n, b.to_global(Vector3(0, 0, z + 0.7))])
+	for s: Node3D in ranch.call("_plot_slots"):
+		at.append([String(s.name), s.global_position + Vector3(0, 0, 4.4)])
+	for e: Array in at:
+		_forget()
+		var p := _ground((e[1] as Vector3).x, (e[1] as Vector3).z)
+		await _put(p, 0.0)
+		var t := _her()
+		t.global_position = p + Vector3(2.0, 0.1, 0.6)
+		var cards := {}
+		for i in 180:
+			await physics_frame
+			_look_at(t.global_position)
+			var card := String(ranch.get_node("HUD").call("prompt_text"))
+			cards[card] = int(cards.get(card, 0)) + 1
+		print("TRP ", JSON.stringify({"case": "doors", "at": e[0], "cards": cards, "news": people.call("has_news", &"tumble"), "others": (ranch.call("interaction_candidates") as Array).map(func(c: Dictionary) -> String: return "%s %.1f" % [c.kind, c.distance])}))
