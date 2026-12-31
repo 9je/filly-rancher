@@ -5,6 +5,7 @@ extends SceneTree
 ##   ... --do=steps.json   played with real keys, a picture every --every frames. A step: {"at": [x, z]} put there, {"face": [x, z]},
 ##       {"go": secs} forward, {"to": [x, z]} all the way there, {"hold": [action, secs]}, {"e": 1}, {"wait": secs}, {"up": deg} the lens, {"say": "a note in the log"},
 ##       {"send": [ids]} they are sent, {"hour": "night"}, {"dash": 1} the gallop on or off,
+##       {"dogs": 1}, {"frogs": 1} those two played to their ends,
 ##       {"own": [ids]} caught and out for the night
 ##   --big: the pictures 1600 wide, as they are played
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -20,6 +21,8 @@ var _n := 0
 var phase := 1
 var shots := 0
 var ranch: Node3D
+## (With no screen the ranch makes no people, and without them it has no round of the stories and no E: both are done here.)
+var no_screen := DisplayServer.get_name() == "headless"
 
 
 func _initialize() -> void:
@@ -73,6 +76,8 @@ func _for(secs: float) -> void:
 	for i in int(secs * 60.0):
 		await process_frame
 		_n += 1
+		if no_screen and _n % 24 == 0:
+			(ranch.call("valley_places") as Object).call("tick", phase, 0)
 		if _n % every == 0:
 			_save()
 
@@ -84,6 +89,8 @@ func _play() -> void:
 		if s.has("say"):
 			Book.part = s.say
 			print("STEP %d %s  at %s  offer '%s'" % [shots, s.say, player.global_position.snappedf(0.1), (ranch.call("valley_places") as Object).call("offer", player.global_position)])
+			var v: Object = ranch.call("valley_places")
+			print("STEP    near %s, pieces left %d, film %s, at a game %s, turn %s, process %s, bits %s" % [(v.get("up") as Dictionary).keys().filter(func(id: String) -> bool: return bool(v.get("up")[id].get("near"))), (v.get("_todo") as Array).size(), Cinematic.is_playing(), ranch.call("at_a_game"), (ranch.get("_turns") as Array).size(), ranch.is_processing(), (ranch.get("_economy") as Object).get("bits")])
 		if s.has("send"):
 			var st: Object = ranch.call("get_story")
 			for id: String in s.send:
@@ -134,6 +141,66 @@ func _play() -> void:
 			RI.release(&"move_forward")
 			if t >= 6.0:
 				print("STUCK on the way to %s at %s" % [s.to, player.global_position.snappedf(0.1)])
+		if s.has("dogs"):
+			# After the hump, to the hole it stops at, and dig there; at the last, whine.
+			var dog: Node = ((ranch.call("valley_places") as Object).get("up") as Dictionary)["dogs"]
+			for k in 4:
+				var t := 0.0
+				while String(dog.call("offer", player.global_position)) == "" and t < 12.0:
+					var h: Vector2 = dog.HOLES[int(dog.get("_hole"))]
+					var gap := Vector2(h.x - player.global_position.x, h.y - player.global_position.z)
+					(rig as Node3D).global_rotation.y = atan2(-gap.x, -gap.y)
+					if gap.length() > 2.0:
+						RI.press(&"move_forward")
+					else:
+						RI.release(&"move_forward")
+					await _for(0.017)
+					t += 1.0 / 60.0
+				RI.release(&"move_forward")
+				await _for(0.6)
+				print("STEP %d dogs: caught %s, offer '%s'" % [shots, dog.get("caught"), dog.call("offer", player.global_position)])
+				await _e()
+				await _for(0.5)
+			await _for(6.0)
+			print("STEP %d dogs: state %s, bits %s" % [shots, dog.get("state"), (ranch.get("_economy") as Object).get("bits")])
+		if s.has("frogs"):
+			# Each of the five wherever it has hopped to, the one that falls, and all to the cart.
+			var bog: Node = ((ranch.call("valley_places") as Object).get("up") as Dictionary)["frogs"]
+			for k in 6:
+				var t := 0.0
+				var round_it := 0.0
+				var way := -1.0
+				var want := "pick up" if k < 5 else "all aboard"
+				while String(bog.call("offer", player.global_position)) != want and t < 25.0:
+					var to: Vector2 = bog.CART
+					for i in 5:
+						if k < 5 and int((bog.get("_is") as Array)[i]) < 2:
+							var at: Vector3 = (bog.get("_frogs") as Array)[i].position
+							to = Vector2(at.x, at.z)
+							break
+					var gap := to - Vector2(player.global_position.x, player.global_position.z)
+					# (Round what she stands against.)
+					if player.is_on_wall() and round_it <= 0.0:
+						round_it = 0.8
+						way = -way
+					round_it -= 1.0 / 60.0
+					var aside := 1.6 * way if round_it > 0.0 else 0.0
+					(rig as Node3D).global_rotation.y = atan2(-gap.x, -gap.y) + aside
+					if int(bog.get("got")) < 5 or int(bog.get("got")) == 6:
+						RI.press(&"move_forward")
+					await _for(0.017)
+					t += 1.0 / 60.0
+				RI.release(&"move_forward")
+				print("STEP %d frogs: got %s after %.1f s, offer '%s'" % [shots, bog.get("got"), t, bog.call("offer", player.global_position)])
+				if t >= 25.0:
+					var on := []
+					for i in player.get_slide_collision_count():
+						on.append(str(ranch.get_path_to(player.get_slide_collision(i).get_collider() as Node)))
+					print("STUCK at %s, frogs %s %s, against %s" % [player.global_position.snappedf(0.1), bog.get("_is"), (bog.get("_frogs") as Array).map(func(f: Node3D) -> Vector3: return f.position.snappedf(0.1)), on])
+				await _e()
+				await _for(0.4)
+			await _for(6.0)
+			print("STEP %d frogs: over %s, bits %s" % [shots, bog.call("_done"), (ranch.get("_economy") as Object).get("bits")])
 		if s.has("star"):
 			# Through the glass at Sunny Acres, as the one that goes up is due.
 			var hill: Node = ((ranch.call("valley_places") as Object).get("up") as Dictionary)["star"]
@@ -169,11 +236,19 @@ func _play() -> void:
 			for k: StringName in [&"move_forward", &"move_back", &"move_right", &"move_left"]:
 				Input.action_release(k)
 		if s.has("e"):
-			RI.press(&"interact")
-			await _for(0.1)
-			RI.release(&"interact")
+			await _e()
 		if s.has("wait"):
 			await _for(float(s.wait))
+
+
+func _e() -> void:
+	if no_screen:
+		(ranch.call("valley_places") as Object).call("use")
+		await _for(0.1)
+		return
+	RI.press(&"interact")
+	await _for(0.1)
+	RI.release(&"interact")
 
 
 func _stills() -> void:

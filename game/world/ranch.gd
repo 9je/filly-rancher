@@ -8479,7 +8479,9 @@ func _update_interaction() -> void:
 	_card(hud, InteractionScript.prompt_for(action, InputDeviceScript.hint(&"interact")))
 	if action.is_empty() or not fresh:
 		return
-	perform_interaction(action)
+	if perform_interaction(action):
+		# (Done is done: "take a number" lay under the 3 of the count.)
+		_card_at = -CARD_LINGERS
 
 
 ## THE CARD DOES NOT BLINK (human_days.gd, 2026-12-25: at the edge of Berry Punch's tub, of the mailbox and of a pen it

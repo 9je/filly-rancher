@@ -80,6 +80,10 @@ In the valley: a warm line over the hills by night to the west, or none and more
 
 LATER: (a) three days on, the Yonder's last night, backwards, with Granny in the front row (or, dark, pushed by
 everypony). (b) After that the Gladmane contest: five of him, and the real one comes third.
+The last night is a chase (`vegas_coaster.gd` LAST): Gladmane comes after you in a car of his own with the till's money bags.
+Lean out of the way of his shoes, lean in for a bag, catch stars; three signs take his hair to pieces and the last puts it on
+your head. He takes the wrong switch, and leaves by the front doors, bald. 20 bits a star, 45 a bag, and the hair is yours till
+home. In the contest his mustache falls off in the second round and he hops after it; from then on the hop is in the act.
 
 CARRIED ON: the box. On the night of the heist it calls one guard away in his voice.
 
@@ -115,7 +119,7 @@ bridge." / "AGAIN! We're buying that one." / "I never want to do that again. Aga
 them some." / "The hall. And not a word near Gladmane." / "How impossibly rich do you need her?" / "There was a light on. Behind
 that poster." / "You go. I'll watch the door." / "Everything's out! ...What did you DO?" / "Everything's out. ...What did you
 do?" / "Anything?" / "Balloon's out front. Ready when you are."
-Last night and after: "Last night ever. We're doing it backwards." / "Backwards. My idea." / "Backwards. It wasn't my idea." /
+Last night and after (and vegas_story.gd BACKWARDS): "Keep the hair. It suits you." / "Last night ever. We're doing it backwards." / "Backwards. My idea." / "Backwards. It wasn't my idea." /
 "You can't see what's coming. It's better." / "It went left. It always goes left now." / "And that's it. It's shut." / "It's been
 closing every week since I was a filly." / "Home? I'm all shook up." / "It's a Gladmane contest. Nopony won't enter." / "Look
 who's back." / "Second! The real one came third."

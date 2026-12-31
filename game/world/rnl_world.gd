@@ -342,7 +342,8 @@ func _load_seats() -> void:
 
 ## MOVED, not felled: [trunk stood at, stands at]. The three on the river's west bank stood between the road and Steven Magnet
 ## (world/place_river.gd): of him and his face there was nothing to see (2026-12-27).
-const REPLANTED: Array[Array] = [[Vector2(-2.4, 52.1), Vector2(-6.4, 66.6)], [Vector2(-2.7, 55.1), Vector2(-6.2, 71.4)], [Vector2(-2.5, 58.3), Vector2(-2.2, 68.6)]]
+const REPLANTED: Array[Array] = [[Vector2(-2.4, 52.1), Vector2(-6.4, 66.6)], [Vector2(-2.7, 55.1), Vector2(-6.2, 71.4)], [Vector2(-2.5, 58.3), Vector2(-2.2, 68.6)],
+	[Vector2(-1.87, 48.69), Vector2(-6.3, 76.4)]]
 
 
 ## `raw` (in the map's own axes: x, -z, up) is written over. Where it stands now.

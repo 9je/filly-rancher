@@ -16,6 +16,7 @@ const FlyPoseScript := preload("res://encounters/fly_pose.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const EelScript := preload("res://world/gorge_eel.gd")
 const MenuStyle := preload("res://ui/menu_style.gd")
+const MaudScript := preload("res://world/gorge_maud.gd")
 
 const DASH := &"rainbowdash"
 const MAUD := &"maudpie"
@@ -45,7 +46,7 @@ const TANK_TIME := "4:12:06.0"
 ## Who comes by of her own accord, one a day.
 const VISITORS: Array[StringName] = [&"limestonepie", &"lightningdust", &"spitfire", &"soarin", &"marblepie", &"flitter", &"cloudchaser"]
 
-enum { IDLE, RUN, PIN, FLEE, END }
+enum { IDLE, RUN, PIN, FLEE, END, DIG }
 
 var gorge: Node3D
 var ranch: Node3D
@@ -54,6 +55,8 @@ var race: Node3D
 var state := IDLE
 var her: StageActor
 var maud: StageActor
+## Her day among the eels (world/gorge_maud.gd).
+var dig: Node3D
 var _wings: SkeletonModifier3D
 var _pose: SkeletonModifier3D
 var _busy := false
@@ -91,6 +94,9 @@ func setup(gorge_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	race = gorge.get("race")
 	race.connect("over", _over)
 	race.connect("caught", _caught)
+	dig = MaudScript.new()
+	add_child(dig)
+	dig.call("setup", self)
 
 
 # --- the book -------------------------------------------------------------------------------
@@ -157,7 +163,7 @@ func lead() -> Node3D:
 func pieces() -> Array[Callable]:
 	return [func() -> void:
 		PonyVisuals.order(load("res://data/ponies/%s.tres" % DASH) as PonyData),
-		_lay_line, _lay_podium, _lay_carriers, _lay_suns, _lay_nest, _lay_mother, func() -> void:
+		_lay_line, _lay_podium, _lay_carriers, _lay_suns, _lay_nest, _lay_mother, (dig.call("pieces") as Array)[0], func() -> void:
 			_laid = true
 			if bool(gorge.get("inside")):
 				lay()]
@@ -360,6 +366,7 @@ func _stand_all() -> void:
 
 func _clear() -> void:
 	_todo.clear()
+	dig.call("clear")
 	if _set != null:
 		_set.queue_free()
 		_set = null
@@ -1176,13 +1183,18 @@ func _today() -> StringName:
 func _maud_comes() -> void:
 	if maud != null or state != IDLE or day() % 2 == 1 or night() or sent(MAUD) or StageActor.out_there(get_tree(), MAUD) or not StageActor.may_stand(MAUD) or not PonyVisuals.at_hand(_data(MAUD)):
 		return
-	maud = StageActor.spawn(_ponies, MAUD, g(6.6, 196.0))
+	var works := bool(dig.call("here_today"))
+	_maud_at = MaudScript.STANDS if works else Vector2(6.6, 196.0)
+	maud = StageActor.spawn(_ponies, MAUD, g(_maud_at.x, _maud_at.y))
 	maud.only_one(false)
 	maud.face(g(12.0, 196.0))
+	if works:
+		dig.call("stand", maud)
 
 
 const MAUD_SAYS: Array[String] = ["This is slate.", "It is very old.", "It is quiet here. I like it.", "Boulder likes it too.", "Something keeps breathing."]
 var _maud_t := 3.0
+var _maud_at := Vector2(6.6, 196.0)
 var _maud_n := 0
 
 
@@ -1232,6 +1244,8 @@ func _process(delta: float) -> void:
 				bark("hey", "HEY! Wrong way!")
 		FLEE:
 			_flee(delta)
+		DIG:
+			dig.call("step", delta, q)
 		IDLE:
 			_idle(delta, q)
 
@@ -1254,7 +1268,7 @@ func _idle(delta: float, q: Vector2) -> void:
 		her.face(player.global_position)
 		bark("hi", "Hey! You! You busy?" if not flag("gorge_met") else "Tank says hi. Slowly.")
 	_maud_comes()
-	if maud != null and q.distance_to(Vector2(6.6, 196.0)) < 9.0:
+	if maud != null and q.distance_to(_maud_at) < 9.0:
 		_maud_t -= delta
 		if _maud_t <= 0.0:
 			_maud_t = 6.5
@@ -1275,7 +1289,12 @@ func offer(_from: Vector3) -> String:
 	match state:
 		PIN:
 			return "Push" if _near_rock() else ""
+		DIG:
+			return dig.call("offer", q)
 		IDLE:
+			var hers := String(dig.call("offer", q))
+			if hers != "":
+				return hers
 			if _at_nest() and _gem != null and _gem.visible:
 				return "Take it"
 			if her != null and not flag("gorge_done") and q.distance_to(HER_AT) < 3.8:
@@ -1286,7 +1305,11 @@ func offer(_from: Vector3) -> String:
 
 
 func use() -> bool:
-	match offer(player.global_position):
+	var does := offer(player.global_position)
+	if does != "" and String(dig.call("offer", gorge.call("here"))) == does:
+		dig.call("use")
+		return true
+	match does:
 		"Push":
 			_push()
 		"Take it":

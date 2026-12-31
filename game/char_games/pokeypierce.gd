@@ -1,10 +1,18 @@
 extends "res://char_games/char_game.gd"
 ## POKEY PIERCE: he pops balloons with his horn, and cannot help himself.
-## SHOW: he gallops down a string of balloons, bouncing from pop to pop, each higher.
-## PLAY: your turn. Run and JUMP into the first balloon: it pops and bounces you up to the
-## next. Keep going to the end without touching the grass. Three strings; the second runs back
-## the other way and bends, the third snakes. Land early and the string blows itself back up (soft fail).
+## 1. Run and JUMP into the first balloon of the string: it pops and bounces you up to the next. To the end without touching the
+##    grass; then one back the other way that bends. Land early and the string blows itself back up (soft fail).
+## 2. One of two (turn_kind):
+##    THE BIG ONE. He blows one up as big as a shed and has you hold it. Then his horn itches. Round the meadow you go behind it
+##    while the air comes out, rude noises and all: lean, and take the little ones on the way before it is empty (soft fail).
+##    THE HEN. A hen has gone up in a basket on three balloons. A stair of balloons winds up after her: all the way up, pop by
+##    pop, and she comes down. On the last one. He looks at it.
 ## No button but jump: nothing here is offered on E (N53: too many games were chase and press E).
+##
+## THE WIKI ("Call of the Cutie", "Party of One", "Griffon the Brush Off" and the gallery of his own page; looked at 2026-12-30): a blue unicorn
+## with a safety pin for a mark, at every party there is, and in "Call of the Cutie" he pops the balloons at the cute-ceañera one after
+## another with his horn and a smile. He says almost nothing. Nopony minds.
+## (2026-12-30: it was three strings and no more.)
 
 const SPACING := 2.8
 const RUN_UP := 3.2
@@ -32,13 +40,20 @@ var _demo := 0
 var _demo_i := 0
 var _land_t := 0.0
 var _rest := 0.0
+## &"strings", &"big", &"hen"
+var part_now: StringName = &"strings"
+static var _last_turn := -1
+var turn_kind: StringName = &"big"
+const PROPS: Array[StringName] = [&"balloon", &"balloon_string", &"balloon_weight", &"confetti", &"back_basket"]
 
 
 func begin() -> void:
-	timeout = 34.0
+	timeout = 42.0
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"big", &"hen"][_last_turn]
 	show_seconds = 4.6
 	show_lens = false
-	rounds = by_tier([3, 3, 4], [3, 4, 5], [4, 5, 5])
+	rounds = by_tier([3, 3], [3, 4], [4, 5])
 	assist = by_tier(0.8, 0.6, 0.45)
 
 
@@ -53,6 +68,9 @@ func stands_back() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
+		if not read_ahead(PROPS):
+			super(delta, INF)
+			return
 		_set = true
 		_lay()
 	for i in balloons.size():
@@ -238,6 +256,10 @@ func _watch() -> void:
 	pony_to(open_spot(_center + side * 4.2, 1.0, 3.0), 4.5)
 
 
+func can_ask() -> bool:
+	return part_now == &"strings" and super()
+
+
 func can_act() -> bool:
 	return false
 
@@ -247,6 +269,15 @@ func _airborne() -> bool:
 
 
 func step(delta: float, _dist: float) -> void:
+	st_t += delta
+	if part_now == &"big":
+		_big_one(delta)
+		return
+	if part_now == &"hen" and st != &"climb":
+		_hen_part(delta)
+		return
+	if part_now == &"hen":
+		_drift(delta)
 	if _rest > 0.0:
 		_rest -= delta
 		if _rest <= 0.0:
@@ -269,10 +300,12 @@ func step(delta: float, _dist: float) -> void:
 		if next_i >= balloons.size():
 			_bounce(nose.y + 0.8, Vector3.INF)
 			pony_act(&"hop")
-			if round_i + 1 >= rounds.size():
-				win()
+			if part_now == &"hen":
+				_cut_loose()
+			elif round_i + 1 >= rounds.size():
+				_next_part()
 			else:
-				say(["Nice pop! Now back!", "Last one! It's a snake!"][mini(round_i, 1)])
+				say("Nice pop! Now back!")
 				_rest = 1.1
 			return
 		var to: Vector3 = balloons[next_i]["at"]
@@ -299,7 +332,7 @@ func _lean_in(at: Vector3, nose: Vector3, delta: float) -> void:
 	var vy := body.velocity.y
 	var under := vy * vy - 2.0 * g * (at.y - nose.y)
 	var secs := (vy + sqrt(under)) / g if under > 0.0 else vy / g
-	glide_to(at, maxf(secs, 0.15), delta, 6.0 * assist * (1.0 - 0.22 * round_i) * (1.4 if eased else 1.0))
+	glide_to(at, maxf(secs, 0.15), delta, 6.0 * assist * (1.0 - 0.22 * mini(round_i, 2)) * (1.4 if eased else 1.0))
 
 
 ## Up to `top` (her nose), and a nudge toward the next one so a small miss is still a hit.
@@ -322,6 +355,8 @@ func _bounce(top: float, to: Vector3) -> void:
 
 
 func reset_round() -> void:
+	if part_now == &"big":
+		return
 	_refill()
 
 
@@ -330,7 +365,368 @@ func make_easier() -> void:
 	assist = 0.95
 
 
+var st: StringName = &""
+var st_t := 0.0
+## From the middle to where you came from: the lens stands there.
+var _view := Vector3.BACK
+
+
+func _go(to: StringName) -> void:
+	st = to
+	st_t = 0.0
+
+
+func _next_part() -> void:
+	part_now = turn_kind
+	_view = side if side.dot(player.global_position - _center) > 0.0 else -side
+	for b in balloons:
+		(b["root"] as Node3D).queue_free()
+	balloons.clear()
+	next_i = 0
+	round_i = 2
+	_cue.visible = false
+	if part_now == &"big":
+		pony_to(on_ground(_center - _view * 1.8), 6.0)
+		_go(&"blow")
+	else:
+		pony_to(on_ground(_center + _view * 5.5), 5.0)
+		_go(&"up")
+
+
+# --- the big one ------------------------------------------------------------------------------------------
+
+const BIG := 4.2
+const ROOM := 7.0
+const HANG := 1.7
+var big: Node3D
+var big_body: Node3D
+var _blown := 0
+var _heading := Vector3.BACK
+var _at := Vector3.ZERO
+var _air := 1.0
+var _took := 0
+var _wanted := 6
+var _noise := 0.0
+var _from := Vector3.ZERO
+var _size := 0.3
+
+
+func _big_one(delta: float) -> void:
+	match st:
+		&"blow":
+			if big == null:
+				if pony.call("is_dashing") and st_t < 3.0:
+					return
+				_wanted = by_tier(6, 7, 8)
+				big = Node3D.new()
+				add_child(big)
+				big_body = part(&"balloon", big, Vector3.ZERO, 0.3)
+				tint(big_body, COLORS[0])
+				pony_face(_center)
+				_blown = 0
+				st_t = 0.0
+				return
+			# In five breaths.
+			if _blown < 5 and st_t > (0.32 if misses == 0 else 0.16) * _blown:
+				_blown += 1
+				scene_cue(&"cc_puff", -4.0, 0.7 + 0.1 * _blown)
+				big_body.create_tween().tween_property(self, "_size", BIG * _blown / 5.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				pony_act(&"nod")
+			_hold_up(on_ground(_center))
+			# The little ones, one a tick.
+			if balloons.size() < _wanted + 2:
+				var i := balloons.size()
+				var a := TAU * i / (_wanted + 2) + 0.3
+				var g := on_ground(_center + Vector3(cos(a), 0, sin(a)) * (3.4 + 2.2 * (i % 2)))
+				balloons.append(_balloon(i, g, g + Vector3(0, HANG + NOSE, 0)))
+				return
+			if st_t > (1.9 if misses == 0 else 1.0):
+				if misses == 0:
+					say("Hold this a second?")
+				_cue.global_position = on_ground(_center)
+				_cue.visible = true
+				_go(&"hold")
+		&"hold":
+			_hold_up(on_ground(_center))
+			pony_face(_center)
+			if st_t > 0.4 and flat(player.global_position, _center) < 1.1:
+				_cue.visible = false
+				_from = player.global_position
+				sound(&"sparkle", _from)
+				_go(&"itch")
+		&"itch":
+			# You have hold of it, your hooves off the grass; and there he stands with that horn.
+			var k := clampf(st_t / 0.4, 0.0, 1.0)
+			_hold_up(on_ground(_center) + Vector3(0, 0.35 * k, 0))
+			ride(_from.lerp(on_ground(_center) + Vector3(0, 0.35 * k, 0), k), true)
+			pony_face(_center)
+			if misses == 0 and st_t > 0.7 and st_t - delta <= 0.7:
+				show_mood(&"coy", 1.0)
+			if st_t > (1.3 if misses == 0 else 0.6):
+				pony_act(&"nod")
+				show_mood(&"oh", 2.0)
+				say(["Oops.", "Oops. Again."][mini(misses, 1)])
+				sound(&"scoop_pop", _center + Vector3(0, 2, 0))
+				scene_cue(&"g3_raspberry", 0.0)
+				_noise = 2.8
+				_at = on_ground(_center) + Vector3(0, 0.35, 0)
+				_heading = -_view.rotated(Vector3.UP, 0.7)
+				_air = 1.0
+				_go(&"fly")
+		&"fly":
+			_fly(delta)
+		&"empty":
+			if st_t > 1.2:
+				if _took >= _wanted:
+					_limp()
+				else:
+					_from = player.global_position
+					_blown = 0
+					_size = 0.3
+					pony_to(on_ground(_center - _view * 1.8), 6.0)
+					for b in balloons:
+						if not b["up"] and _took > _wanted / 2:
+							_took -= 1
+							b["up"] = true
+							(b["body"] as Node3D).visible = true
+							(b["string"] as Node3D).visible = true
+					_go(&"blow")
+		&"limp":
+			_flop()
+
+
+## It stands over `at`, its neck where you would take hold of it.
+func _hold_up(at: Vector3) -> void:
+	big.global_position = at + Vector3(0, 1.7 + _size * 0.54, 0)
+	big.rotation = Vector3(0.05 * sin(t * 1.4), 0, 0.05 * sin(t * 1.9))
+	big_body.scale = Vector3.ONE * _size
+
+
+func _fly(delta: float) -> void:
+	_air = maxf(0.0, _air - delta / (by_tier(11.0, 10.0, 9.0) * (1.4 if eased else 1.0)))
+	_noise -= delta
+	if _noise <= 0.0:
+		_noise = 2.8
+		scene_cue(&"g3_raspberry", 0.0, 0.9 + 0.5 * (1.0 - _air))
+	# It goes where it likes, and where you lean, about half and half.
+	var wish := ride_wish()
+	if wish.length() > 0.2:
+		_heading = _heading.slerp(wish.normalized(), 1.0 - exp(-5.0 * delta)) if _heading.dot(wish.normalized()) > -0.98 else _heading.rotated(Vector3.UP, 4.0 * delta)
+	_heading = _heading.rotated(Vector3.UP, sin(t * 5.0) * by_tier(0.9, 1.3, 1.7) * delta).normalized()
+	var off := (_at - _center) * Vector3(1, 0, 1)
+	if off.length() > ROOM - 1.0 and _heading.dot(off) > 0.0:
+		_heading = _heading.slerp(-off.normalized(), 1.0 - exp(-7.0 * delta)).normalized()
+	_at += _heading * lerpf(4.6, 7.0, _air) * delta
+	off = (_at - _center) * Vector3(1, 0, 1)
+	if off.length() > ROOM:
+		_at = _center + off.normalized() * ROOM
+	var up := HANG * clampf(st_t / 0.6, 0.0, 1.0) + 0.16 * sin(t * 9.0)
+	_at.y = ground(_at.x, _at.z) + up
+	ride(_at)
+	ride_facing(atan2(-_heading.x, -_heading.z), 0.3 * sin(t * 7.0), &"struggle")
+	_size = lerpf(1.0, BIG, _air)
+	big_body.scale = Vector3(1.0 + 0.12 * sin(t * 37.0), 1.0 + 0.12 * cos(t * 31.0), 1.0) * _size
+	var to := _at + Vector3(0, 1.75, 0)
+	big.global_position = to + (_heading * 0.75 + Vector3(0, 0.65, 0)).normalized() * _size * 0.54
+	big.basis = Basis(Quaternion(Vector3.UP, (_heading * 0.75 + Vector3(0, 0.65, 0)).normalized())) * Basis(Vector3.UP, t * 6.0)
+	if int(t * 14.0) != int((t - delta) * 14.0):
+		puff(to - _heading * 0.4, 0.6, Color(1, 1, 1, 0.6), 0.3, 0.35)
+	var nose := _at + Vector3(0, NOSE, 0)
+	for i in balloons.size():
+		var b: Dictionary = balloons[i]
+		if b["up"] and flat(b["at"], nose) < 1.05:
+			_pop(i)
+			_took += 1
+			sound(StringName("dig_gem_%d" % clampi(_took, 1, 9)), nose)
+	if _took >= _wanted or _air <= 0.0:
+		ride_end()
+		if _took >= _wanted:
+			say("WOOOO!")
+		_go(&"empty")
+		scene_cue(&"g3_raspberry", -8.0, 1.9)
+		if _took < _wanted:
+			say("Aw. All out.")
+			fail()
+
+
+## What is left of it comes down on the one horn it could.
+func _limp() -> void:
+	pony_to(on_ground(player.global_position - _view * 2.0), 6.0)
+	_from = big.global_position
+	_go(&"limp")
+
+
+func _flop() -> void:
+	var k := clampf((st_t - 0.5) / 0.9, 0.0, 1.0)
+	var v: Node3D = pony.get(&"visuals")
+	var on := pony.global_position + Vector3(0, 1.95, 0) + (v.global_basis.z.normalized() * -0.45 if v != null else Vector3.ZERO)
+	big.global_position = _from.lerp(on, k) + Vector3(sin(k * 9.0) * 0.5 * (1.0 - k), sin(k * PI) * 1.4, 0)
+	big.rotation = Vector3(0, 0, 0.5 * sin(k * 12.0) * (1.0 - k) + 1.3 * k)
+	big_body.scale = Vector3(0.75, 1.0 - 0.72 * k, 0.75)
+	if not pony.call("is_dashing"):
+		pony_face(player.global_position)
+	if k >= 1.0 and st_t > 1.7:
+		say("Worth it.")
+		show_mood(&"grin", 4.0)
+		win()
+
+
+# --- the hen ----------------------------------------------------------------------------------------------
+
+const Critters := preload("res://encounters/critters.gd")
+const AROUND := 3.1
+var hen: Node3D
+var pail: Node3D
+var hers: Array[Node3D] = []
+var _steps := 9
+var _top := Vector3.ZERO
+var _cluck := 0.0
+
+
+func _hen_part(delta: float) -> void:
+	match st:
+		&"up":
+			if hen == null:
+				_steps = by_tier(7, 9, 11)
+				pail = model(&"back_basket", on_ground(_center) + Vector3(0, 0.7, 0), 1.2)
+				hen = Critters.chicken(Color(0.97, 0.95, 0.9))
+				pail.add_child(hen)
+				hen.position = Vector3(0, -0.1, 0)
+				hen.scale = Vector3.ONE * 1.05
+				for i in 3:
+					var b := part(&"balloon", pail, Vector3(0.55 * cos(i * TAU / 3.0), 1.75 + 0.15 * i, 0.55 * sin(i * TAU / 3.0)), 0.95)
+					tint(b, COLORS[i + 1])
+					var line := part(&"balloon_string", b, Vector3(0, -0.5, 0))
+					line.scale.y = 1.0
+					hers.append(b)
+				_top = on_ground(_center) + Vector3(0, FIRST_Y + RISE * (_steps - 1) + 1.0, 0)
+				scene_cue(&"cluck", -2.0)
+				say("Uh. That's somepony's hen.")
+				return
+			# Up she goes, not at all pleased.
+			var k := smoothstep(0.0, 1.0, clampf(st_t / 2.4, 0.0, 1.0))
+			pail.global_position = (on_ground(_center) + Vector3(0, 0.7, 0)).lerp(_top, k)
+			_flap(delta)
+			if balloons.size() < _steps and st_t > 0.15 * balloons.size() + 0.4:
+				_stair(balloons.size())
+				return
+			if k >= 1.0 and balloons.size() >= _steps:
+				say("Up you go! Quick!")
+				start = on_ground(balloons[0]["at"] - dir * RUN_UP)
+				_cue.global_position = start
+				_light_next()
+				_bot_back = true
+				_go(&"climb")
+		&"loose":
+			_come_down(delta)
+
+
+## A stair that winds round the middle, a step of it.
+func _stair(i: int) -> void:
+	if i == 0:
+		# (You come at the first along the edge of the ring, the way the stair goes.)
+		dir = _view.cross(Vector3.UP).normalized()
+		side = dir.cross(Vector3.UP).normalized()
+	var a := (SPACING * 0.93 / AROUND) * i
+	var out := _view.rotated(Vector3.UP, a if _view.rotated(Vector3.UP, 0.1).dot(dir) > 0.0 else -a)
+	var g := on_ground(_center + out * AROUND)
+	var at := Vector3(g.x, ground(_center.x, _center.z) + FIRST_Y + RISE * i, g.z)
+	balloons.append(_balloon(i, g, at))
+
+
+func _drift(delta: float) -> void:
+	pail.global_position = _top + Vector3(0.25 * sin(t * 0.8), 0.15 * sin(t * 1.3), 0.2 * cos(t * 0.7))
+	_flap(delta)
+
+
+func _flap(delta: float) -> void:
+	pail.rotation.z = 0.1 * sin(t * 2.4)
+	hen.rotation.y += delta * 0.8
+	hen.position.y = -0.1 + 0.05 * absf(sin(t * 8.0))
+	_cluck -= delta
+	if _cluck <= 0.0:
+		_cluck = 2.2
+		scene_cue(&"cluck", -9.0, randf_range(0.95, 1.15))
+
+
+## You are up: two of hers go with your last, and down she comes under the third.
+func _cut_loose() -> void:
+	for i in 2:
+		var at := hers[i].global_position
+		hers[i].visible = false
+		puff(at, 1.1, COLORS[i + 1].lightened(0.35), 0.1, 0.35)
+		burst(at, COLORS[i + 1], 6, 0.0)
+	sound(&"scoop_pop", pail.global_position)
+	say("You got her!")
+	_from = pail.global_position
+	_top = on_ground(_center + _view * 0.6) + Vector3(0, 0.75, 0)
+	pony_to(on_ground(_center + _view * 0.6 + dir * 1.9), 4.0)
+	_go(&"loose")
+
+
+func _come_down(delta: float) -> void:
+	var k := clampf(st_t / 2.0, 0.0, 1.0)
+	pail.global_position = _from.lerp(_top, k * k * (3.0 - 2.0 * k)) + _view.cross(Vector3.UP) * sin(k * 9.0) * 0.6 * (1.0 - k)
+	_flap(delta)
+	if k < 1.0:
+		return
+	if not pony.call("is_dashing"):
+		pony_face(pail.global_position)
+	if st_t > 2.5 and st_t - delta <= 2.5:
+		show_mood(&"coy", 1.2)
+	if st_t > 3.2 and hers[2].visible:
+		# (He held out as long as he could.)
+		pony_act(&"nod")
+		var at := hers[2].global_position
+		hers[2].visible = false
+		puff(at, 1.2, COLORS[3].lightened(0.35), 0.1, 0.35)
+		burst(at, COLORS[3], 10, 0.0)
+		sound(&"scoop_pop", at)
+		scene_cue(&"cluck", 0.0, 1.3)
+		pail.create_tween().tween_property(pail, "global_position", _top - Vector3(0, 0.1, 0), 0.15)
+		say("Couldn't help it.")
+		show_mood(&"grin", 4.0)
+	if st_t > 3.9:
+		win()
+
+
+func ride_lost() -> void:
+	super()
+	if part_now == &"big" and st in [&"itch", &"fly"]:
+		_size = 0.3
+		_blown = 0
+		_go(&"blow")
+
+
+func play_shot() -> Array:
+	var c := on_ground(_center)
+	if part_now == &"big" and st in [&"itch", &"fly"]:
+		return [c + _view * 11.0 + Vector3(0, 7.0, 0), c + Vector3(0, 1.6, 0)]
+	if part_now == &"hen" and st == &"climb" and next_i > 0:
+		var y := clampf(player.global_position.y - c.y, 0.0, 12.0)
+		return [c + _view * 11.5 + Vector3(0, 2.5 + 0.85 * y, 0), c + Vector3(0, 1.8 + 0.85 * y, 0)]
+	return []
+
+
+func _bot_big(want_win: bool) -> Dictionary:
+	if st == &"hold":
+		return {"to": _center}
+	if st != &"fly" or not want_win:
+		return {"to": Vector3.INF}
+	var best := INF
+	var to := Vector3.INF
+	for b in balloons:
+		var way := ((b["at"] as Vector3) - _at) * Vector3(1, 0, 1)
+		var d := way.length() * (1.6 - 0.6 * way.normalized().dot(_heading))
+		if b["up"] and d < best:
+			best = d
+			to = player.global_position + way.normalized() * 2.0
+	return {"to": to}
+
+
 func bot(want_win: bool) -> Dictionary:
+	if _set and phase == &"play" and part_now == &"big":
+		return _bot_big(want_win)
 	if not _set or phase != &"play" or _rest > 0.0 or next_i >= balloons.size():
 		return {"to": Vector3.INF}
 	var p := player.global_position

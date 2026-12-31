@@ -517,7 +517,7 @@ func _yonder() -> void:
 			hold(k, k == want)
 	for k: StringName in [&"move_left", &"move_right", &"move_back", &"move_forward"]:
 		hold(k, false)
-	mark("stars %d bumps %d" % [c.get("stars"), c.get("bumps")])
+	mark("stars %d bumps %d bags %d bonks %d" % [c.get("stars"), c.get("bumps"), c.get("bags"), c.get("_bonks")])
 	await until(in_room(&"yonder"), 60.0)
 
 
@@ -622,5 +622,5 @@ func _contest() -> void:
 		await process_frame
 		var w: String = c.get("wanted")
 		if w != "":
-			await tap({"up": &"move_forward", "down": &"move_back", "left": &"move_left", "right": &"move_right"}[w])
+			await tap({"up": &"move_forward", "down": &"move_back", "left": &"move_left", "right": &"move_right", "hop": &"jump"}[w])
 	mark("contest over")

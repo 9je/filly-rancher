@@ -64,6 +64,7 @@ const WEAR := {
 	&"ga_cel_tail": ["Pelvis", Vector3.ZERO, Vector3.ZERO, 1.0], &"ga_luna_tail": ["Pelvis", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"ga_cel_collar": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"ga_luna_collar": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"ga_cel_crown": ["Head", "crown", Vector3(0, 0.02, -0.02), 1.0], &"ga_luna_crown": ["Head", "crown", Vector3(0, 0.02, -0.02), 0.9],
+	&"ss_crown": ["Head", "crown", Vector3(0, 0.03, -0.02), 1.0],
 	&"ga_tiara": ["Head", "crown", Vector3(0, 0.06, -0.02), 1.0], &"ga_feather": ["Head", "crown", Vector3(0.10, 0.06, 0.12), 1.0],
 	&"ga_helm": ["Head", "crown", Vector3(0, 0.05, 0.04), 1.05], &"ga_shade": ["Head", "crown", Vector3(0, 0.02, 0.04), 1.25],
 	&"ga_glasses": ["Head", "eyes", Vector3(0, 0.0, -0.20), 1.0], &"ga_monocle": ["Head", "eyes", Vector3(0.17, 0.0, -0.20), 1.0],

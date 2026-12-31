@@ -1,11 +1,13 @@
 extends Node3D
 ## THE PLACES BETWEEN THE PLACES (owner 2026-12-27: "it feels bigger and better", "a bit boring", "clear references to iconic
-## scenes are the best"). Eight of them, where a walk used to pass nothing for ten seconds: docs/VALLEY_PLACES.md. Each is
+## scenes are the best"). Eleven of them, where a walk used to pass nothing for ten seconds: docs/VALLEY_PLACES.md. Each is
 ## seen from afar, and has one thing to do. Nothing here comes to you; you go there or you do not.
 ##   river   Steven Magnet, and half a mustache            leaves  the Running of the Leaves
 ##   temple  Daring Do's, and it is not a trap             ice     the last pond of winter
 ##   hearts  a table for two                               cloud   up to Rainbow Dash's house
 ##   star    the hill, the telescope and the wish          tom     Tom
+##   falls   Winsome Falls, and you leave a rainbow        dogs    a gem, and somedog who wants it more
+##   frogs   moving day for Froggy Bottom Bogg
 ## They go up a piece a frame (world/piece_pace.gd) from the moment the valley is there. What moves only does so while near.
 ## In the story: valley_seen ([id]), valley_steven, valley_run_best, valley_wish_day, and a day for each thing that pays.
 
@@ -14,7 +16,8 @@ const ReaderScript := preload("res://systems/reader.gd")
 const PLACES := {
 	"river": preload("res://world/place_river.gd"), "leaves": preload("res://world/place_leaves.gd"), "temple": preload("res://world/place_temple.gd"),
 	"ice": preload("res://world/place_ice.gd"), "hearts": preload("res://world/place_hearts.gd"), "cloud": preload("res://world/place_cloud.gd"),
-	"star": preload("res://world/place_star.gd"), "tom": preload("res://world/place_tom.gd")}
+	"star": preload("res://world/place_star.gd"), "tom": preload("res://world/place_tom.gd"),
+	"falls": preload("res://world/place_falls.gd"), "dogs": preload("res://world/place_dogs.gd"), "frogs": preload("res://world/place_frogs.gd")}
 const MODELS := "res://assets/models/games/"
 const PAY := 30
 const PAY_ALL := 200

@@ -38,6 +38,46 @@ func test_each_evening_back_has_its_own_end() -> void:
 	assert_eq(Story_.evening(2, false, true, false, false), "crash", "it comes down before you are painted")
 	assert_eq(Story_.evening(2, true, true, false, false), "")
 	assert_eq(Story_.evening(1, true, false, false), "", "not once the color is gone")
+	assert_eq(Story_.evening(1, false, false, false, false, false), "smooze", "that one is asked back first")
+	assert_eq(Story_.evening(1, true, false, false, false, false), "")
+
+
+const Smooze := preload("res://world/gala_smooze.gd")
+func test_what_shines_nearest_is_what_it_wants() -> void:
+	var none: Array[int] = []
+	var had: Array[int] = [0]
+	var g: Array = Smooze.SHINY[0]
+	var by := Vector2(g[1], g[2]) + Vector2(1.0, 0.0)
+	assert_eq(Smooze.wants(by, by + Vector2(8, 0), none)[1], g[0], "you are too far off")
+	assert_eq(Smooze.wants(by, by + Vector2(1.5, 0), none)[1], -1, "yours is polished")
+	assert_eq(Smooze.wants(by, by + Vector2(8, 0), had)[1], -1, "nothing left on her")
+
+
+## Each of them can be got to from the last, there is room to see it coming, and all of it is before the end of the way.
+func test_the_door_can_be_ridden() -> void:
+	var line := Smooze.way()
+	var was := 5.0
+	var side := 0.0
+	for r: Array in Smooze.WAY:
+		assert_between(float(r[0]), was + 9.0, line.length - 4.0)
+		var secs := (float(r[0]) - was) / 9.4
+		if r[2] == "pony":
+			assert_gt(secs * 4.0 + 1.2, absf(float(r[1]) - side), "%s is out of reach" % str(r))
+			side = r[1]
+		was = r[0]
+		var p := line.at(r[0]).origin
+		assert_lt(absf(p.x) + absf(float(r[1])), 13.5, "in the room")
+	var up := Smooze.LEAP * Smooze.LEAP / (2.0 * Smooze.G)
+	assert_gt(up, 0.42, "a leap clears a table")
+	assert_eq(Smooze.key_for({"what": "table", "lat": 0.0}, 0.0), &"jump")
+	assert_eq(Smooze.key_for({"what": "pony", "lat": -1.7}, 1.0), &"move_left")
+	assert_eq(Smooze.key_for({"what": "armor", "lat": 0.0}, 2.0), &"", "you are past it already")
+
+
+func test_it_shrinks_by_what_it_gives_back() -> void:
+	assert_gt(Smooze.SWAYS.size(), Smooze.ROCKS)
+	for id: StringName in Smooze.BACK:
+		assert_true(ResourceLoader.exists("res://assets/models/games/%s.glb" % id), String(id))
 
 
 func test_a_dance_can_be_danced() -> void:
