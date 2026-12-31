@@ -240,6 +240,8 @@ func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 		(ranch.get("_game_state") as Object).call("add_pony", inst)
 		pen.call("add_pony", inst)
 	var l: Node3D = ranch.call("home_lamps")
+	# (No party this evening.)
+	(ranch.call("get_story") as Object).call("set_var", "slumber_day", 4)
 	_time(3, 5)
 	await _wait(6.0)
 	l.call("stirred", pen)
@@ -249,7 +251,8 @@ func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	await _wait(0.5)
 	await _snap("lamp up")
 	print("HOMEFILM offer '%s' used %s" % [l.call("offer", player.global_position), l.call("use")])
-	player.global_position = mid + outw * 9.5 - side * 3.0 + Vector3(0, 0.2, 0)
+	# (Near enough that their eyes are drawn shut: pony.gd.)
+	player.global_position = mid + outw * 6.4 - side * 2.6 + Vector3(0, 0.2, 0)
 	for i in 7:
 		await _wait(1.3)
 		await _snap("to bed %d" % i)

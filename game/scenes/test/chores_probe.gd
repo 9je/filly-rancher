@@ -524,6 +524,7 @@ func _beds() -> void:
 		var beds: Array = []
 		for s: Dictionary in ((l.get("lamps") as Dictionary).get(pen.get_instance_id(), {"sleepers": []}).sleepers as Array):
 			beds.append({"id": s.id, "pose": s.pose, "place": s.place, "like": s.like, "way": s.get("way", 0.0), "hull": _outline(s.p), "has": is_instance_valid(s.get("has")), "p": s.p})
+			print("CHORE back | %s %s" % [s.id, _back(s.p)])
 		for inst: Variant in pen.call("ponies"):
 			var p: Variant = pen.call("body_for", inst.uid)
 			if not beds.any(func(b: Dictionary) -> bool: return is_same(b.p, p)):
@@ -546,6 +547,55 @@ func _beds() -> void:
 		_say("beds", "%s pen %d/%d, used %s" % [row[0], (pen.call("ponies") as Array).size(), row[1], used], "%d lie, %d pairs overlap, least gap %.2f m (%s), rail %.2f m, badge %s, %s" % [
 			beds.size(), inside, least, who, rail, (pen.get_node_or_null(^"PenReadout") != null and pen.get_node(^"PenReadout").call("badge").visible),
 			beds.map(func(b: Dictionary) -> String: return "%s:%s@%d%s %.1fs %s" % [b.id, b.pose, b.place, "+thing" if b.has else "", b.way, b.like])])
+
+
+## Her back as she lies: for slices from her chest to her rump, how high and how wide she is (no head, hair, tail).
+func _back(p: Node3D) -> String:
+	var vis: Node3D = p.get("visuals")
+	var inv := Transform3D(Basis(Vector3.UP, vis.global_rotation.y), p.global_position).affine_inverse()
+	var tops := {}
+	var wide := {}
+	var hips := []
+	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree() or mi.skin == null or mi.mesh == null:
+			continue
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if sk == null:
+			continue
+		if hips.is_empty():
+			for n in ["DEF_Hip", "Pelvis", "DEF_Chest1", "DEF_Chest2", "Chest", "Spine", "Spine1", "Spine2"]:
+				if sk.find_bone(n) >= 0:
+					hips.append("%s %s" % [n, (inv * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin).snapped(Vector3.ONE * 0.01)])
+		var bones: Array[Transform3D] = []
+		var ok: Array[bool] = []
+		for b in mi.skin.get_bind_count():
+			var id := mi.skin.get_bind_bone(b)
+			if id < 0:
+				id = sk.find_bone(mi.skin.get_bind_name(b))
+			bones.append(inv * sk.global_transform * sk.get_bone_global_pose(maxi(id, 0)) * mi.skin.get_bind_pose(b))
+			var nm := sk.get_bone_name(maxi(id, 0)).to_lower()
+			ok.append(not (nm.contains("head") or nm.contains("neck") or nm.contains("mane") or nm.contains("hair") or nm.contains("tail") or nm.contains("ear") or nm.contains("jaw") or nm.contains("eye") or nm.contains("lid")))
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if vs.is_empty() or a[Mesh.ARRAY_BONES] == null:
+				continue
+			var per: int = (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size()
+			for i in vs.size():
+				var at := Vector3.ZERO
+				var mine := 0.0
+				for k in per:
+					var w: float = a[Mesh.ARRAY_WEIGHTS][i * per + k]
+					if w > 0.0:
+						at += bones[a[Mesh.ARRAY_BONES][i * per + k]] * vs[i] * w
+						mine += w if ok[a[Mesh.ARRAY_BONES][i * per + k]] else 0.0
+				if mine > 0.7:
+					var z := snappedf(at.z, 0.2)
+					tops[z] = maxf(float(tops.get(z, 0.0)), at.y)
+					wide[z] = maxf(float(wide.get(z, 0.0)), absf(at.x))
+	var zs := tops.keys()
+	zs.sort()
+	return "scale %.2f %s | %s" % [vis.scale.y, hips, ", ".join(zs.map(func(z: float) -> String: return "z%.1f h%.2f w%.2f" % [z, tops[z], wide[z]]))]
 
 
 func _outline(p: Node3D) -> PackedVector2Array:

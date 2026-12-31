@@ -141,14 +141,16 @@ def _():
 def _():
     """A quilt over a pony who lies asleep looking along -z: open to her neck and her tail, its hem on the ground. Tinted in her color."""
     p = Part("Quilt", sharp=70)
-    prof = [(-.22, .97), (-.08, .86), (.08, .76), (.24, .75), (.42, .84), (.6, .92), (.74, .95), (.86, .93)]
+    # (Measured over thirty who lay asleep, chores_probe.gd _back(): 0.55 to 0.69 high from her shoulders to her rump, 0.30 to a side.
+    # At first it stood over them like a hoop.)
+    prof = [(-.25, .655), (-.1, .65), (.06, .7), (.22, .715), (.38, .665), (.52, .6), (.65, .43), (.77, .2)]
     U = 18
 
     def at(j, i, out=0.0):
         z, H = prof[j]
         u = -1 + 2 * i / U
         s = max(0.0, (abs(u) - .3) / .7)
-        x = min(abs(u) / .3, 1) * .27 + .4 * s ** .75 + (.045 * math.sin(z * 19 + (0 if u > 0 else 2)) + .02) * s
+        x = min(abs(u) / .3, 1) * .19 + .31 * s ** .75 + (.045 * math.sin(z * 19 + (0 if u > 0 else 2)) + .02) * s
         y = max(.035, (H - .05 * min(abs(u) / .3, 1) ** 2) * (1 - s ** 1.5))
         return (math.copysign(x + out * (s > 0), u), y + out, z + .05 * s * math.sin(u * 9))
 

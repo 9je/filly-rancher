@@ -378,7 +378,13 @@ func _quilt(l: Dictionary, s: Dictionary) -> void:
 	(l.root as Node3D).add_child(n)
 	n.global_position = (s.p as Node3D).global_position
 	n.rotation.y = vis.global_rotation.y
-	s["size"] = clampf(absf(vis.scale.y), 0.75, 1.3)
+	# (By how high her hips are as she lies: a filly's quilt is a small one.)
+	var hip := 0.4
+	var sk := vis.find_children("*", "Skeleton3D", true, false)
+	for bone: String in ["Pelvis", "DEF_Hip"]:
+		if not sk.is_empty() and (sk[0] as Skeleton3D).find_bone(bone) >= 0:
+			hip = ((sk[0] as Skeleton3D).global_transform * (sk[0] as Skeleton3D).get_bone_global_pose((sk[0] as Skeleton3D).find_bone(bone))).origin.y - n.global_position.y
+	s["size"] = clampf(hip / 0.4, 0.7, 1.3)
 	n.scale = Vector3(s.size, 0.1, s.size)
 	GameProps.tint(n, s.color)
 	s["quilt"] = n
@@ -523,7 +529,8 @@ func _late_ones(l: Dictionary) -> void:
 		if not _can(p) or (l.sleepers as Array).any(func(s: Dictionary) -> bool: return is_same(s.p, p)):
 			continue
 		var s := _row(p, inst, 0.2)
-		for k in PLACES.size():
+		# (Where there is straw: Scootaloo lay on the grass beside an empty nest.)
+		for k: int in BEDS.slice(0, clampi(maxi(int(l.pen.get("capacity")), (l.sleepers as Array).size() + 1), 0, BEDS.size())):
 			if (l.sleepers as Array).all(func(o: Dictionary) -> bool: return o.place != k) and (s.place < 0 \
 					or _flat(p.global_position, place(l.pen, k)) < _flat(p.global_position, place(l.pen, s.place))):
 				s.place = k
