@@ -91,7 +91,7 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
 		_build()
-	super(delta, dist)
+	super(delta, dist if not waiting() or goes_to(c, delta) else INF)
 
 
 func _build() -> void:
@@ -112,7 +112,6 @@ func _build() -> void:
 	beast.visible = false
 	if pony != null:
 		pony.set(&"scene_hold", true)
-		pony.global_position = on_ground(c)
 		pony_face(player.global_position)
 
 

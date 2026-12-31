@@ -491,3 +491,30 @@ class Stranger extends Node3D:
 	var inst: PonyInstance
 	func get_instance() -> PonyInstance: return inst
 	func get_data() -> PonyData: return inst.data()
+
+
+## NO GAME WHERE THERE IS NO ROOM FOR IT, and none offered (lead's call, 2026-12-31): among the houses behind the hospital, and
+## across a fence that is shut.
+class Player5:
+	extends Node3D
+	var data := PonyData.new()
+	func get_data() -> PonyData: return data
+
+
+func test_a_game_only_where_it_fits() -> void:
+	var enc: Encounters = autofree(EncountersScript.new())
+	assert_eq(EncountersScript.FITS_WALK, (load("res://char_games/char_game.gd") as GDScript).get_script_constant_map()["LOOK_REACH"])
+	var p := Player5.new()
+	p.data.id = &"pokeypierce"
+	add_child_autofree(p)
+	p.global_position = Vector3(48, 0, -44)
+	assert_true(enc.fits(p), "on the old map it fits anywhere")
+	RnlLayout.active = true
+	enc._fit.clear()
+	assert_false(enc.fits(p), "among the houses")
+	p.global_position = Vector3(106.8, 0, 30.2)
+	assert_true(enc.fits(p), "in the open")
+	enc._fit.clear()
+	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return true
+	assert_false(enc.fits(p), "all of it past a shut fence")
+	RnlLayout.active = false

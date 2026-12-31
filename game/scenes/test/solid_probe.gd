@@ -48,6 +48,13 @@ func _run() -> void:
 				if b is CharacterBody3D:
 					continue
 				var k := "%s | %s" % [ranch.get_path_to(b), hits[b]]
+				if String(b.name).begins_with("@"):
+					# (Whose is it? The first script up from it, and what is drawn beside it.)
+					var up_from: Node = b
+					while up_from != null and up_from.get_script() == null:
+						up_from = up_from.get_parent()
+					k += " of %s with %s at %s" % [(up_from.get_script() as Script).resource_path.get_file() if up_from != null else "?",
+						b.get_parent().get_children().slice(0, 3).map(func(c: Node) -> String: return String(c.name)), (b as Node3D).global_position.snapped(Vector3.ONE * 0.1)]
 				if String(b.name) in ["BackdropSolids", "PropSolids", "TreeTrunks", "ShowStand"]:
 					k += " @ %d %d" % [roundi(x / 4.0) * 4, roundi(z / 4.0) * 4]
 				var e: Array = got.get(k, [0, INF, INF, -INF, -INF, 0.0])

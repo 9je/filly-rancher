@@ -6,6 +6,7 @@ extends "res://systems/watch/rule.gd"
 ##   the ways     from where you stand to her and to each place she has set something out: a walk over a grid of STEP m
 ##   the view     from its middle, at eye height, out to its rim and to each place
 ##   herself      not in a house, not in a thing
+##   you          at it as play begins, not N m from its ground
 ## Looked at once as her show begins, and again as she sets out more; a pony new in the valley once, for room near her.
 ## A little a frame (SPEND). The same Look is put to every pony at every place by scenes/test/spawn_sweep.gd.
 
@@ -24,8 +25,12 @@ const HEAD := 2.4
 const BALL := 0.35
 ## A place this far outside her ground is looked for on foot, not from the middle of it.
 const VIEW_OUT := 3.0
-## How far she may take you to where there is room (char_games/char_game.gd LOOK_REACH goes to 34).
-const WALK := 24.0
+## How far she may take you to where there is room (char_games/char_game.gd LOOK_REACH).
+const WALK := 16.0
+## A game's spawner and its own measure go as far as this and no farther (encounters.gd FITS_LEAST).
+const LEAST := 7.1
+## Farther from its rim than this you are not at a game (char_game.gd FAR_FROM_IT).
+const FAR := 7.0
 
 var _job: Look
 var _job_game: Node3D
@@ -34,6 +39,7 @@ var _done := {}
 var _known := {}
 var _next := 0.0
 var _found := {}
+var _play := {}
 
 
 func called() -> String:
@@ -62,6 +68,7 @@ func look(dt: float) -> void:
 	if _next > 0.0:
 		return
 	_next = 0.4
+	_begins()
 	for k: Variant in _done.keys():
 		if not is_instance_valid(k):
 			_done.erase(k)
@@ -69,6 +76,34 @@ func look(dt: float) -> void:
 	if g != null and not bool(g.get(&"won")):
 		_look_at_game(g)
 	_newcomer()
+
+
+## Whose play has begun since: is the ground of it where you are?
+func _begins() -> void:
+	for k: Variant in _play.keys():
+		if not is_instance_valid(k):
+			_play.erase(k)
+	var hunt: Variant = ranch.get("hunt")
+	if not hunt is Object or not is_instance_valid(hunt) or hunt.get("encounters") == null:
+		return
+	for g: Variant in ((hunt.get("encounters") as Object).get("_games") as Dictionary).values():
+		if g == null or not is_instance_valid(g) or _play.has(g) or StringName((g as Node).get(&"phase")) != &"play":
+			continue
+		_play[g] = true
+		for f in far_faults(g, player):
+			watch.bad(self, f.what, f.at, f.more)
+
+
+static func far_faults(g: Node3D, you: Node3D) -> Array:
+	var mid: Vector3 = g.get(&"_arena_c")
+	if mid == Vector3.INF or bool(g.get(&"riding")):
+		return []
+	var off := Tumble.flat(mid, you.global_position)
+	var r := float(g.call("arena_size"))
+	if off <= r + FAR + 1.0:
+		return []
+	return [{"what": "a game's ground is far from you as play begins", "at": mid,
+		"more": {"off": snappedf(off, 0.1), "needs": r, "game": String((g.get_script() as Script).resource_path.get_file().get_basename()), "you": you.global_position.snapped(Vector3.ONE * 0.1)}}]
 
 
 func _look_at_game(g: Node3D) -> void:
@@ -142,7 +177,7 @@ static func newcomer_faults(pony: Node3D, id: StringName) -> Array:
 		var most := 0.0
 		for m in OpenGround.middles(at, need, WALK):
 			most = maxf(most, OpenGround.room(m.x, m.z))
-		if most < need - RIM:
+		if most < minf(need - RIM, LEAST):
 			out.append({"what": "no room for her game near her", "at": at, "more": {"pony": id, "needs": need, "has": snappedf(most, 0.1)}})
 	return out
 
@@ -240,7 +275,11 @@ class Look:
 				continue
 			if n is CharacterBody3D:
 				continue
-			return String(n.name) if not String(n.name).begins_with("@") else String(n.get_parent().name)
+			# (By the first name of its own, up from it: "@Node3D@3319" told nobody anything.)
+			var named := n
+			while String(named.name).begins_with("@") and named.get_parent() is Node3D:
+				named = named.get_parent()
+			return String(named.name) + ("" if named == n else "/%s at %s" % [n.get_class(), (n as Node3D).global_position.snapped(Vector3.ONE * 0.1)])
 		return ""
 
 	func _note(kind: String, p: Vector3, by := "") -> void:

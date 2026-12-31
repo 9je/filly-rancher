@@ -63,15 +63,14 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
 		_build()
-	super(delta, dist)
+	# (She counts from the middle of it: there first.)
+	super(delta, dist if not waiting() or goes_to(route[0], delta) else INF)
 
 
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var o := arena(arena_size())
-	if flat(o, pony.global_position) > 0.5:
-		pony.global_position = o
 	var to_p := player.global_position - o
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)

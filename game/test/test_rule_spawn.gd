@@ -135,8 +135,8 @@ func test_open_ground_is_where_she_stands() -> void:
 	assert_eq(await _middle(), Vector3.ZERO)
 
 
-## SHE RAN IN AMONG THE HOUSES before you had her: a longer walk to where there is room (Pokey's string behind the hospital).
-func test_with_no_room_near_she_goes_farther() -> void:
+## NEVER A GAME FAR AWAY (review of 7a39a199, 2026-12-31: play began with you up to 37 m from it), room for it there or not.
+func test_with_no_room_near_she_does_not_go_far() -> void:
 	RnlLayout.active = true
 	var g := Real.new()
 	g.pony = Node3D.new()
@@ -145,8 +145,80 @@ func test_with_no_room_near_she_goes_farther() -> void:
 	g.pony.global_position = Vector3(48, 0, -44)
 	await wait_physics_frames(2)
 	var mid: Vector3 = g.arena(g.arena_size())
-	assert_between(Rule.OpenGround.room(mid.x, mid.z), 6.5, 30.0)
 	RnlLayout.active = false
+	assert_lte(Vector2(mid.x - 48.0, mid.z + 44.0).length(), 16.5)
+
+
+## A straight game's lane neither, nor over a shut fence.
+func test_a_lane_no_farther_and_not_over_a_shut_fence() -> void:
+	for i in 9:
+		_box(Vector3(60, 3, 0.3), Vector3(0, 1.5, -20.0 + 4.0 * i))
+	var g := await _real()
+	var lane: Array = g.clear_lane(Vector3.BACK, 8.5, 8.5)
+	assert_lte(Vector2(lane[0].x, lane[0].z).length(), 16.5)
+	g = await _real()
+	g.shut_between = func(a: Vector3, b: Vector3) -> bool: return (a.x > 3.0) != (b.x > 3.0)
+	_box(Vector3(6, 3, 6), Vector3(-4, 1.5, 0))
+	assert_lte((g.clear_lane(Vector3.BACK, 8.5, 8.5)[0] as Vector3).x, 3.0)
+
+
+class Goer:
+	extends Node3D
+	func dash_to(_at: Vector3, _speed: float) -> void: pass
+	func is_dashing() -> bool: return true
+
+
+func _real() -> Real:
+	var g := Real.new()
+	g.pony = Goer.new()
+	g.add_child(g.pony)
+	g.player = Node3D.new()
+	g.add_child(g.player)
+	add_child_autofree(g)
+	await wait_physics_frames(2)
+	return g
+
+
+## THE FIELD NEXT DOOR IS NOT YOURS YET: with the roomier ground past a shut fence she lays it on this side, past an open one there.
+func test_not_over_a_shut_fence() -> void:
+	_box(Vector3(9, 3, 9), Vector3(-6.0, 1.5, 0))
+	var open_ := await _real()
+	assert_gt(open_.arena(7.0).x, 3.0, "with the gate open the clear side")
+	var shut := await _real()
+	shut.shut_between = func(a: Vector3, b: Vector3) -> bool: return (a.x > 3.0) != (b.x > 3.0)
+	assert_lte(shut.arena(7.0).x, 3.0)
+
+
+## Neither show nor play while you are nowhere near its ground, whoever you stand by; and there is a light on it.
+func test_it_waits_for_you_at_its_ground() -> void:
+	var g := await _real()
+	g._arena_c = Vector3(16, 0, 0)
+	g._look_r = 7.0
+	for i in 300:
+		g._process_game(1.0 / 60.0, 1.0)
+	assert_true(g.waiting())
+	assert_true(is_instance_valid(g._way_ring))
+	g.player.position = Vector3(6, 0, 0)
+	g.pony.position = Vector3(8, 0, 0)
+	for i in 30:
+		g._process_game(1.0 / 60.0, 2.0)
+	assert_false(g.waiting())
+	g.player.position = Vector3(-20, 0, 0)
+	for i in 900:
+		g._process_game(1.0 / 60.0, 2.0)
+	assert_eq(g.phase, &"show", "you left in the middle of it: play waits too")
+	g.player.position = Vector3(6, 0, 0)
+	for i in 900:
+		g._process_game(1.0 / 60.0, 2.0)
+	assert_eq(g.phase, &"play")
+
+
+func test_the_rule_says_so() -> void:
+	var g := await _real()
+	g._arena_c = Vector3(37, 0, 0)
+	assert_eq(Rule.far_faults(g, g.player).size(), 1)
+	g._arena_c = Vector3(12, 0, 0)
+	assert_eq(Rule.far_faults(g, g.player).size(), 0)
 
 
 func test_the_lie_of_the_land_is_not_a_thing_on_it() -> void:

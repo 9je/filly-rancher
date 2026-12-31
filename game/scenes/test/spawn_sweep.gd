@@ -42,10 +42,13 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
-	for f in ranch.call("get_region_fences"):
-		f.call("set_open", true)
+	# (The fences as in a fresh save; with them all open no game could be laid across a shut one: review, 2026-12-31.)
 	sp = ranch.get("spawner")
+	if args.has("need"):
+		sp.get_script().set("NEED_MOST", float(args.need))
 	player = ranch.get("player")
+	_lens = Camera3D.new()
+	ranch.add_child(_lens)
 	await process_frame
 	paused = true
 	PhysicsServer3D.set_active(true)
@@ -98,10 +101,27 @@ func _run() -> void:
 					p.y = float(ranch.get("terrain").call("height_at", p.x, p.z))
 					ask.append(["chased", p, 100 + s])
 					break
+		print("SPAWN_AT ", JSON.stringify({"id": id, "need": sp.call("_need_of", data), "at": ask.filter(func(a: Array) -> bool: return a[0] != "chased").map(func(a: Array) -> Array: return [snappedf(a[1].x, 0.1), snappedf(a[1].z, 0.1)])}))
+		var none := 0
+		var went := 0
+		var after := 0
+		var far := 0.0
+		var walk := 0.0
+		var long := 0.0
 		var row := {}
 		for a: Array in ask:
 			n += 1
+			_off = 0.0
+			_walk = 0.0
 			var got := await _one(id, pony, a[1], int(a[2]))
+			if _moved < 0.0:
+				none += 1
+			else:
+				far = maxf(far, _off)
+				walk = maxf(walk, _walk)
+				after += int(_followed)
+				long = maxf(long, _took)
+				went += int(_moved > 0.0)
 			var cell: Array = row.get(a[0], [0, 0])
 			cell[0] += 1
 			cell[1] += int(not got.is_empty())
@@ -110,7 +130,7 @@ func _run() -> void:
 				wrong += 1
 				print("SPAWN ", JSON.stringify({"id": id, "place": a[0], "seed": a[2], "at": _r(a[1]), "what": f.what, "where": _r(f.at), "more": f.more}))
 		table[id] = row
-		print("SPAWN_ROW ", JSON.stringify({"id": id, "needs": Registry.size_of(id), "row": row}))
+		print("SPAWN_ROW ", JSON.stringify({"id": id, "needs": Registry.size_of(id), "row": row, "no_game": none, "moved": went, "followed": after, "far": snappedf(far, 0.1), "walk": snappedf(walk, 0.1), "long": snappedf(long, 0.1)}))
 		pony.queue_free()
 		await process_frame
 	var cols := {}
@@ -150,16 +170,42 @@ func _trot(pony: Node3D, dt: float) -> void:
 		pony.call("_transition_to", Pony.State.IDLE)
 
 
+const STANDS := 10.0
+var _lens: Camera3D
+## Of the last one: how far she was moved to where it fits (-1: nowhere, she has no game), how far you were from its ground as play
+## began, how far that is from her, how long it took, and whether you had to go after her.
+var _moved := 0.0
+var _off := 0.0
+var _walk := 0.0
+var _took := 0.0
+var _followed := false
+
+
 func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 	seed(hash(id) + s)
 	# (Twilight reads by her telescope till dusk.)
 	PonyTraits.night = id == &"twilight"
 	pony.global_position = at + Vector3(0, 0.05, 0)
-	# You come from open ground 9 m off that can see her, as you do.
-	var from := at + Vector3(9, 0, 0)
+	# Where her game does not fit she has none, and goes to where it does (encounters.gd).
+	var fit: Node = ranch.get("hunt").get("encounters")
+	_moved = 0.0
+	if fit.has_method("fits") and not bool(fit.call("fits", pony)):
+		var to_: Vector3 = sp.call("ground_for", pony, at, 85.0)
+		if to_ == Vector3.INF:
+			_moved = -1.0
+			return []
+		_moved = at.distance_to(to_)
+		at = to_
+		pony.global_position = at + Vector3(0, 0.05, 0)
+		fit.set("_fit", {})
+		if not bool(fit.call("fits", pony)):
+			_moved = -1.0
+			return []
+	# You come from open ground 4 m off that can see her, as you do.
+	var from := at + Vector3(4, 0, 0)
 	for j in 32:
 		var a := TAU * (s * 0.37 + j / 16.0)
-		var q: Vector3 = at + Vector3(cos(a), 0, sin(a)) * (9.0 if j < 16 else 6.0)
+		var q: Vector3 = at + Vector3(cos(a), 0, sin(a)) * (4.0 if j < 16 else 3.0)
 		# (Not from inside a pen: what is built is not on the map.)
 		if OpenGround.room(q.x, q.z) > 1.0 and OpenGround.clear(at, q, 0.3) and not _shut(at, q):
 			from = q
@@ -167,8 +213,10 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 	from.y = float(ranch.get("terrain").call("height_at", from.x, from.z)) + 0.1
 	player.global_position = from
 	await physics_frame
-	var world: Node = (ranch.get("hunt").get("encounters") as Node).get("world")
+	var enc: Node = ranch.get("hunt").get("encounters")
+	var world: Node = enc.get("world")
 	var g: Node3D = Registry.make(id)
+	g.set(&"shut_between", enc.get("shut_between"))
 	g.set(&"pony", pony)
 	g.set(&"player", player)
 	g.set(&"world", world)
@@ -178,23 +226,45 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 		if bool(g.call("survey")):
 			break
 		await physics_frame
-	# Her show, with you beside her ground, and the first of play: everything is set out then.
+	# YOU STAND WHERE YOU MET HER, 4 m off, for STANDS seconds; if her game still waits you go after her, or to its ground. (You and
+	# she were put on it for as long as it waited, and nothing was ever far away: review of 7a39a199, 2026-12-31.)
 	var dt := 1.0 / 60.0
 	var t := 0.0
 	var bots: Array[Vector3] = []
-	while t < 14.0 and float(g.get(&"play_t")) < float(args.get("play", "1.0")) and is_instance_valid(g):
-		var mid: Vector3 = g.get(&"_arena_c")
-		if mid != Vector3.INF and Vector2(mid.x - pony.global_position.x, mid.z - pony.global_position.z).length() > 2.5 and bool(g.call("waiting")):
-			# (She goes there and you after her.)
-			pony.global_position = mid
-			player.global_position = mid + (from - at).limit_length(5.0)
-		elif bool(g.call("waiting")):
-			player.global_position = pony.global_position + (from - at).limit_length(5.0)
+	var out: Array = []
+	var was := pony.global_position
+	var begun := false
+	_followed = false
+	_lens.global_position = from + (from - at).normalized() * 4.0 + Vector3(0, 2.2, 0)
+	_lens.look_at(at + Vector3(0, 1, 0))
+	_lens.make_current()
+	while t < 45.0 and float(g.get(&"play_t")) < float(args.get("play", "1.0")) and is_instance_valid(g):
+		if bool(g.call("waiting")) and t > STANDS:
+			_followed = true
+			var mid: Vector3 = g.get(&"_arena_c")
+			var after := pony.global_position if mid == Vector3.INF or Rule.Tumble.flat(player.global_position, mid) < 5.0 else mid
+			if Rule.Tumble.flat(player.global_position, after) > 2.5:
+				var p := player.global_position.move_toward(Vector3(after.x, player.global_position.y, after.z), 5.0 * dt)
+				player.global_position = Vector3(p.x, float(ranch.get("terrain").call("height_at", p.x, p.z)) + 0.1, p.z)
+			_lens.global_position = player.global_position + (player.global_position - after).normalized() * 4.0 + Vector3(0, 2.2, 0)
+			if Rule.Tumble.flat(player.global_position, after) > 0.2:
+				_lens.look_at(after + Vector3(0, 1, 0))
+		var waits := bool(g.call("waiting"))
 		g.call("_process_game", dt, Vector2(player.global_position.x - pony.global_position.x, player.global_position.z - pony.global_position.z).length())
 		_trot(pony, dt)
+		if waits and Rule.Tumble.flat(pony.global_position, was) > 2.0 and (_lens.is_position_in_frustum(was + Vector3.UP) or _lens.is_position_in_frustum(pony.global_position + Vector3.UP)):
+			out.append({"what": "she is set down farther on before your eyes", "at": pony.global_position, "more": {"moved": snappedf(Rule.Tumble.flat(pony.global_position, was), 0.1)}})
+		was = pony.global_position
+		if not begun and StringName(g.get(&"phase")) == &"play":
+			begun = true
+			var mid: Vector3 = g.get(&"_arena_c")
+			_off = Rule.Tumble.flat(mid, player.global_position) if mid != Vector3.INF else 0.0
+			_walk = Rule.Tumble.flat(mid, at) if mid != Vector3.INF else 0.0
+			out.append_array(Rule.far_faults(g, player))
 		t += dt
 		if int(t * 60.0) % 20 == 0:
 			await physics_frame
+	_took = t
 	var to: Array[Vector3] = Rule.places(g)
 	if StringName(g.get(&"phase")) == &"play":
 		var b: Dictionary = g.call("bot", true)
@@ -202,12 +272,11 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 		if p != Vector3.INF:
 			bots.append(p)
 	to.append_array(bots)
-	player.global_position = from
 	var l: RefCounted = Rule.Look.new()
 	l.call("set_up", g, player, to, true)
 	while not bool(l.call("go_on", 0)):
 		pass
-	var out: Array = (l.get("faults") as Array).duplicate()
+	out.append_array(l.get("faults") as Array)
 	if StringName(g.get(&"phase")) != &"play":
 		out.append({"what": "her game did not get to play", "at": at, "more": {"waiting": g.call("waiting"), "t": t}})
 	out.append_array(Rule.newcomer_faults(pony, id if id != &"pinkamena" else &"pinkiepie"))
