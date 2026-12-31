@@ -85,3 +85,51 @@ func test_her_timers_stop_with_the_game() -> void:
 		for line in FileAccess.get_file_as_string(path).split("\n"):
 			if line.contains("create_timer("):
 				assert_true(line.contains(", false)"), "%s: %s" % [path, line.strip_edges()])
+
+
+## YOU STOP DEAD AFTER A RUN, with her at your side a length behind (owner's #3; hoplog, 2026-12-31: you 7.8 m/s and then 0, she
+## 6.6 and meaning to go 2.9, and still 6 a quarter of a second on: her brakes were her walk's, 6 m/s2). As the watch counts it:
+## faster than 6 m/s toward you, who stand, for longer than a tenth of a second.
+class Runner:
+	extends CharacterBody3D
+	func _physics_process(delta: float) -> void:
+		position += velocity * delta
+
+
+func test_she_stops_when_you_do() -> void:
+	_floor()
+	var you := Runner.new()
+	add_child_autofree(you)
+	you.position = Vector3(0, 0.02, 60)
+	var n: CharacterBody3D = NpcScript.new()
+	n.position = Vector3(1.5, 0.02, 63.0)
+	add_child_autofree(n)
+	n.set_mode_follow(you)
+	await wait_physics_frames(5)
+	you.velocity = Vector3(0, 0, -10.0)
+	await wait_physics_frames(600)
+	var fast := Vector2(n.velocity.x, n.velocity.z).length()
+	assert_gt(fast, 8.0, "she kept up")
+	you.velocity = Vector3.ZERO
+	var charge := 0
+	var on := 0.0
+	var was := n.position
+	for i in 120:
+		await get_tree().physics_frame
+		charge += int(Vector2(n.velocity.x, n.velocity.z).length() > 6.0)
+	on = Vector2(n.position.x - was.x, n.position.z - was.z).length()
+	gut.p("charge %d frames, %.1f m on, ends %.1f off" % [charge, on, n.position.distance_to(you.position)])
+	assert_lt(charge, 14)
+	assert_gt(n.position.distance_to(you.position), 1.0)
+
+
+func _floor() -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80, 1, 160)
+	cs.shape = box
+	b.add_child(cs)
+	add_child_autofree(b)
+	b.position = Vector3(0, -0.5, 0)

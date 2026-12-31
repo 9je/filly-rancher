@@ -505,6 +505,43 @@ var _rescue_check := 0.5
 var hold_still := false
 
 
+const HELD_OFF := 0.35
+const HELD_SECONDS := 0.8
+const BESIDE := 2.2
+const CROWDED_SECONDS := 1.5
+const NUDGE := 1.3
+var _held_off := 0.0
+var _crowded := 0.0
+
+## Two heads and a hand's breadth between them; and once she has it she does not creep.
+const TALK_APART := 1.85
+const TALK_SLACK := 0.12
+var _stepping_back := false
+
+
+func _talk_room() -> Vector3:
+	if watch == null or not is_instance_valid(watch):
+		return Vector3.ZERO
+	var away := _flat(global_position - watch.global_position)
+	var short := TALK_APART - away.length()
+	_stepping_back = short > (0.02 if _stepping_back else TALK_SLACK) and absf(global_position.y - watch.global_position.y) < 1.5
+	if not _stepping_back or away.length() < 0.01:
+		return Vector3.ZERO
+	# (With a wall at her back, or a drop, along it.)
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var way := away.normalized().rotated(Vector3.UP, turn)
+		var room := 0.6 + short
+		if _ray_room(space, global_position + Vector3.UP * 0.8, way, room) >= room and _floor_at(space, global_position + way * (0.3 + short)):
+			return way * clampf(short * 4.0, 0.3, 1.2)
+	return Vector3.ZERO
+
+
+func _floor_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.6, collision_mask, [get_rid()])
+	return not space.intersect_ray(q).is_empty()
+
+
 ## FELL THROUGH THE WORLD (naive run 2026-12-18, seed 3: a townspony dropped through a gap in
 ## the valley mesh, and the compass to her read 118 km by the time she was needed). Below this
 ## she is set back on the ground at her spot (or, following, beside who she follows).
@@ -572,8 +609,11 @@ func _physics_process(delta: float) -> void:
 		Mode.STAND:
 			var back := home + _yield - global_position
 			back.y = 0.0
-			if back.length() > 0.6:
+			# (Back once nobody has been in her for a while, and not a step in for every step out.)
+			if back.length() > 0.6 and _crowded <= 0.0:
 				desired = back.normalized() * walk_speed
+	var goal := desired
+	_crowded = maxf(0.0, _crowded - delta)
 	var apart := _separation()
 	if apart.length_squared() > 0.0004:
 		desired += apart
@@ -585,16 +625,45 @@ func _physics_process(delta: float) -> void:
 		desired += room
 		if mode == Mode.STAND:
 			_yield += room * delta
+			_crowded = CROWDED_SECONDS
 	else:
 		_yield = _yield.move_toward(Vector3.ZERO, YIELD_RETURN * delta)
+	# UP TO WHOEVER IS ON HER SPOT IS THERE (rule_body.gd, 2026-12-31: she shook on the spot): what she keeps clear of holds her off
+	# as hard as she makes for it, and never lets her there. Then she stands, for good if she was sent, for a while at your heels.
+	# (Not while you walk on: at your heels it made a stop and a start of every step past somepony. Nor when she shows you the way,
+	# nor with you in her: then she has to get out of it.)
+	var you_go := mode == Mode.FOLLOW and (lead_to != Vector3.INF or follow_target != null and is_instance_valid(follow_target) \
+			and "velocity" in follow_target and _flat(follow_target.get("velocity")).length() > 0.4)
+	var in_her := watch != null and is_instance_valid(watch) and _flat(watch.global_position - global_position).length() < 0.9
+	if you_go or in_her:
+		_held_off = 0.0
+	elif goal != Vector3.ZERO and desired.length() < goal.length() * HELD_OFF:
+		_held_off = HELD_SECONDS
+		if mode == Mode.WALK_TO and _flat(walk_target - global_position).length() < BESIDE:
+			if walk_route.is_empty():
+				set_mode_stand(global_position)
+				_face_open()
+			else:
+				walk_target = walk_route.pop_front()
+				_held_off = 0.0
+	_held_off = maxf(0.0, _held_off - delta)
+	if _held_off > 0.0:
+		goal = Vector3.ZERO
+		desired = Vector3.ZERO
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	if hold_still:
-		# In a conversation: nothing moves her (see hold_still).
-		desired = Vector3.ZERO
+		# In a conversation: nothing moves her (see hold_still), but for a step back at its start when you came up so close that her
+		# head was in yours (rule_overlap.gd, 2026-12-31).
+		desired = _talk_room()
 	# Quick off the mark when she is keeping up with somepony fast.
 	var accel := maxf(ACCEL, desired.length() * 3.0)
-	var h := Vector3(velocity.x, 0, velocity.z).move_toward(desired, accel * delta)
+	var h := Vector3(velocity.x, 0, velocity.z)
+	# (And off it: with her walk's brakes she was 8 m on from a run behind you before she had slowed, and came at you as you
+	# stopped. rule_tumble.gd, 2026-12-31.)
+	if mode == Mode.FOLLOW and h.length() > maxf(desired.length(), walk_speed):
+		accel = maxf(accel, BRAKES)
+	h = h.move_toward(desired, accel * delta)
 	velocity.x = h.x
 	velocity.z = h.z
 	# Standing at home on solid ground: nothing for move_and_slide to resolve.
@@ -606,7 +675,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
 		_settled_at = global_position
-	_turn(desired, delta)
+	# (She backs off with her eyes on you.)
+	# (Nudged aside she steps aside, and does not turn about for it either.)
+	_turn(Vector3.ZERO if hold_still or goal == Vector3.ZERO and desired.length() <= NUDGE else desired, delta)
 	_animate()
 
 
@@ -643,6 +714,7 @@ func _waiting_outside(delta: float) -> bool:
 const FollowScript := preload("res://actors/npc/companion_follow.gd")
 var _follow := FollowScript.new()
 const ACCEL := 6.0
+const BRAKES := 40.0
 ## A jump over what is in her way (a fence, a kerb): seconds and height of the arc.
 const LEAP_SECONDS := 0.55
 const LEAP_HEIGHT := 1.5
@@ -675,6 +747,7 @@ func attended() -> bool:
 ## Left behind (LEAD_LOST) she comes back for him first; blocked, she follows like always for a bit.
 var lead_to := Vector3.INF
 const LEAD_AHEAD := 5.5
+const LEAD_BACK := 4.5
 const LEAD_LOST := 11.0
 const LEAD_NEAR := 5.0
 const LEAD_HOP_SECONDS := 3.5
@@ -725,7 +798,8 @@ func _lead_step(me: Vector3, at: Vector3, vel: Vector3, delta: float) -> Vector3
 	if spot == Vector3.INF or _lead_off > 0.0:
 		return Vector3.INF
 	var gap := _flat(at - me).length()
-	_lead_back = gap > LEAD_LOST or (_lead_back and gap > 3.0)
+	# (Back is where she pulls up at your heels, 3.4 m: at 3.0 she was only since she ran on past it.)
+	_lead_back = gap > LEAD_LOST or (_lead_back and gap > LEAD_BACK)
 	if _lead_back:
 		return Vector3.INF
 	var to := _flat(spot - me)
