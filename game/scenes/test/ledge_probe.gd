@@ -95,7 +95,7 @@ func _run() -> void:
 	var steep := 0
 	for f: Vector3 in world.tree_spots:
 		var y := _ground(f, 5.0, 9.0)
-		if is_nan(y) or f.y < 5.6 or absf(f.y - y) > 3.0 or _slope(f, y) < STEEP:
+		if is_nan(y) or f.y < 5.6 or f.x > -95.0 and f.x < -50.0 and f.z > 90.0 or absf(f.y - y) > 3.0 or _slope(f, y) < STEEP:  # (the orchard's hill is a hill: rows of apple trees look right on it)
 			continue
 		steep += 1
 		file["walls"] = (file.get("walls", []) as Array) + [[snappedf(f.x, 0.01), snappedf(f.z, 0.01)]]
