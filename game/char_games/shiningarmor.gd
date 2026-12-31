@@ -810,7 +810,7 @@ func can_ask() -> bool:
 
 
 func act_word() -> String:
-	return "Him"
+	return "Pick him"
 
 
 func task() -> String:
