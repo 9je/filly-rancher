@@ -117,13 +117,16 @@ func _flags() -> Array:
 	return all.filter(func(f: Variant) -> bool: return ["gorge_", "beach_", "cider_", "vegas_"].any(func(p: String) -> bool: return str(f).begins_with(p)))
 
 
-## At the mail wall, the night it begins; from the plaza first, where nothing may be shown.
+## At the mail wall, the night it begins; from 45 m off first, where nothing may be shown.
 func _to_the_wall() -> void:
 	var fs: Object = ranch.call("first_sight")
-	# (On the plaza: her own barn is 24 m from that wall.)
-	ranch.call("_place_player", ranch.call("_ground_point", Vector3(-5.0, 0, -6.0)) + Vector3(0, 0.2, 0), 0.0)
+	# (Her own barn is 24 m from that wall, and on the plaza somepony's game began: 20 m on past the barn.)
+	var box := (ranch.get_node(^"Buildings/Mailbox") as Node3D).global_position
+	var off := ((player.global_position - box) * Vector3(1, 0, 1)).normalized()
+	ranch.call("_place_player", ranch.call("_ground_point", box + off * 45.0) + Vector3(0, 0.2, 0), 0.0)
+	_say("she is at %s, the box at %s, a game %s" % [player.global_position, box, ranch.call("at_a_game")])
 	if not await _until(func() -> bool: return int(fs.get("step")) == 1, 90.0):
-		_bad("no light at the wall: kind '%s'" % fs.call("kind"))
+		_bad("no light at the wall: kind '%s', a game %s, free %s" % [fs.call("kind"), ranch.call("at_a_game"), ranch.call("scene_free")])
 	if await _until(func() -> bool: return Cinematic.is_playing(), 6.0):
 		_bad("a scene from %s, %.0f m off" % [player.global_position, player.global_position.distance_to((fs.call("lead") as Node3D).global_position)])
 	var d: Transform3D = (fs.get("mode") as Object).call("door")
