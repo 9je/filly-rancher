@@ -6,7 +6,7 @@ extends Node
 ## (and the pad's right stick for the camera: without a screen there is no mouse to catch), and walks everywhere. What it knows it
 ## asks the ranch, only by looking; what it does not do by a key is logged as SOAK_DID with "(by hand)": sleeping up to the start day, and,
 ## seldom, being put down in a far place.
-##   --seed=1  --secs=1200 (real seconds)  --day=1 (to start on; from 1)  --continue (what lies in the save slot, as Continue does)
+##   --seed=1  --secs=1200 (real seconds)  --start=1 (the day to start on; the ranch has a --day of its own)  --continue (what lies in the save slot, as Continue does)
 ##   --stop=<file> (it ends when that file is there)   and --watch for the game's own rules
 ## SOAK_DID t what             all it does
 ## SOAK_BAD {json}             what it found itself; SOAK_LAST after it, and after a WATCH_BAD: the last 40 things it did
@@ -78,7 +78,7 @@ func _ready() -> void:
 	bi.set("bot", true)
 	if arg("continue", "") == "":
 		bi.call("request_new_game")
-	print("SOAK_START seed %s secs %s day %s continue '%s' on %s %s" % [arg("seed", "1"), secs, arg("day", "1"), arg("continue", ""), OS.get_name(), Engine.get_version_info().get("string", "")])
+	print("SOAK_START seed %s secs %s day %s continue '%s' on %s %s" % [arg("seed", "1"), secs, arg("start", "1"), arg("continue", ""), OS.get_name(), Engine.get_version_info().get("string", "")])
 	_run.call_deferred()
 
 
@@ -793,6 +793,7 @@ func _game(g: Node3D) -> void:
 	var jumped := false
 	var e_at := 0.0
 	var wrong := 0.0
+	var show_t := 0.0
 	while t < until and is_instance_valid(g) and is_instance_valid(pony) and not bool(g.get("won")) and not bool(g.get("done")):
 		if not await _step():
 			# (A scene in the middle of it, a pause: back to it after.)
@@ -818,6 +819,18 @@ func _game(g: Node3D) -> void:
 				_steer(Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) if rng.randf() < 0.7 else Vector3.ZERO)
 				_tap(&"interact" if rng.randf() < 0.7 else &"jump")
 			continue
+		# (Her show: she is walked up to, and some do not wait for the end of it.)
+		if StringName(g.get("phase")) != &"play":
+			show_t += get_process_delta_time()
+			if show_t > 28.0:
+				break
+			var to_her := (pony.global_position - player.global_position) * Vector3(1, 0, 1)
+			_steer(to_her.normalized() if to_her.length() > 3.0 else Vector3.ZERO)
+			_look(to_her.normalized())
+			if t > e_at and to_her.length() < 4.0:
+				e_at = t + rng.randf_range(0.8, 4.0)
+				_tap(&"interact")
+			continue
 		if rng.randf() < 0.003:
 			wrong = t + rng.randf_range(0.5, 3.0)
 		var b: Dictionary = g.call("bot", t > wrong)
@@ -841,7 +854,7 @@ func _game(g: Node3D) -> void:
 		count("games won")
 		did("won " + who)
 		return
-	did("leaves %s's game" % who)
+	did("leaves %s's game (%s)" % [who, "%s, %d misses, %.0f s of play" % [g.get("phase"), int(g.get("misses")), float(g.get("play_t"))] if is_instance_valid(g) else "it is gone"])
 	if _free() and way != "plays":
 		var a := rng.randf() * TAU
 		await _walk(player.global_position + Vector3(sin(a), 0, cos(a)) * 40.0, 3.0, 14.0)
@@ -889,11 +902,24 @@ func _go_and_press(what: String, at: Variant, stop: float, limit: float) -> void
 	count("walks " + got)
 	if got != "there" or not _free():
 		return
+	await _face(at)
 	for i in rng.randi_range(1, 4):
 		if not _free():
 			return
-		await _press()
+		if _prompt() != "" or rng.randf() < 0.15:
+			await _press()
 		await _wait(rng.randf_range(0.1, 1.2))
+
+
+## Nopony is offered a talk whom she does not look at.
+func _face(at: Variant) -> void:
+	var until := t + rng.randf_range(0.7, 1.6)
+	while t < until and await _step():
+		if at is Object and not is_instance_valid(at):
+			break
+		var to: Vector3 = (at as Node3D).global_position if at is Node3D else at
+		_look(((to - player.global_position) * Vector3(1, 0, 1)).normalized())
+	_let_go()
 
 
 func _house(n: String) -> Vector3:
@@ -901,7 +927,7 @@ func _house(n: String) -> Vector3:
 	if b == null:
 		return Vector3.INF
 	if n == "Palace":
-		return ranch.call("palace_position")
+		return ranch.call("palace_threshold_point")
 	var deep: Variant = b.get("depth")
 	return b.global_position + b.global_basis.z * ((float(deep) if deep != null else 0.0) * 0.5 + 1.2)
 
@@ -928,7 +954,9 @@ func _next() -> void:
 			var got: String = await _walk(w, 3.0, 45.0)
 			count("walks " + got)
 			if got == "there" and _free():
-				await _press()
+				await _face(w)
+				if _free():
+					await _press()
 				await _wait(rng.randf_range(0.5, 4.0))
 	elif r < 50.0:
 		var g: Variant = ranch.call("guide_target")
@@ -953,7 +981,7 @@ func _next() -> void:
 				at = (pen as Node3D).call("gate_point")
 			await _go_and_press("to the pen " + String(slot.name), at, 1.4, 50.0)
 	elif r < 81.0:
-		await _go_and_press("to the Palace", _house("Palace"), 1.5, 90.0)
+		await _go_and_press("to the Palace", _house("Palace"), 0.8, 90.0)
 	elif r < 88.0:
 		var c: Vector2 = CORNERS[rng.randi() % CORNERS.size()]
 		var at := Vector3(c.x + rng.randf_range(-14, 14), 0, c.y + rng.randf_range(-14, 14))
@@ -1092,7 +1120,7 @@ func _run() -> void:
 		await get_tree().process_frame
 		if _over:
 			break
-	var day := int(arg("day", "1"))
+	var day := int(arg("start", "1"))
 	if day > 1 and _there():
 		await _up_to(day)
 	while not _over:

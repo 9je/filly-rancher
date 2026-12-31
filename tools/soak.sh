@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # THE SOAK (owner, 2026-12-31): random players in the exported build, hour after hour, several at once, with the game watching itself.
-#   tools/soak.sh <hours> [bots=3] [linux|wine|both]      (both: one of the bots is the Windows build)
+#   tools/soak.sh <hours> [bots=3] [linux|wine|debug|mix]
+# linux, wine: the release builds, as players get them. debug: the same packs under Godot's debug template. A RELEASE BUILD SAYS NOTHING OF A
+# SCRIPT ERROR (a call on nothing gives nothing, a call on a freed node ends the game without a word); the debug one names file and line, and
+# writes the script's own trace at a crash. mix: the last bot is wine, the one before it debug, the others linux.
 #   touch scratchpad/SOAK_STOP     ends it cleanly within a minute (take the file away before the next one)
 # The bot is tools/gate/soak.gd, the build tools/soak_build.sh's; tools/soak_report.py reads what came of it.
 # Each bot has a home of its own (never the owner's), and each run a new seed: a third begin a new game, a third on some day, a third
 # go on from a save another bot left (scratchpad/soak/saves) or from an old one of the tests. A run is 20 to 60 minutes; when the bot
 # quits by the menu it is started again and goes on, as a player would.
 # Logs: scratchpad/soak/runs/<stamp>_<seed>.log; the save it began from lies beside it. To play one again:
-#   SOAK_SEED=<seed> SOAK_FROM="<the START line's from>" tools/soak.sh 0.5 1 linux
+#   SOAK_SEED=<seed> SOAK_FROM="<the RUN line's from>" SOAK_SECS=<its secs> tools/soak.sh 1 1 debug
 # In the log, by this script: SOAK_RSS (memory, each minute), SOAK_END {how: ok | crash | freeze | killed, code, ...} for each start.
 # Every run waits its turn in tools/slot.sh. At the desk (scratchpad/OWNER_PLAYING) the bots end and none begin.
 set -uo pipefail
+{ # (Read whole before it begins: an edit while it runs all night must not reach it.)
 R=/home/admin/Documents/filly-rancher; T=$(cd "$(dirname "$0")/.." && pwd); S=$R/scratchpad/soak; B=$S/build; RUNS=$S/runs; SAVES=$S/saves
 STOP=$R/scratchpad/SOAK_STOP; DESK=$R/scratchpad/OWNER_PLAYING
 # Never more than this for one bot: the PC has crashed once for want of memory.
 MAX_MB=${SOAK_MAX_MB:-4500}; STALL=${SOAK_STALL:-200}
+
+# (A crash writes no memory image: 2.5 GB each.)
+ulimit -c 0
 
 now() { date +%s; }
 
@@ -27,13 +34,19 @@ if [ "${1:-}" = --one ]; then
 		export WINEPREFIX=$home/prefix WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=" WINEARCH=win64
 		unset DISPLAY WAYLAND_DISPLAY
 		mkdir -p "$home"
-		[ -e "$WINEPREFIX/system.reg" ] || { wineboot -i >/dev/null 2>&1 9>&-; wineserver -w 9>&-; }
+		if [ ! -e "$WINEPREFIX/soak_ready" ]; then
+			wineboot -i >/dev/null 2>&1 9>&-; timeout 60 wineserver -w 9>&-
+			# (Half a GB of 32-bit libraries nobody asks for; and its Documents, Desktop... were links to the owner's own.)
+			rm -rf "$WINEPREFIX/drive_c/windows/syswow64"
+			for l in "$WINEPREFIX/drive_c/users/$USER"/*; do [ -L "$l" ] && { rm "$l"; mkdir "$l"; }; done
+			: > "$WINEPREFIX/soak_ready"
+		fi
 		user=$WINEPREFIX/drive_c/users/$USER/AppData/Roaming/Godot/app_userdata/"Filly Rancher"
 		bin=(wine "$B/bin_wine/FillyRancher.exe"); stopa=Z:$stopf
 	else
 		export XDG_DATA_HOME=$home MALLOC_PERTURB_=165
 		user=$home/godot/app_userdata/"Filly Rancher"
-		bin=("$B/bin_linux/FillyRancher.x86_64"); stopa=$stopf
+		bin=("$B/bin_$os/FillyRancher.x86_64"); stopa=$stopf
 	fi
 	rm -rf "$user/saves" "$user/watch" "$user/settings.cfg" "$user/logs" "$user/perf"; mkdir -p "$user/updates" "$user/saves"
 	# The patch, mounted by the game's own updater, as at a player's.
@@ -42,7 +55,7 @@ if [ "${1:-}" = --one ]; then
 	args=()
 	case "$from" in
 		new) ;;
-		day*) args+=(--day="${from#day}");;
+		day*) args+=(--start="${from#day}");;
 		*) cp "$from" "$user/saves/slot_0.json"; cp "$from" "${log%.log}.save.json"; args+=(--continue);;
 	esac
 	echo "SOAK_RUN $(date '+%F %T') $os bot $bot seed $seed secs $secs from $from build $commit" >> "$log"
@@ -97,13 +110,13 @@ if [ "${1:-}" = --one ]; then
 fi
 
 # ---- the whole night
-hours=${1:?usage: soak.sh <hours> [bots] [linux|wine|both]}; bots=${2:-3}; kind=${3:-linux}
+hours=${1:?usage: soak.sh <hours> [bots] [linux|wine|debug|mix]}; bots=${2:-3}; kind=${3:-linux}
 [ -s "$B/patch.pck" ] || "$T/tools/soak_build.sh" "$T" || exit 1
 [ -e "$STOP" ] && { echo "$STOP is there: take it away first"; exit 1; }
 mkdir -p "$RUNS" "$SAVES"
 # (The bot as it is now: an edit in the middle of the night must not reach the next start.)
-cp "$T/tools/gate/soak.gd" "$S/soak.gd"
-for o in linux wine; do
+cp "$T/tools/gate/soak.gd" "$S/soak.gd"; cp "$T/tools/soak.sh" "$S/run.sh.new"; mv -f "$S/run.sh.new" "$S/run.sh"
+for o in linux debug wine; do
 	p=$S/soak.gd; [ $o = wine ] && p=Z:$p
 	printf '[application]\n\nrun/flush_stdout_on_print=true\n\n[autoload]\n\nZzGate="*%s"\n\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true\n\n[rendering]\n\nlimits/global_shader_variables/buffer_size=262144\n' "$p" > "$B/bin_$o/override.cfg"
 done
@@ -130,7 +143,7 @@ one_bot() { # number platform
 		[ $secs -gt $left ] && secs=$left
 		[ $secs -lt 150 ] && break
 		log=$RUNS/$(date +%m%d_%H%M)_$seed.log; t=$(now)
-		"$T/tools/slot.sh" "$T/tools/soak.sh" --one "$2" "$1" "$seed" "$secs" "$(start_from "$seed")" "$log" 2>/dev/null
+		"$T/tools/slot.sh" "$S/run.sh" --one "$2" "$1" "$seed" "$secs" "$(start_from "$seed")" "$log" 2>/dev/null
 		# (Three runs in a row that are over at once: something is wrong with the build, not with the game.)
 		if [ $(( $(now) - t )) -lt 60 ]; then bad=$((bad + 1)); else bad=0; fi
 		[ $bad -ge 3 ] && { echo "SOAK bot $1: three runs over at once, see $log"; break; }
@@ -140,9 +153,11 @@ one_bot() { # number platform
 }
 echo "SOAK $hours h, $bots bots ($kind), build $(sed -n 3p "$B/COMMIT")"
 for i in $(seq "$bots"); do
-	o=$kind; [ "$kind" = both ] && { [ "$i" = "$bots" ] && o=wine || o=linux; }
+	o=$kind; [ "$kind" = mix ] && case $((bots - i)) in 0) o=wine;; 1) o=debug;; *) o=linux;; esac
 	one_bot "$i" "$o" & sleep 2
 done
 wait
 "$T/tools/soak_report.py" --hours "$(python3 -c "print($hours+0.5)")" 2>/dev/null
 echo "SOAK_DONE"
+exit 0
+}

@@ -10,7 +10,7 @@ set -euo pipefail
 R=/home/admin/Documents/filly-rancher; HERE=$(cd "$(dirname "$0")/.." && pwd)
 W=$HERE; FORCE=0
 for a in "$@"; do case "$a" in --force) FORCE=1;; *) W=$(cd "$a" && pwd);; esac; done
-S=$R/scratchpad/soak; D=$S/build; mkdir -p "$D/bin_linux" "$D/bin_wine"
+S=$R/scratchpad/soak; D=$S/build; mkdir -p "$D/bin_linux" "$D/bin_wine" "$D/bin_debug"
 exec 6>"$S/build.lock"; flock 6
 base=$(python3 -c "import json;print(json.load(open('$W/game/build_info.json'))['base'])")
 B=$R/build/bases/$base; V=$R/build/v$base
@@ -41,6 +41,9 @@ one Linux "$B-linux.pck" "$D/patch.pck"
 if cmp -s "$B-linux.pck" "$B-windows.pck"; then rm -f "$D/patch-windows.pck"; else one Windows "$B-windows.pck" "$D/patch-windows.pck"; fi
 ln -f "$V/FillyRancher.x86_64" "$D/bin_linux/FillyRancher.x86_64"
 ln -f "$V/FillyRancher.exe" "$D/bin_wine/FillyRancher.exe"
+# The same packs under the debug template (74 MB): there a script error is said, with file and line (tools/soak.sh).
+ln -f "$B-linux.pck" "$D/bin_debug/FillyRancher.pck"
+cp -u "$HOME/.local/share/godot/export_templates/4.7.2.stable/linux_debug.x86_64" "$D/bin_debug/FillyRancher.x86_64"
 printf '%s\n%s\n%s\n%s\n' "$at" "$base" "$(git -C "$W" log -1 --format='%h %s')" "$(date '+%F %T')" > "$D/COMMIT"
 after=$(tracked)
 [ "$before" = "$after" ] || { echo "SOAK_BUILD WARNING: the export changed files of the project:"; diff <(echo "$before") <(echo "$after"); }
