@@ -486,7 +486,7 @@ func _suit(b: StageActor) -> void:
 			var m := mi.get_active_material(i) as ShaderMaterial
 			if m == null:
 				continue
-			var own := m.duplicate() as ShaderMaterial
+			var own := (preload("res://systems/same_paint.gd")).of(m)
 			own.set_shader_parameter(&"use_texture", false)
 			own.set_shader_parameter(&"albedo", Color("2f62c4"))
 			mi.set_surface_override_material(i, own)
