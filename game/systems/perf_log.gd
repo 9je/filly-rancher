@@ -28,6 +28,9 @@ var _layer: CanvasLayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# (The same numbers in words, in one file a friend can send: friend_log.gd.)
+	if ranch != null:
+		preload("res://systems/friend_log.gd").begin(ranch)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_prune()

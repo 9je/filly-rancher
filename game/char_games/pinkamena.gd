@@ -86,6 +86,7 @@ func _build() -> void:
 	cs.position.y = 0.55
 	body.add_child(cs)
 	table.add_child(body)
+	gives_way(body)
 	part(&"cake", table, Vector3(-0.12, 0.56, 0.05), 0.8)
 	lamp = OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.42)

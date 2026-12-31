@@ -55,7 +55,10 @@ const SMALL_PX := 22
 const ROW_HEIGHT := 76.0
 const WIDGET_WIDTH := 400.0
 
-enum Kind { CHOICE, SLIDER, TOGGLE, KEY, INFO }
+enum Kind { CHOICE, SLIDER, TOGGLE, KEY, INFO, BUTTON }
+
+## What "Open log folder" does (a test puts its own here: nothing opens on the screen).
+var open_logs: Callable = preload("res://systems/friend_log.gd").open_folder
 
 var settings: Settings = null
 var draft: Settings = null
@@ -404,7 +407,7 @@ func _specs() -> Array:
 			[&"vsync", "VSync", Kind.TOGGLE,
 				"Waits for the monitor between frames. Stops tearing; off can feel a touch quicker."],
 			[&"quality", "Quality", Kind.CHOICE,
-				"Render scale, anti-aliasing, ambient occlusion, glow and shadow detail together. Low runs on modest laptops."],
+				"Render scale, anti-aliasing, ambient occlusion, glow and shadow detail together. Low runs on modest laptops, Lowest on weak ones."],
 			[&"fov", "Field of view", Kind.SLIDER,
 				"How wide the camera sees. Wider shows more of the ranch; narrower feels closer to her."],
 			[&"max_fps", "Frame rate cap", Kind.CHOICE,
@@ -442,6 +445,8 @@ func _specs() -> Array:
 				"Switch to another window and the ranch waits for you under the pause menu."],
 			[&"session_log", "Session log", Kind.TOGGLE,
 				"Keep a diary of your play in a file on this computer (time, money, ponies, where you went) to help fix the game. Starts with the next game you load."],
+			[&"log_folder", "Open log folder", Kind.BUTTON,
+				"How fast the game ran here and what went wrong, in one text file you can send us. The game never sends it, and it does not say who you are."],
 		],
 	]
 	for action in SettingsScript.REBINDABLE:
@@ -474,7 +479,7 @@ func _step(key: StringName, dir: int) -> bool:
 			return true
 		&"quality":
 			# The player's own pick: the game stops choosing for her (systems/auto_quality.gd).
-			var moved := _set_int(&"quality", clampi(d.quality + dir, 0, SettingsScript.Quality.HIGH))
+			var moved := _set_int(&"quality", clampi(d.quality + dir, SettingsScript.Quality.LOWEST, SettingsScript.Quality.HIGH))
 			if moved:
 				d.quality_auto = false
 			return moved
@@ -527,6 +532,10 @@ func _activate(key: StringName) -> void:
 			_capturing = StringName(String(key).trim_prefix("key_"))
 			MenuStyleScript.tick_confirm()
 			_refresh_all()
+		Kind.BUTTON:
+			MenuStyleScript.tick_confirm()
+			if not bool(open_logs.call()):
+				_info_body.text = "The folder did not open. It is here:\n" + ProjectSettings.globalize_path(preload("res://systems/friend_log.gd").folder)
 		_:
 			MenuStyleScript.tick_denied()
 
@@ -589,7 +598,7 @@ func _value_text(s: Settings, key: StringName) -> String:
 		&"resolution":
 			return _resolution_text(s)
 		&"quality":
-			return SettingsScript.QUALITY_NAMES[s.quality]
+			return SettingsScript.quality_name(s.quality)
 		&"text_size":
 			return "%d%%" % s.text_size
 		&"max_fps":
@@ -650,7 +659,7 @@ func _choice_pips(key: StringName) -> Vector2i:
 		&"resolution":
 			return Vector2i(_resolution_index(draft), SettingsScript.RESOLUTIONS.size())
 		&"quality":
-			return Vector2i(draft.quality, 3)
+			return Vector2i(draft.quality - SettingsScript.Quality.LOWEST, SettingsScript.QUALITY_NAMES.size())
 		&"text_size":
 			return Vector2i(maxi(SettingsScript.TEXT_SIZES.find(draft.text_size), 0), SettingsScript.TEXT_SIZES.size())
 		&"max_fps":
@@ -685,6 +694,8 @@ func _key_caps(key: StringName) -> Array[String]:
 			return ["Mouse", "Right stick"]
 		&"info_zoom":
 			return ["Wheel", "D-pad"]
+		&"log_folder":
+			return ["Open"]
 	return []
 
 
@@ -897,7 +908,7 @@ func _show_info(row: Row) -> void:
 	var def := ""
 	if k.begins_with("key_"):
 		def = SettingsScript.key_label(SettingsScript.key_of(StringName(k.trim_prefix("key_")), {}))
-	elif row.kind != Kind.INFO:
+	elif row.kind != Kind.INFO and row.kind != Kind.BUTTON:
 		def = _value_text(_defaults, row.key)
 		if row.key == &"resolution":
 			def = "As the game opens"
@@ -910,6 +921,8 @@ func _show_info(row: Row) -> void:
 			how = [["D-pad" if pad else "Left Right", "adjust"]] + ([] if pad else [["Drag", ""]])
 		Kind.CHOICE:
 			how = [["D-pad" if pad else "Left Right", "choose"]]
+		Kind.BUTTON:
+			how = [["A" if pad else "Enter", "open"]]
 		Kind.TOGGLE:
 			how = [["A" if pad else "Enter", "switch"]]
 		Kind.KEY:
@@ -1462,7 +1475,7 @@ class Row extends Button:
 				_switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				_switch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				w.add_child(_switch)
-			Kind.KEY, Kind.INFO:
+			Kind.KEY, Kind.INFO, Kind.BUTTON:
 				_caps = HBoxContainer.new()
 				_caps.add_theme_constant_override("separation", 10)
 				_caps.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1482,11 +1495,11 @@ class Row extends Button:
 
 	func _gui_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"ui_left", true):
-			if kind != Kind.KEY and kind != Kind.INFO:
+			if kind < Kind.KEY:
 				menu._change(key, -1)
 			accept_event()
 		elif event.is_action_pressed(&"ui_right", true):
-			if kind != Kind.KEY and kind != Kind.INFO:
+			if kind < Kind.KEY:
 				menu._change(key, 1)
 			accept_event()
 
@@ -1518,7 +1531,7 @@ class Row extends Button:
 				_value.add_theme_color_override("font_color", GOLD if on else CREAM_DIM)
 				_switch.on = on
 				_switch.queue_redraw()
-			Kind.KEY, Kind.INFO:
+			Kind.KEY, Kind.INFO, Kind.BUTTON:
 				var caps := menu._key_caps(key)
 				if caps == _caps_shown:
 					return
@@ -1529,7 +1542,7 @@ class Row extends Button:
 				for i in caps.size():
 					if caps[i].is_empty():
 						continue
-					var cap := menu._keycap(caps[i], i == 0 and kind == Kind.KEY)
+					var cap := menu._keycap(caps[i], i == 0 and kind != Kind.INFO)
 					cap.custom_minimum_size = Vector2(64, 40)
 					cap.add_theme_font_size_override("font_size", MenuStyle.font_px(SMALL_PX if i > 0 else VALUE_PX))
 					_caps.add_child(cap)

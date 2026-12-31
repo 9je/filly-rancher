@@ -57,6 +57,9 @@ func test_a_dragged_color_is_cheap_and_so_is_its_rest() -> void:
 		gut.p("  and the longest frame while the workers paint: %.1f" % after)
 		assert_lt(sum / 20.0, 8.0, "%s: a step of the drag" % slot)
 		assert_lt(rest, 60.0, "%s: the moment she lets go" % slot)
+	# What made it slow, whatever else the PC is doing: the disk is not asked again for cards that are there.
+	var there: Dictionary = screen.get_script().get("_there")
+	assert_gt(there.size(), 80, "every card's file is known after the first time")
 	StyleIconTintScript.drain()
 	var look: PlayerLook = screen.look()
 	var grid: SwatchGrid = screen.get("_mane_style_grid")

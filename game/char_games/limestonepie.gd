@@ -96,6 +96,7 @@ func _build() -> void:
 	body.add_child(cs)
 	add_child(body)
 	body.global_position = egg_at + Vector3(0, 1.2, 0)
+	gives_way(body)
 	# The field's edge: a low earth bank the boulder rolls back off.
 	for k in 24:
 		var a := TAU * k / 24.0
