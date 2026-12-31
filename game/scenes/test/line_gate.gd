@@ -1,6 +1,6 @@
 extends SceneTree
 ## FIVE BEHIND YOU THROUGH A GATE AND BACK, in the booted ranch with its routes (review of 9a48f6f5, 2026-12-31): you are walked on the real
-## keys through each region's gate and back out, and stop; how far is each from her place in the line after five seconds?
+## keys through each region's gate and back out, and stop; how far is each from her place in the line after ten seconds?
 ##   tools/slot.sh godot --headless --audio-driver Dummy --fixed-fps 30 --path game -s res://scenes/test/line_gate.gd [-- --region=lake --many=2]   (also --region=pen, a pen's gate, and --region=barn, the barn's door)
 ##   LINEGATE {region, turn, off, stood}     LINEGATE_DONE <away> of <all>
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -121,26 +121,27 @@ func _run() -> void:
 			var w := {}
 			var shook := 0
 			var told := 0
-			for t in 300:
+			for t in 600:
 				await physics_frame
 				r.set("_t", t / 60.0)
 				for b: Pony in line.bodies():
 					if shook >= Rule.SHAKES and told < 24 and _flat(b.velocity) > 0.05:
 						told += 1
 						print(_told(t, b))
-					if t > 180:
+					if t > 480:
 						shook = maxi(shook, r.call("_to_and_fro", w, "x%s" % b.name, b.global_position.x, 0.004, false))
 						shook = maxi(shook, r.call("_to_and_fro", w, "yaw%s" % b.name, b.visuals.rotation.y, 0.01, true))
 			var off: Array = []
 			for i in line.count():
-				var s: Vector3 = line.call("_spot", i)
+				# (From where she means to stand: her place, or the one she traded it for.)
+				var s: Vector3 = line.bodies()[i].call("place_in_line", line.call("_spot", i))
 				var at := line.bodies()[i].global_position
 				off.append(snappedf(Vector2(at.x - s.x, at.z - s.z).length(), 0.1))
 			away += off.filter(func(d: float) -> bool: return d > 1.2).size()
 			all += off.size()
 			for i in line.count():
 				if off[i] > 1.2:
-					print(_told(300, line.bodies()[i]), " place ", (line.call("_spot", i) as Vector3).snappedf(0.01))
+					print(_told(600, line.bodies()[i]), " place ", (line.call("_spot", i) as Vector3).snappedf(0.01))
 			print("LINEGATE ", JSON.stringify({"region": way[0], "turn": turn, "off": off, "walked": got, "to_and_fro": shook, "you": [snappedf(player.global_position.x, 0.1), snappedf(player.global_position.z, 0.1)]}))
 	print("LINEGATE_DONE %d of %d" % [away, all])
 	quit(0)

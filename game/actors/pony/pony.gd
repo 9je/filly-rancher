@@ -2853,22 +2853,28 @@ func follow_point(point: Vector3, lead_speed: float) -> void:
 var _way_there := PackedVector3Array()
 var _trail_aim := Vector3.INF
 var _trail_look := 0
+var _trail_goal := Vector3.INF
+## She looks so far for it (m): farther, a ray sees no bank and no water between.
+const TRAIL_SEEN := 6.0
 
 
 func _by_the_trail(goal: Vector3) -> Vector3:
 	var tick := Engine.get_physics_frames()
-	if tick < _trail_look and _trail_look - tick <= 12:
-		return _trail_aim if _trail_aim != Vector3.INF else goal
+	if tick < _trail_look and _trail_look - tick <= 12 and _flat2(goal, _trail_goal) < 0.01:
+		return _trail_aim
 	_trail_look = tick + 12
-	_trail_aim = Vector3.INF
-	if _clear_to(goal):
+	_trail_goal = goal
+	_trail_aim = goal
+	if _flat2(goal, global_position) < TRAIL_SEEN * TRAIL_SEEN and _clear_to(goal):
 		return goal
+	_trail_aim = Vector3.INF
 	var way := _takes._way_there if _takes != null and is_instance_valid(_takes) else _way_there
 	for i in range(way.size() - 1, -1, -1):
-		if _flat2(way[i], global_position) > 0.09 and _clear_to(way[i]):
+		var off := _flat2(way[i], global_position)
+		if off > 0.09 and off < TRAIL_SEEN * TRAIL_SEEN and _clear_to(way[i]):
 			_trail_aim = way[i]
-			return _trail_aim
-	return goal
+			break
+	return _trail_aim
 
 
 ## No wall, fence or trunk between her and `at`.
@@ -2898,6 +2904,12 @@ var _stays := false
 var _dealt_from := Vector3.INF
 var _made_way := 0
 const MADE_WAY := 5
+## Having made way she keeps what she got for so long (ticks): dealt by the distance alone, the next deal gave each her old place back.
+const KEEPS_IT := 180
+var _made_at := -KEEPS_IT
+## So often she trades for the shorter way while you stand: by the time it is used up all know where they go.
+const TRADES := 6
+var _traded := 0
 
 
 func _my_place() -> Vector3:
@@ -2910,6 +2922,8 @@ func _my_place() -> Vector3:
 		_place_at = Vector3.INF
 		_dealt_from = Vector3.INF
 		_made_way = 0
+		_traded = 0
+		_made_at = -KEEPS_IT
 		return _takes._follow_point if _takes != null else _follow_point
 	var tick := Engine.get_physics_frames()
 	var last: int = _dealt.get(_follow_watch.get_instance_id(), -DEAL_EVERY)
@@ -2947,10 +2961,13 @@ func _deal_places() -> void:
 		if has.count(i) != 1:
 			has.assign(range(line.size()))
 			break
+	var tick := Engine.get_physics_frames()
 	for again in line.size():
 		var traded := false
 		for a in line.size():
 			for b in a:
+				if tick - line[a]._made_at < KEEPS_IT or tick - line[b]._made_at < KEEPS_IT or line[a]._traded >= TRADES or line[b]._traded >= TRADES:
+					continue
 				var now := _flat2(line[a].global_position, places[has[a]]) + _flat2(line[b].global_position, places[has[b]])
 				var then := _flat2(line[a].global_position, places[has[b]]) + _flat2(line[b].global_position, places[has[a]])
 				if then < now - WORTH_TRADING:
@@ -2958,6 +2975,8 @@ func _deal_places() -> void:
 					has[a] = has[b]
 					has[b] = hers
 					traded = true
+					line[a]._traded += 1
+					line[b]._traded += 1
 		if not traded:
 			break
 	# AND SHE WHO GETS NOWHERE TRADES WITH THE ONE WHO STANDS IN FRONT OF HER, the longer way or not: that one is nearer the door by a body.
@@ -2982,6 +3001,8 @@ func _deal_places() -> void:
 			has[b] = hers
 			p._made_way += 1
 			line[ahead]._made_way += 1
+			p._made_at = tick
+			line[ahead]._made_at = tick
 	for i in line.size():
 		var p := line[i]
 		p._takes = line[has[i]] if has[i] != i else null
@@ -3087,9 +3108,10 @@ func _state_follow() -> Vector3:
 	var heading := to / gap
 	# Far from her spot (walking home to the pen yard, catching up), she takes the valley's
 	# route round whatever stands between, not the straight line into it (G9; see _nav_aim).
-	var aim := _nav_aim(goal, get_physics_process_delta_time())
-	if aim == goal and not _line_moves():
-		aim = _by_the_trail(goal)
+	# (While you stand, the way you came first: at the lake's gate the route led 20 m round, where you had walked straight in.)
+	var aim := _by_the_trail(goal) if not _line_moves() else Vector3.INF
+	if aim == Vector3.INF:
+		aim = _nav_aim(goal, get_physics_process_delta_time())
 	if aim != goal:
 		var leg := aim - global_position
 		leg.y = 0.0

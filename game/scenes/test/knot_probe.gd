@@ -5,7 +5,8 @@ extends SceneTree
 ##   --tight: legs of 2 to 6 m, as often as not straight back; --shuffle: you step half a meter to and fro as you stand
 ##   KNOT {kind, stops, left (stops), ponies, held, merged, shook, trades: most in one stop, late: in its last five seconds}
 const Rule := preload("res://systems/watch/rule_body.gd")
-const WAIT := 600
+## (--wait=900: do they come later, or never?)
+var wait := 600
 const AWAY := 1.5
 var walks: Array = []
 
@@ -42,6 +43,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		arg[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	wait = int(arg.get("wait", 600))
 	_block(Vector3(0, -0.5, 0), Vector3(1500, 1, 1500), 1)
 	for i in int(arg.walks) * 2:
 		var door := i % 2 == 1
@@ -124,7 +126,7 @@ func _run() -> void:
 				var id: int = (whose as Pony).get_instance_id() if is_instance_valid(whose) else 0
 				if w.takes.get(b.name, id) != id:
 					w.trades += 1
-					w.late += int(w.stood > WAIT / 2)
+					w.late += int(w.stood > wait / 2)
 				w.takes[b.name] = id
 			var off: Array = []
 			for k in ponies.size():
@@ -133,7 +135,7 @@ func _run() -> void:
 				var own := _flat(ponies[k].global_position, line.call("_spot", k))
 				var of_line := range(ponies.size()).any(func(n: int) -> bool: return _flat(goal, line.call("_spot", n)) < 2.4)
 				off.append(snappedf(_flat(ponies[k].global_position, goal) if of_line and goal != Vector3.INF else own, 0.01))
-			if w.stood > WAIT - 200:
+			if w.stood > wait - 200:
 				r.set("_t", t / 60.0)
 				for b: Pony in ponies:
 					w.shook = maxi(w.shook, r.call("_to_and_fro", w.w, "x%s" % b.name, b.position.x, 0.004, false))
@@ -141,7 +143,7 @@ func _run() -> void:
 			for a in ponies.size():
 				for b in a:
 					w.merged = maxf(w.merged, BodySpace.overlap(BodySpace.footprint_of(ponies[a]), BodySpace.footprint_of(ponies[b])))
-			if w.stood < WAIT:
+			if w.stood < wait:
 				continue
 			var s: Dictionary = sum[w.door]
 			var away := range(ponies.size()).filter(func(k: int) -> bool: return off[k] > AWAY)
