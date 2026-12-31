@@ -111,6 +111,12 @@ func _ready() -> void:
 	_glance_in = _rng.randf_range(2.0, 6.0)
 
 
+## Seen again (systems/unseen.gd): nothing carries over from where she was, and if she has stopped she stands.
+func awake() -> void:
+	_was = Vector3.INF
+	_slow = 1.0
+
+
 ## Hers for one scene (Cinematic): a held pony's skeleton goes on being posed.
 func lend(held: bool) -> void:
 	calm = 0.0

@@ -748,6 +748,7 @@ func _flash() -> void:
 		cam.name = "Lens"
 		cam.fov = 58.0
 		_photo.add_child(cam)
+		(load("res://systems/unseen.gd") as GDScript).call("watch", cam)
 	var c := _photo.get_node(^"Lens") as Camera3D
 	var x := here()
 	c.look_at_from_position(x * Vector3(0.5, 1.95, -3.7), x * Vector3(-0.1, 1.55, 0.0))
