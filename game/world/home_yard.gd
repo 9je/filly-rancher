@@ -15,7 +15,7 @@ const MOST := 10
 const PICK := 1.7
 const NEAR := 30.0
 const ASKS := 75.0
-const MEALS := 3
+const MEALS := 4
 const EATS := 1.9
 
 var ranch: Node3D
@@ -23,6 +23,7 @@ var player: Node3D
 ## Pen (instance id) -> {pen, gems: [[node, rarity]], ask}
 var _pens := {}
 var _look := 0.0
+var _phase := 1
 var _asked := false
 ## Eating now: [{p, n, t, size, pen, uid, food}]; and those whose turn is next (a whole pen is fed in a tenth of a second).
 var _meals: Array[Dictionary] = []
@@ -38,8 +39,8 @@ func setup(ranch_: Node3D, player_: Node3D) -> void:
 	add_to_group(&"pen_moments")
 
 
-func tick(_phase: int, _day: int) -> void:
-	pass
+func tick(phase: int, _day: int) -> void:
+	_phase = phase
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -191,6 +192,8 @@ func _eat(delta: float) -> void:
 	_serve -= delta
 	if _next.is_empty() or _serve > 0.0 or _meals.size() >= MEALS:
 		return
+	# (Whoever is nearest you first: they ate at the back of the pen while the one before you looked on.)
+	_next.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _how_far(x) < _how_far(y))
 	var o: Dictionary = _next[0]
 	o.wait += delta
 	var what: StringName = &"apple" if String(o.food).contains("apple") else &"bf_bale"
@@ -202,8 +205,11 @@ func _eat(delta: float) -> void:
 				_next.pop_front()
 			return
 	var p: Variant = o.pen.call("body_for", o.uid) if is_instance_valid(o.pen) else null
+	# (By day food goes before a hello. Not of an evening: then they lie asleep, or sit in a row.)
+	if _phase < 2 and is_instance_valid(p) and p.is_inside_tree() and bool(p.get(&"scene_hold")):
+		get_tree().call_group(&"pen_moments", &"let_go", p)
 	if is_instance_valid(p) and p.is_inside_tree() and (bool(p.get(&"scene_hold")) or bool(p.call("is_held"))) and o.wait < 6.0:
-		_next.append(_next.pop_front())
+		o.held = float(o.get("held", 0.0)) + 100.0
 		return
 	_next.pop_front()
 	if not is_instance_valid(p) or not p.is_inside_tree() or bool(p.get(&"scene_hold")) or bool(p.call("is_held")):
@@ -221,6 +227,11 @@ func _eat(delta: float) -> void:
 	p.set(&"posed", true)
 	p.set(&"scene_pose", &"graze")
 	_meals.append({"p": p, "n": n, "t": 0.0, "size": 0.8 if what == &"apple" else 0.42, "pen": o.pen, "uid": o.uid, "food": o.food})
+
+
+func _how_far(o: Dictionary) -> float:
+	var p: Variant = o.pen.call("body_for", o.uid) if is_instance_valid(o.pen) else null
+	return (_flat(p.global_position, player.global_position) if is_instance_valid(p) and p.is_inside_tree() else 0.0) + float(o.get("held", 0.0))
 
 
 func _done(m: Dictionary, full: bool) -> void:
