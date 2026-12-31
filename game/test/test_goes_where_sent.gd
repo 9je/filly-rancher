@@ -319,7 +319,7 @@ func test_five_through_a_doorway_and_back() -> void:
 				runs.append({"line": line, "him": him, "legs": [Vector3(there, 0, z), Vector3(back, 0, z)], "pace": pace, "stood": 0, "of": [there, back, pace], "w": {}, "most": 0})
 	await wait_physics_frames(30)
 	var r := Rule.new()
-	for t in 1500:
+	for t in 1560:
 		for u: Dictionary in runs:
 			var him: Him = u.him
 			him.pace = u.pace if not (u.legs as Array).is_empty() else 0.0
@@ -329,9 +329,9 @@ func test_five_through_a_doorway_and_back() -> void:
 					(u.legs as Array).pop_front()
 				continue
 			u.stood += 1
-			if u.stood == 300:
-				u["at5"] = _off(u.line)
-			if u.stood > 300 and u.stood < 480:
+			if u.stood == 600:
+				u["at10"] = _off(u.line)
+			if u.stood > 420 and u.stood < 600:
 				r.set("_t", t / 60.0)
 				for b: Node3D in (u.line as FollowerLine).bodies():
 					u.most = maxi(u.most, r.call("_to_and_fro", u.w, "x%s" % b.name, b.position.x, 0.004, false))
@@ -340,19 +340,104 @@ func test_five_through_a_doorway_and_back() -> void:
 	var away := 0
 	var shook := 0
 	for u: Dictionary in runs:
-		gut.p("DOORWAY %s: off their places 5 s after you stop %s, to and fro %d" % [u.of, u.at5, u.most])
-		away += (u.at5 as Array).filter(func(d: float) -> bool: return d > 1.2).size()
+		gut.p("DOORWAY %s: off their places 10 s after you stop %s, to and fro %d" % [u.of, u.at10, u.most])
+		away += (u.at10 as Array).filter(func(d: float) -> bool: return d > 1.2).size()
 		shook += int(u.most >= Rule.SHAKES)
 	gut.p("DOORWAY %d of %d away from their places, %d runs shake" % [away, runs.size() * 5, shook])
-	assert_lt(away, 8, "at their places")
+	assert_lt(away, 3, "at their places")
 	assert_eq(shook, 0)
 
 
+## (From where she means to stand: her place in the row, or the one she has traded it for.)
 func _off(line: FollowerLine) -> Array:
 	var out: Array = []
-	for i in line.bodies().size():
-		out.append(snappedf(_flat(line.bodies()[i].global_position, line.call("_spot", i)), 0.01))
+	for b: Node3D in line.bodies():
+		out.append(snappedf(_flat(b.global_position, b.get("_follow_goal")), 0.01))
 	return out
+
+
+func _five(at: Vector3) -> Dictionary:
+	var him := Him.new()
+	add_child_autofree(him)
+	him.position = at
+	var host := Node3D.new()
+	add_child_autofree(host)
+	var bag := Storage.new(5)
+	var line: FollowerLine = add_child_autofree(FollowerLine.new())
+	line.bind(him, bag, host)
+	for id: StringName in [&"lyra", &"bonbon", &"applejack", &"octavia", &"derpyhooves"]:
+		bag.store(PonyInstance.create(id))
+	line.sync()
+	return {"him": him, "line": line}
+
+
+## You turn back on your own trail and stop: the places along it lay on one another, everypony had to go through somepony, and none had room to
+## turn (28 stops of 42 left one behind for good, scenes/test/knot_probe.gd --tight). Each has a place of her own, stands on it, and stays.
+func test_you_turn_back_and_nopony_is_left_behind() -> void:
+	_floor()
+	var runs: Array = []
+	for there: float in [3.0, 4.5, 6.0]:
+		for turn: float in [2.4, 2.8, PI]:
+			var c := Vector3((runs.size() % 3) * 50.0 - 50.0, 0, floorf(runs.size() / 3.0) * 50.0 - 50.0)
+			var u := _five(c)
+			var a := c + Vector3(there, 0, 0)
+			var b := a + Vector3(there + 1.0, 0, 0).rotated(Vector3.UP, turn)
+			u["legs"] = [a, b, b + Vector3(there, 0, 0).rotated(Vector3.UP, 0.4)]
+			u["of"] = [there, turn]
+			u["stood"] = 0
+			runs.append(u)
+	await wait_physics_frames(30)
+	var late := 0
+	var had := {}
+	for t in 900:
+		for u: Dictionary in runs:
+			var him: Him = u.him
+			him.pace = 4.5 if not (u.legs as Array).is_empty() else 0.0
+			if him.pace > 0.0:
+				him.position = him.position.move_toward(u.legs[0], him.pace / 60.0)
+				if _flat(him.position, u.legs[0]) < 0.01:
+					(u.legs as Array).pop_front()
+				continue
+			u.stood += 1
+			if u.stood > 420:
+				for b: Node3D in (u.line as FollowerLine).bodies():
+					var goal: Vector3 = b.get("_follow_goal")
+					late += int(had.has(b) and _flat(had[b], goal) > 0.3)
+					had[b] = goal
+		await get_tree().physics_frame
+	var left := 0
+	var on_one := 0
+	for u: Dictionary in runs:
+		var off := _off(u.line)
+		gut.p("TURNED BACK %s: off their places %s" % [u.of, off])
+		left += off.filter(func(d: float) -> bool: return d > 1.5).size()
+		var goals := (u.line as FollowerLine).bodies().map(func(b: Node3D) -> Vector3: return b.get("_follow_goal"))
+		for i in goals.size():
+			for j in i:
+				on_one += int(_flat(goals[i], goals[j]) < 1.3)
+	gut.p("TURNED BACK %d of %d left behind, %d pairs of places on one another, %d changed late" % [left, runs.size() * 5, on_one, late])
+	assert_lt(left, 2, "nopony left behind")
+	assert_eq(on_one, 0, "a place each")
+	assert_eq(late, 0, "and no trading to and fro")
+
+
+## Told to wait after they have traded places, each waits where she stands, whoever walks off.
+func test_told_to_wait_nopony_goes_to_anothers_place() -> void:
+	_floor()
+	var u := _five(Vector3.ZERO)
+	await wait_physics_frames(60)
+	var five := (u.line as FollowerLine).bodies()
+	five[0].set("_takes", five[4])
+	five[4].set("_takes", five[0])
+	(u.line as FollowerLine).waiting = true
+	await wait_physics_frames(2)
+	var stood := five.map(func(b: Node3D) -> Vector3: return b.global_position)
+	(u.him as Him).pace = 2.0
+	for t in 180:
+		(u.him as Him).position.x += 2.0 / 60.0
+		await get_tree().physics_frame
+	for i in 5:
+		assert_lt(_flat(five[i].global_position, stood[i]), 0.5, "she waits")
 
 
 ## Her place is past a long wall and there is no way to it: she looks for one a while, and does not swing to and fro at it.
