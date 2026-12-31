@@ -894,6 +894,11 @@ func set_desert(k: float, hour := 0.0) -> void:
 	_far(k, hour)
 
 
+## How much of the sky is not the valley's: 0 at home, 1 out in the desert or above the weather.
+func far_off() -> float:
+	return _desert
+
+
 func in_clouds() -> bool:
 	return _desert > 0.0 and _far_dust == 0.0
 
