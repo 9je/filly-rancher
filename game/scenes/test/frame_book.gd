@@ -48,6 +48,7 @@ func _start(t: SceneTree, ms: float) -> void:
 	tree = t
 	over = ms
 	BootClock.on = true
+	(load("res://systems/frame_notes.gd") as GDScript).set("others_read", true)
 	BootClock.take()
 	Engine.max_fps = 60
 	RenderingServer.viewport_set_measure_render_time(tree.root.get_viewport_rid(), true)
