@@ -41,6 +41,9 @@ var upper: Array[Node3D] = []
 ## The mother of them (world/gorge_story.gd has her come).
 var mother: Node3D
 var clock := 0.0
+## Eels that somepony else has the say of (world/gorge_maud.gd); and with it on, one who is bitten is put back the other way.
+var taken := {}
+var homeward := false
 ## The run: 0 not on, 1 about to go, 2 on.
 var on := 0
 var secs := 0.0
@@ -231,7 +234,7 @@ func _physics_process(delta: float) -> void:
 	var q: Vector2 = gorge.call("here")
 	for i in eels.size():
 		if absf(HOLES[i].y - q.y) < 60.0:
-			if clock < float(_sulks.get(eels[i], -1.0)):
+			if taken.has(eels[i]) or clock < float(_sulks.get(eels[i], -1.0)):
 				continue
 			eels[i].run(clock)
 			if not eels[i].asleep and eels[i].hits(player.global_position):
@@ -395,6 +398,10 @@ func _in_the_mouth(delta: float) -> void:
 
 
 func _back_to(e: Node3D) -> int:
+	if homeward:
+		for k in STAKES.size():
+			if STAKES[k] > e.position.z + 4.0:
+				return k
 	var i := STAKES.size() - 1
 	while i > 0 and STAKES[i] > e.position.z - 4.0:
 		i -= 1
