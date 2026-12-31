@@ -31,10 +31,20 @@ nodes = Array[Dictionary]([{
 }, {
 "text": "Blank?",
 "next": "lost"
+}, {
+"text": "Is that sash glued on?",
+"next": "sash"
 }]
 }, {
 "id": "lost",
 "text": "Forgetful, that's all! I was lost once. Now look: a sash! Walk softly, stay close. One's by the gate!",
+"who": "marigold",
+"mood": "happy",
+"flag": "has_scoop",
+"event": "give_scoop"
+}, {
+"id": "sash",
+"text": "Stitched, dear! Head office doesn't trust glue. Now, walk softly, stay close. One's by the gate!",
 "who": "marigold",
 "mood": "happy",
 "flag": "has_scoop",

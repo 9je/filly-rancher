@@ -32,10 +32,18 @@ nodes = Array[Dictionary]([{
 }, {
 "text": "Thanks.",
 "next": "thanks"
+}, {
+"text": "Do you ever stop smiling?",
+"next": "smile"
 }]
 }, {
 "id": "rest",
 "text": "Oh, the program! Silly me.",
+"who": "marigold",
+"mood": "happy"
+}, {
+"id": "smile",
+"text": "Once, dear. We don't talk about that day.",
 "who": "marigold",
 "mood": "happy"
 }, {

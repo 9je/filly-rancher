@@ -119,3 +119,29 @@ func test_on_color_day_the_town_says_its_color_day_lines() -> void:
 		var d := lib.pick(who, ctx)
 		assert_not_null(d)
 		assert_eq(String(d.id), "%s_bark_colorday" % who)
+
+
+## A rude answer (owner 2026-12-31, "a small amount when funny") does all that the polite ones do, and no more; and Bramble remembers hers.
+func test_a_rude_answer_costs_nothing_and_bramble_remembers() -> void:
+	const RUDE := {"marigold_arrival": ["three", "sash"], "tumble_meets": ["three", "badly"], "bramble_first_sale": ["two", "worst"],
+		"marigold_depot": ["three", "cut"], "marigold_paid_up": ["two", "smile"], "marigold_first_collection": ["start", "tiring"],
+		"bramble_dye": ["two", "wet"], "bramble_smoke": ["start", "hooves"]}
+	for id: String in RUDE:
+		var d := load("res://data/dialogue/%s.tres" % id) as Dialogue
+		var does := []
+		for c: Dictionary in d.node(RUDE[id][0]).choices:
+			var n := d.node(str(c.next)) if str(c.next) != "" else {}
+			var e := [n.get("flag", ""), n.get("event", "")]
+			if c.next == RUDE[id][1]:
+				e.erase("sassed_bramble")
+				if e.size() < 2:
+					e.push_front("")
+				does.push_back(e)
+			else:
+				does.push_front(e)
+		assert_eq(does.back(), does.front(), id)
+	var r := load("res://data/dialogue/bramble_remembers.tres") as Dialogue
+	var ctx := {"chapter": 1, "flags": {}, "counts": {"day": 3}}
+	assert_false(DialogueRunner.matches(r, ctx))
+	ctx.flags["sassed_bramble"] = true
+	assert_true(DialogueRunner.matches(r, ctx))

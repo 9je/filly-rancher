@@ -1318,10 +1318,18 @@ var _wanted := -1.0
 var _once: StringName = &""
 
 
-## Play `clip` once; the gait takes over again when it ends. False if her body has no such clip.
+## Play `clip` once; the gait takes over again when it ends. What no body of hers has a clip for is a pose over her gait
+## (encounters/smash_pose.gd: buck, kick, dig). False if there is neither.
 func play_once(clip: StringName) -> bool:
-	if _anim == null or not _anim.has_animation(clip):
+	if _anim == null:
 		return false
+	var poses := preload("res://encounters/smash_pose.gd")
+	if not _anim.has_animation(clip):
+		if poses.once(self, clip):
+			_once = &""
+			return true
+		return false
+	poses.stop(self)
 	_once = clip
 	_anim.play(clip, 0.12)
 	_anim.speed_scale = 1.0
