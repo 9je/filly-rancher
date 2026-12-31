@@ -286,6 +286,8 @@ func _lay() -> void:
 
 func _bull(what: StringName, size: float, x: float, z: float) -> Node3D:
 	var b: Node3D = Buffalo.make(what, size)
+	# (So that whoever looks for the one who speaks finds him: systems/watch/rule_scene.gd.)
+	b.name = String(what).trim_prefix("bf_").capitalize()
 	_set.add_child(b)
 	b.global_position = at(x, z)
 	return b
