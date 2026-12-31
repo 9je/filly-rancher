@@ -57,6 +57,8 @@
 	{"corners":23.0,"packed":false,"shader":"sky_dome"},
 	{"corners":23.0,"packed":false,"shader":"halo"},
 	{"corners":7.0,"packed":false,"shader":"stonework"},
+	{"corners":23.0,"packed":false,"shader":"winsome_falls"},
+	{"corners":31.0,"packed":false,"shader":"winsome_falls"},
 	{"corners":31.0,"packed":false,"shader":"hidden"},
 	{"corners":7.0,"packed":false,"shader":"underlay"},
 	{"corners":23.0,"packed":false,"shader":"toon"},

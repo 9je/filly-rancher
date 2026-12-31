@@ -90,6 +90,8 @@ func _on_pre() -> void:
 	_pre = Time.get_ticks_usec()
 
 
+## Frames that stood still over 100 ms for a pipeline nobody had made: must be 0 in a cold run (tools/hitch_run.sh).
+var _stood := 0
 var _watch := false
 var _met := {}
 var _came: Array[String] = []
@@ -345,6 +347,8 @@ func _on_frame() -> void:
 			print("HITCH %5.1f work=%.1f phys=%.1f script=%.1f draw=%.1f rest=%.1f gpu=%.1f ticks=%d pipes=%d nodes=%+d res=%+d f=%d t=%.1f [%s] new: %s did: %s" % [ms, work, phys, script, draw,
 				ms - phys - script - draw, gpu, _ticks, pipes - _pipes, nodes - _nodes, res - _res, Engine.get_process_frames() - 1, now / 1e6, w, " ".join(most), did])
 			var kinds := _which() if pipes != _pipes else ""
+			if draw > 100.0 and pipes != _pipes:
+				_stood += 1
 			if kinds != "":
 				print("PIPES f=%d%s" % [Engine.get_process_frames() - 1, kinds])
 				if draw > 30.0 and OS.get_cmdline_user_args().has("--looks"):
@@ -392,4 +396,4 @@ func _finish() -> void:
 	var done := OS.get_environment("FILLY_BOOK_DONE")
 	if done != "":
 		FileAccess.open(done, FileAccess.WRITE).store_string("ok")
-	print("BOOK closes: %d frames, work over 17: %d, over 25: %d, over 50: %d. Video memory %d MB, was %d" % [all[0], all[1], all[2], all[3], _video(), _vram])
+	print("BOOK closes: %d frames, work over 17: %d, over 25: %d, over 50: %d. Video memory %d MB, was %d. Stood still for a pipeline: %d" % [all[0], all[1], all[2], all[3], _video(), _vram, _stood])
