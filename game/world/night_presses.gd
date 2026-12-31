@@ -8,6 +8,7 @@ extends Node3D
 ##
 ## Only this room. Whoever owns the night calls begin(ids) once you are in the works, and hears done().
 
+const Steps := preload("res://systems/steps.gd")
 signal done(out: Array, gone: Array)
 
 const Worn := preload("res://world/worn_tag.gd")
@@ -164,9 +165,7 @@ func _physics_process(delta: float) -> void:
 ## What she looks like doing it.
 func _dress(p: Dictionary, speed: float, fast: bool) -> void:
 	var a := p.node as StageActor
-	var clip := &"idle"
-	if speed > 0.3:
-		clip = &"gallop" if speed > 4.6 else &"trot" if speed > 1.7 else &"walk"
+	var clip: StringName = Steps.of(a).pick(speed, get_process_delta_time(), Steps.WALKS)
 	if a.anim != null and a.anim.current_animation != clip:
 		a.clip(clip, 0.2)
 	var face := &"oh" if fast and not p.lost else &"worried"

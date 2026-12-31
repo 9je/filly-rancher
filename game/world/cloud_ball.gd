@@ -21,6 +21,7 @@ extends Node3D
 ## In the story: flag cloud_ball_done; vars cloud_ball_day, cloud_ball_size (dm), cloud_ball_best (dm), cloud_ball_drum,
 ## cloud_ball_paid, cloud_ball_paid_had. world/cloud_shift.gd owns it.
 
+const Steps := preload("res://systems/steps.gd")
 const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -790,7 +791,7 @@ func _ride(d: float) -> void:
 		_face = lerp_angle(_face, atan2(-vel.x, -vel.z), 1.0 - exp(-7.0 * d))
 	(player.get_node(^"Visuals") as Node3D).rotation.y = _face
 	var an: AnimationPlayer = player.call("get_animation_player")
-	var clip := &"idle" if v < 0.6 else &"trot" if v < 5.0 else &"gallop"
+	var clip: StringName = Steps.of(self).pick(v, d, [[0.6, &"trot"], [5.0, &"gallop"]])
 	if an != null and an.has_animation(clip) and an.current_animation != clip and _bump <= 0.3:
 		an.play(clip, 0.15)
 	for row in _riders:

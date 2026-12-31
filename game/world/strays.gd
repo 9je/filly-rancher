@@ -25,6 +25,7 @@ extends Node3D
 ## State is in the story: stray_got (bits: who is home), stray_day (the day it fell), flags
 ## stray_met, stray_told, stray_down. Everything here is laid out again from those.
 
+const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Critters := preload("res://encounters/critters.gd")
@@ -1607,7 +1608,7 @@ func _walk(a: StageActor, to: Vector3, delta: float) -> bool:
 	var p := a.global_position + d.normalized() * minf(v * delta, d.length())
 	a.global_position = Vector3(p.x, float(ground_fn.call(p.x, p.z)), p.z)
 	a.rotation.y = lerp_angle(a.rotation.y, atan2(-d.x, -d.z), clampf(delta * 7.0, 0.0, 1.0))
-	var c := &"trot" if v > 2.0 else &"walk"
+	var c: StringName = Steps.of(a).pick(v, delta, [[0.3, &"walk"], [2.0, &"trot"]])
 	if a.anim != null and a.anim.current_animation != c:
 		a.clip(c, 0.2)
 	return false

@@ -19,6 +19,7 @@ extends Node3D
 ##
 ## In the story: var show_n (played well), trixie_day (the last of them; not show_day: that is the Pony Show's); flags show_met, show_done.
 
+const Steps := preload("res://systems/steps.gd")
 const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
@@ -397,7 +398,7 @@ func _beckon() -> void:
 	if not _called:
 		_called = true
 		her.clip(&"rear")
-		_later(1.4, func() -> void: her.clip(&"idle"))
+		Steps.then(her)
 		return
 	var tw := her.create_tween()
 	for look: Array in [[player.global_position, 1.1, &""], [_p(COME_IN), 1.5, &"nod"], [_p(Vector2(0, 6)), 0.0, &"idle"]]:
@@ -425,7 +426,7 @@ func _next() -> void:
 	var words: Array = SAID[_act()][cue]
 	_say(words[k % words.size()], &"grin")
 	her.clip(&"rear")
-	_later(0.9, func() -> void: her.clip(&"idle"))
+	Steps.then(her)
 	if n == 0:
 		_rings[cue].visible = true
 

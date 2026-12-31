@@ -549,7 +549,8 @@ func _file(i: int, front: float) -> Vector3:
 
 ## No clip begins somewhere of her own here (StageActor._own_time): every hoof comes down at once.
 func _in_step(a: StageActor, clip: StringName) -> void:
-	a.clip(clip, 0.0)
+	# (Over a little: from one pose to the other in one frame was up to 70 cm of leg.)
+	a.clip(clip, 0.12 if clip != &"idle" else 0.2)
 	if a.anim != null:
 		a.anim.seek(0.0, true)
 

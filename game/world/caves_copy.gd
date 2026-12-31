@@ -13,6 +13,7 @@ extends Node3D
 ## world/caves_story.gd owns it. In the story: vars caves_copy (NONE to BROKE), caves_who, caves_out_day,
 ## caves_gem_day, caves_said; flags caves_seen_pen, caves_crystal.
 
+const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const RecitalScript := preload("res://world/recital.gd")
@@ -456,7 +457,7 @@ func _follow(delta: float) -> void:
 	elif go < 0.1:
 		var d := p - her.global_position
 		her.rotation.y = lerp_angle(her.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-5.0 * delta))
-	_go(&"idle" if speed < 0.35 else (&"walk" if speed < 1.9 else (&"trot" if speed < 4.6 else &"gallop")))
+	_go(Steps.of(self).pick(speed, delta, [[0.35, &"walk"], [1.9, &"trot"], [4.6, &"gallop"]]))
 
 
 ## Back in, on her own four hooves.

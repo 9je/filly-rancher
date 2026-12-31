@@ -601,6 +601,7 @@ func _physics_process(delta: float) -> void:
 		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
 		_settled_at = global_position
 	_turn(desired, delta)
+	_want = Vector2(desired.x, desired.z).length()
 	_animate()
 
 
@@ -958,12 +959,15 @@ func _turn(desired: Vector3, delta: float) -> void:
 
 const GaitBlendScript := preload("res://systems/gait_blend.gd")
 var _gait_blend: GaitBlend = GaitBlendScript.new()
+## How fast she means to go. (Her legs told only how fast she went, she was up through amble, walk and trot and down again each
+## time she came along a few steps: clip watch, 2026-12-31.)
+var _want := -1.0
 
 
 func _animate() -> void:
 	if _anim == null or _one_shot:
 		return
-	var clip := _gait_blend.drive(_anim, Vector3(velocity.x, 0, velocity.z).length(), get_physics_process_delta_time())
+	var clip := _gait_blend.drive(_anim, Vector3(velocity.x, 0, velocity.z).length(), get_physics_process_delta_time(), _want)
 	if clip == &"idle" and _anim.current_animation != &"talk":
 		_play(standing_clip)
 		_anim.speed_scale = 1.0

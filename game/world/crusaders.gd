@@ -16,6 +16,7 @@ extends Node3D
 ## In the story: cmc_day, cmc_job (today's), cmc_over (the day it was last played out), cmc_done ([ids] crossed out),
 ## cmc_paid (3, 6, 9), cmc_box ("" , "kept" you took it from them, "took" they took the job), cmc_box_day.
 
+const Steps := preload("res://systems/steps.gd")
 const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -710,7 +711,7 @@ func _shout(delta: float) -> void:
 		if box() != "took":
 			a.express(&"laugh")
 			a.clip(&"rear" if a == crew[(_calls - 1) % crew.size()] else &"hop", 0.1)
-			a.create_tween().tween_callback(func() -> void: a.clip(&"idle")).set_delay(1.4)
+			Steps.then(a)
 	if box() == "took":
 		SceneSound.play(ranch, &"acres_tune", -16.0 - far * 0.1)
 	else:

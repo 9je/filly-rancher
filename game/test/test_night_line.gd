@@ -118,3 +118,15 @@ func test_a_pressed_pony_never_moves_again() -> void:
 	var where := a.global_position
 	_walk(Vector3.BACK, 2.0, 3.0)
 	assert_eq(a.global_position, where)
+
+
+## She walks when you walk, in every frame: no step, stop, step (clip watch, 2026-12-31).
+func test_behind_you_she_does_not_stop_between_two_marks() -> void:
+	var a := _pony(Vector3(0, 0, -1))
+	_walk(Vector3.BACK, 6.0, 1.5)
+	var stood := 0
+	for i in 60:
+		var was := a.global_position
+		_walk(Vector3.BACK, DT * 1.01, 1.5)
+		stood += int(a.global_position.distance_to(was) < 0.01)
+	assert_eq(stood, 0)

@@ -588,7 +588,7 @@ func _legs(delta: float, fast: float, room: Rect2, hold := false, sharp := 7.0) 
 	elif _buck > 0.0:
 		clip(&"idle", 0.04)
 	else:
-		clip(&"jump" if _up > 0.05 else (&"gallop" if _v.length() > 4.0 else (&"trot" if _v.length() > 0.8 else &"idle")))
+		clip(&"jump" if _up > 0.05 else (Steps.of(self).pick(_v.length(), delta, Steps.RUNS)))
 	# (Hind legs up and back, and down again.)
 	var k := sin(PI * clampf(_buck / 0.34, 0.0, 1.0))
 	if is_instance_valid(_pose):
@@ -1039,7 +1039,7 @@ func _draw_haul(delta: float) -> void:
 			var at := q + way * 1.75 + side * 0.42 * s
 			a.global_position = g(at)
 			a.rotation.y = lerp_angle(a.rotation.y, yaw, 0.4)
-			a.clip(&"gallop" if _v.length() > 3.0 else (&"trot" if _v.length() > 0.8 else &"idle"))
+			a.clip(Steps.of(a).pick(_v.length(), delta, [[0.8, &"trot"], [3.0, &"gallop"]]))
 		i += 1
 	_lay_rod(_line_n, g(q + way * 2.25, 0.78), g(_p - _face * 0.25, _up + 0.95))
 	if w.length() > 5.0 and int(_t * 7.0) != int((_t - delta) * 7.0):
