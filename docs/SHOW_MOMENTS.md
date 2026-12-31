@@ -153,3 +153,21 @@ What you do: three parts, none of them a thing the game has had. A rally: her sp
 Nothing is lost: a spell that gets you makes you small for a while; the glass gets thinner the longer you are at it; what is done in the smoke stays done.
 Ours: the back of the amulet. A cap, a gauge on empty, a sun. "Two bits back! Such NICE ponies." It hangs on a white post by Sunny Acres' path from then on, and it is a little redder for everypony you send. Nopony says why.
 Trixie sent: none of it. Twilight sent: Starlight Glimmer stands there. Nopony who was sent is in the crowd or in a trick.
+
+## 17 Dragonshy: what the show's pictures are (mlp.fandom.com/wiki/Dragonshy, its Gallery and Transcript, looked at 2026-12-31)
+
+- The mountain: slate teal cliffs with long thin dark cracks, tan ground, a ceiling of dark gray billows with pale curls in them, olive moss
+  hanging from the rocks, a mossy arch. The cave is the blue of ink, its gold in hills with chests, crowns, cups and strings of pearls.
+- He: deep brick red, a hooked beak with a white row of teeth, salmon brows in rings and a crest of long rays webbed at the root and swept
+  back, gold ear fins and a gold belly with thin lines across, yellow eyes with a slit. His head is longer than three of them, his eye as
+  large as Rarity's head.
+- The way up: a gap one step wide ("a hop, skip and jump"; "I guess I forgot to jump"), a dead leaf on her back, "AVALA--!", a hoof in her mouth.
+- How they fail: Twilight's polite speech gets a yawn, Rarity praises his scales, Pinkie comes as a present with a rubber chicken, Rainbow Dash
+  kicks him on the nose ("Heh. Sorry.").
+- "How dare you!" She stands on his snout, as high as his eye. "But that rainbow one kicked me." One tear. He flies off small over a snowy peak.
+
+What we did with it: Day 17 (`world/dragonshy.gd`, `dragon_play.gd`, `dragon.gd`, `dragon_smoke.gd`; model `tools/blender_props/build_dragon.py`, the
+mountain `props_dragon.py`). Smoke lies over all of the valley from its morning till he goes. Four parts to play (the way up, his breath, the ledge,
+up his tail and back to his head), a fifth (do not blink) for when Fluttershy has been sent. Ours, and nopony ever says it: he lay on a pillow as large
+as a room, new and soft, with a sun on it; and when the smoke has gone one thin line of it still stands over Sunny Acres' roof, and only Fluttershy
+looks. For good: a scale of his in the grass by the stage, and that line.

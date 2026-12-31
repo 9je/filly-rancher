@@ -30,7 +30,7 @@ func test_a_story_a_day_and_the_places_in_a_line_of_their_own() -> void:
 			_finish(st, id)
 	assert_eq(got.size(), Cal.ORDER.size(), "each has its morning")
 	assert_eq(got[0], &"strays")
-	assert_eq(got[-1], &"magic_duel")
+	assert_eq(got[-1], &"dragonshy")
 	# "i really wanna get new areas ... so it feels bigger" (owner 2026-12-27): from Day 2, and never long to the next.
 	var days: Array = Cal.ORDER.filter(func(s: Dictionary) -> bool: return s.has("place")).map(func(s: Dictionary) -> int: return int(s.day))
 	assert_eq(days[0], 1)

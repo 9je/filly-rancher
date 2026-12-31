@@ -31,6 +31,7 @@ const OF := {
 	&"canterlot": [&"ga_tiara", Vector3(12, 0, 0), "gala/bell"],
 	&"rainboom_day": [&"rb_feather", Vector3(0, 0, -20), "rainboom/boom_far"],
 	&"magic_duel": [&"du_amulet", Vector3(58, 0, -6), "duel/hum"],
+	&"dragonshy": [&"dr_scale", Vector3(0, 0, -5), "dragon/growl"],
 	&"pinkie_day": [&"balloon", Vector3(0, 0, 6), "pinkies/giggle"],
 	&"cider_race": [&"aj_cup", Vector3(0, 0, -8), "cider/hoedown"],
 }
