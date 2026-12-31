@@ -21,7 +21,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
 **Merge of wt31-ponies takes along:** ranch.gd _gate_lures: `if not spawner.stand_by_gate(p, gate, side): break` for the block that sets p's place.
-**Pushed:** 2a5cb65e (tw58 clean, 12:50): soak bot, barrels, Cloudsdale, Appleloosa, the pause between scenes. **Running:** tw59 on wt-ground2 of 12:50 (both pause branches, the quieter HUD).
+**Pushed:** 2a5cb65e (tw58 clean, 12:50). tw59 on 2a1666f8 done 13:46: 462 files, only faults in two tests (mended 1121b1ca) and the old test_spawner. **Running:** tw60 from 13:48, with the barrels, the soak bot and those two; pushed when clean.
 **Tonight:** pack from the merged code about 18:00 (tools/soak_build.sh), the lag jobs alone (gpu_queue/alone), then the bots: tools/soak.sh 8 2 linux & tools/soak.sh 8 1 wine.
 **No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
