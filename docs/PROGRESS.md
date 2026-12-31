@@ -2,7 +2,7 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
-## RESUME HERE (2026-12-31, 09:50) -- THE OWNER'S NEW WORK RULES
+## RESUME HERE (2026-12-31, 11:00) -- THE OWNER'S NEW WORK RULES
 Read docs/WORK_RULES.md (the owner's words) and docs/AGENT_BRIEF.md first, at the start of each work block. docs/REPEATS.md is the nightly checklist.
 **Order today:** the watch (systems/watch) and the soak bot first, beside the open 12-24 notes; then the rest of today's list. Feature freeze at the end of Jan 1.
 Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs in scratchpad/gpu_queue/alone (measured with nobody else running: SLOT_ALONE=1).
@@ -16,9 +16,12 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
 | scenes, stuck, pause (5, 7, 11) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, story_calendar, human pauses |
 | frames, low preset, friend log (4) | films, wt31-low | rule_frame; systems/auto_quality, perf_log, render_budget, graphics settings |
-| words: what each game wants of you (1) | words, wt31-words | char_games/<pony>.gd, all but char_game.gd and where a game is set down |
-| smash | wild, wt31-smash | the barrels and crates it is building |
+| words (1): MERGED a7f7cd5c, agent finished | words: keep till films 01_ask_final0/1 are taken, then remove | fresh strangers judge scratchpad/look/ask_games3 (clar_pack.py), then send back what is unclear |
+| smash: sent back by its reviewer (6 points), not merged | wild, wt31-smash | world/barrels.gd, encounters/smash_pose.gd |
 | dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar |
+
+**Pushed:** 747fd514 (tw56: the usual three). **Running:** tw57 on a7f7cd5c. On wt-ground2 after that: 2e5511a0 (first pony goes home before the mail), e7ae735f (`./play.sh jump`: all 24 stories and 42 games land).
+**Project size** 133 GB at 10:35, over 130: scratchpad/soak was 12 (its agent slims it), each worktree is 3.3.
 
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).
