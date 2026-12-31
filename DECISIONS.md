@@ -2029,3 +2029,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Marble Pie's bunny and Milky Way's galaxy come only the second time you play them.
 - **The ridges' trees stand on the hill drawn under them** (scenes/test/ledge_probe.gd --fix writes valley_seats.json): 1432 of 3600 hung, because a clump on a slope was planted at one height. Nine trees on walls of green are left out; the orchard's hill keeps its rows. Knolls under trees on steep banks were tried and looked bad: out.
 - **What comes up on the loading screen's tour must be all that the first walk meets:** Winsome Falls was missing, and cost half a second on a fresh install.
+
+## 2026-12-31, morning: E at a kept pony's story is hers
+- A pony's game counts as "on" by its ground, not by whether you are playing. Sweetie Belle's rings lay beside Twilight's ink, so E did nothing there and no prompt was shown. Now, where a kept pony's story is what E would do, no game near it swallows the key; a key that the running game itself asks for still goes first, until you are in the story (ranch.gd `_kept_offers`).

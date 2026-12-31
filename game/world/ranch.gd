@@ -8568,6 +8568,12 @@ var _offer_age := 3
 var _on_offer := {}
 
 
+## Is what E would do now a kept pony's own story, within reach of you?
+func _kept_offers(action: Dictionary) -> bool:
+	return int(action.get("kind", -1)) == InteractionScript.Kind.KNOCK and player != null \
+		and _kept_stories.any(func(k: Node3D) -> bool: return is_instance_valid(k) and String(k.call("offer", player.global_position)) != "")
+
+
 ## THE WHOLE INTERACT VERB, ONCE A FRAME. Ask the world what is on offer, ask the resolver
 ## which one wins, say so on the HUD, and act on exactly that one if the key went down.
 ##
@@ -8601,13 +8607,16 @@ func _update_interaction() -> void:
 		_card_said = ""
 		_card(hud, "")
 		return
-	if hunt != null and hunt.encounters != null and _no_other_menu_open():
+	# (At somepony you keep who waits with her story, or in the middle of it, E is hers: Sweetie Belle's rings beside Twilight took it and
+	# said nothing, 2026-12-31. A key that the running game itself asks for still goes first, until you are in the story.)
+	var kept := _kept_offers(action)
+	if hunt != null and hunt.encounters != null and _no_other_menu_open() and not (kept and mid_story()):
 		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"), not action.is_empty())
 		if scene_offer != "":
 			_card(hud, scene_offer)
 			hunt.encounters.work(fresh)
 			return
-	if hunt != null and hunt.encounters != null and (hunt.encounters.only_hers() if action.is_empty() else hunt.encounters.in_a_game()):
+	if not kept and hunt != null and hunt.encounters != null and (hunt.encounters.only_hers() if action.is_empty() else hunt.encounters.in_a_game()):
 		_card(hud, "")
 		return
 	if action.is_empty() and tools != null and _no_other_menu_open():

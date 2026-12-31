@@ -125,6 +125,10 @@ func _run() -> void:
 		var had := int(purse.get("bits"))
 		await _press()
 		await _till(func() -> bool: return int(s.get("state")) == 3, 20.0)
+		if int(s.get("state")) != 3:
+			var enc: Object = (ranch.get("hunt") as Object).get("encounters")
+			print("KSP not begun: state %s, free %s, on offer %s, no menu %s, hers %s, in a game %s, live %s, since %s" % [s.get("state"), ranch.call("scene_free"),
+				ranch.call("current_interaction"), ranch.call("_no_other_menu_open"), enc.call("only_hers"), enc.call("in_a_game"), enc.call("any_live", false, false), ranch.call("room_since")])
 		await [[_pigs, _stump, _down][d], _needle, _jokes, _count, _kite][which].call()
 		if d == 2 and which == 0:
 			await _till(func() -> bool: return bool(s.get("asks")), 40.0)
