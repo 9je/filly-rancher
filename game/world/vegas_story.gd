@@ -570,9 +570,10 @@ func _home() -> void:
 	mode = ""
 	var p: Vector3 = place.call("valley_at", 0.1, Vector2(3.6, 3.6))
 	ranch.call("_place_player", p, yaw_to(p, place.call("valley_at", 0.0, Vector2(12.0, 8.0))))
-	guide.visible = true
-	guide.global_position = place.call("valley_at", 0.0, Vector2(2.9, 1.7))
-	guide.face(player.global_position)
+	if guide != null:
+		guide.visible = true
+		guide.global_position = place.call("valley_at", 0.0, Vector2(2.9, 1.7))
+		guide.face(player.global_position)
 	no_lens()
 	_busy = false
 
