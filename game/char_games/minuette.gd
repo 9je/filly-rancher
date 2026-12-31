@@ -996,7 +996,7 @@ func play_shot() -> Array:
 	if st == &"run" and _look_till > play_t:
 		# (From over the camera, as it looks: she stood before the ring.)
 		shot_fades = false
-		return [cam.global_position - facing * 2.6 + Vector3(0, 4.4, 0), your_mark() + Vector3(0, 0.4, 0)]
+		return [cam.global_position - facing * 5.0 + Vector3(0, 4.6, 0), your_mark() + Vector3(0, 0.4, 0)]
 	return []
 
 
@@ -1040,7 +1040,7 @@ func task() -> String:
 			return "Jump in the ring at flash" if high > 0.0 else "Freeze in the yellow ring"
 		&"look", &"reveal", &"album":
 			return "Look at your picture"
-	return "E when the walking pony fits" if stage == 1 and turn_kind == &"moon" else "E, then run into the picture"
+	return "E when the walking pony fits" if stage == 1 and turn_kind == &"moon" else "Press E and run into picture"
 
 
 func bot(want_win: bool) -> Dictionary:

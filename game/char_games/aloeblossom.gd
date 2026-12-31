@@ -43,6 +43,7 @@ var jet_life := 6.0
 var spout: Node3D
 var _spout_tw: Tween
 var jet_cue: Decal
+var jet_hoop: Sprite3D
 ## Up on a jet (and not down yet); how long off the ground.
 var flying := false
 var air_t := 0.0
@@ -199,6 +200,13 @@ func _open_jet(at: Vector3) -> void:
 		jet_cue = ground_cue(jet, Color(1.0, 0.85, 0.3), 0.95, 2.0)
 	jet_cue.visible = true
 	jet_cue.global_position = jet
+	# (And a hoop over the foam: under a heap of it the light was not to be seen.)
+	if jet_hoop == null:
+		jet_hoop = glow_sprite(&"hoop", jet, 2.4, Color(1.0, 0.82, 0.2))
+		jet_hoop.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		jet_hoop.axis = Vector3.AXIS_Y
+	jet_hoop.visible = true
+	jet_hoop.global_position = jet + Vector3(0, 0.75, 0)
 	spout.visible = true
 	spout.global_position = jet - Vector3(0, 0.05, 0)
 	_spout_to(0.05)
@@ -208,6 +216,7 @@ func _close_jet() -> void:
 	jet = Vector3.INF
 	if jet_cue != null:
 		jet_cue.visible = false
+		jet_hoop.visible = false
 
 
 ## It wells up, simmering and throwing bubbles, till somepony steps on it.

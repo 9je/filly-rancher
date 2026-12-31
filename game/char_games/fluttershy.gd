@@ -465,6 +465,8 @@ func _live(delta: float) -> void:
 				var hops := 2.0 if b.st == &"bolt" else 1.0
 				n.global_position = (b.from as Vector3).lerp(to, k) + Vector3(0, absf(sin(k * PI * hops)) * (0.4 if hops > 1.0 else 0.8), 0)
 				_ears(b, 1.3, delta)
+				if b.st == &"bolt":
+					(b.cue as Node3D).global_position = on_ground(n.global_position)
 				n.rotation.x = 0.0
 				if k >= 1.0:
 					if b.st == &"bolt":
@@ -853,7 +855,8 @@ func _hop_off(b: Dictionary, how_far: float) -> void:
 	var way := (b.to as Vector3) - n.global_position
 	n.rotation.y = atan2(-way.x, -way.z)
 	_light(b, CALM, 1.0)
-	(b.cue as Node3D).visible = false
+	# (Its light goes with it, yellow: a bunny off with none was one you had lost.)
+	GroundCueScript.set_color(b.cue as Decal, WARY)
 	scene_cue(&"pinkie_squeak", -6.0, 1.7)
 	puff(n.global_position + Vector3(0, 0.2, 0), 0.9, Color(0.85, 0.95, 0.7, 0.7))
 

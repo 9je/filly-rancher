@@ -503,7 +503,7 @@ func play_shot() -> Array:
 	if t < _shot_until:
 		return _shot
 	# (Him in front, the stand beyond: where from and where to.)
-	return LookHere.wide(self, home, stand + face * 1.0, 2.8) if pie.is_empty() and eaten == 0 and phase == &"play" else []
+	return LookHere.wide(self, home, stand + face * 1.0, 2.8) if trips == 0 and st == &"run" and phase == &"play" else []
 
 
 func can_ask() -> bool:
