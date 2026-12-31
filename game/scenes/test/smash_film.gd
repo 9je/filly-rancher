@@ -63,8 +63,10 @@ func _run() -> void:
 		return
 	if _arg("lens", "side") == "side" or _arg("find") != "":
 		b.set("eye", (ranch.get("_rig") as Object).call("get_camera"))
-	(load("res://scenes/test/frames.gd") as Script).call("on", self)
-	var which := _arg("spots", "15,17,18").split(",")
+	if _arg("frames") != "" and DisplayServer.get_name() != "headless":
+		DirAccess.make_dir_recursive_absolute(_arg("frames"))
+		RenderingServer.frame_post_draw.connect(_snap)
+	var which := _arg("spots", "10,11,12").split(",")
 	var n := 0
 	for race in _arg("race", "earth,pegasus,unicorn").split(","):
 		var look: PlayerLook = (ranch.get("_game_state") as Object).get("player")
@@ -83,11 +85,31 @@ func _run() -> void:
 	quit()
 
 
+## A few of each: from the key to the pieces lying.
+func _snap() -> void:
+	if not _watch:
+		return
+	_n += 1
+	if _n % int(_arg("every", "4")) != 0 or _n > int(_arg("till", "110")):
+		return
+	var img := root.get_texture().get_image()
+	img.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+	img.save_jpg("%s/f_%04d.jpg" % [_arg("frames"), _shot], 0.88)
+	_shot += 1
+
+
+var _n := 0
+var _shot := 0
+
+
 ## A day and a spot with that in it.
 func _find(b: Node3D, what: String) -> int:
-	for d in range(3, 400):
+	for d in range(1, 400):
 		for i in (b.get("SPOTS") as Array).size():
 			if what == "pony" and int(b.call("hides_in", d)) == i or what != "pony" and String(b.call("inside", i, d)[0]) == what and int(b.call("hides_in", d)) != i:
+				# (The ranch tells it the day, so it is the ranch's day that is set.)
+				var world: Object = (b.get("ranch") as Object).get("_world")
+				world.set("_elapsed", 1200.0 * d + 300.0)
 				b.call("tick", 1, d)
 				for k in 60:
 					await process_frame
@@ -100,7 +122,7 @@ func _go(ranch: Node3D, b: Node3D, player: CharacterBody3D, race: String, i: int
 	var at: Vector3 = b.call("g", Vector3(s[0], 0, s[1]))
 	var front := Vector3(sin(s[2]), 0, cos(s[2]))
 	var side := front.cross(Vector3.UP)
-	var way := (-front * 0.75 + side * 0.65).normalized()
+	var way := (-front + side * float(_arg("slant", "0"))).normalized()
 	player.global_position = b.call("g", at - way * 5.0, 0.2)
 	player.velocity = Vector3.ZERO
 	(ranch.get("_rig") as Object).call("reset_look", atan2(-way.x, -way.z))
@@ -117,8 +139,16 @@ func _go(ranch: Node3D, b: Node3D, player: CharacterBody3D, race: String, i: int
 	RI.release(&"move_forward")
 	if _arg("lens", "side") == "side":
 		lens.current = true
-		var mid := at + Vector3(0, 0.9, 0) - way * 0.4
-		lens.look_at_from_position(mid - way.cross(Vector3.UP) * 6.4 + Vector3(0, 0.9, 0) - way * 1.2, mid + way * 0.9)
+		way = (at - player.global_position) * Vector3(1, 0, 1)
+		way = way.normalized()
+		var mid := at + Vector3(0, 0.85, 0) + way * 0.35
+		var best := 0.0
+		for turn: float in [1.0, -1.0, 0.75, -0.75, 0.5, -0.5]:
+			var to := (-way).rotated(Vector3.UP, turn * PI * 0.5)
+			var far: float = b.call("_wall", mid, to, 5.2)
+			if far > best + 0.4:
+				best = far
+				lens.look_at_from_position(mid + to * (far - 0.4) + Vector3(0, 0.6, 0), mid)
 	for k in 20:
 		await physics_frame
 	var hud := ranch.get_node_or_null(^"HUD")
@@ -127,6 +157,7 @@ func _go(ranch: Node3D, b: Node3D, player: CharacterBody3D, race: String, i: int
 	var had: int = (b.get("had") as Array).size()
 	worst = 0.0
 	_watch = true
+	_n = 0
 	RI.press(&"interact")
 	for k in 100 if _has("hold") else 4:
 		await physics_frame

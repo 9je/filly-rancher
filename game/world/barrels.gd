@@ -31,13 +31,14 @@ const BARREL := &"sm_barrel"
 const CRATE := &"sm_crate"
 ## x, z, which way its front looks, what.
 const SPOTS: Array[Array] = [
-	# The ranch: the barn's long side, the farmhouse, the Market's ends, the Depot. (None by a door: a look at each, 2026-12-31.)
+	# The ranch: the barn's long side, the farmhouse, the Market's ends. (None by a door, in the Depot's reach, or in a gap: a look
+	# at each and scenes/test/smash_play.gd --part=paths, 2026-12-31.)
 	[-89.6, -30.0, 1.4, CRATE], [-66.7, -32.4, 1.7, BARREL], [-66.8, -31.0, 1.3, BARREL], [-64.0, -15.8, 3.1, CRATE], [-59.0, 14.1, 0.1, BARREL],
-	[-57.6, 14.3, -0.2, CRATE], [-86.0, 1.0, 1.57, BARREL],
+	[-57.6, 14.3, -0.2, CRATE],
 	# The town.
-	[-31.0, -28.6, -0.23, BARREL], [-29.9, -9.0, 0.5, CRATE], [-18.0, -8.0, -0.14, BARREL], [-11.8, -10.7, 1.7, CRATE], [2.2, -10.6, -2.46, BARREL],
+	[-31.0, -28.6, -0.23, BARREL], [-29.9, -9.0, 0.5, CRATE], [-11.8, -10.7, 1.7, CRATE], [2.2, -10.6, -2.46, BARREL],
 	[-4.6, 0.4, 2.27, CRATE], [-17.0, 1.0, 0.66, BARREL], [-21.0, 6.0, -0.73, BARREL], [-26.7, 9.4, -2.64, CRATE], [-7.0, -37.4, 0.44, BARREL],
-	[-1.7, -33.4, -0.73, CRATE], [6.0, 24.6, 0.27, BARREL],
+	[-1.7, -33.4, -0.73, CRATE],
 ]
 const BACK_AFTER := 2
 const REACH := 2.35
@@ -115,13 +116,38 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, ground: Callable) -> void:
 	player = player_
 	ground_fn = ground
 	_rng.seed = 7
-	for id: StringName in [BARREL, CRATE, &"sm_lid", &"sm_lid_half", &"sm_hoop", &"sm_stave_a", &"sm_stave_b", &"sm_board_a", &"sm_board_b", &"sm_band", &"sm_bit",
-			&"apple", &"ursa_hay", &"carrot", &"daisy", &"hy_frog", &"tw_anvil", &"odd_smarty", &"tw_piano", &"dr_chicken", &"wind_curl"]:
-		GameProps.keep(id)
-	for f: String in SOUNDS:
-		_sounds[f] = load("res://assets/audio/scenes/%s.wav" % f)
 	for i in SPOTS.size():
 		_todo.append(i)
+
+
+const PIECES: Array[StringName] = [&"sm_lid", &"sm_lid_half", &"sm_hoop", &"sm_stave_a", &"sm_stave_b", &"sm_board_a", &"sm_board_b", &"sm_band"]
+const MODELS: Array[StringName] = [BARREL, CRATE, &"sm_bit", &"apple", &"ursa_hay", &"carrot", &"daisy", &"hy_frog", &"tw_anvil", &"odd_smarty", &"tw_piano",
+	&"dr_chicken", &"wind_curl"]
+var _ready_n := 0
+var _is_ready := false
+
+
+## All that the first blow needs, one thing at a time as you play: read and made at the blow itself it was a hitch. True when it is all there.
+func _make_ready() -> bool:
+	var n := _ready_n
+	_ready_n += 1
+	if n < MODELS.size():
+		GameProps.keep(MODELS[n])
+		return false
+	n -= MODELS.size()
+	if n < PIECES.size():
+		_mesh(PIECES[n])
+		return false
+	n -= PIECES.size()
+	if n < SOUNDS.size():
+		_sounds[SOUNDS[n]] = load("res://assets/audio/scenes/%s.wav" % SOUNDS[n])
+		return false
+	n -= SOUNDS.size()
+	if n == 0:
+		_make_star()
+		GroundCueScript.picture(&"puff")
+		return false
+	return true
 
 
 func g(p: Vector3, up := 0.0) -> Vector3:
@@ -380,7 +406,11 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _todo.is_empty() and day >= 0 and Pace.may():
+	if not _is_ready and Pace.may():
+		var t1 := Time.get_ticks_usec()
+		_is_ready = _make_ready()
+		Pace.took(t1)
+	elif not _todo.is_empty() and day >= 0 and Pace.may():
 		var t0 := Time.get_ticks_usec()
 		for k in _todo.size():
 			var s: Array = SPOTS[_todo[k]]
@@ -748,7 +778,7 @@ static var _star: ArrayMesh
 static var _white: StandardMaterial3D
 
 
-func _rays(at: Vector3, big: float) -> void:
+func _make_star() -> void:
 	if _star == null:
 		_star = ArrayMesh.new()
 		var pts := PackedVector3Array()
@@ -769,6 +799,10 @@ func _rays(at: Vector3, big: float) -> void:
 		_white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_white.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_white.albedo_color = Color(1.7, 1.68, 1.55)
+
+
+func _rays(at: Vector3, big: float) -> void:
+	_make_star()
 	var m := MeshInstance3D.new()
 	m.mesh = _star
 	m.material_override = _white
