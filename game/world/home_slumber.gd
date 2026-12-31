@@ -41,7 +41,7 @@ const GAP := 4
 const PAY := 25
 const NEAR := 40.0
 const FAR := 62.0
-const PALE := Color(0.76, 0.90, 0.95)
+const PALE := Color(0.50, 0.78, 0.96)
 const PARTIES: Array[Array] = [[&"mud", &"pillows"], [&"story", &"dare", &"branch"], [&"pillows", &"story"], [&"mud", &"dare"], [&"story", &"pillows", &"branch"], [&"dare", &"mud"]]
 ## Along the fence from the gate's middle, and out from it.
 const BOOK := Vector2(-3.7, 2.7)
@@ -97,6 +97,9 @@ var _flash: OmniLight3D
 var _shadow: MeshInstance3D
 var _down: Array[Node3D] = []
 var _n := 0
+## Npc -> whom she was following, or null.
+var _aside := {}
+var _aside_t := 0.0
 var _s := {}
 
 
@@ -507,6 +510,7 @@ func _over() -> void:
 	step = &""
 	_then = []
 	_free_you()
+	_all_back()
 	if cards != null:
 		cards.call("put_away")
 	for k in ["cues", "flying", "held", "fx"]:
@@ -557,6 +561,7 @@ func _physics_process(delta: float) -> void:
 			_pick(randi() % 3)
 	elif _hold != Vector3.INF:
 		_free_you()
+	_clear_the_yard(delta)
 	if step != &"book":
 		var f := StringName("_run_" + String(step))
 		if has_method(f):
@@ -569,6 +574,30 @@ func _physics_process(delta: float) -> void:
 			(row[1] as Callable).call()
 			if not busy:
 				return
+
+
+## Whoever comes by (Fennel, Marigold, Tumble at your heels) looks on from the side: they stood in the middle of the pillows.
+func _clear_the_yard(delta: float) -> void:
+	_aside_t -= delta
+	if _aside_t > 0.0 or not ranch.is_inside_tree():
+		return
+	_aside_t = 0.6
+	for n: Node in get_tree().get_nodes_in_group(Npc.GROUP):
+		var p := n as Npc
+		if p == null or not p.is_visible_in_tree() or Yard._flat(p.global_position, at(Vector2(-1.0, 3.5))) > 6.0 and not _aside.has(p):
+			continue
+		if not _aside.has(p):
+			_aside[p] = p.follow_target if p.mode == Npc.Mode.FOLLOW else null
+		var to := at(Vector2(6.6 + 0.4 * (_aside.keys().find(p) % 2), 2.6 + 1.5 * _aside.keys().find(p)))
+		if Yard._flat(p.global_position, to) > 0.8 and (p.mode != Npc.Mode.WALK_TO or p.walk_target.distance_to(to) > 0.5):
+			p.set_mode_walk_to(to)
+
+
+func _all_back() -> void:
+	for p: Variant in _aside:
+		if is_instance_valid(p) and is_instance_valid(_aside[p]):
+			(p as Npc).set_mode_follow(_aside[p])
+	_aside.clear()
 
 
 func _free_you() -> void:
