@@ -48,7 +48,12 @@ def name_of(tag, where):
     """What the table calls it, or None for what the probe did itself (it jumps, it waits)."""
     if "PROBE" in where:
         return None
+    if where == "scene":
+        return "scene that was on at the start"
     if re.match(r"(game|story|scene|place|menu) ", where):
+        # (The ride itself is played under a scene's lens.)
+        if where == "scene hurricane:_play":
+            return "story the hurricane"
         # "scene file:function" is one scene a file.
         return where.split(":")[0]
     if tag in OLD:
