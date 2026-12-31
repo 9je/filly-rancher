@@ -84,9 +84,9 @@ static func say(cin: Cinematic, who: Npc, key: StringName, secs: float) -> void:
 			return
 	if who != null and is_instance_valid(who):
 		who.set_talking(true, 0.55)
-		who.get_tree().create_timer(secs, false).timeout.connect(func() -> void:
+		who.create_tween().tween_callback(func() -> void:
 			if is_instance_valid(who):
-				who.set_talking(false))
+				who.set_talking(false)).set_delay(secs)
 
 
 ## A line `lead` seconds into a shot, as a shot `call`.
@@ -213,9 +213,8 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 					tumble.walk_speed = 4.2
 					tumble.set_mode_walk_to(tumble_to)
 				say_after(cin, tumble, &"hi", 2.6, 2.4).call()
-				cin.get_tree().create_timer(2.6, false).timeout.connect(func() -> void:
-					if tumble != null and is_instance_valid(tumble):
-						tumble.act(&"happy", &"jump"))},
+				if tumble != null and is_instance_valid(tumble):
+					tumble.create_tween().tween_callback(func() -> void: tumble.act(&"happy", &"jump")).set_delay(2.6)},
 	]
 	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	StageActor.restore_set(aside)
@@ -226,9 +225,9 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 		mayor.set_talking(false)
 		mayor.global_position = back + Vector3(0, 0.1, 0)
 		mayor.set_mode_walk_to(ground.call(p + fwd * 30.0 + side * 12.0))
-		mayor.get_tree().create_timer(14.0, false).timeout.connect(func() -> void:
+		mayor.create_tween().tween_callback(func() -> void:
 			if is_instance_valid(mayor):
-				mayor.queue_free())
+				mayor.queue_free()).set_delay(14.0)
 	if tumble != null and is_instance_valid(tumble):
 		tumble.remove_meta(&"in_scene")
 		if face(tumble) != null:

@@ -763,6 +763,7 @@ static func _horn(body: Node3D, coat: Color) -> void:
 	var sk := skeleton(body)
 	for m: MeshInstance3D in donor.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh != null and m.mesh.surface_get_material(0).resource_name == "horn":
+			PartGraft.fit_skin(m, m.get_node(m.skeleton) as Skeleton3D, sk)
 			m.get_parent().remove_child(m)
 			m.owner = null
 			sk.add_child(m)
