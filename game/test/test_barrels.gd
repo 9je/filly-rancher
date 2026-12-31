@@ -337,3 +337,61 @@ func test_it_is_paid_when_it_bursts() -> void:
 	for k in 200:
 		b.call("_process", 1.0 / 60.0)
 	assert_eq(ranch.paid, all, "and not once more when they reach you")
+
+
+## Seen in a film, 2026-12-31: out of a barrel you broke at your hooves she sat with her muzzle in yours, and she left past you, through you.
+func test_who_comes_out_keeps_off_you_and_off_the_walls() -> void:
+	you.global_position = Vector3(1.1, 0, 40)
+	var at := Vector3(0, 0, 40)
+	# A house behind it, as behind most of them.
+	_solid(Vector3(-1.6, 1, 40), Vector3(1, 2, 14))
+	await wait_physics_frames(3)
+	var sits: Vector3 = b.call("_sits_at", at)
+	assert_gte(sits.distance_to(you.global_position), 1.8, "muzzle to muzzle")
+	assert_false(_in_something(sits), "in the wall")
+	var away: Vector3 = b.call("_leaves_to", sits)
+	assert_gt(sits.distance_to(away), 5.0, "she gets somewhere")
+	for k in 41:
+		var p := sits.lerp(away, k / 40.0)
+		if p.distance_to(you.global_position) < 1.25 or _in_something(p):
+			fail_test("through you, or a wall, at %s" % p)
+			break
+
+
+## And where the picture has her beside you: she sat behind you for all she had to say (coordinator's look, 2026-12-31).
+func test_who_comes_out_is_seen_past_you() -> void:
+	you.global_position = Vector3(0, 0, 41.1)
+	var lens := Camera3D.new()
+	add_child_autofree(lens)
+	lens.look_at_from_position(Vector3(0, 2.2, 46), Vector3(0, 1, 41))
+	b.set("eye", lens)
+	await wait_physics_frames(2)
+	assert_false(b.call("_clear_of_you", Vector3(0, 0, 39.2)), "straight behind you is not seen")
+	var sits: Vector3 = b.call("_sits_at", Vector3(0, 0, 40))
+	assert_true(b.call("_clear_of_you", sits), "behind you, at %s" % sits)
+	assert_between(sits.distance_to(you.global_position), 1.8, 3.2)
+	b.set("eye", null)
+
+
+## Nor does the next barrel's card lie over her face while she speaks, nor E break it.
+func test_no_other_barrel_while_she_has_her_say() -> void:
+	_by(3)
+	_solid(you.global_position + Vector3(0, -0.5, 0), Vector3(1, 1, 1))
+	var ball := CollisionShape3D.new()
+	ball.shape = SphereShape3D.new()
+	ball.position.y = 0.55
+	you.add_child(ball)
+	you.collision_mask = 0xffffffff
+	await wait_physics_frames(2)
+	for k in 20:
+		you.velocity = Vector3(0, -3, 0)
+		you.move_and_slide()
+		if you.is_on_floor():
+			break
+	assert_eq(b.call("offer", you.global_position), "smash", "nothing on: it is offered")
+	var her := StageActor.new()
+	b.set("_telling", her)
+	assert_eq(b.call("offer", you.global_position), "")
+	assert_false(b.call("use"), "nor broken without a card")
+	her.free()
+	assert_eq(b.call("offer", you.global_position), "smash", "she is gone: offered again")
