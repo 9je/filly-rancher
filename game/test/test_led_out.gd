@@ -45,3 +45,11 @@ func test_it_takes_its_turn() -> void:
 	yard.room = true
 	it.tick(1)
 	assert_eq(it.shows, 1)
+
+
+## The slip on the covered board began 5 s after a talk with Fennel, for whoever ran into the barn (the watch, 2026-12-31).
+func test_the_slip_on_the_board_waits_for_its_turn_too() -> void:
+	var src := FileAccess.get_file_as_string("res://world/heist_board.gd")
+	var at := src.find("\t\t\t_slip()")
+	assert_gt(at, 0)
+	assert_string_contains(src.substr(at - 200, 200), '"by_itself"')
