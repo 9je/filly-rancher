@@ -1254,7 +1254,7 @@ func _jump_on() -> void:
 			ok = bool(j.call("game", StringName(id)))
 		"place":
 			ok = await _to_place(j, id)
-	if not _there():
+	if not _there() or _over and not ok:
 		return
 	_jump_at += t - float(_jump.t)
 	if ok:
