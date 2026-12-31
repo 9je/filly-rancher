@@ -1354,13 +1354,17 @@ const SOUNDS := {"skid": "strays/pat", "pop": "strays/pop", "jingle": "strays/ji
 	"ursa/crash": "ursa/crash", "ursa/far_step": "ursa/far_step", "ursa/sniff": "ursa/sniff"}
 
 
+## Kept once heard: read from the disk again for every hoof and bounce it was a file read in the middle of play.
+var _heard := {}
 func snd(id: String, at: Vector3, db := 0.0, reach := 9.0, pitch := 0.0) -> void:
 	var path := "res://assets/audio/scenes/%s.wav" % SOUNDS.get(id, "apple/" + id)
 	if not ResourceLoader.exists(path):
 		push_warning("apple_story: no sound %s" % path)
 		return
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load(path)
+	if not _heard.has(path):
+		_heard[path] = load(path)
+	p.stream = _heard[path]
 	p.volume_db = db
 	p.unit_size = reach
 	p.max_distance = reach * 8.0

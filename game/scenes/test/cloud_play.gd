@@ -62,6 +62,9 @@ func _run() -> void:
 	rig = ranch.get("_rig")
 	city = ranch.call("cloudsdale")
 	tale = city.get("shift")
+	if "--dread" in args:
+		# (The last day's gray, which has to stay in the valley.)
+		(ranch.get("world_tone") as WorldTone).snap(1.0)
 	work = tale.get("stations")
 	city.set("force_open", true)
 	if "--sent" in args:

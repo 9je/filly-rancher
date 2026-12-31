@@ -195,8 +195,12 @@ func _press_e(wait: Callable, what: String) -> bool:
 func _salt() -> void:
 	var salt := tale.get("salt") as Node3D
 	mark("salt: in from the street")
+	var most := 7
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--spots="):
+			most = a.substr(8).to_int()
 	await walk(Vector2(-3.0, 1.6), 0.9)
-	for spot: Vector2 in [Vector2(-13.4, 0.9), Vector2(-12.9, 3.6), Vector2(-13.3, -0.6), Vector2(-13.0, 2.2), Vector2(-13.2, 4.8), Vector2(-13.6, 0.4), Vector2(-13.1, 1.4)]:
+	for spot: Vector2 in ([Vector2(-13.4, 0.9), Vector2(-12.9, 3.6), Vector2(-13.3, -0.6), Vector2(-13.0, 2.2), Vector2(-13.2, 4.8), Vector2(-13.6, 0.4), Vector2(-13.1, 1.4)] as Array[Vector2]).slice(0, most):
 		await walk(Vector2(-10.6, 1.6), 0.7, Callable(), 14.0)
 		await walk(spot, 0.45, Callable(), 6.0)
 		_what = "at %s" % spot

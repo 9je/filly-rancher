@@ -764,6 +764,11 @@ func here() -> Vector3:
 ## round you that is wider than the lens stands off, beyond you and to the right; when you turn about she goes round it, and what
 ## of it lies behind the lens is behind the lens. Over your head at all times.
 const RING := 7.0
+## She picks up speed (she stood at the dock, and in the next frame she was going 42 m/s: played, 2026-12-31), and tops out at a
+## bit more than you can run.
+const PICKS_UP := 26.0
+const TOP := 17.0
+var _pace := 0.0
 const ASIDE := 0.62
 static func beside_you(at: Vector3, you: Vector3, lens: Vector3, ahead: Vector3, delta: float) -> Vector3:
 	var off := at - you
@@ -781,6 +786,14 @@ static func beside_you(at: Vector3, you: Vector3, lens: Vector3, ahead: Vector3,
 	return you + Vector3(cos(now) * far, up, sin(now) * far)
 
 
+func _flies(to: Vector3, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var way := to - guide.global_position
+	_pace = minf(way.length() / delta, minf(TOP, _pace + PICKS_UP * delta))
+	guide.global_position += way.limit_length(_pace * delta)
+
+
 ## Flying along with you, where you can see her.
 func _escort(delta: float) -> void:
 	if guide == null or not guide.visible:
@@ -789,7 +802,7 @@ func _escort(delta: float) -> void:
 	if cam == null:
 		return
 	if mode != "climb":
-		guide.global_position = beside_you(guide.global_position, player.global_position, cam.global_position, -cam.global_basis.z, delta)
+		_flies(beside_you(guide.global_position, player.global_position, cam.global_position, -cam.global_basis.z, delta), delta)
 		_turn(guide, player.global_position, 1.0 - exp(-5.0 * delta))
 		return
 	var p := here()
@@ -798,7 +811,7 @@ func _escort(delta: float) -> void:
 	while i < steps.size() and p.z < (steps[i] as Vector3).z + 2.4:
 		i += 1
 	var goal: Vector3 = city.call("at", (steps[i] as Vector3) + Vector3(2.8, 2.0, -1.0) if i < steps.size() else Vector3(2.5, 9.6, 19.0))
-	guide.global_position = guide.global_position.lerp(goal, 1.0 - exp(-2.6 * delta))
+	_flies(guide.global_position.lerp(goal, 1.0 - exp(-2.6 * delta)), delta)
 	_turn(guide, player.global_position, 1.0 - exp(-5.0 * delta))
 
 
@@ -1597,9 +1610,13 @@ static func yaw_to(a: Vector3, b: Vector3) -> float:
 	return atan2(-(b.x - a.x), -(b.z - a.z))
 
 
+## Kept once heard: read from the disk again for every hoof and bounce it was a file read in the middle of play.
+var _heard := {}
 func snd(id: String, at: Vector3, db := 0.0, reach := 9.0, pitch := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load("res://assets/audio/scenes/%s.wav" % (id if "/" in id else "cloud/" + id))
+	if not _heard.has(id):
+		_heard[id] = load("res://assets/audio/scenes/%s.wav" % (id if "/" in id else "cloud/" + id))
+	p.stream = _heard[id]
 	p.volume_db = db
 	p.unit_size = reach
 	p.max_distance = reach * 8.0
