@@ -9,6 +9,7 @@ extends "res://char_games/char_game.gd"
 ## sings. She opens her mouth for it. In the chorus the notes that are not called are small.
 ## (2026-12-22: it was the three notes and no more, and the pads were flat rings nobody saw.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 ## As wide as the pad ever glows (1.1 left its bright edge counting for nothing).
 const PAD_R := 1.5
@@ -194,6 +195,7 @@ func start_play() -> void:
 		_lit(k, false)
 	_your_turn()
 	pony_face(player.global_position)
+	LookHere.at(self, (pads[1] as Node3D).global_position)
 
 
 ## Standing on a pad as her song ends: the right one counts there and then (owner, 2026-12-24: "not always
@@ -374,6 +376,12 @@ func reset_round() -> void:
 func make_easier() -> void:
 	pad_r = PAD_R * 1.25
 	beat_len *= 1.4
+
+
+func task() -> String:
+	if phase == &"show" or replay_t >= 0.0:
+		return "Watch which notes she sings"
+	return "Step on the note that lights" if stage == 2 else "Step on them in her order"
 
 
 func bot(want_win: bool) -> Dictionary:

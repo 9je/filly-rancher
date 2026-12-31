@@ -20,6 +20,7 @@ extends "res://char_games/char_game.gd"
 ## (2026-12-30: three jumps, and no more.)
 ## HARDER LATER (tier): more crates to start with, a shorter lip to hit, a faster run-up needed.
 
+const LookHere := preload("res://world/look_here.gd")
 const NEED := 2
 const CrittersScript := preload("res://encounters/critters.gd")
 const AMBER := Color(1.0, 0.7, 0.3)
@@ -274,13 +275,20 @@ func show_from() -> Vector3:
 var _side_shot := Vector3.INF
 
 
+## Where you come down, past the last crate.
+var _down_cue: Node3D
+var _down_for := -1
+
+
 func start_play() -> void:
 	launched = false
 	_was = -1.0
 	_cue.visible = true
+	_down_cue = marker(_beyond() + dir * 0.6)
 	# She waits off to the side of the landing, to watch.
 	pony_to(_beyond() + side * 2.4, 4.0)
 	say("Your turn! Jump at the top!")
+	LookHere.at(self, lip)
 
 
 # --- play -----------------------------------------------------------------------------
@@ -316,6 +324,11 @@ func _seat_hen() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	read_ahead(PROPS)
+	if is_instance_valid(_down_cue):
+		_down_cue.visible = part_now == &"jump"
+		if _down_for != crates.size():
+			_down_for = crates.size()
+			_down_cue.global_position = on_ground(_beyond() + dir * 0.6)
 	if part_now != &"jump":
 		st_t += delta
 		if part_now == &"pipe":
@@ -462,6 +475,19 @@ func make_easier() -> void:
 		return  # (`eased`: more time at the top, pins closer together.)
 	lip_len = maxf(lip_len, 2.0)
 	min_speed = 2.0
+
+
+func act_word() -> String:
+	return "Kick" if part_now == &"bowl" else ("Push" if part_now == &"pipe" else "Jump")
+
+
+func task() -> String:
+	match part_now:
+		&"pipe":
+			return "Press E at bottom and top" if st in [&"ride", &"her"] else "Get on her scooter"
+		&"bowl":
+			return "Line up behind her, press E"
+	return "Run up the ramp, press E"
 
 
 func bot(want_win: bool) -> Dictionary:

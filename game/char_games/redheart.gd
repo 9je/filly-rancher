@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## Redheart": impatient with troublemakers and gentle with the sick; Ponyville Hospital's nurse for "sudden stampedes to baking gone
 ## awry". (2026-12-30: it was the first part, the same three patients, and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const ITEMS: Array[StringName] = [&"bandage", &"medicine", &"splint"]
 const NAMES := ["Bandage!", "Medicine!", "Splint!"]
@@ -271,6 +272,7 @@ func start_play() -> void:
 	pony_to(_her_post(), 4.0)
 	say("Your turn, dear!")
 	next_t = 0.1
+	LookHere.at(self, c)
 
 
 # --- play ---------------------------------------------------------------------------------
@@ -418,6 +420,19 @@ func hop_once(n: Node3D) -> void:
 	var tw := n.create_tween()
 	tw.tween_property(n, "global_position:y", y + 0.6, 0.16).set_ease(Tween.EASE_OUT)
 	tw.tween_property(n, "global_position:y", y, 0.16).set_ease(Tween.EASE_IN)
+
+
+func act_word() -> String:
+	return "Take"
+
+
+func task() -> String:
+	match part_now:
+		&"hush":
+			return "Push the pink pony away"
+		&"dose":
+			return "Get the mattress under them"
+	return "Take the matching cure with E" if held < 0 or phase == &"show" else "Run it to the sick patient"
 
 
 func bot(want_win: bool) -> Dictionary:

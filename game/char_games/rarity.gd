@@ -25,6 +25,7 @@ extends "res://char_games/char_game.gd"
 ## not. In the show the bush is a bush, and a dog is in it.)
 ## (Before 2026-12-25: five lights on the grass and a magpie. The digging, her lights and the thief who doubles back stay.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SmashScript := preload("res://world/smash.gd")
 const SpikeScript := preload("res://world/spike_actor.gd")
 const CUTS: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart"]
@@ -581,6 +582,7 @@ func start_play() -> void:
 		spike.global_position = _spike_spot()
 		_spike_face(c)
 	pony_to(stand, 3.0)
+	LookHere.at(self, cart_at.lerp(_nearest_spot(player.global_position).get("at", c), 0.6))
 
 
 func _go(to: StringName) -> void:
@@ -1426,6 +1428,29 @@ func make_easier() -> void:
 
 func hint_point() -> Vector3:
 	return spots[0].at if not spots.is_empty() else Vector3.INF
+
+
+func act_word() -> String:
+	if st == &"bush":
+		return "Reach in"
+	return "Dig" if _stuck_paw().is_empty() else "Stomp"
+
+
+func task() -> String:
+	if phase == &"show":
+		return "Dig up glowing gems with E"
+	match st:
+		&"bush":
+			return "Reach into the bush with E"
+		&"run":
+			return "Catch the gem thief"
+		&"whine":
+			return "Take the gems from the paws"
+		&"heist", &"home":
+			return "Watch the cart"
+	if not _stuck_paw().is_empty():
+		return "Stomp the paw with E"
+	return "Dig up glowing gems with E" if mine.is_empty() else "Take your gems to the cart"
 
 
 func bot(want_win: bool) -> Dictionary:

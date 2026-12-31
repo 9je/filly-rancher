@@ -19,6 +19,7 @@ extends "res://char_games/char_game.gd"
 ## under it; "My pie! You saved it! Thanks!"; and he puts his whole face in it, crumbs everywhere.
 ## (Before 2026-12-25: four pies, one more bird each time. That is part 1 and stays.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const SmashScript := preload("res://world/smash.gd")
 ## A strike: this long from the mark on the grass to the beak in it, and how near is a hit.
@@ -454,6 +455,13 @@ func demo(delta: float, s: float) -> void:
 	_fly(delta, pony)
 
 
+## Him, and the pies he is after. (It was the middle of his ground: an empty rope, and half of him.)
+func demo_focus() -> Vector3:
+	if not _built or not _todo.is_empty():
+		return Vector3.INF
+	return pony.global_position.lerp(stand, 0.4) + Vector3(0, 1.0, 0)
+
+
 func start_play() -> void:
 	pony_to(home, 9.0)
 	pony_face(stand)
@@ -461,7 +469,8 @@ func start_play() -> void:
 		(pie.n as Node).queue_free()
 		pie = {}
 	ring = marker(stand + face * 1.5)
-	say("More pie, please!")
+	say("Bring me a pie, please!")
+	LookHere.at(self, stand)
 
 
 # --- play --------------------------------------------------------------------------------------------
@@ -1124,6 +1133,21 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	cool_time = 13.0
+
+
+func act_word() -> String:
+	return "Pull" if st == &"thieves" else "Take"
+
+
+func task() -> String:
+	match st:
+		&"thieves":
+			return "Chase the pie, E when low"
+		&"hot", &"sky":
+			return "Get under the falling pie"
+		&"giant":
+			return "Take the giant pie with E" if pie.is_empty() else "Run it to him, dodge birds"
+	return "Take a pie with E" if pie.is_empty() or phase == &"show" else "Run it to him, dodge birds"
 
 
 func bot(want_win: bool) -> Dictionary:
