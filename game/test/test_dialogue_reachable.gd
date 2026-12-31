@@ -24,7 +24,7 @@ func _dialogues() -> Array:
 
 func _code_flags() -> Dictionary:
 	var flags := {}
-	var re := RegEx.create_from_string("set_flag\\(\\s*&?\"([a-z_0-9]+)\"")
+	var re := RegEx.create_from_string("set_flag\"?\\s*[(,]\\s*&?\"([a-z_0-9]+)\"")
 	var stack: Array = CODE_DIRS.duplicate()
 	while not stack.is_empty():
 		var d: String = stack.pop_back()

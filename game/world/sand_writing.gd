@@ -4,7 +4,7 @@ extends MeshInstance3D
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const ReaderScript := preload("res://systems/reader.gd")
-const LIFT := 0.035
+const LIFT := 0.045
 const COLOR := Color(0.36, 0.20, 0.13, 0.9)
 
 ## As Label3D's, so that it fades as one does.
@@ -21,6 +21,8 @@ var _mat: StandardMaterial3D
 ## `ground`: func(x, z) -> height; this node stands at the parent's origin. It touches nothing but numbers: the sums are
 ## done on a worker (four names in one frame were 295 ms, 2026-12-25), and the writing is there a few frames later.
 func write(text: String, h: float, at: Vector2, ground: Callable) -> void:
+	# (Written over: what was being worked out for the old words comes first.)
+	finish()
 	_mat = StandardMaterial3D.new()
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -39,6 +41,7 @@ func write(text: String, h: float, at: Vector2, ground: Callable) -> void:
 		_sum.call()
 		_show()
 	else:
+		set_process(true)
 		_process(0.0)
 
 
@@ -74,6 +77,8 @@ func _show() -> void:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh = m
+	else:
+		mesh = null
 	_out = {}
 
 

@@ -1206,10 +1206,8 @@ func _her_card() -> void:
 	var to: Dictionary = here[here.size() - 1]
 	for l: Dictionary in tale._card_names:
 		if l.name == hers:
-			l.name = to.name
-			(l.n as Label3D).text = to.name
-	to.name = hers
-	(to.n as Label3D).text = hers
+			tale.card_name(l, to.name)
+	tale.card_name(to, hers)
 
 
 ## Nopony is there to read it. You leave it by the card that has her name.

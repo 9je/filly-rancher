@@ -45,7 +45,7 @@ The dark part stays shown and never said (Sunny Acres' cheerful things turning u
 - **Carried on.** Moondancer is alive in Canterlot. The gala opens with Sunset at your side if you showed her the knot.
 
 **As built (2026-12-24)**: world/beach_story.gd (the want, the cord, the three ways), world/beach_after.gd (the two visits). `scenes/test/beach_after_probe.gd -- --out=DIR --parts=hello,choice,valley,lanterns,bottle [--way=laid|knot|sea] [--sent] [--bad]` plays it with real keys.
-- **The want** is in her first scene, over the empty place: it is for her friend, who has a moon on her, and she hopes hers never washes up.
+- **The want** is in her first scene, over the empty place: it is for her friend, who went to Sunny Acres too; her tag has a moon on it, and she hopes hers never washes up. (Whose the names are is said right before, in so many words, 2026-12-31.)
 - **So that the turn can be seen**: every card on the beach now has its cord cut to two short stubs (`bch_tag`), and she says so once ("They always cut the cord."). The one with the moon has all of its cord, with both gold ends on. Until you show it to her, nopony says so.
 - **The three ways** are three places to walk to: the empty place, the sea, and she, who stands a little off. The third: she stops writing, the sea takes the last names, and she packs. Its price is the rows: nopony keeps them now, and after the lanterns they go, a row a day.
 - **The valley shows it.** Showed her the cord: her cases stand by your mailbox, packed. They stay there if you send her. What she says from her pen the next day is different for each of the three.
