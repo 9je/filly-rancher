@@ -682,6 +682,8 @@ func _arrive(first: bool) -> void:
 		her.set_yaw(120.0)
 		her.clip(&"sit")
 		her.express(&"deadpan", 0.0)
+		# (A heart over her: she is the one up here who comes home with you. actors/player/catch_mark.gd)
+		her.add_to_group(&"can_win")
 	if first:
 		await _hello()
 	mode = "climb"
