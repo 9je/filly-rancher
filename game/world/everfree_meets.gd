@@ -13,12 +13,13 @@ extends "res://world/valley_place.gd"
 const PiecePace := preload("res://world/piece_pace.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const SoundsScript := preload("res://world/wild_sounds.gd")
-const JokeScript := preload("res://world/everfree_joke.gd")
 const MODELS: Array[StringName] = [&"wd_manti", &"wd_manti_nap", &"wd_pool"]
 const HEARD := "beach/pat_1 beach/pat_2 beach/pull gorge/wind strays/knock strays/pat strays/pop wild/roar wild/snore"
 const PINKIE := &"pinkiepie"
-const MANTI_Z := 43.0
-const POOL_Z := 97.0
+## Where (deep_everfree.gd CLEARINGS), clear of its trunks: his face can be seen from twelve metres before him.
+const MANTI := Vector2(-2.2, 83.0)
+const MANTI_LOOKS := Vector2(0.6, -0.8)
+const POOL := Vector2(8.1, 20.0)
 const MIST_Z := 100.0
 const NEAR := 4.2
 const MOST_KNOCKS := 7
@@ -34,6 +35,7 @@ var _asked := false
 var _todo: Array[Callable] = []
 var _up := false
 var _naps := false
+var _solid: StaticBody3D
 var _parts := {}
 var _t := 0.0
 var _busy := 0.0
@@ -42,6 +44,7 @@ var _kick := 0.0
 var _purr := 0.0
 var _knocks: Array[float] = []
 var _shake := 0.0
+var _shown := -1
 var _mist := -1.0
 var _mist_next := 0.0
 var _inside := false
@@ -64,17 +67,6 @@ func _sold() -> bool:
 	return bool((tale.get("after") as Node3D).call("sold"))
 
 
-## Its place: at the foot of the bank, `out` beyond the way's edge.
-static func place(way: GDScript, z: float, side: float, out: float) -> Vector2:
-	var b := JokeScript.bed(way, z, side)
-	for k in 30:
-		var w: Vector2 = way.call("way_at", b.x, b.y)
-		if w.x - w.y > out:
-			break
-		b.x += 0.25 * side
-	return b
-
-
 # --- laid out ------------------------------------------------------------------------------------------------------
 
 func _pieces() -> Array[Callable]:
@@ -87,11 +79,9 @@ func _lay_manti() -> void:
 	for id: String in ["Body", "Head", "Jaw", "Paw", "Thorn", "Tail"]:
 		_parts.erase(id)
 	_naps = bool(tale.call("_flag", "wood_thorn")) or _sold()
-	var q := place(deep.get_script(), MANTI_Z, -1.0, -0.6)
-	var at: Vector3 = deep.call("at", q.x, q.y, -0.04)
+	var at: Vector3 = deep.call("at", MANTI.x, MANTI.y, -0.04)
 	manti = small(put(&"wd_manti_nap" if _naps else &"wd_manti", at, 0.0, false, 1.12), 95.0)
-	# To the way, and a little to where you come from.
-	manti.rotation.y = atan2(6.0, -4.5)
+	manti.rotation.y = atan2(MANTI_LOOKS.x, MANTI_LOOKS.y)
 	for id: String in ["Body", "Head", "Jaw", "Paw", "Thorn", "Tail"]:
 		var n := manti.find_child(id + "*", true, false) as Node3D
 		if n != null:
@@ -119,31 +109,40 @@ func _lay_manti() -> void:
 	cs.position = Vector3(0, 1.4, -0.4)
 	b.add_child(cs)
 	manti.add_child(b)
+	_solid = b
 
 
 func _lay_pool() -> void:
-	var q := place(deep.get_script(), POOL_Z, -1.0, 0.4)
-	for z: float in [0.0, -2.0, 2.0, -4.0, 4.0, -6.0, 6.0]:
-		var side := place(deep.get_script(), POOL_Z + z, -1.0, 0.4)
-		if [2.6, 3.4, 4.2, 5.0].all(func(x: float) -> bool: return _clear(side + Vector2(x, 0.0))):
-			q = side
-			break
-	pool = small(put(&"wd_pool", deep.call("at", q.x, q.y, -0.05), 0.7, true, 1.0), 95.0)
+	pool = small(put(&"wd_pool", deep.call("at", POOL.x, POOL.y, -0.05), 0.7, true, 1.0), 95.0)
 	for id: String in ["Rock", "Glow"]:
 		var n := pool.find_child(id + "*", true, false) as Node3D
 		n.set_meta(&"home", n.transform)
 		_parts[id] = n
 
 
-## She can stand here.
-func _clear(q: Vector2) -> bool:
-	var ask := PhysicsShapeQueryParameters3D.new()
-	var ball := SphereShape3D.new()
-	ball.radius = 0.6
-	ask.shape = ball
-	ask.transform.origin = deep.call("at", q.x, q.y, 1.0)
-	ask.collision_mask = CollisionLayers.PROPS | CollisionLayers.TERRAIN
-	return get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
+## The first of these places for a lens, out from `at` as (aside, up, ahead) of `turn`, from which all of `see` is seen: no trunk
+## between, and not her. (The first film of it was a trunk, a heart and one red wing.)
+func _lens(at: Vector3, turn: Basis, tries: Array[Vector3], see: Array[Vector3], her: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var out: Array[RID] = []
+	if player is CollisionObject3D:
+		out.append((player as CollisionObject3D).get_rid())
+	if is_instance_valid(_solid):
+		out.append(_solid.get_rid())
+	for body in pool.find_children("*", "CollisionObject3D", true, false):
+		out.append((body as CollisionObject3D).get_rid())
+	for o in tries:
+		var from := at + turn * o
+		var good := true
+		for p in see:
+			var ask := PhysicsRayQueryParameters3D.create(from, p, CollisionLayers.PROPS | CollisionLayers.TERRAIN, out)
+			var by := Geometry3D.get_closest_points_between_segments(from, p, her, her + Vector3(0, 1.7, 0))
+			if not space.intersect_ray(ask).is_empty() or by[0].distance_to(by[1]) < 0.55 and her.distance_to(p) > 0.8:
+				good = false
+				break
+		if good:
+			return from
+	return at + turn * tries[0]
 
 
 # --- E -------------------------------------------------------------------------------------------------------------
@@ -155,7 +154,7 @@ func _far(n: Node3D) -> float:
 func offer(_p: Vector3) -> String:
 	if not _up or _busy > 0.0 or Cinematic.is_playing():
 		return ""
-	if manti.visible and _far(manti) < NEAR:
+	if manti.visible and _far(manti) < NEAR + 0.6:
 		return "scratch his ear" if _naps else "look at his paw"
 	if _far(pool) < 3.6 and _knocks.is_empty():
 		return "knock"
@@ -201,16 +200,21 @@ func _process(delta: float) -> void:
 	if not _up:
 		_come_up()
 		return
+	_t += delta
+	_pool(delta)
 	if Cinematic.is_playing():
 		return
-	_t += delta
+	# He has the sense not to be there when the hill gets up.
+	var up_ := int((tale.get("hydra") as Node3D).get("state")) >= 2
+	if not _sold() and manti.visible == up_:
+		manti.visible = not up_
+		_solid.process_mode = Node.PROCESS_MODE_DISABLED if up_ else Node.PROCESS_MODE_INHERIT
 	_busy = maxf(0.0, _busy - delta)
 	if manti.visible:
 		if _naps:
 			_nap(delta)
 		else:
 			_sulk(delta)
-	_pool(delta)
 	_drift(delta)
 
 
@@ -309,9 +313,14 @@ func _paw() -> void:
 	var fwd := manti.global_basis.z.normalized()
 	var side := manti.global_basis.x.normalized()
 	var up := Vector3.UP
-	var stand := manti.global_position + fwd * 3.5 + side * 0.9
+	var stand := manti.global_position + fwd * 3.5 + side * 2.0
 	stand.y = (deep.call("at", stand.x - (deep.get("o") as Vector3).x, stand.z - (deep.get("o") as Vector3).z) as Vector3).y + 0.03
-	var face_ := manti.global_position + up * 3.2 + fwd * 0.9
+	var face_ := manti.global_position + up * 3.35 + fwd * 1.3
+	var base := manti.global_position
+	var turn := Basis(side, up, fwd)
+	var wide := _lens(base, turn, [Vector3(-1.9, 2.1, 6.4), Vector3(-3.4, 2.3, 5.4), Vector3(-0.4, 2.5, 7.2), Vector3(4.6, 2.6, 5.6)], [face_, pad, stand + up], stand)
+	var roars := _lens(base, turn, [Vector3(0.4, 1.9, 6.6), Vector3(-1.6, 1.9, 6.0), Vector3(4.0, 2.1, 6.4), Vector3(-3.2, 2.2, 5.0)], [face_, face_ + up * 0.8], stand)
+	var licks := _lens(base, turn, [Vector3(-3.6, 2.0, 4.8), Vector3(-2.6, 2.4, 6.0), Vector3(4.8, 2.4, 5.0), Vector3(-1.2, 2.4, 6.8)], [face_, stand + up * 1.3], stand)
 	var out := func() -> void:
 		snd("beach/pull", pad, 4.0, 1.3)
 		snd("strays/pop", pad, 5.0, 1.2)
@@ -326,16 +335,16 @@ func _paw() -> void:
 	var jaw := _parts.Jaw as Node3D
 	var h0 := (head.get_meta(&"home") as Transform3D).basis.get_euler()
 	var shots: Array = [
-		{"from": pad + fwd * 2.3 - side * 1.5 + up * 0.25, "look": pad - up * 0.1, "time": 2.3, "fov": 38.0,
+		{"from": wide, "to": wide.lerp(pad, 0.16), "look": pad.lerp(face_, 0.5), "time": 2.8, "fov": 42.0,
 			"call": func() -> void:
 				head.rotation = h0 + Vector3(0.36, 0.36, 0)
 				jaw.rotation = head.rotation
 				paw.quaternion = (paw.get_meta(&"home") as Transform3D).basis.get_rotation_quaternion()
 				player.call("play_once", &"nod")
 				var tw := Cinematic.cue(self)
-				tw.tween_interval(1.35)
+				tw.tween_interval(1.7)
 				tw.tween_callback(out)},
-		{"from": stand + fwd * 2.4 + side * 1.6 + up * 0.8, "look": face_ - up * 0.5, "time": 2.3, "fov": 52.0,
+		{"from": roars, "look": face_ - up * 0.55, "time": 2.3, "fov": 46.0,
 			"call": func() -> void:
 				var tw := Cinematic.cue(self)
 				tw.tween_interval(0.55)
@@ -349,7 +358,7 @@ func _paw() -> void:
 				tw.parallel().tween_property(jaw, "rotation", h0 + Vector3(0.95, 0.12, 0), 0.14)
 				tw.tween_interval(0.95)
 				tw.tween_property(jaw, "rotation", h0 + Vector3(0.34, 0.12, 0), 0.25)},
-		{"from": stand + side * 3.0 + up * 1.3 - fwd * 0.6, "look": stand + up * 1.5 - fwd * 0.9, "time": 3.0, "fov": 46.0,
+		{"from": licks, "look": face_.lerp(stand + up * 1.3, 0.5), "time": 3.2, "fov": 48.0,
 			"call": func() -> void:
 				var tw := Cinematic.cue(self)
 				tw.tween_property(manti, "rotation:x", 0.16, 0.45).set_trans(Tween.TRANS_SINE)
@@ -364,7 +373,7 @@ func _paw() -> void:
 				tw.tween_property(manti, "rotation:x", 0.0, 0.4)},
 	]
 	tale.set("_busy", true)
-	ranch.call("_place_player", stand, atan2(fwd.x, fwd.z))
+	ranch.call("_place_player", stand, atan2(stand.x - pad.x, stand.z - pad.z))
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	tale.set("_busy", false)
 	if not is_instance_valid(manti):
@@ -393,6 +402,10 @@ func _await_away() -> void:
 func _knock() -> void:
 	_meet(&"pool")
 	_busy = 1.0
+	var her := player.global_position
+	var in_ := pool.global_position - her
+	in_.y = 0.0
+	in_ = in_.normalized()
 	var at := pool.global_position + Vector3(0, 1, 0)
 	for i in 3:
 		get_tree().create_timer(0.22 * i + 0.1).timeout.connect(func() -> void: snd("strays/knock", at, 2.0, 1.15))
@@ -402,7 +415,17 @@ func _knock() -> void:
 		n = mini(n + 1, MOST_KNOCKS)
 		_story().call("set_var", "wood_knocks", n)
 		_story().call("set_var", "wood_knock_day", today)
-	_answer(n, 2.3)
+	_answer(n, 2.0)
+	player.call("play_once", &"nod")
+	if _shown == today:
+		return
+	# Once a day she stands and watches it.
+	_shown = today
+	var turn := Basis(in_.cross(Vector3.UP), Vector3.UP, in_)
+	var rock := pool.global_position + Vector3(0, 1.1, 0)
+	var from := _lens(her, turn, [Vector3(4.0, 2.0, -0.6), Vector3(-4.0, 2.0, -0.6), Vector3(3.0, 2.3, -2.2), Vector3(-3.0, 2.3, -2.2), Vector3(1.6, 2.6, -3.4)], [rock, rock + Vector3(0, 0.6, 0), her + Vector3(0, 1.3, 0)], her)
+	ranch.call("_place_player", her, atan2(-in_.x, -in_.z))
+	await Cinematic.shared(get_tree()).play([{"from": from, "to": from.lerp(rock, 0.12), "look": rock.lerp(her + Vector3(0, 1.1, 0), 0.3), "time": 3.2 + 0.42 * n, "fov": 48.0}], {"freeze": [player], "host": ranch})
 
 
 func _answer(n: int, wait: float) -> void:
@@ -421,12 +444,15 @@ func _pool(delta: float) -> void:
 		if _knocks[i] <= 0.0:
 			_knocks.remove_at(i)
 			_shake = 1.0
-			snd("strays/knock", pool.global_position, -2.0, 0.72)
+			snd("strays/knock", pool.global_position, 1.0, 0.72)
+			for a in 3:
+				var way := TAU * (a / 3.0 + 0.13 * i) + _t
+				burst(&"star", pool.global_position + Vector3(1.4 * cos(way), 0.35, 1.4 * sin(way)), Color(0.45, 1.0, 0.95), 1, 0.5, 0.9, 0.7, 0.32)
 	_shake = maxf(0.0, _shake - delta * 4.0)
 	var rock := _parts.Rock as Node3D
 	var home: Transform3D = rock.get_meta(&"home")
-	rock.transform = home.translated(Vector3(0, 0.05 * _shake, 0))
-	rock.rotation.z = 0.02 * _shake * sin(_t * 50.0)
+	rock.transform = home.translated(Vector3(0, 0.24 * _shake, 0))
+	rock.rotation.z = 0.05 * _shake * sin(_t * 50.0)
 	(_parts.Glow as Node3D).scale = Vector3.ONE * (0.93 + 0.04 * sin(_t * 1.7) + 0.10 * _shake)
 
 
@@ -455,5 +481,5 @@ func _drift(delta: float) -> void:
 	var at: Vector3 = o + Vector3(x, 0, zz)
 	var board: float = deep.call("board", -2.0, zz)
 	at.y = o.y + (board if not is_nan(board) else (deep.call("at", x, zz) as Vector3).y - o.y) + 0.9 + 0.5 * sin(_mist * 4.3)
-	burst(&"puff", at, Color(0.36, 0.30, 0.95), 2, 0.7, 0.25, 1.3, 0.75)
-	burst(&"star", at, Color(0.78, 0.72, 1.0), 1, 0.9, 0.3, 1.1, 0.22)
+	burst(&"puff", at, Color(0.60, 0.36, 1.0), 3, 1.1, 0.3, 1.6, 1.7)
+	burst(&"star", at, Color(0.78, 0.72, 1.0), 2, 1.3, 0.4, 1.2, 0.4)
