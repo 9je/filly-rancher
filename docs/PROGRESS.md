@@ -12,10 +12,10 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 |---|---|---|
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
 | soak: MERGED 45ef6fab, on its second part (jumps, debug build, report) by 17:00 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
-| ponies (rules 2, 8): 80bcd677 in review; goes on with ponies shaking in their games, test_spawner's 12 | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
+| ponies (rules 2, 8): 80bcd677 SENT BACK 11:58 (followers surge, a dash gives up short, stand_by_gate finds nothing); then ponies shaking in their games, test_spawner | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
 | tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
-| scenes, stuck, pause (5, 7, 11): 59e7c97c in review; must merge wt-ground2 (led_out.gd conflicts) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, pause_menu, stage_actor, heist_board, human_days, story timers |
-| frames, low preset, friend log (4): befedcfb in review; its agent is done | films, wt31-low | rule_frame, frame_notes; auto_quality, perf_log, render_budget, settings |
+| scenes, stuck, pause (5, 7, 11): 59e7c97c SENT BACK 12:00 (Esc asleep opens the menu under the black sheet; voices and games run on under a pause) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, bark.gd, pause_menu, stage_actor, heist_board, human_days, story timers |
+| frames, low preset, friend log (4): befedcfb SENT BACK 12:05 (ink lines lost after a load on Lowest, the log wiped at the next start, card names). NO autoload above Updater, ever | films, wt31-low | rule_frame, frame_notes; auto_quality, friend_log, perf_log, render_budget, settings |
 | words (1), round 3: films 01_ask_r3a_0/1 | words, wt31-words | char_games/* words and counts, look_here |
 | smash: MERGED a449b6ef; still to be seen: the pony in the barrel | wild, wt31-smash | world/barrels.gd, encounters/smash_pose.gd |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; on the hats' wind, two probes, the parade you walk away from, clips cut off | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
