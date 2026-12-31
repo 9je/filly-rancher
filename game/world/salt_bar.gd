@@ -7,6 +7,7 @@ extends Node3D
 ## Flags: apple_lick (she has had the first one), apple_salt_try (she has taken him on), apple_salt (she
 ## has won once, and been paid).
 
+const HeldStill := preload("res://world/held_still.gd")
 const Kit := preload("res://world/pose_kit.gd")
 const Bark := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -253,7 +254,7 @@ func _step_up() -> bool:
 	var t := 0.0
 	var yaw := vis.rotation.y
 	while t < secs:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		if not _here():
 			return false
 		var d := get_process_delta_time()
@@ -323,7 +324,7 @@ func _contest() -> void:
 		standing = true
 		_t = 0.0
 		while _t < ROUND_SECS and how == "":
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 			if not _here() or Input.is_action_just_pressed(&"move_back"):
 				how = "left"
 			elif absf(lean) >= 1.0:
@@ -442,7 +443,7 @@ func _from_below(text: String) -> void:
 	add_child(at)
 	at.global_position = _floor(Vector2(SALT.x - 0.5, 1.5)) - Vector3(0, 0.75, 0)
 	Bark.pop(at, text, 2.2)
-	get_tree().create_timer(3.4).timeout.connect(at.queue_free)
+	get_tree().create_timer(3.4, false).timeout.connect(at.queue_free)
 
 
 ## Straight down where she stood.
@@ -481,7 +482,7 @@ func _begin(what: String, there := true) -> void:
 	Bark.hush(keep)
 	_body = (player.get("visuals") as Node3D).get_child(0) as Node3D
 	_body_was = _body.transform
-	(player.get("visuals") as Node3D).process_mode = Node.PROCESS_MODE_ALWAYS
+	(player.get("visuals") as Node3D).process_mode = Node.PROCESS_MODE_PAUSABLE
 	_face = PonyActing.attach(_body)
 	_lick = LickPose.on(_body)
 	lean = 0.0
@@ -556,7 +557,7 @@ func _after(s: float, f: Callable) -> void:
 func _secs(s: float, may_go := true) -> bool:
 	var t := 0.0
 	while t < s:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		t += get_process_delta_time()
 		if not _here() or may_go and act == "contest" and Input.is_action_just_pressed(&"move_back"):
 			return false

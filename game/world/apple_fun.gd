@@ -11,6 +11,7 @@ extends Node3D
 ## Also here: where the townsponies are off to, the number on the sign, and what is behind the bank's door.
 ## Flags: apple_hats, apple_weeds, apple_photo; var apple_photo_jpg (the picture you took).
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -595,7 +596,10 @@ func _pitch() -> void:
 				if not said and host != null and host.visible:
 					said = true
 					Bark.pop(host, "Wind's up. Mind the dust.", 2.4)
-		await get_tree().process_frame
+		if await HeldStill.frame(self):
+			# (What she was drawing back she holds again: let go of in the menu, it flew.)
+			let = false
+			charging = false
 		if not _here():
 			quit = true
 			break
@@ -738,7 +742,7 @@ func _round_up() -> void:
 	var far := 0.0
 	_dodged = 0.0
 	while loose() > 0:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		if not _here():
 			_end()
 			return
@@ -909,7 +913,7 @@ func _picture() -> void:
 	_lens(at(CAMERA + Vector2(3.4, -3.2), 3.0), at(Vector2(0, LINE_Z), 1.0), 52.0)
 	var t := 0.0
 	while t < 7.0 and (t < 1.6 or not arrived_all() or _walk_host != Vector2.INF):
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		t += get_process_delta_time()
 	_walk_host = Vector2.INF
 	for k in folk.size():
@@ -935,7 +939,7 @@ func _picture() -> void:
 	var let := false
 	ready_for_it = true
 	while not good and not quit:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		if not _here():
 			quit = true
 			break

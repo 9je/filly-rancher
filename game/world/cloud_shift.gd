@@ -10,6 +10,7 @@ extends Node3D
 ## cloud_done (the first shift is over), cloud_hers (she is yours); vars cloud_order [cycle, Weather, snow],
 ## cloud_flakes, cloud_day (the last day worked), cloud_her (who winds the winch).
 
+const HeldStill := preload("res://world/held_still.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -497,6 +498,8 @@ func _seat_on(n: Node3D) -> void:
 
 
 func _ride_frame() -> void:
+	if get_tree().paused:
+		return
 	if _seat_node == null:
 		return
 	var delta := get_process_delta_time()
@@ -547,7 +550,7 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float)
 	var at := Node3D.new()
 	_seat_node.add_child(at)
 	at.position = look
-	get_tree().create_timer(time + 4.0).timeout.connect(func() -> void:
+	get_tree().create_timer(time + 4.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(eye):
 			eye.queue_free()
 		if is_instance_valid(at):
@@ -1584,7 +1587,7 @@ static func key(action: StringName) -> String:
 
 
 func secs(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await HeldStill.secs(self, s)
 
 
 var _timers: Array[Tween] = []

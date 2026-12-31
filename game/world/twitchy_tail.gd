@@ -8,6 +8,7 @@ extends Node3D
 ## She leaves the mattress there. It stays there.
 ## vars tail_n (days done), tail_day; flags tail_done.
 
+const HeldStill := preload("res://world/held_still.gd")
 const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
@@ -352,7 +353,7 @@ func _speak(take: String, text: String) -> void:
 
 
 func _wait(secs: float) -> bool:
-	await get_tree().create_timer(secs, false).timeout
+	await HeldStill.secs(self, secs)
 	return state == PLAY and her != null
 
 
@@ -443,7 +444,7 @@ func _fall(id: StringName, hang: float) -> void:
 	var t := 0.0
 	var got := false
 	while t < hang:
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		if not is_instance_valid(m) or state != PLAY:
 			return
 		t += get_process_delta_time()

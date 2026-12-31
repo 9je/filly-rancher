@@ -10,6 +10,7 @@ extends Node3D
 ## Flags: apple_lever (it has been ten past), apple_shine or apple_dust, apple_names, heist_rail (docs/HEIST.md).
 ## Vars: apple_done_day, apple_lever_day, apple_left (who packed her case).
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -426,7 +427,7 @@ func _haul() -> void:
 	var let := false
 	var loose := 0.0
 	while pull < 1.0 and left > 0.0 and act == "pull":
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		if not is_inside_tree() or not bool(town.get("inside")):
 			break
 		var d := get_process_delta_time()
@@ -519,7 +520,7 @@ func _ten_past() -> void:
 	act = "film"
 	# (Whoever was still at it lets go this frame.)
 	while bool(story.get("_busy")):
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 	if not bool(town.get("inside")):
 		return
 	story.set("_busy", true)
@@ -1033,7 +1034,7 @@ func _read_out() -> void:
 	var up := host.global_position
 	var t := 0.0
 	while t < 6.0 and not bool(fun.call("arrived_all")):
-		await get_tree().process_frame
+		await HeldStill.frame(self)
 		t += get_process_delta_time()
 	for k in folk.size():
 		(folk[k].n as StageActor).face(up)
