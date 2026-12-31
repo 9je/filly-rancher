@@ -232,7 +232,8 @@ func use() -> bool:
 			con.use()
 		"look behind it":
 			enter(&"back", 0.0, -97.4, 0.0, -108.0)  # (Nearer the door, and the lens was in the wall.)
-			guide.visible = false
+			if guide != null:
+				guide.visible = false
 		"pull it down":
 			_pull()
 		"leave it on":
