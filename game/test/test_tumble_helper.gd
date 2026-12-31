@@ -125,6 +125,10 @@ class Walker:
 		way = points
 	func is_walking_to() -> bool:
 		return not way.is_empty()
+	var stood := Vector3.INF
+	func set_mode_stand(at: Vector3) -> void:
+		stood = at
+		way = []
 	func hop_past() -> bool:
 		hops += 1
 		return true
@@ -205,6 +209,45 @@ func test_a_tree_on_the_rim_is_gone_round_the_outside() -> void:
 	for p: Vector3 in w.way:
 		assert_gt(Geometry3D.get_closest_point_to_segment(g._look_best, was, p).distance_to(g._look_best), 7.0)
 		was = p
+
+
+class Walled:
+	extends LaidOut
+	var free := Callable()
+	func is_open(p: Vector3, _need := 1.0) -> bool:
+		return bool(free.call(p))
+
+
+func _walled(free: Callable) -> Walled:
+	var g := Walled.new()
+	g.player = _player
+	g.pony = _pony
+	g.free = free
+	_player.global_position = Vector3(10, 0, 4)
+	return g
+
+
+## (Review, 2026-12-31: she pushed at a wall by the rim for the whole game.)
+func test_stuck_at_the_rim_she_takes_another_place() -> void:
+	var g := _walled(func(_p: Vector3) -> bool: return true)
+	var h = _helper(g)
+	var w := _walker(g._look_best + Vector3(9, 0, 0))
+	h.tumble = w
+	h.show_started()
+	var first: Vector3 = w.way[-1]
+	for i in 8:
+		h.in_show(0.4)
+	assert_gt(w.way[-1].distance_to(first), 1.0)
+
+
+func test_with_no_place_free_she_stands_where_she_is_outside() -> void:
+	var g := _walled(func(_p: Vector3) -> bool: return false)
+	var h = _helper(g)
+	var w := _walker(g._look_best + Vector3(9, 0, 0))
+	h.tumble = w
+	h.show_started()
+	assert_eq(w.stood, w.global_position)
+	assert_true(w.way.is_empty())
 
 
 func test_stuck_on_her_way_out_during_the_show_she_hops_on() -> void:

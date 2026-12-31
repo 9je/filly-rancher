@@ -80,6 +80,10 @@ const EDGE_CLEAR := 0.5
 const LOOK_EVERY := 0.4
 var _look_t := 0.0
 var _hides := 0.0
+const GIVES_UP := 1.5
+var _pushes := 0.0
+var _tries := 0
+var _stood := Vector3.INF
 
 
 ## [middle, metres]. (Her show begins a frame before the game is laid out: where it will be is known by then.)
@@ -98,6 +102,15 @@ func _to_the_edge(turn := 0.0) -> void:
 	var mid: Vector3 = on[0]
 	var far: float = float(on[1]) + WATCH_OUT
 	var to := _place((game.get("player") as Node3D).global_position, mid, turn)
+	if to == Vector3.INF:
+		# (No free place at the rim: where she is, if that is off the ground, else straight out to the first free one.)
+		var out := (tumble.global_position - mid) * Vector3(1, 0, 1)
+		if out.length() >= float(on[1]) + EDGE_CLEAR:
+			tumble.call("set_mode_stand", tumble.global_position)
+			return
+		to = _way_off(mid, out, far)
+		if to == Vector3.INF:
+			return
 	var a := _bearing(tumble.global_position - mid)
 	var by := wrapf(_bearing(to - mid) - a, -PI, PI)
 	var steps := maxi(1, ceili(absf(by) / 0.5))
@@ -132,14 +145,22 @@ func _place(me: Vector3, mid: Vector3, turned := 0.0) -> Vector3:
 	var out := (me - mid) * Vector3(1, 0, 1)
 	out = out.normalized() if out.length() > 0.1 else Vector3.BACK
 	var way := 1.0 if out.cross(Vector3.UP).dot(tumble.global_position - mid) < 0.0 else -1.0
-	var first := Vector3.INF
 	for turn: float in [WATCH_ROUND, -WATCH_ROUND, WATCH_ROUND + 0.5, -WATCH_ROUND - 0.5, WATCH_ROUND + 1.0, -WATCH_ROUND - 1.0]:
 		var at: Vector3 = game.call("on_ground", mid + out.rotated(Vector3.UP, (turn + turned * signf(turn)) * way) * far)
-		if first == Vector3.INF:
-			first = at
 		if _open(at):
 			return at
-	return first
+	return Vector3.INF
+
+
+## Anywhere outside the ring that is free, the way she is on first.
+func _way_off(mid: Vector3, out: Vector3, far: float) -> Vector3:
+	var way := out.normalized() if out.length() > 0.1 else Vector3.BACK
+	for k in 16:
+		for more: float in [0.0, 2.5, 5.0]:
+			var at: Vector3 = game.call("on_ground", mid + way.rotated(Vector3.UP, TAU * ceili(k / 2.0) / 16.0 * (1.0 if k % 2 == 0 else -1.0)) * (far + more))
+			if _open(at):
+				return at
+	return Vector3.INF
 
 
 ## Every frame of the SHOW.
@@ -156,14 +177,29 @@ func _keep_off(delta: float) -> void:
 	_look_t = LOOK_EVERY
 	var on := _ground()
 	var off := (tumble.global_position - (on[0] as Vector3)) * Vector3(1, 0, 1)
+	var on_it := off.length() < float(on[1]) + EDGE_CLEAR
 	if bool(tumble.call("is_walking_to")):
-		# (Up against something on her way out: over it.)
-		if (tumble as CharacterBody3D).velocity.length() < 0.5 and off.length() < float(on[1]) + EDGE_CLEAR:
-			tumble.call("hop_past")
+		# (Up against something: over it, if she is still on the ground of the game. No nearer for GIVES_UP: another place,
+		# and with none left she stands where she is. She pushed at a wall by the rim for a whole game, 2026-12-31.)
+		var step := tumble.global_position.distance_to(_stood) if _stood != Vector3.INF else INF
+		_stood = tumble.global_position
+		_pushes = _pushes + LOOK_EVERY if step < 0.15 * LOOK_EVERY else 0.0
+		if _pushes < GIVES_UP:
+			if on_it and (tumble as CharacterBody3D).velocity.length() < 0.5:
+				tumble.call("hop_past")
+		else:
+			_pushes = 0.0
+			_tries += 1
+			if _tries < 6:
+				_to_the_edge(0.45 * _tries)
+			elif not on_it:
+				tumble.call("set_mode_stand", tumble.global_position)
 		return
-	if off.length() < float(on[1]) + EDGE_CLEAR:
+	_pushes = 0.0
+	if on_it:
 		_to_the_edge()
 		return
+	_tries = 0
 	var cam := tumble.get_viewport().get_camera_3d()
 	var you: Node3D = game.get("player")
 	_hides = _hides + LOOK_EVERY if cam != null and FollowScript.blocks(tumble.global_position, cam.global_position, you.global_position) else 0.0
