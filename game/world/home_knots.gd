@@ -16,11 +16,11 @@ const NEAR := 17.0
 const FAR := 34.0
 ## From one you see to the next.
 const BETWEEN := 50.0
-## Places on one side of the pen, and how far out the first and last of them are.
-const ON_SIDE := 9
-const REACH := 3.3
+## Places on one side of the pen, from its middle: between the posts, never behind one (they stand at 0, 1.3 and 3.9; at the gate 1.5 and 2.7).
+const ALONG: Array[float] = [-3.2, -2.35, -1.8, -0.88, -0.42, 0.42, 0.88, 1.8, 2.35, 3.2]
+const ON_SIDE := 10
 const RAIL := 2.05
-const LEN := 0.52
+const LEN := 0.36
 
 var ranch: Node3D
 var player: Node3D
@@ -83,13 +83,19 @@ func due(pen: Node3D) -> Array:
 
 static func color_of(inst: Variant) -> Color:
 	var c: Array = RecitalScript.colors_of(inst)
-	return Color.html(str(c[0])) if not c.is_empty() else Color(0.9, 0.8, 0.6)
+	if c.is_empty():
+		return Color(0.95, 0.72, 0.3)
+	# (The stronger of coat and mane, and all of it: a pale coat came out as a gray rag in the shade of the rail.)
+	var a := Color.html(str(c[0]))
+	var b := Color.html(str(c[1])) if c.size() > 1 else a
+	var it := a if a.s >= b.s else b
+	return Color.from_hsv(it.h, clampf(it.s * 1.15, 0.0, 0.85) if it.s > 0.12 else it.s, maxf(it.v, 0.88))
 
 
 ## Place `k` on the rail of this pen, in the world; INF where the gate is.
 func place(pen: Node3D, k: int) -> Vector3:
 	var side := (k / ON_SIDE) % 4
-	var along := lerpf(-REACH, REACH, float(k % ON_SIDE) / float(ON_SIDE - 1))
+	var along := ALONG[k % ON_SIDE]
 	var gate: int = posmod(int(round(float(pen.get("gate_yaw_degrees")) / 90.0)), 4)
 	if side == gate and absf(along) < 1.75:
 		return Vector3.INF
@@ -138,7 +144,7 @@ func tie(pen: Node3D, inst: Variant, k: int) -> void:
 		return
 	var all: Dictionary = (s.call("get_var", VAR, {}) as Dictionary).duplicate(true)
 	var row: Array = all.get(slot_of(pen), [])
-	row.append([color_of(inst).to_html(false), String(inst.data_id), k])
+	row.append([color_of(inst).to_html(false), String(inst.data_id), k, {&"earth": 0.0, &"unicorn": 0.5, &"pegasus": 1.0}.get(StringName(PonyTraitsScript.race_of(inst)), 0.0)])
 	all[slot_of(pen)] = row
 	s.call("set_var", VAR, all)
 
@@ -232,12 +238,17 @@ func _draw(pen: Node3D) -> bool:
 		var side := (int(row[2]) / ON_SIDE) % 4
 		mm.set_instance_transform(i, Transform3D(pen.global_basis * Basis(Vector3.UP, -float(side) * PI * 0.5), at))
 		mm.set_instance_color(i, Color.html(String(row[0])).srgb_to_linear())
-		mm.set_instance_custom_data(i, Color(fposmod(float(row[2]) * 0.377, 1.0), stands_out(pen, row), 0, 0))
+		mm.set_instance_custom_data(i, Color(fposmod(float(row[2]) * 0.377, 1.0), stands_out(pen, row), weave_of(row), 0))
 	if ranch.has_method("crate_position"):
 		var to := ((ranch.call("crate_position") as Vector3) - pen.global_position) * Vector3(1, 0, 1)
 		if to.length() > 1.0:
 			_mat.set_shader_parameter(&"toward", Vector2(to.x, to.z).normalized())
 	return true
+
+
+## An earth pony's cloth is striped, a unicorn's has dots, a pegasus' fades to white like a feather.
+static func weave_of(row: Array) -> float:
+	return float(row[3]) if row.size() > 3 else 0.0
 
 
 ## 1 for the strip of one who does not live here any more.
@@ -266,9 +277,9 @@ static func strip_mesh() -> ArrayMesh:
 		for i in steps:
 			var a := float(i) / steps
 			var b := float(i + 1) / steps
-			var wa := lerpf(0.030, 0.062, sqrt(a))
-			var wb := lerpf(0.030, 0.062, sqrt(b))
-			var cut := 0.05 if i == steps - 1 else 0.0
+			var wa := lerpf(0.034, 0.066, sqrt(a))
+			var wb := lerpf(0.034, 0.066, sqrt(b))
+			var cut := 0.03 if i == steps - 1 else 0.0
 			var x := 0.125 + 0.012 * tail
 			_quad(st, Vector3(x, -0.02 - long * a, lean * a - wa), Vector3(x + 0.015 * sin(b * 5.0), -0.02 - long * b - cut, lean * b - wb),
 				Vector3(x + 0.015 * sin(b * 5.0), -0.02 - long * b + cut, lean * b + wb), Vector3(x, -0.02 - long * a, lean * a + wa), Vector3(0.9, 0.43, 0), a * long / LEN, b * long / LEN)

@@ -21,6 +21,10 @@ const REACH := 2.7
 const NEAR := 38.0
 const WARM := Color(1.0, 0.76, 0.42)
 const HAPPY := 0.05
+## What she takes to bed: her own thing out of pen_habits.gd OF, if it is small enough to lie beside her.
+const PonyTraitsScript := preload("res://systems/pony_traits.gd")
+const Habits := preload("res://world/pen_habits.gd")
+const TO_BED: Array[StringName] = [&"open_book", &"apple", &"scooter", &"muffin", &"hourglass", &"maud_boulder", &"cmc_hammer", &"sprinkle_jar", &"rr_spool", &"ga_helm", &"pie", &"rock_a"]
 ## How often it is lit again.
 const AGAIN := 2
 
@@ -125,13 +129,15 @@ func _process(delta: float) -> void:
 	if best.is_empty():
 		_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 4.0)
 	else:
-		var at: Vector3 = (best.root as Node3D).global_position + Vector3(0, -0.45, 0)
+		# (A good step out from the post: beside it, the post and its rail burned out to flat white.)
+		var o := ((best.root as Node3D).global_position - (best.pen as Node3D).global_position) * Vector3(1, 0, 1)
+		var at: Vector3 = (best.root as Node3D).global_position + o.normalized() * 1.25 + Vector3(0, -0.2, 0)
 		if _light.global_position.distance_to(at) > 0.1:
 			_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 8.0)
 			if _light.light_energy <= 0.0:
 				_light.global_position = at
 		else:
-			_light.light_energy = move_toward(_light.light_energy, 1.5 * float(best.k), delta * 5.0)
+			_light.light_energy = move_toward(_light.light_energy, 1.2 * float(best.k), delta * 5.0)
 
 
 ## One lamp at most is hung in a turn, and none before its file has been read.
@@ -152,7 +158,7 @@ func _hang() -> void:
 		root.global_position = hook(pen)
 		var body := GameProps.make(&"lantern")
 		root.add_child(body)
-		var halo := NightLights.halo(WARM, 1.25, 0.9)
+		var halo := NightLights.halo(WARM, 0.95, 0.5)
 		root.add_child(halo)
 		halo.position = Vector3(0, -0.42, 0)
 		lamps[pen.get_instance_id()] = {"pen": pen, "root": root, "halo": halo, "lit": true, "k": 0.0, "kind": kind_for(pen), "downs": 0, "t": 0.0,
@@ -219,7 +225,27 @@ func _to_bed(l: Dictionary) -> void:
 		p.set(&"scene_hold", true)
 		p.set(&"posed", true)
 		p.set(&"scene_pose", &"")
-		l.sleepers.append({"p": p, "at": wait, "pose": &"", "t": 0.0})
+		# HER OWN WAY TO BED, by what she is like (pony_traits.gd).
+		var like := PonyTraitsScript.quirk_of(inst)
+		var s := {"p": p, "at": wait, "pose": &"", "t": 0.0, "like": like, "sits": 0.0}
+		match like:
+			&"sleepy":
+				s.at = 0.15
+			&"night_owl":
+				# (Sits up a good while in the dark.)
+				s.sits = 13.0
+			&"skittish":
+				s.sits = 4.5
+			&"loner":
+				s.at = wait + 2.5
+			&"showoff":
+				p.call("play_action", &"hop")
+				s.at = wait + 1.0
+			&"glutton":
+				p.call("play_action", &"nod")
+		if float(s.sits) > 0.0:
+			s.at = wait + float(s.sits)
+		l.sleepers.append(s)
 		wait += randf_range(0.5, 1.3)
 
 
@@ -236,10 +262,18 @@ func _sleep_on(l: Dictionary, delta: float) -> void:
 		l.sleepers = here
 	for s: Dictionary in here:
 		s.t += delta
-		if s.pose == &"" and s != l.who and s.t > float(s.at):
+		if s.pose == &"" and s != l.who and float(s.get("sits", 0.0)) > 0.0 and s.t > float(s.at) - float(s.sits):
+			s.pose = &"sit"
+			s.sits = 0.0
+			if s.like == &"skittish":
+				_eyes(s.p, player.global_position + Vector3(0, 1.2, 0))
+		elif s.pose in [&"", &"sit"] and s != l.who and s.t > float(s.at):
 			s.pose = &"lie"
+			_beside(l, s)
 		elif s.pose == &"lie" and s != l.who and s.t > float(s.at) + 1.6:
 			s.pose = &"sleep"
+		if s.has("thing") and s.pose != &"" and ResourceLoader.has_cached("res://assets/models/games/%s.glb" % s.thing[0]):
+			_beside(l, s)
 		var p: Node3D = s.p
 		p.set(&"velocity", Vector3.ZERO)
 		p.set(&"scene_pose", s.pose)
@@ -248,6 +282,27 @@ func _sleep_on(l: Dictionary, delta: float) -> void:
 	if here.is_empty() and l.kind != &"itself":
 		return
 	call(StringName("_do_" + String(l.kind)), l, here, delta)
+
+
+func _beside(l: Dictionary, s: Dictionary) -> void:
+	var d: Variant = s.p.call("get_data")
+	var row: Array = Habits.OF.get(StringName(d.id), []) if d != null else []
+	if row.is_empty() or not row[0] in TO_BED:
+		return
+	var path := "res://assets/models/games/%s.glb" % row[0]
+	if not ResourceLoader.has_cached(path):
+		ReaderScript.ask(path)
+		s["thing"] = row
+		return
+	s.erase("thing")
+	var vis: Node3D = s.p.get(&"visuals")
+	var n := GameProps.make(row[0])
+	(l.root as Node3D).add_child(n)
+	var at: Vector3 = (s.p as Node3D).global_position + (vis.global_basis.x * 0.85 if vis != null else Vector3.RIGHT * 0.85)
+	var g: Variant = l.pen.get("ground_sampler")
+	at.y = float(l.pen.call("_ground", at.x, at.z)) if g is Callable and (g as Callable).is_valid() else (s.p as Node3D).global_position.y
+	n.global_position = at
+	n.scale = Vector3.ONE * float(row[2]) * 0.8
 
 
 ## You have gone a little way, and are not looking.
