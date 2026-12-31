@@ -38,3 +38,33 @@ func test_the_player_body_gets_a_carriage_ahead_of_its_springs() -> void:
 	assert_not_null(spring)
 	assert_lt(tc.get_index(), spring.get_index(), "the carriage runs before the springs")
 	assert_eq(TailCarryScript.attach(pony), tc, "attaching twice is a no-op")
+
+
+## "It like stutters between frames": the owner sets the phase sixty times a second, the tail is drawn on every frame. The wave is read
+## off the clip as it is drawn, so with the phase left where it was it goes on.
+func test_the_wave_goes_with_the_clip_and_not_with_the_tick() -> void:
+	var pony: Node3D = PonyVisuals.plain("res://assets/converted/ponies/applejack.glb")
+	add_child_autofree(pony)
+	var tc := TailCarryScript.attach(pony)
+	tc.set("carry", 1.0)
+	var anim := pony.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	anim.play(&"gallop")
+	await wait_process_frames(20)
+	var was: float = tc.get("_shown")
+	await wait_process_frames(1)
+	for i in 5:
+		await wait_process_frames(1)
+		assert_ne(float(tc.get("_shown")), was, "every frame has its own")
+		was = tc.get("_shown")
+
+
+## A turn about flung it to her chest: however far the springs would have it, no bone goes past the leash.
+func test_the_leash() -> void:
+	var leash := TailCarryScript.Leash
+	assert_almost_eq(float(leash.held(0.1)), 0.1, 0.0001, "a sway is the springs' own")
+	var was := 0.0
+	for i in 32:
+		var a: float = leash.held(i * 0.1)
+		assert_gte(a, was)
+		assert_lte(a, deg_to_rad(30.0))
+		was = a
