@@ -2210,7 +2210,7 @@ const LOOK_RIM := 0.5
 static var _drum: PhysicsShapeQueryParameters3D
 
 
-## How many things stand on the ground `r` metres round `c`, or hang over it lower than your lens goes: all of it, not some points of it.
+## How many things stand on the ground `r` metres round `c`, or hang over it at head height: all of it, not some points of it.
 func solids_on(c: Vector3, r: float) -> int:
 	var space := _space()
 	if space == null or r <= 0.0:
@@ -2218,14 +2218,15 @@ func solids_on(c: Vector3, r: float) -> int:
 	if _drum == null:
 		_drum = PhysicsShapeQueryParameters3D.new()
 		_drum.shape = CylinderShape3D.new()
-		(_drum.shape as CylinderShape3D).height = 4.6
-		_drum.collision_mask = PROPS_MASK | 1
+		(_drum.shape as CylinderShape3D).height = 2.0
+		# (Not the ground's layer: the valley's own hills reach into it anywhere, and the flattest place lost to a wood by them.)
+		_drum.collision_mask = PROPS_MASK
 	(_drum.shape as CylinderShape3D).radius = r
-	_drum.transform.origin = on_ground(c) + Vector3(0, 2.7, 0)
+	_drum.transform.origin = on_ground(c) + Vector3(0, 1.4, 0)
 	var n := 0
 	for h: Dictionary in space.intersect_shape(_drum, 16):
 		var b := h.collider as Node
-		if not (b.is_in_group(&"terrain") or "errain" in String(b.name) or b is CharacterBody3D or is_ancestor_of(b)):
+		if not (b is CharacterBody3D or is_ancestor_of(b)):
 			n += 1
 	return n
 
@@ -2237,6 +2238,10 @@ var _look_from := Vector3.ZERO
 var _look_i := 0
 var _look_j := -1
 var _look_n := 0
+## Is all of this one clear? And of the best yet? How far out was looked.
+var _look_ok := false
+var _look_best_ok := false
+var _look_reach_i := 0
 var _look_c := Vector3.ZERO
 var _look_best := Vector3.ZERO
 var _look_best_n := -100
@@ -2254,10 +2259,9 @@ func _look_start(radius: float) -> void:
 	_look_from = pony.global_position
 	# (She may have run anywhere before you had her: Pokey's string was hung among the lanes behind the hospital, a third of it in
 	# houses. With no room for it a short walk off she goes a longer one, and you after her: show_dist(). 2026-12-31.)
-	for reach: float in LOOK_REACH:
-		_look_at = OpenGround.middles(_look_from, radius, reach)
-		if _look_at.is_empty() or _look_at.any(func(m: Vector3) -> bool: return OpenGround.room(m.x, m.z) >= radius - LOOK_RIM):
-			break
+	_look_at = OpenGround.middles(_look_from, radius, LOOK_REACH[0])
+	_look_reach_i = 1 if not _look_at.is_empty() else LOOK_REACH.size()
+	_look_best_ok = false
 	if _look_at.is_empty():
 		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
 			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
@@ -2278,7 +2282,15 @@ func _look_start(radius: float) -> void:
 ## On with it for `usec` (0: to the end). True when there is an answer.
 func _look_on(usec: int) -> bool:
 	var stop := Time.get_ticks_usec() + usec
-	while _look_i < _look_at.size():
+	while true:
+		if _look_i >= _look_at.size():
+			if _look_best_ok or _look_reach_i >= LOOK_REACH.size():
+				break
+			for m in OpenGround.middles(_look_from, _look_r, LOOK_REACH[_look_reach_i]):
+				if flat(m, _look_from) > LOOK_REACH[_look_reach_i - 1]:
+					_look_at.append(m)
+			_look_reach_i += 1
+			continue
 		if _look_j < 0:
 			_look_c = _look_at[_look_i]
 			if not is_open(_look_c, 1.2) or walled_off(_look_from, _look_c):
@@ -2295,13 +2307,15 @@ func _look_on(usec: int) -> bool:
 				for at in _look_folk:
 					if flat(at, _look_c) < _look_r + 1.0:
 						_look_n -= 12
-				# (And near her, where two are about as good: Flitter stood in the middle of an open field and laid her pool
-				# 15 m off, 2026-12-27.)
-				_look_n -= int(maxf(0.0, flat(_look_from, _look_c) - 5.0) * 0.5)
 				_look_n -= ceili(3.0 * clampf(_look_r - LOOK_RIM - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
 				# (And what is solid and not on the map: eaves over its edge, a sign, what you built. The 24 points went by
 				# them: a quarter of all grounds had something on them, spawn_sweep.gd, 2026-12-31.)
-				_look_n -= 4 * mini(solids_on(_look_c, _look_r - LOOK_RIM), 5)
+				var things := solids_on(_look_c, _look_r - LOOK_RIM)
+				_look_n -= 4 * mini(things, 5)
+				_look_ok = things == 0 and OpenGround.room(_look_c.x, _look_c.z) >= _look_r - LOOK_RIM
+				# (And near her, where two are about as good: Flitter stood in the middle of an open field and laid her pool
+				# 15 m off, 2026-12-27. But all of the room is worth a walk.)
+				_look_n -= int(clampf((flat(_look_from, _look_c) - 5.0) * 0.5, 0.0, 7.0 if _look_ok else 20.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:
@@ -2317,6 +2331,7 @@ func _look_on(usec: int) -> bool:
 			# (All of it read, or it can no longer be the best.)
 			if _look_n > _look_best_n and _look_j == 24:
 				_look_best_n = _look_n
+				_look_best_ok = _look_ok
 				_look_best = on_ground(_look_c)
 				if _look_n == 48:
 					break

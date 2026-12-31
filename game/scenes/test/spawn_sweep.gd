@@ -49,6 +49,15 @@ func _run() -> void:
 	await process_frame
 	paused = true
 	PhysicsServer3D.set_active(true)
+	# (The herd that keeps its distance from her is the same one every run: where it stood by chance, whole rows changed.)
+	var herd: Array = sp.call("get_spawned")
+	var marks: Array = sp.call("get_markers")
+	sp.set("spawn_seed", 4242)
+	for i in herd.size():
+		herd[i].global_position = Vector3(0, -200, 0)
+	for i in herd.size():
+		herd[i].global_position = sp.call("_ground_point", marks[i % marks.size()], i, 6.0)
+	print("SPAWN_HERD ", herd.map(func(p: Node3D) -> Array: return _r(p.global_position)))
 	var n := 0
 	var wrong := 0
 	for id in _ids():

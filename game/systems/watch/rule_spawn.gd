@@ -20,7 +20,7 @@ const STEP := 0.75
 ## Steeper than this is not walked up (tan 45, the floor of a CharacterBody3D).
 const STEEP := 1.0
 const PLACE_REACH := 1.7
-const HEAD := 5.0
+const HEAD := 2.4
 
 var _job: Look
 var _job_game: Node3D
@@ -254,7 +254,7 @@ class Look:
 		up.hit_back_faces = true
 		var roof := _space.intersect_ray(up)
 		if not roof.is_empty() and thing == "":
-			# (A bough or an eave over one edge of it, higher than your lens goes, is nothing to a game. A roof over a tenth of it is.)
+			# (A bough, an eave or a sign's arm over one edge of it, over your head, is nothing to a game. A roof over a tenth of it is.)
 			_note("roof" if (roof.position as Vector3).y - y < HEAD else "high", on, String((roof.collider as Node).name))
 		var down := _space.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 2.0, 0), on - Vector3(0, 3, 0), CollisionLayers.TERRAIN, _own))
 		if thing == "" and (down.is_empty() or absf((down.position as Vector3).y - y) > 0.4):

@@ -126,7 +126,7 @@ func test_she_lays_it_out_clear_of_a_post_between_the_points() -> void:
 
 
 func test_she_lays_it_out_clear_of_eaves() -> void:
-	_box(Vector3(1.2, 0.3, 1.2), Vector3(5.74, 3, 1.53))
+	_box(Vector3(1.2, 0.3, 1.2), Vector3(5.74, 1.9, 1.53))
 	var mid := await _middle()
 	assert_gt(Vector2(mid.x - 5.74, mid.z - 1.53).length(), 6.4)
 
@@ -147,3 +147,8 @@ func test_with_no_room_near_she_goes_farther() -> void:
 	var mid: Vector3 = g.arena(g.arena_size())
 	assert_between(Rule.OpenGround.room(mid.x, mid.z), 6.5, 30.0)
 	RnlLayout.active = false
+
+
+func test_the_lie_of_the_land_is_not_a_thing_on_it() -> void:
+	_box(Vector3(9, 1, 9), Vector3(3, -0.07, 0), CollisionLayers.TERRAIN)
+	assert_eq(await _middle(), Vector3.ZERO)
