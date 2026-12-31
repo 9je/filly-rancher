@@ -23,6 +23,7 @@ const R_MEET := 12.0
 const SCALE := Vector2(-61.4, -13.2)
 const RAT: StringName = &"dragon"
 const HornGlow := preload("res://systems/horn_glow.gd")
+const ReaderScript := preload("res://systems/reader.gd")
 const GRAY := Color(0.33, 0.36, 0.40)
 
 var dp: DragonPlay
@@ -144,15 +145,35 @@ func _mind_the_smoke() -> void:
 	var on := smoky()
 	if bool(_flag("smoke_in_air")) != on:
 		_story().call("set_flag", "smoke_in_air", on)  # the town talks of it (data/dialogue_src/act3.txt)
+	_smoky = on
 	if on and _lid == null:
 		_lid = Smoke.lid(430.0, 42.0)
+		_lid.there = 0.0
 		add_child(_lid)
 		_lid.global_position = Vector3(-10, 84, 0)
-	elif not on and _lid != null and state != BUSY:
+	set_process(_lid != null or _line_n != null or state == BUSY)
+
+
+## IT DRIFTS IN AT DAWN AND OFF AT DUSK. (The hour turned and the whole lid was there, and the day dark, in one frame; a reviewer's
+## find, 2026-12-31.) How much of it lies there is how dark the day is: one number for both.
+const DRIFT := 7.0
+var _smoky := false
+var _blown := false
+
+
+func _drift(delta: float) -> void:
+	if _lid == null:
+		return
+	if state == BUSY:
+		# (Behind the first cut of the film. When he takes it with him is the film's own affair.)
+		if not _blown:
+			_lid.there = 1.0
+		return
+	_lid.there = move_toward(_lid.there, 1.0 if _smoky else 0.0, delta / DRIFT)
+	if _lid.there <= 0.0 and not _smoky:
 		_lid.queue_free()
 		_lid = null
-		_dim(0.0)
-	set_process(_lid != null or _line_n != null or state == BUSY)
+		set_process(_line_n != null)
 
 
 ## The day through it: gray, flat, and the sun does not get down here.
@@ -179,6 +200,7 @@ func _dim(k: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_drift(delta)
 	var up_there := state == BUSY and _film_on
 	var valley := player.global_position.length() < 420.0
 	_dim(_lid.there if _lid != null and (valley or up_there) else 0.0)
@@ -305,6 +327,15 @@ func _send_home() -> void:
 func _mind_the_scale() -> void:
 	var far := _flat(SCALE)
 	if state == CLOSED and far < 110.0 and _mark == null:
+		# (Read on a worker first: he was struck, and all that had been read for him with it.)
+		var path := GameProps.DIR + "dr_scale.glb"
+		if _scale_file == null:
+			if not _asked:
+				_asked = true
+				ReaderScript.ask(path)
+			if ReaderScript.status(path) == ReaderScript.NEXT:
+				return
+			_scale_file = ReaderScript.take(path)
 		_new_root()
 		_mark = _put(&"dr_scale", _g(SCALE), 0.5)
 		_solid(SCALE, Vector3(1.6, 2.4, 0.6))
@@ -316,15 +347,23 @@ func _mind_the_scale() -> void:
 		_line_n = null
 
 
+## Kept: one of these files, and where the pipe is. Neither ever changes.
+var _scale_file: Resource
+var _asked := false
+var _roof := Vector3.INF
+
+
 func roof() -> Vector3:
-	var back := ranch.find_child("SunnyBack", true, false) as Node3D if ranch != null else null
+	if not _roof.is_finite():
+		_roof = _find_roof()
+	return _roof
+
+
+func _find_roof() -> Vector3:
+	var back := ranch.get("_sunny_back") as Node3D if ranch != null else null
 	if back == null:
 		return _g(Vector2(-86, 8), 6.0)
-	# (The stovepipe over the door with the sun.)
-	for n: MeshInstance3D in ranch.find_children("Pipe", "MeshInstance3D", true, false):
-		var box := n.global_transform * n.get_aabb()
-		if box.get_center().distance_to(back.global_position) < 16.0:
-			return Vector3(box.get_center().x, box.end.y + 0.2, box.get_center().z)
+	# (By the stovepipe over the door with the sun. It was looked for by name through the whole ranch, 3 ms, and never found.)
 	var p := back.global_transform * Vector3(3.4, 0, 4.1)
 	return Vector3(p.x, _g(Vector2(p.x, p.z)).y + 8.2, p.z)
 
@@ -785,6 +824,7 @@ func _flies(up: Vector3) -> void:
 	tw.tween_property(him, "global_position", up + Vector3(-34, 62, -190), 5.4)
 	for k in 4:
 		_later(0.3 + 1.1 * k, func() -> void: dp.snd("flap", him.global_position, 3.0 - k))
+	_blown = true
 	if _lid != null:
 		var t2 := _lid.create_tween()
 		t2.tween_property(_lid, "there", 0.0, 6.0)

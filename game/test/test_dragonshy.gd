@@ -13,7 +13,9 @@ class FakeStory extends RefCounted:
 	var flags := {}
 	var vars := {}
 	func has_flag(f: Variant) -> bool: return flags.has(str(f))
-	func set_flag(f: Variant) -> void: flags[str(f)] = true
+	func set_flag(f: Variant, on := true) -> void:
+		if on: flags[str(f)] = true
+		else: flags.erase(str(f))
 	func get_var(k: Variant, d: Variant = null) -> Variant: return vars.get(str(k), d)
 	func set_var(k: Variant, v: Variant) -> void: vars[str(k)] = v
 
@@ -104,6 +106,31 @@ func test_the_smoke() -> void:
 	_gone_are([])
 	st.set_flag("dragon_done")
 	assert_false(w.call("smoky"))
+
+
+func test_the_smoke_drifts_in_and_off() -> void:
+	w.set_process(false)
+	w.set("_day", 16)
+	for on: bool in [true, false]:
+		w.set("_phase", w.WorldStateScript.Phase.DAY if on else w.WorldStateScript.Phase.DUSK)
+		w.call("_mind_the_smoke")
+		assert_not_null(w.get("_lid"), "it is not gone at once")
+		var was := float(w.get("_lid").there)
+		assert_almost_eq(was, 0.0 if on else 1.0, 0.001, "nor there at once")
+		var t := 0.0
+		while t < 12.0 and w.get("_lid") != null:
+			w._process(1.0 / 30.0)
+			t += 1.0 / 30.0
+			if w.get("_lid") != null:
+				assert_lt(absf(float(w.get("_lid").there) - was), 0.02)
+				was = w.get("_lid").there
+	assert_null(w.get("_lid"), "and then it is")
+
+
+func test_where_the_pipe_is_is_asked_once() -> void:
+	var a: Vector3 = w.call("roof")
+	w.ground_fn = func(_x: float, _z: float) -> float: return 50.0
+	assert_eq(w.call("roof"), a)
 
 
 func test_nopony_sent_is_in_it() -> void:

@@ -14,6 +14,7 @@ var _t := 0.0
 var _lies: PackedVector3Array
 var _wide: PackedFloat32Array
 var _turn := 0
+var _dull: StandardMaterial3D
 ## 1 it lies there, 0 it has blown away (to +x).
 var there := 1.0
 
@@ -89,6 +90,7 @@ static func lid(half: float, gap := 24.0, open := Vector2.INF, hole := 0.0) -> M
 	dull.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dull.disable_fog = true
 	dull.albedo_color = Color(0.225, 0.228, 0.242)
+	s.set("_dull", dull)
 	top.material_override = dull
 	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(top)
@@ -140,7 +142,12 @@ func none() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if not _lies.is_empty():
-		(get_node(^"Top") as Node3D).visible = there >= 1.0
+		# (It comes last and goes first, behind the puffs, never in one frame.)
+		var k_ := smoothstep(0.55, 1.0, there)
+		(get_node(^"Top") as Node3D).visible = k_ > 0.0
+		if (_dull.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA) != (k_ < 1.0):
+			_dull.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if k_ < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+		_dull.albedo_color.a = k_
 		# (It moves so slowly that a tenth of it a frame is all of it.)
 		var n := _lies.size() if there < 1.0 else ceili(_lies.size() * 0.1)
 		for k in n:
