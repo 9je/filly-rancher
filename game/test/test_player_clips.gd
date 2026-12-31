@@ -7,7 +7,7 @@ const Pose := preload("res://encounters/smash_pose.gd")
 
 
 ## These play the clip themselves, so a pose is nothing to them. Theirs to mend: play_once (their owners are told, 2026-12-31).
-const OWED: Array[String] = ["cloud_ball.gd"]
+const OWED: Array[String] = []
 
 
 ## name -> [where it is asked for, through what].
