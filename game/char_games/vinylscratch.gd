@@ -389,7 +389,7 @@ func _always(delta: float) -> void:
 			if not lit[i]:
 				_paint(i, 1.6 if _dim else 0.6)
 	# (Up off the record while it can not sweep you: it went through your knees.)
-	arm.rotation.x = lerpf(arm.rotation.x, 0.0 if absf(omega) > 0.05 and _safe <= 0.3 else -0.35, 1.0 - exp(-7.0 * delta))
+	arm.rotation.x = lerpf(arm.rotation.x, (0.0 if _safe <= 0.3 else -0.7) if absf(omega) > 0.05 else -0.35, 1.0 - exp(-7.0 * delta))
 	arm.rotation.y = 0.02 * sin(t * 9.0) * minf(absf(omega), 1.0)
 	_needle()
 	_bow(delta)
