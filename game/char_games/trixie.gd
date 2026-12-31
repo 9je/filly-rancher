@@ -406,7 +406,7 @@ func _hidden_say(text: String) -> void:
 	var at := Node3D.new()
 	add_child(at)
 	at.global_position = on_ground(mid) + Vector3(0, 1.4, 0)
-	(load("res://ui/bark.gd")).pop(at, text, 2.6, &"trixie")
+	(load("res://ui/bark.gd")).game_line(at, text, 2.6, &"trixie")
 	at.create_tween().tween_callback(at.queue_free).set_delay(4.0)
 
 

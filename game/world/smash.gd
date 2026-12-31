@@ -36,10 +36,20 @@ class Kind:
 func setup(ground_: Callable) -> void:
 	ground = ground_
 	_rng.seed = 7
-	for i in 3:
-		var p := _cloud()
-		add_child(p)
-		_dust.append(p)
+	_a_cloud()
+	# (The other two a frame apart: 3 ms each.)
+	if is_inside_tree() and not preload("res://systems/reader.gd").no_picture:
+		for i in 2:
+			get_tree().create_timer(0.05 * (i + 1)).timeout.connect(_a_cloud)
+	else:
+		for i in 2:
+			_a_cloud()
+
+
+func _a_cloud() -> void:
+	var p := _cloud()
+	add_child(p)
+	_dust.append(p)
 
 
 ## Made ahead of time, so nothing is made while things break.
@@ -217,6 +227,29 @@ func _cloud() -> GPUParticles3D:
 	p.emitting = false
 	p.explosiveness = 0.94
 	p.visibility_aabb = AABB(Vector3(-6, -2, -6), Vector3(12, 9, 12))
+	p.process_material = _puff()
+	p.draw_pass_1 = lump()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## Each cloud's own (it is colored by what broke), off one that is made as the game loads: its curve and its shader were 12 ms
+## of the first game with anything to break in it.
+const KEPT := &"smash_puff"
+
+
+static func warm(root: Window) -> void:
+	if not root.has_meta(KEPT):
+		root.set_meta(KEPT, _new_puff())
+	lump()
+
+
+func _puff() -> ParticleProcessMaterial:
+	var root := get_tree().root if is_inside_tree() else null
+	return (root.get_meta(KEPT) as Resource).duplicate() if root != null and root.has_meta(KEPT) else _new_puff()
+
+
+static func _new_puff() -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	m.emission_sphere_radius = 0.7
@@ -237,10 +270,7 @@ func _cloud() -> GPUParticles3D:
 	var ct := CurveTexture.new()
 	ct.curve = c
 	m.scale_curve = ct
-	p.process_material = m
-	p.draw_pass_1 = lump()
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
+	return m
 
 
 static var _lump: Mesh = null

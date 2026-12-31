@@ -10,6 +10,7 @@ extends "res://char_games/char_game.gd"
 ## THE RIDE STAYS ON GROUND THAT WAS LOOKED AT (owner: "tough to beat with environment"): straight in from its
 ## bush, then round the middle, on a ring as wide as there is room for; with no room it bucks on the spot.
 
+const PicturesScript := preload("res://systems/pictures.gd")
 const Wolf := preload("res://world/timber_wolf.gd")
 
 const FINDS := 2
@@ -72,6 +73,7 @@ static var _print_tex: ImageTexture
 
 
 func begin() -> void:
+	PicturesScript.ahead({"wolf print": _draw_print})
 	timeout = 45.0
 	show_seconds = 5.6
 	replayable = true
@@ -178,16 +180,20 @@ func demo_focus() -> Vector3:
 ## A wolf's print, dark and pressed in: a pad and four toes.
 static func _print() -> ImageTexture:
 	if _print_tex == null:
-		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-		for y in 64:
-			for x in 64:
-				var p := Vector2(x, y)
-				var d := ((p - Vector2(32, 43)) * Vector2(0.9, 1.1)).length() / 14.0
-				for toe: Vector2 in [Vector2(12, 28), Vector2(24, 13), Vector2(40, 13), Vector2(52, 28)]:
-					d = minf(d, ((p - toe) * Vector2(1.25, 1.0)).length() / 8.5)
-				img.set_pixel(x, y, Color(1, 1, 1, 1.0 - smoothstep(0.8, 1.05, d)))
-		_print_tex = ImageTexture.create_from_image(img)
+		_print_tex = ImageTexture.create_from_image(PicturesScript.take("wolf print", _draw_print)[0])
 	return _print_tex
+
+
+static func _draw_print() -> Array:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var p := Vector2(x, y)
+			var d := ((p - Vector2(32, 43)) * Vector2(0.9, 1.1)).length() / 14.0
+			for toe: Vector2 in [Vector2(12, 28), Vector2(24, 13), Vector2(40, 13), Vector2(52, 28)]:
+				d = minf(d, ((p - toe) * Vector2(1.25, 1.0)).length() / 8.5)
+			img.set_pixel(x, y, Color(1, 1, 1, 1.0 - smoothstep(0.8, 1.05, d)))
+	return [img]
 
 
 func _stamp(at: Vector3, way: Vector3) -> void:

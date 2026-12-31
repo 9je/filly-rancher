@@ -3,12 +3,14 @@ extends SceneTree
 ## own bot. No ranch: what is asked here is what a game leaves behind it when it is taken away, and whether it goes on after
 ## a stop.
 ##   tools/quiet.sh tools/bin/godot --headless --audio-driver Dummy --fixed-fps 60 --path game -s res://scenes/test/games_left_probe.gd
-##     -- [--ponies=a,b] [--part=0/2] [--how=left,stop,lose] [--tier=2] [--trace=1] [--first=1]
+##     -- [--ponies=a,b] [--part=0/2] [--how=left,stop,lose,first] [--tier=2] [--trace=1]
 ## left: put away as encounters.gd does it (you walked off, every other time SHE is gone: night, a load, a story), 0.3 s into each
 ##   part in turn, and once in her ending. LEFT BAD <pony> <turn> <part>: what is not as it was before she began.
 ## stop: nothing ticks it for 2.6 s in each part (a film, the menu, your bed), and then it must still be won. STOP BAD ...
 ## lose: played well as far as the second part, then badly for half a minute of it, then left alone in it for as long, then well: it
 ##   must have missed, not been won, and be won in the end. LOSE BAD ...
+## first (with --as-seen; one process for a handful of games, three times over: tools/first_ticks.py): played well to her last
+##   bow, and every tick that took over --over ms (6) told with what it was made of. FIRST <pony> <turn> <ms> [part] parts
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const PlayerScene := preload("res://actors/player/player.tscn")
 const CharGames := preload("res://char_games/registry.gd")
@@ -82,6 +84,9 @@ func _run() -> void:
 		if "ask_seed" in _script(id):
 			turns = 3
 		for turn in turns:
+			if "first" in how:
+				await _first(id, turn)
+				continue
 			if "lose" in how:
 				await _lose(id, turn)
 			if "stop" in how:
@@ -113,7 +118,8 @@ func _begin(id: StringName, turn: int) -> void:
 	pony.set(&"scene_hold", true)
 
 
-func _game(id: StringName, turn: int) -> void:
+func _game(id: StringName, turn: int, over := INF) -> void:
+	var from := Time.get_ticks_usec()
 	game = CharGames.make(id)
 	game.pony = pony
 	game.player = player
@@ -127,11 +133,12 @@ func _game(id: StringName, turn: int) -> void:
 		s.set(&"_last_turn", 1 - turn)
 	world.add_child(game)
 	game.begin()
+	if Time.get_ticks_usec() - from > over * 1000.0:
+		print("FIRST %s %d %.1f at 0.0 [begin] %s" % [id, turn, (Time.get_ticks_usec() - from) / 1000.0, BootClock.take()])
 	# (As the host does: the ground a little at a time, before the game runs.)
 	while not game.survey():
 		await process_frame
 	_pressed = false
-	_ticks = 0
 
 
 func _part() -> String:
@@ -144,10 +151,14 @@ func _part() -> String:
 
 var _yaw := 0.0
 var _well := true
-var _ticks := 0
+
+
+## What her game alone took of the last _tick(): act() and all.
+var _took := 0.0
 
 
 func _tick(delta: float) -> void:
+	_took = 0.0
 	if not game.won:
 		var b: Dictionary = game.bot(_well)
 		var to: Vector3 = b.get("to", Vector3.INF)
@@ -168,7 +179,9 @@ func _tick(delta: float) -> void:
 		_since += delta
 		if inter and (not _pressed or _since > 0.3) and game.can_act():
 			_since = 0.0
+			var act_from := Time.get_ticks_usec()
 			game.act()
+			_took += (Time.get_ticks_usec() - act_from) / 1000.0
 		_pressed = inter
 		var look: Vector3 = b.get("look", Vector3.INF)
 		var p := player.global_position
@@ -179,18 +192,12 @@ func _tick(delta: float) -> void:
 			var back := Vector3(sin(_yaw), 0, cos(_yaw))
 			cam.global_position = p + back * 5.0 + Vector3(0, 2.6, 0)
 			cam.look_at(p + Vector3(0, 1.0, 0) - back * 3.0, Vector3.UP)
+	var from := Time.get_ticks_usec()
 	if game.won:
 		game.outro_step(delta)
-	elif _ticks < 400 and args.has("first"):
-		# --first=1: what the first seconds of it cost, a tick at a time.
-		var from := Time.get_ticks_usec()
-		game._process_game(delta, CharGame.flat(player.global_position, pony.global_position))
-		var ms := (Time.get_ticks_usec() - from) / 1000.0
-		_ticks += 1
-		if ms > 6.0:
-			print("FIRST %s tick %d: %.1f ms" % [(game.get_script() as Script).resource_path.get_file(), _ticks, ms])
 	else:
 		game._process_game(delta, CharGame.flat(player.global_position, pony.global_position))
+	_took += (Time.get_ticks_usec() - from) / 1000.0
 
 
 func _frames(n: int) -> void:
@@ -320,6 +327,59 @@ func _left(id: StringName, turn: int, k: int) -> bool:
 	pony = null
 	await _frames(2)
 	return not over
+
+
+var _told_prof := false
+var _letters: Font
+
+
+func _first(id: StringName, turn: int) -> void:
+	const Reader := preload("res://systems/reader.gd")
+	seed(7)
+	BootClock.on = true
+	var over := float(args.get("over", "6"))
+	_begin(id, turn)
+	if not _told_prof:
+		_told_prof = true
+		# What the ranch has done by the time you can walk (ranch.gd _ready()).
+		(load("res://systems/pictures.gd") as GDScript).call("ahead", (load("res://world/ground_cue.gd") as GDScript).call("pictures"))
+		CharGames.keep_all()
+		(load("res://world/open_ground.gd") as GDScript).call("ready")
+		_letters = MenuStyle.title_font()
+		var spike: Node3D = SpikeActor.new()
+		root.add_child(spike)
+		spike.global_position = Vector3(300, 0, 300)
+		for i in 200:
+			await process_frame
+			OS.delay_usec(16000)
+		print("BOOK opens")  # (tools/frame_profile.py waits for this.)
+	await _frames(60)
+	BootClock.take()
+	var from := 0
+	await _game(id, turn, over)
+	var t := 0.0
+	var clock := 0.0
+	var worst := 0.0
+	while clock < 140.0 and (not game.won or t < game.outro_seconds()):
+		await process_frame
+		from = Time.get_ticks_usec()
+		clock += 1.0 / 60.0
+		var was := _part()
+		_tick(1.0 / 60.0)
+		worst = maxf(worst, _took)
+		var of := BootClock.take()
+		if _took > over:
+			print("FIRST %s %d %.1f at %.1f [%s > %s] %s" % [id, turn, _took, clock, was, _part(), of])
+		if game.won:
+			t += 1.0 / 60.0
+		# (What is on a worker gets the time it would have had.)
+		if Reader._busy() > 0 or not Reader._line.is_empty():
+			OS.delay_usec(maxi(0, 16600 - (Time.get_ticks_usec() - from)))
+	print("FIRST_WORST %s %d %.1f %s" % [id, turn, worst, "won" if game.won else "not won in " + _part()])
+	game.queue_free()
+	pony.queue_free()
+	pony = null
+	await _frames(5)
 
 
 func _lose(id: StringName, turn: int) -> void:

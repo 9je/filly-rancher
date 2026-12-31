@@ -8453,13 +8453,18 @@ func _update_interaction() -> void:
 			perform_interaction(action)
 		return
 	# An encounter's own verb (the glutton's tree: docs/ENCOUNTERS.md) wins while it is on offer.
+	# (Her close-up: nothing over it, and at once.)
+	if hunt != null and hunt.encounters != null and hunt.encounters.her_moment():
+		_card_said = ""
+		_card(hud, "")
+		return
 	if hunt != null and hunt.encounters != null and _no_other_menu_open():
 		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"), not action.is_empty())
 		if scene_offer != "":
 			_card(hud, scene_offer)
 			hunt.encounters.work(fresh)
 			return
-	if hunt != null and hunt.encounters != null and not action.is_empty() and hunt.encounters.in_a_game():
+	if hunt != null and hunt.encounters != null and (hunt.encounters.only_hers() if action.is_empty() else hunt.encounters.in_a_game()):
 		_card(hud, "")
 		return
 	if action.is_empty() and tools != null and _no_other_menu_open():

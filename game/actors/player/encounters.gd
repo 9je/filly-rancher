@@ -163,6 +163,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 			if pony.has_meta(&"plays_again"):
 				pony.set_meta(&"plays_again_misses", [int(g.get(&"misses")), bool(g.get(&"eased"))])
 			_char_end(pony)
+			_caught_at = Engine.get_physics_frames()
 			if win.is_valid():
 				win.call(pony)
 		elif not g.has_meta(&"won_t"):
@@ -1200,7 +1201,7 @@ func offer(key: String, else_here := false) -> String:
 const GAME_HOLDS_E := 90.0
 
 
-func in_a_game() -> bool:
+func in_a_game(however_long := false) -> bool:
 	if player == null or not is_instance_valid(player):
 		return false
 	for g: Variant in _games.values():
@@ -1209,11 +1210,39 @@ func in_a_game() -> bool:
 		# (And from the first of her show, not only once you play: E in the first seconds of Aloe's took the player up to Cloudsdale
 		# from beside her, human_days.gd day 12, 2026-12-27.)
 		if StringName(g.get(&"phase")) != &"play" and not (StringName(g.get(&"phase")) == &"show" and g.has_method("waiting") and not bool(g.call("waiting"))) \
-				or float(g.get(&"play_t")) > GAME_HOLDS_E:
+				or not however_long and float(g.get(&"play_t")) > GAME_HOLDS_E:
 			continue
 		var mid: Vector3 = g.get(&"_arena_c")
 		var off := player.global_position - mid
 		if mid != Vector3.INF and Vector2(off.x, off.z).length() < float(g.get(&"_look_r")) + 2.0:
+			return true
+	return false
+
+
+## NOTHING ELSE IS OFFERED while her game runs ("Read it", for a letter lying about, stood in the middle of the picture all
+## through Aloe's, and over her face when she was won: film, 2026-12-31), nor in her close-up at the end, nor over her catch.
+## (The ranch's own doors and pens come back after GAME_HOLDS_E, for who has given up on her.)
+const CATCH_SHOWS := 240  # physics frames
+var _caught_at := -CATCH_SHOWS
+
+
+func only_hers() -> bool:
+	return her_moment() or in_a_game(true)
+
+
+## Won: her ending, and her catch after it.
+func her_moment() -> bool:
+	if Engine.get_physics_frames() - _caught_at < CATCH_SHOWS:
+		return true
+	return _ending_by_you()
+
+
+func _ending_by_you() -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g) and g.get(&"won") == true and is_instance_valid(g.get(&"pony")) \
+				and player.global_position.distance_to((g.get(&"pony") as Node3D).global_position) < DROP_RADIUS:
 			return true
 	return false
 

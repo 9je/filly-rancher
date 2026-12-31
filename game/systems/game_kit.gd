@@ -62,7 +62,7 @@ static func mouth(who: Node3D) -> Vector3:
 
 static func rope(on: Node3D) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	m.mesh = ImmediateMesh.new()
+	m.mesh = ArrayMesh.new()
 	m.material_override = GameProps.palette()
 	m.top_level = true
 	on.add_child(m)
@@ -72,37 +72,52 @@ static func rope(on: Node3D) -> MeshInstance3D:
 
 static func no_rope(m: MeshInstance3D) -> void:
 	if m != null and is_instance_valid(m):
-		(m.mesh as ImmediateMesh).clear_surfaces()
+		(m.mesh as ArrayMesh).clear_surfaces()
 
 
 ## Along `pts`, twisted like one.
 static func draw_rope(m: MeshInstance3D, pts: PackedVector3Array, thick := 0.05) -> void:
-	var im := m.mesh as ImmediateMesh
-	im.clear_surfaces()
+	var am := m.mesh as ArrayMesh
+	am.clear_surfaces()
 	if pts.size() < 2 or pts[0].distance_to(pts[-1]) < 0.05:
 		return
 	const AROUND := 7
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	im.surface_set_uv(STRAW)
-	var rings: Array[PackedVector3Array] = []
+	const RING := AROUND + 1
+	# (In one go, not a corner at a time: 3 to 10 ms of every frame of a tug of war, 2026-12-31.)
+	var at := PackedVector3Array()
+	var out := PackedVector3Array()
+	var uv := PackedVector2Array()
+	at.resize(pts.size() * RING)
+	out.resize(at.size())
+	uv.resize(at.size())
+	uv.fill(STRAW)
 	for i in pts.size():
 		var way := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		var side := way.cross(Vector3.UP)
 		side = Vector3.RIGHT if side.length() < 0.05 else side.normalized()
 		var up := side.cross(way)
-		var r := PackedVector3Array()
-		for k in AROUND + 1:
+		for k in RING:
 			var a := TAU * k / AROUND + i * 0.7
-			r.append((side * cos(a) + up * sin(a)) * (1.0 + 0.28 * float(k % 2)))
-		rings.append(r)
-	for i in pts.size() - 1:
-		for k in AROUND:
-			for v: Array in [[i, k], [i + 1, k + 1], [i + 1, k], [i, k], [i, k + 1], [i + 1, k + 1]]:
-				var n: Vector3 = rings[v[0]][v[1]]
-				im.surface_set_normal(n.normalized())
-				im.surface_set_uv(STRAW)
-				im.surface_add_vertex(pts[v[0]] + n * thick)
-	im.surface_end()
+			var n := side * cos(a) + up * sin(a)
+			at[i * RING + k] = pts[i] + n * (1.0 + 0.28 * float(k % 2)) * thick
+			out[i * RING + k] = n
+	if not _rope_order.has(pts.size()):
+		var order := PackedInt32Array()
+		for i in pts.size() - 1:
+			for k in AROUND:
+				var p := i * RING + k
+				order.append_array(PackedInt32Array([p, p + RING + 1, p + RING, p, p + 1, p + RING + 1]))
+		_rope_order[pts.size()] = order
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = at
+	all[Mesh.ARRAY_NORMAL] = out
+	all[Mesh.ARRAY_TEX_UV] = uv
+	all[Mesh.ARRAY_INDEX] = _rope_order[pts.size()]
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+
+
+static var _rope_order := {}
 
 
 ## From a to b, `sag` in the middle, humming when it strains.

@@ -519,7 +519,7 @@ func _guest(delta: float) -> void:
 		guest.clip(&"gallop")
 		say(_guest_says(0))
 		show_mood(&"gasp", 2.0)
-		BarkScript.pop(guest, _guest_says(1))
+		BarkScript.game_line(guest, _guest_says(1))
 	var low := smoothstep(0.2, 1.4, st_t)
 	guest_a -= delta * GUEST_TURN * (0.72 if eased else 1.0)
 	var r := lerpf(1.6, 2.9, low)
@@ -596,7 +596,7 @@ func _carry(delta: float) -> void:
 			_told = 10
 			guest.clip(&"sit")
 			guest.express(&"dazed_goofy")
-			BarkScript.pop(guest, _guest_says(2))
+			BarkScript.game_line(guest, _guest_says(2))
 		if _told == 10 and st_t > DOWN_SECS + 1.1:
 			_told = 11
 			say("800 wing power! By HOOF!")
