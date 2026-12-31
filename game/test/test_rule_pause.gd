@@ -213,11 +213,36 @@ func test_the_tide_stands_still_with_her_on_it() -> void:
 	assert_false(bool(tide.get("carrying")), "and then all the way")
 
 
-## Quit in the middle of a scene that is only looked at, and it never came again: it is told once it has been seen.
+func _body(file: String, head: String) -> String:
+	var src := FileAccess.get_file_as_string("res://world/%s.gd" % file)
+	var at := src.find(head)
+	return src.substr(at, src.find("\nfunc ", at + 5) - at) if at >= 0 else ""
+
+
+## A flag that only says "seen" stands after the film: closed in the middle of it, it comes again.
 func test_a_scene_is_told_after_it_has_been_seen() -> void:
-	for row: Array in [["ranch", "func play_spike_bong(", "set_flag(SpikeBongScript.FLAG)", ".play(["], ["gorge_story", "func _first_look(", 'set_flag("gorge_seen")', "_scene(["], ["rainboom_day", "func _meet(", '_set_flag("boom_met")\n\tstate = WAIT', ".play(["]]:
+	for row: Array in [["ranch", "func play_spike_bong(", "set_flag(SpikeBongScript.FLAG)", ".play(["], ["gorge_story", "func _first_look(", 'set_flag("gorge_seen")', "_scene(["], ["rainboom_day", "func _meet(", '_set_flag("boom_met")\n\tstate = WAIT', ".play(["],
+			["ranch", "func _yard_empty_beat(", 'set_flag("yard_empty_seen")', ".play(["], ["ranch", "func _arrival(", '\n\t\t], {"freeze": [player], "host": self})\n\t\t_game_state.story.set_flag("arrival_flyover")', "await Cinematic"], ["gala_story", "func _meeting(", 'set_flag("gala_sunset")', "film("],
+			["gorge_story", "func _meet(", 'set_flag("gorge_met")', "_scene(["], ["cider_race", "func _meet(", '_set_flag("cider_met")', ".play("], ["pump", "func _first_time(", "PRIMED)", ".play(["], ["pump", "func _first_time(", "\t_mark()", ".play(["], ["pump", "func _film(", "TUMBLES)", ".play("]]:
+		var body := _body(row[0], row[1])
+		assert_gt(body.find(row[3]), -1, "%s %s" % [row[0], row[1]])
+		assert_gt(body.find(row[2]), body.find(row[3]), "%s %s: told before it was seen" % [row[0], row[1]])
+
+
+## Where the flag is something won, it is written as the scene begins, and "not seen yet" with it, which its end takes away.
+func test_what_was_won_is_kept_and_the_scene_comes_again() -> void:
+	for row: Array in [["vegas_story", "vegas_flim"], ["vegas_story", "vegas_flam"], ["vegas_story", "vegas_rode"], ["vegas_story", "vegas_last"], ["gorge_story", "gorge_win"], ["cider_race", "cider_word"], ["ranch", "debt_cleared"]]:
 		var src := FileAccess.get_file_as_string("res://world/%s.gd" % row[0])
-		var at := src.find(row[1])
-		var body := src.substr(at, src.find("\nfunc ", at + 5) - at)
-		assert_gt(body.find(row[3]), 0, row[0])
-		assert_gt(body.find(row[2]), body.find(row[3]), row[0])
+		var begins := src.find('"scene_begins", "%s"' % row[1]) if row[0] != "ranch" else src.find('scene_begins("%s")' % row[1])
+		assert_gt(begins, -1, "%s begins" % row[1])
+		assert_gt(maxi(src.find('"scene_seen", "%s"' % row[1]), src.find('scene_seen("%s")' % row[1])), begins, "%s seen, after it begins" % row[1])
+	var s := Story.new()
+	s.scene_begins("a")
+	s.scene_begins("a")
+	s.scene_begins("b")
+	var t := Story.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_true(t.is_unseen("a"), "kept in the save")
+	t.scene_seen("a")
+	assert_false(t.is_unseen("a"))
+	assert_true(t.is_unseen("b"))
+	assert_false(Story.new().is_unseen("a"), "an old save plays nothing again")
