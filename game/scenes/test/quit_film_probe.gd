@@ -1,0 +1,247 @@
+extends SceneTree
+## THE GAME CLOSED IN THE MIDDLE OF A SCENE, AND OPENED AGAIN (docs/REPEATS.md 11). Two processes on one save, as a player has it:
+##   --quit=<case>: the scene begins, Esc comes up over it, the Quit row is taken with keys, the game writes its save and is gone.
+##   --back=<case>: Continue's way in. She goes back there and touches nothing: the scene has to come by itself, to its end, once, and the purse stay.
+##   XDG_DATA_HOME=<the same both times> tools/bin/godot-4.7.2 --headless --audio-driver Dummy --fixed-fps 30 --path game -s res://scenes/test/quit_film_probe.gd -- --people --quit=gorge
+## Cases: gorge beach cider vegas last con meet debt.     QUITFILM <case> ... / QUITFILM BAD <case> why / QUITFILM_DONE
+const RI := preload("res://test_input/real_input.gd")
+const TrueSave := preload("res://scenes/test/true_save.gd")
+const PLACES := {"gorge": "ghastly_gorge", "meet": "ghastly_gorge", "beach": "tide_beach", "vegas": "las_pegasus", "last": "las_pegasus", "con": "las_pegasus", "cider": "cider_race"}
+const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "vegas": 6, "last": 9, "con": 6, "cider": 4, "debt": 3}
+## What the book says once it is over: a scene seen, or a flag that is only of the scene.
+const KEYS := {"gorge": "gorge_win", "beach": "beach_laid", "cider": "cider_word", "vegas": "vegas_flim", "last": "vegas_last", "debt": "debt_cleared"}
+const FLAGS := {"meet": "gorge_met", "con": "vegas_out"}
+
+var ranch: Node
+var player: CharacterBody3D
+var story: Object
+var what := ""
+var bad := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	(load("res://world/boot_intent.gd") as GDScript).set("bot", true)
+	if TrueSave.arg("quit") != "":
+		what = TrueSave.arg("quit")
+		await _quit_in_it()
+	else:
+		what = TrueSave.arg("back")
+		await _come_back()
+
+
+func _say(s: String) -> void:
+	print("QUITFILM %s %s" % [what, s])
+
+
+func _bad(s: String) -> void:
+	bad += 1
+	print("QUITFILM BAD %s %s" % [what, s])
+
+
+func _wait(secs: float) -> void:
+	for i in ceili(secs * 30.0):
+		await process_frame
+
+
+func _until(f: Callable, secs: float) -> bool:
+	for i in ceili(secs * 30.0):
+		if f.call():
+			return true
+		await process_frame
+	return bool(f.call())
+
+
+func _take() -> void:
+	player = ranch.get("player")
+	story = ranch.call("get_story")
+
+
+func _bits() -> int:
+	return ranch.get("_economy").get("bits")
+
+
+func _seen() -> bool:
+	return bool(story.call("has_flag", FLAGS[what])) if FLAGS.has(what) else not bool(story.call("is_unseen", KEYS[what]))
+
+
+func _tap(k: Key) -> void:
+	RI.key(k, true)
+	await _wait(0.1)
+	RI.key(k, false)
+	await _wait(0.3)
+
+
+func _tale() -> Object:
+	var n: Object = ranch.call(PLACES[what])
+	return n if what == "cider" else n.get("story")
+
+
+func _quit_in_it() -> void:
+	ranch = await (load("res://scenes/test/ps_boot.gd") as GDScript).call("boot", self)
+	current_scene = ranch
+	_take()
+	Cinematic.shared(self).skip()
+	for f in ["has_scoop", "met_fennel", "met_bramble", "met_pip", "depot_explained", "first_bloomed_delivery", "color_jar"]:
+		story.call("set_flag", f)
+	ranch.get("_world").call("set_elapsed", DAYS[what] * 1200.0 + 330.0)
+	if PLACES.has(what):
+		story.call("set_var", preload("res://systems/story_calendar.gd").key(StringName({"cider": "cider_race"}.get(what, PLACES[what]))), 0)
+	await _wait(3.0)
+	await _begin()
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
+		_bad("no scene to close")
+		quit()
+		return
+	await _wait(1.2)
+	var pm: Object = ranch.get("pause_menu")
+	await _tap(KEY_ESCAPE)
+	if not bool(pm.call("is_open")) or not Cinematic.is_playing():
+		_bad("no pause over it: menu %s scene %s" % [pm.call("is_open"), Cinematic.is_playing()])
+	_say("closed in the scene: seen %s bits %d owed %s flags %s" % [_seen(), _bits(), story.get("vars").get("owed", "-"), _flags()])
+	if _seen():
+		_bad("told before it was seen")
+	# (Resume is on top; Quit is the last row, one up from it.)
+	await _tap(KEY_UP)
+	await _tap(KEY_ENTER)
+	await _wait(5.0)
+	_bad("the Quit row did not close the game (row %s)" % pm.get("_row"))
+	quit()
+
+
+func _flags() -> Array:
+	var all: Array = (story.get("flags") as Dictionary).keys() if story.get("flags") is Dictionary else Array(story.get("flags"))
+	return all.filter(func(f: Variant) -> bool: return ["gorge_", "beach_", "cider_", "vegas_"].any(func(p: String) -> bool: return str(f).begins_with(p)))
+
+
+func _begin() -> void:
+	match what:
+		"debt":
+			ranch.call("_on_debt_cleared")
+			return
+		"cider":
+			var c: Object = _tale()
+			ranch.call("_place_player", c.call("at", c.get("PRESS") + Vector2(3.0, 4.0)) + Vector3(0, 0.3, 0), 0.0)
+			c.set("_root", Node3D.new())
+			(c as Node).add_child(c.get("_root"))
+			c.call("_lay_press")
+			if not await _until(func() -> bool: return load("res://encounters/stage_actor.gd").call("at_hand", c.call("partner")), 30.0):
+				_bad("she is not at hand")
+			c.call("_lay_her")
+			c.call("_choose", false)
+			return
+	var place: Object = ranch.call(PLACES[what])
+	var t := _tale()
+	match what:
+		"meet":
+			t.call("set_flag", "gorge_seen")
+			place.call("show_for_probe", 0.0, 44.0)
+			await _until(func() -> bool: return t.get("her") != null, 30.0)
+			# On her own feet, up to her.
+			var d: Vector3 = ((t.get("her") as Node3D).global_position - player.global_position) * Vector3(1, 0, 1)
+			ranch.call("_place_player", player.global_position + d * maxf(0.0, 1.0 - 11.0 / maxf(d.length(), 0.1)) + Vector3(0, 0.2, 0), atan2(-d.x, -d.z))
+			await _wait(0.5)
+			RI.key(KEY_W, true)
+			await _until(func() -> bool: return Cinematic.is_playing(), 12.0)
+			RI.key(KEY_W, false)
+			if not Cinematic.is_playing():
+				_say("walking did not begin it (%s from her): E" % player.global_position.distance_to((t.get("her") as Node3D).global_position))
+				await _tap(KEY_E)
+		"gorge":
+			for f in ["gorge_seen", "gorge_met"]:
+				t.call("set_flag", f)
+			place.call("show_for_probe", 0.0, 44.0)
+			await _until(func() -> bool: return t.get("her") != null and t.get("_set") != null, 30.0)
+			t.call("_win")
+		"beach":
+			t.call("set_v", "beach_step", 5)
+			for f in ["beach_open", "beach_met"]:
+				t.call("set_flag", f)
+			t.call("set_v", "beach_step", int(t.get("Step").CHOICE))
+			place.call("show_for_probe")
+			await _until(func() -> bool: return t.get("her") != null and bool(t.get("_laid")), 30.0)
+			await _wait(1.0)
+			t.call("_show_her")
+		_:
+			await _to_vegas({"vegas": ["vegas_met", "vegas_hi"], "con": ["vegas_met", "vegas_hi", "vegas_flim", "vegas_flam", "vegas_flitter", "vegas_rode"],
+				"last": ["vegas_met", "vegas_hi", "vegas_flim", "vegas_flam", "vegas_flitter", "vegas_rode", "vegas_told", "vegas_out", "vegas_box", "vegas_done", "vegas_cut"]}[what])
+			match what:
+				"vegas":
+					t.call("enter", &"arcade", 45.0, 1.0, 46.0, 0.0)
+					t.call("set_flag", "vegas_flim")
+					t.call("_his_half")
+				"con":
+					t.call("enter", &"hall", -8.0, 6.8, -8.0, 4.0)
+					t.call("_con_done")
+				"last":
+					var c: Object = t.get("coaster")
+					c.set("stars", 5)
+					c.set("bags", 1)
+					t.call("_last_bow")
+
+
+## Over the water and off the balloon, the ride itself left out.
+func _to_vegas(flags: Array) -> void:
+	var t := _tale()
+	var place: Object = ranch.call("las_pegasus")
+	t.call("_wait_there")
+	place.call("build_all")
+	for f: String in flags:
+		t.call("set_flag", f)
+	await _until(func() -> bool: return t.get("guide") != null, 30.0)
+	t.set("mode", "ride")
+	t.call("_over_there")
+	t.call("_arrive")
+
+
+func _come_back() -> void:
+	change_scene_to_file("res://world/ranch.tscn")
+	while ranch == null or ranch.get("boot_done") != true:
+		await process_frame
+		ranch = current_scene
+	_take()
+	var had := _bits()
+	_say("back: seen %s bits %d owed %s flags %s" % [_seen(), had, story.get("vars").get("owed", "-"), _flags()])
+	if _seen():
+		_bad("the book says it was seen")
+	await _wait(2.0)
+	var place: Object = ranch.call(PLACES[what]) if PLACES.has(what) else null
+	match what:
+		"gorge":
+			place.call("show_for_probe", 0.0, 44.0)
+		"meet":
+			await _begin()
+		"beach":
+			place.call("show_for_probe")
+		"cider":
+			ranch.call("_place_player", place.call("at", place.get("PRESS") + Vector2(3.0, 4.0)) + Vector3(0, 0.3, 0), 0.0)
+		"vegas", "con", "last":
+			await _to_vegas([])
+	var n := [0, false]
+	var secs := 0.0
+	# (To its end, not skipped; whatever else comes in between is let play.)
+	while secs < 150.0 and not _seen():
+		await process_frame
+		secs += 1.0 / 30.0
+		var on := Cinematic.is_playing()
+		n[0] += int(on and not n[1])
+		n[1] = on
+	_say("%d scenes, seen %s after %.0f s, bits %+d" % [n[0], _seen(), secs, _bits() - had])
+	if not _seen() or n[0] == 0:
+		_bad("it did not come again")
+	# And not a second time, with you free.
+	await _wait(1.0)
+	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
+	var again := await _until(func() -> bool: return Cinematic.is_playing(), 8.0)
+	if again and what in ["gorge", "beach", "cider", "debt"]:
+		_bad("a scene comes after it")
+	if _bits() != had:
+		_bad("the purse moved by %+d" % (_bits() - had))
+	if what in ["gorge", "beach", "cider", "debt"] and (paused or not player.is_physics_processing()):
+		_bad("not free after it")
+	_say("purse %d, free %s" % [_bits(), player.is_physics_processing()])
+	print("QUITFILM_DONE bad=%d" % bad)
+	quit()

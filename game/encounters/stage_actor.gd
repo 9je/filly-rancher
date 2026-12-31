@@ -516,7 +516,9 @@ const CLOSER := 0.8
 static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
 	var x := _rank(a)
 	var y := _rank(b)
-	if x != y and (maxi(x, y) == 3 or a.global_position.distance_to(b.global_position) < BOTH_IN):
+	# (Asked by one who is out of the way, `by` under 1: the line itself is that much farther off for her, or the two would change at every step over it.)
+	var line := BOTH_IN * (by if x > y else 1.0 / by)
+	if x != y and (maxi(x, y) == 3 or a.global_position.distance_to(b.global_position) < line):
 		return x > y
 	return a.global_position.distance_to(eye) < b.global_position.distance_to(eye) * by
 

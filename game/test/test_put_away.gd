@@ -280,3 +280,30 @@ func test_a_story_whose_pony_is_gone_asks_nothing_of_her() -> void:
 	other.reparent(tale)
 	tale.her.free()
 	assert_false(StageActor._in_her_story(other))
+
+
+## Her double walks to and fro about the line where a story's own no longer goes first (review, 2026-12-31): the one in front of you came and
+## went each time. Whichever is up stays up, until the other is well over it.
+func test_she_does_not_come_and_go_at_the_line() -> void:
+	var near := _actor(&"applebloom", 0)
+	var far := _actor(&"applebloom", 58)
+	far.add_to_group(StageActor.THE_ONE)
+	var eye := Vector3(-2, 0, 0)
+	for first: float in [58.0, 90.0]:
+		far.position.x = first
+		for i in 2:
+			StageActor.one_each(get_tree(), eye, false)
+		var up := near.body.visible
+		assert_eq(up, first > StageActor.BOTH_IN)
+		for x: float in [61.0, 59.0, 63.0, 57.0, 60.5, 59.5]:
+			far.position.x = x
+			StageActor.one_each(get_tree(), eye, false)
+			assert_eq(near.body.visible, up, "from %d, at %.1f" % [int(first), x])
+			assert_ne(far.body.visible, near.body.visible, "one of her")
+	far.position.x = 45.0
+	StageActor.one_each(get_tree(), eye, false)
+	assert_true(far.body.visible, "well over it, the story's own is the one")
+	assert_false(near.body.visible)
+	near.free()
+	far.free()
+	StageActor.one_each(get_tree(), eye, false)
