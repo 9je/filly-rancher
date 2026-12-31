@@ -21,7 +21,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
 **Paused for the three-helper rule:** scenes (life, life-run), dragon's clips cut short (games). They go on once Tumble is merged.
-**Pushed:** c9786886 (16:40; full run tw61: 462 of 464; test_spawner is mended on wt31-ponies, test_color_drag_cost passed alone and its cause is mended since). tw62 runs on f695d055 (words round 4, soak bot's fixes, solid things give way in every game, uneven frames, rule_fall). OWNER 16:45: docs/WORK_RULES.md, bottom: 17 % of the week a day, 3 helpers, ponies and Tumble before anything else.
+**Pushed:** 17:40, with ponies, Tumble, words round 4 and the soak bot's fixes in. Full tests tw63 + tw64: all of 477 files pass, the last two (pen upgrade: the body rule asked a pony just taken away; bunnies: the test's own old rocks) mended and passed alone.
 **Tonight:** `setsid nohup bash scratchpad/night.sh 8` once Tumble is merged and the full tests are through, by about 21:00 at the latest without it: builds the pack, three bots for 8 hours, then puts the 29 lag runs in the queue one at a time. Log scratchpad/night.log, report scratchpad/soak/night_report.txt.
 **No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 

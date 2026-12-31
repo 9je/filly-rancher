@@ -10491,8 +10491,8 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
-			# (Or on the nearest open ground her game has room on: spawner.gd _field_near().)
-			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and TourGround.room(home.x, home.z) >= spawner._need_of(pony.get_data()) - 0.6):
+			# (Or by the nearest open ground her game has room on, a short walk at most: spawner.gd _field_near().)
+			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and spawner._game_room(home, spawner._need_of(pony.get_data()) - 0.6)):
 				in_zone = false
 				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:
