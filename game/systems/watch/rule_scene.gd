@@ -6,6 +6,11 @@ extends "res://systems/watch/rule.gd"
 
 const CharShape := preload("res://world/collision_layers.gd")
 const CLOSE_ON := 3.0
+## The pause after a scene (ranch.gd AFTER_A_SCENE), less the clock's own coarseness: what begins by itself waits that long. What she walked
+## up to does not, nor what she asks for.
+const PAUSE := 19.0
+## Those who come to her wherever she is: that she stands on some story's ground says nothing for them (ranch.gd by_itself()).
+const COME_TO_HER: Array[String] = ["tumble_paper:", "led_out:", "runaway:", "beach_after:", "statue_moment:", "heist_board:_slip"]
 const FAR_OFF := 22.0
 const ASKED := 2.5
 ## Scenes that are a pony's game's own, or come of what you did at a counter: a game or a menu before them is how they begin.
@@ -54,7 +59,7 @@ func look(dt: float) -> void:
 		_sample -= dt
 		if _sample <= 0.0 and player != null:
 			_sample = 0.1
-			_was = {"game": bool(ranch.call("at_a_game")), "menu": String(ranch.call("blocking_menu")), "at": player.global_position,
+			_was = {"game": bool(ranch.call("at_a_game")), "menu": String(ranch.call("blocking_menu")), "at": player.global_position, "came": bool(ranch.call("_came_for_it")),
 				"speed": Vector2(player.velocity.x, player.velocity.z).length()}
 		return
 	if c.get_tree().paused:
@@ -92,6 +97,9 @@ func _begins(c: Cinematic) -> void:
 		watch.bad(self, "%s begins over %s" % [_by, _was.menu], Vector3.INF, more)
 	if _since_end < CLOSE_ON and not asked and _file(_end_by) != file:
 		watch.bad(self, "%s on the heels of %s" % [_by, _end_by], Vector3.INF, {"gap": snappedf(_since_end, 0.01)})
+	elif _since_end < PAUSE and _end_by != "" and not asked and _file(_end_by) != file and not file in OF_A_GAME and not file in OF_A_MENU \
+			and (not bool(_was.came) or COME_TO_HER.any(func(s: String) -> bool: return _by.begins_with(s))):
+		watch.bad(self, "%s begins by itself in the pause after %s" % [_by, _end_by], Vector3.INF, {"gap": snappedf(_since_end, 0.1)})
 	# Whoever ran by and touched nothing, and it plays somewhere else.
 	if _since_e > ASKED and float(_was.speed) > 3.0 and c.shots_now.size() > 0:
 		var near := INF

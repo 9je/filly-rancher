@@ -100,6 +100,11 @@ func at_a_game() -> bool:
 	return game
 
 
+var came := false
+func _came_for_it() -> bool:
+	return came
+
+
 func in_another_place() -> bool:
 	return true
 

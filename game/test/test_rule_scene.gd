@@ -90,6 +90,28 @@ func test_two_at_once() -> void:
 	assert_string_contains(r.lines.said[-1], "on the heels of want_it:_begin")
 
 
+## Under the pause after the last one: only what she walked up to, and never what comes to her wherever she is.
+func test_by_itself_in_the_pause() -> void:
+	for row: Array in [[8.0, false, "", 1], [8.0, true, "", 0], [25.0, false, "", 0], [8.0, true, "tumble_paper:_ask", 1], [25.0, true, "tumble_paper:_ask", 0]]:
+		r.lines.said.clear()
+		r.lines.held.clear()
+		Rule.told.clear()
+		r.came = row[1]
+		await _look(0.3)
+		rule._end_by = "want_it:_begin"
+		rule._since_end = row[0]
+		_play({"time": 0.6})
+		if row[2] != "":
+			c.by = row[2]
+		await _look(0.3)
+		assert_eq(r.lines.said.size(), row[3], str(row))
+		if row[3] == 1:
+			assert_string_contains(r.lines.said[-1], "in the pause after want_it:_begin")
+		c.skip()
+		while c.playing:
+			await _look(0.02)
+
+
 func test_the_same_one_twice_in_a_save() -> void:
 	await _look(0.2)
 	_play({}, 0.4)
