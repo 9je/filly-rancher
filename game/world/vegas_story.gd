@@ -1083,7 +1083,8 @@ func _last_bow() -> void:
 	place.call("go", &"yonder")
 	your_face(&"neutral", 0.0)
 	_story().call("scene_seen", "vegas_last")
-	grant(pay)
+	if pay > 0:
+		grant(pay)
 	_story().call("owe", "vegas_last", 0)
 	_got_off("Home? I'm all shook up.")
 

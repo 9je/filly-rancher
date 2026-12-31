@@ -3,13 +3,13 @@ extends SceneTree
 ##   --quit=<case>: the scene begins, Esc comes up over it, the Quit row is taken with keys, the game writes its save and is gone.
 ##   --back=<case>: Continue's way in. She goes back there and touches nothing: the scene has to come by itself, to its end, once, and the purse stay.
 ##   XDG_DATA_HOME=<the same both times> tools/bin/godot-4.7.2 --headless --audio-driver Dummy --fixed-fps 30 --path game -s res://scenes/test/quit_film_probe.gd -- --people --quit=gorge
-## Cases: gorge beach sea cord cider vegas last con meet debt.     QUITFILM <case> ... / QUITFILM BAD <case> why / QUITFILM_DONE
+## Cases: gorge beach sea cord cider vegas last con meet debt broke (the light at the mail wall, and no lens over the valley before you come).     QUITFILM <case> ... / QUITFILM BAD <case> why / QUITFILM_DONE
 const RI := preload("res://test_input/real_input.gd")
 const TrueSave := preload("res://scenes/test/true_save.gd")
 const PLACES := {"gorge": "ghastly_gorge", "meet": "ghastly_gorge", "beach": "tide_beach", "sea": "tide_beach", "cord": "tide_beach", "vegas": "las_pegasus", "last": "las_pegasus", "con": "las_pegasus", "cider": "cider_race"}
-const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "sea": 4, "cord": 4, "vegas": 6, "last": 9, "con": 6, "cider": 4, "debt": 3}
+const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "sea": 4, "cord": 4, "vegas": 6, "last": 9, "con": 6, "cider": 4, "debt": 3, "broke": 3}
 ## What the book says once it is over: a scene seen, or a flag that is only of the scene.
-const KEYS := {"gorge": "gorge_win", "beach": "beach_laid", "sea": "beach_let_go", "cord": "beach_knot", "cider": "cider_word", "vegas": "vegas_flim", "last": "vegas_last", "debt": "debt_cleared"}
+const KEYS := {"gorge": "gorge_win", "beach": "beach_laid", "sea": "beach_let_go", "cord": "beach_knot", "cider": "cider_word", "vegas": "vegas_flim", "last": "vegas_last", "debt": "debt_cleared", "broke": "broke_in"}
 const FLAGS := {"meet": "gorge_met", "con": "vegas_out"}
 
 var ranch: Node
@@ -117,8 +117,23 @@ func _flags() -> Array:
 	return all.filter(func(f: Variant) -> bool: return ["gorge_", "beach_", "cider_", "vegas_"].any(func(p: String) -> bool: return str(f).begins_with(p)))
 
 
+## At the mail wall, the night it begins; from the barn first, where nothing may be shown.
+func _to_the_wall() -> void:
+	var fs: Object = ranch.call("first_sight")
+	if not await _until(func() -> bool: return int(fs.get("step")) == 1, 90.0):
+		_bad("no light at the wall: kind '%s'" % fs.call("kind"))
+	if await _until(func() -> bool: return Cinematic.is_playing(), 6.0):
+		_bad("a scene from %s, %.0f m off" % [player.global_position, player.global_position.distance_to((fs.call("lead") as Node3D).global_position)])
+	var d: Transform3D = (fs.get("mode") as Object).call("door")
+	ranch.call("_place_player", ranch.call("_ground_point", d * Vector3(-1.0, 0, 12.0)), atan2(d.basis.z.x, d.basis.z.z))
+
+
 func _begin() -> void:
 	match what:
+		"broke":
+			TrueSave.make(ranch, {"day": 8, "at": 1050.0, "sent": ["bonbon", "lyra"], "kept": ["fluttershy", "applejack", "pinkiepie", "rarity"]})
+			await _to_the_wall()
+			return
 		"debt":
 			ranch.call("_on_debt_cleared")
 			return
@@ -140,16 +155,12 @@ func _begin() -> void:
 			t.call("set_flag", "gorge_seen")
 			place.call("show_for_probe", 0.0, 44.0)
 			await _until(func() -> bool: return t.get("her") != null, 30.0)
-			# On her own feet, up to her.
-			var d: Vector3 = ((t.get("her") as Node3D).global_position - player.global_position) * Vector3(1, 0, 1)
-			ranch.call("_place_player", player.global_position + d * maxf(0.0, 1.0 - 11.0 / maxf(d.length(), 0.1)) + Vector3(0, 0.2, 0), atan2(-d.x, -d.z))
-			await _wait(0.5)
-			RI.key(KEY_W, true)
-			await _until(func() -> bool: return Cinematic.is_playing(), 12.0)
-			RI.key(KEY_W, false)
-			if not Cinematic.is_playing():
-				_say("walking did not begin it (%s from her): E" % player.global_position.distance_to((t.get("her") as Node3D).global_position))
-				await _tap(KEY_E)
+			# Beside her, and E.
+			var h := (t.get("her") as Node3D).global_position
+			ranch.call("_place_player", h + Vector3(1.6, 0.3, 0.8), PI * 0.5)
+			await _wait(1.0)
+			_say("she offers: '%s'" % t.call("offer", player.global_position))
+			await _tap(KEY_E)
 		"gorge":
 			for f in ["gorge_seen", "gorge_met"]:
 				t.call("set_flag", f)
@@ -205,6 +216,8 @@ func _to_vegas(flags: Array) -> void:
 
 
 func _come_back() -> void:
+	# (Else the ranch looks itself over, as it does with nobody there, and closes.)
+	(load("res://world/boot_intent.gd") as GDScript).set("driven", true)
 	change_scene_to_file("res://world/ranch.tscn")
 	while ranch == null or ranch.get("boot_done") != true:
 		await process_frame
@@ -221,6 +234,8 @@ func _come_back() -> void:
 			place.call("show_for_probe", 0.0, 44.0)
 		"meet":
 			await _begin()
+		"broke":
+			await _to_the_wall()
 		"beach", "sea", "cord":
 			place.call("show_for_probe")
 		"cider":
@@ -243,11 +258,11 @@ func _come_back() -> void:
 	await _wait(1.0)
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	var again := await _until(func() -> bool: return Cinematic.is_playing(), 8.0)
-	if again and what in ["gorge", "beach", "sea", "cord", "cider", "debt"]:
+	if again and what in ["gorge", "beach", "sea", "cord", "cider", "debt", "broke"]:
 		_bad("a scene comes after it")
 	if _bits() != had:
 		_bad("the purse moved by %+d" % (_bits() - had))
-	if what in ["gorge", "beach", "sea", "cord", "cider", "debt"] and (paused or not player.is_physics_processing()):
+	if what in ["gorge", "beach", "sea", "cord", "cider", "debt", "broke"] and (paused or not player.is_physics_processing()):
 		_bad("not free after it")
 	_say("purse %d, free %s" % [_bits(), player.is_physics_processing()])
 	print("QUITFILM_DONE bad=%d" % bad)
