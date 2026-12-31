@@ -41,7 +41,7 @@ const GAP := 4
 const PAY := 25
 const NEAR := 40.0
 const FAR := 62.0
-const PALE := Color(0.76, 0.90, 0.95)
+const PALE := Color(0.50, 0.78, 0.96)
 const PARTIES: Array[Array] = [[&"mud", &"pillows"], [&"story", &"dare", &"branch"], [&"pillows", &"story"], [&"mud", &"dare"], [&"story", &"pillows", &"branch"], [&"dare", &"mud"]]
 ## Along the fence from the gate's middle, and out from it.
 const BOOK := Vector2(-3.7, 2.7)
@@ -97,6 +97,15 @@ var _flash: OmniLight3D
 var _shadow: MeshInstance3D
 var _down: Array[Node3D] = []
 var _n := 0
+## Npc -> whom she was following, or null.
+var _aside := {}
+var _aside_t := 0.0
+var _lens: Camera3D
+var _lens_t := 0.0
+var _lens_from: Transform3D
+var _lens_to: Transform3D
+var _lens_fov := 60.0
+var _back_to: Camera3D
 var _s := {}
 
 
@@ -440,9 +449,12 @@ func begin() -> bool:
 	at_step = -1
 	state = BUSY
 	step = &"book"
+	_only_us(true)
+	_back_to = get_viewport().get_camera_3d()
+	_lens_on()
 	her.face(at(BOOK))
-	_say("Slumber 101. Page one!", 2.0)
-	_after(1.9, _next_step)
+	_say("Slumber 101. Page one!", 2.2)
+	_after(2.4, _next_step)
 	return true
 
 
@@ -459,6 +471,8 @@ func _next_step() -> void:
 		_have_fun()
 		return
 	step = list[at_step]
+	_lens_off()
+	_free_you()
 	call(StringName("_begin_" + String(step)))
 
 
@@ -480,6 +494,7 @@ func _check(words := "Check!") -> void:
 	snd("improve/ding.wav", at(BOOK), -12.0, 1.0 + 0.1 * k)
 	_s["go"] = false
 	step = &"book"
+	_lens_on()
 	_after(2.1, _next_step)
 
 
@@ -507,6 +522,9 @@ func _over() -> void:
 	step = &""
 	_then = []
 	_free_you()
+	_all_back()
+	_only_us(false)
+	_lens_off()
 	if cards != null:
 		cards.call("put_away")
 	for k in ["cues", "flying", "held", "fx"]:
@@ -555,8 +573,17 @@ func _physics_process(delta: float) -> void:
 		player.call("carry_to", _hold, true)
 		if float(_s.get("asked", 0.0)) + 16.0 < _t:
 			_pick(randi() % 3)
+	elif _lens != null and _lens.current and _hold != Vector3.INF:
+		var beside := at(Vector2(-2.1, 3.3))
+		_hold = _hold.move_toward(Vector3(beside.x, Yard._ground(pen, beside), beside.z), delta * 3.4) if _hold.distance_to(beside) < 9.0 else _hold
+		var to_her := her.global_position - _hold
+		player.call("carry_to", _hold)
+		if player.has_method("carried_facing"):
+			player.call("carried_facing", atan2(-to_her.x, -to_her.z))
 	elif _hold != Vector3.INF:
 		_free_you()
+	_lens_goes(delta)
+	_clear_the_yard(delta)
 	if step != &"book":
 		var f := StringName("_run_" + String(step))
 		if has_method(f):
@@ -569,6 +596,101 @@ func _physics_process(delta: float) -> void:
 			(row[1] as Callable).call()
 			if not busy:
 				return
+
+
+## Whoever comes by (Fennel, Marigold, Tumble at your heels) looks on from the side: they stood in the middle of the pillows.
+func _clear_the_yard(delta: float) -> void:
+	_aside_t -= delta
+	if _aside_t > 0.0 or not ranch.is_inside_tree():
+		return
+	_aside_t = 0.6
+	for n: Node in get_tree().get_nodes_in_group(Npc.GROUP):
+		var p := n as Npc
+		# (Those who only stand there are sent to the edge by people.gd, as from a pony's game; here are those at your heels.)
+		if p == null or p.mode == Npc.Mode.STAND and not _aside.has(p) or not p.is_visible_in_tree() or Yard._flat(p.global_position, at(Vector2(-1.0, 3.5))) > 6.0 and not _aside.has(p):
+			continue
+		if not _aside.has(p):
+			_aside[p] = p.follow_target if p.mode == Npc.Mode.FOLLOW else null
+		var to := at(Vector2(6.6 + 0.4 * (_aside.keys().find(p) % 2), 2.6 + 1.5 * _aside.keys().find(p)))
+		if Yard._flat(p.global_position, to) > 0.8 and (p.mode != Npc.Mode.WALK_TO or p.walk_target.distance_to(to) > 0.5):
+			p.set_mode_walk_to(to)
+
+
+func middle() -> Vector3:
+	return at(Vector2(-1.0, 3.0)) if is_instance_valid(pen) else Vector3.INF
+
+
+## From the first page to the last box: no badge, no price, no bubble, no board, and nopony else has a word.
+func _only_us(yes: bool) -> void:
+	Bark.solo = self if yes else null
+	Bark.solo_too.clear()
+	PlaceSign.under = middle() if yes else Vector3.INF
+	if is_instance_valid(pen):
+		if yes:
+			Bark.solo_too.append(pen)
+			pen.set_meta(&"party", true)
+		else:
+			pen.remove_meta(&"party")
+	if yes:
+		Bark.solo_too.append(player)
+
+
+# --- the lens, while there is something to read ------------------------------------------------------------------------------
+
+## On the book and on her: out from it, between the poles, wherever nothing is in the way.
+func _lens_on() -> void:
+	if _lens == null:
+		_lens = Camera3D.new()
+		_lens.fov = 42.0
+		_root.add_child(_lens)
+	var was := get_viewport().get_camera_3d()
+	if was == null:
+		return
+	if was != _lens:
+		_lens_from = was.global_transform
+		_lens_fov = was.fov
+		_lens_t = 0.0
+	var aim := at(Vector2(-4.25, 2.45)) + Vector3(0, 1.0, 0)
+	var space := player.get_world_3d().direct_space_state
+	var best := at(Vector2(-4.0, 5.3)) + Vector3(0, 1.75, 0)
+	for x: float in [-4.0, -4.5, -3.5, -5.0, -3.0]:
+		var eye := at(Vector2(x, 5.3)) + Vector3(0, 1.75, 0)
+		var free := true
+		for to: Vector3 in [aim, at(BOOK) + Vector3(0, 0.9, 0), at(HOST) + Vector3(0, 1.4, 0)]:
+			var q := PhysicsRayQueryParameters3D.create(eye, eye.lerp(to, 0.9))
+			q.exclude = [player.get_rid()]
+			free = free and space.intersect_ray(q).is_empty()
+		if free:
+			best = eye
+			break
+	_lens_to = Transform3D(Basis.looking_at(aim - best, Vector3.UP), best)
+	_lens.global_transform = _lens_from
+	_lens.current = true
+	# (You step beside it: in front of it you were all there was to see.)
+	_hold = player.global_position
+
+
+func _lens_off() -> void:
+	if _lens != null and _lens.current:
+		_lens.clear_current()
+		if is_instance_valid(_back_to):
+			_back_to.make_current()
+
+
+func _lens_goes(delta: float) -> void:
+	if _lens == null or not _lens.current:
+		return
+	_lens_t += delta
+	var k := smoothstep(0.0, 0.55, _lens_t)
+	_lens.global_transform = _lens_from.interpolate_with(_lens_to, k)
+	_lens.fov = lerpf(_lens_fov, 42.0, k)
+
+
+func _all_back() -> void:
+	for p: Variant in _aside:
+		if is_instance_valid(p) and is_instance_valid(_aside[p]):
+			(p as Npc).set_mode_follow(_aside[p])
+	_aside.clear()
 
 
 func _free_you() -> void:
@@ -752,17 +874,34 @@ func _theirs(i: int, delta: float) -> void:
 			w.wind = -1.0
 			w.next = randf_range(2.0, 3.4) + 0.35 * cast.size()
 			(w.held as Node3D).queue_free()
+			_moments().call("_clip", i, &"nod")
+			# (At each other as well: nopony is on anypony's side.)
+			var others: Array = range(cast.size()).filter(func(k: int) -> bool: return k != i and int(_s.them[k].hp) > 0)
+			if not others.is_empty() and randf() < 0.4:
+				_fly(p, p.global_position + Vector3(0, 2.0, 0), cast[others[randi() % others.size()]], Vector3.ZERO, 0.7, -2)
+				w.next *= 0.6
+				return
 			var v := player.velocity * Vector3(1, 0, 1)
 			var to := player.global_position + v * 0.45
 			to.y = Yard._ground(pen, to)
 			_fly(p, p.global_position + Vector3(0, 2.0, 0), player, to, 0.95, i)
-			_moments().call("_clip", i, &"nod")
 		return
 	w.move -= delta
 	if float(w.move) <= 0.0:
-		w.move = randf_range(1.8, 3.2)
-		var x: float = clampf((ROW[i] if cast.size() > 2 else [-1.6, 1.6][i]) + randf_range(-0.75, 0.75), -3.3, 3.3)
-		_moments().call("_walk", i, at(Vector2(x, INSIDE)), 1.7)
+		# (All over the place, as in the show: along the rail at a run, back, up on her hind legs, a bounce, down flat and up.)
+		w.move = randf_range(0.8, 1.7)
+		match randi() % 6:
+			0, 1, 2:
+				_moments().call("_walk", i, at(Vector2(randf_range(-3.2, 3.2), INSIDE - randf_range(0.0, 1.9))), randf_range(2.4, 3.6))
+			3:
+				_moments().call("_stay", i)
+				_moments().call("_clip", i, &"rear")
+			4:
+				_moments().call("_clip", i, &"hop")
+				_moments().call("_face", i, [&"grin", &"laugh", &"cocky"][randi() % 3], 1.2)
+			_:
+				w.duck = 0.55
+				_moments().call("_stay", i, &"lie")
 	w.next -= delta
 	# (Two at a time at most, so that there is always a way out.)
 	if float(w.next) <= 0.0 and (_s.them as Array).filter(func(x: Dictionary) -> bool: return float(x.wind) >= 0.0).size() < 2:
@@ -776,6 +915,12 @@ func _theirs(i: int, delta: float) -> void:
 ## Twilight, who gets it in the face, asks for it to stop, and then finds that she likes it.
 func _hers(delta: float) -> void:
 	_s.her -= delta
+	# (Book, fight, book: there must be something about this in there.)
+	var was_up := int((float(_s.t) - delta) / 1.3) % 2
+	if int(float(_s.t) / 1.3) % 2 != was_up:
+		her.face(at(BOOK) if was_up == 1 else at(Vector2(0.4, 1.0)))
+		if int(_s.her_n) < 3:
+			her.express(&"oh" if was_up == 1 else &"worried")
 	if float(_s.her) > 0.0:
 		return
 	_s.her_n += 1
@@ -869,7 +1014,14 @@ func _lands(f: Dictionary) -> void:
 			n.global_position += Vector3(0, 0.0, 0)
 		else:
 			_feathers(there)
-			_she_is_hit(i)
+			if int(f.by) == -2:
+				# (From one of them it does not count, it only lands.)
+				_moments().call("_stay", i)
+				_moments().call("_clip", i, &"hop")
+				_moments().call("_face", i, &"gasp", 0.9)
+				_s.them[i].move = 0.5
+			else:
+				_she_is_hit(i)
 	# It lies where it fell.
 	if is_instance_valid(n):
 		n.global_position.y = Yard._ground(pen, n.global_position)
@@ -942,14 +1094,14 @@ func _feathers(where: Vector3) -> void:
 		_kept["feather"] = (one.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 		one.free()
 	p.mesh = _kept["feather"]
-	p.amount = 14
+	p.amount = 24
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.lifetime = 2.2
+	p.lifetime = 3.2
 	p.direction = Vector3.UP
 	p.spread = 80.0
 	p.initial_velocity_min = 1.2
-	p.initial_velocity_max = 3.0
+	p.initial_velocity_max = 4.2
 	p.gravity = Vector3(0, -1.1, 0)
 	p.damping_min = 1.0
 	p.damping_max = 1.8

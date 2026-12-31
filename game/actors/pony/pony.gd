@@ -1421,7 +1421,7 @@ var _hunger_bubble: Node3D
 
 
 func _show_hunger(on: bool) -> void:
-	if not on:
+	if not on or posed and get_parent() != null and get_parent().has_meta(&"party"):
 		if _hunger_bubble != null:
 			_hunger_bubble.visible = false
 		return
