@@ -558,7 +558,7 @@ func _air(z: float) -> Dictionary:
 
 ## Read off the disk ahead, on their own threads: the first of each, asked for as it was stood up, held a
 ## frame for half a second and more on a cold disk.
-const MODELS := "big cart crate gate heart hollow mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
+const MODELS := "big cart crate gate geode geode_half heart hollow mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
 const SOUNDS := "beam bite_1 bite_2 bite_3 cart clack clack_in fall gate glass grow_1 grow_2 grow_3 grow_4 heart lean patter shatter stone tick wake_1 wake_2 wake_3 wake_4 wake_5"
 var _asked: Array[String] = []
 var _held: Array[Resource] = []
