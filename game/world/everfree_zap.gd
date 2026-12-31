@@ -24,6 +24,7 @@ extends "res://world/valley_place.gd"
 ## In the story: wood_zap_n (days you have been), wood_zap_day, wood_zap_paid, wood_zap_best, wood_zap_in (today's best), flag wood_zap_gray.
 
 const DayPay := preload("res://systems/day_pay.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const WolfScript := preload("res://world/timber_wolf.gd")
 const Accessories := preload("res://systems/accessories.gd")
 const FolkScript := preload("res://world/gala_folk.gd")
@@ -779,18 +780,22 @@ func _buck(i: int) -> void:
 		return
 	var t := trees[i]
 	_bucking = 0.55
-	player.call("play_once", &"buck")
-	snd("strays/slam", t.at + Vector3(0, 1, 0), -2.0)
-	t.lean = 0.12
-	var got := 0
-	for a: Node3D in t.apples:
-		if not a.visible:
-			continue
-		a.visible = false
-		_fly(a.global_position, got)
-		got += 1
-	(t.band as Node3D).visible = false
+	Pose.kick_at(player, t.at, 1.0)
+	var full: Array = t.apples.filter(func(a: Node3D) -> bool: return a.visible)
+	var got := full.size()
 	t.s = BARE
+	# (They are yours at the key; you see it when the hooves are there.)
+	var tw := create_tween()
+	tw.tween_interval(Pose.HIT)
+	tw.tween_callback(func() -> void:
+		snd("strays/slam", t.at + Vector3(0, 1, 0), -2.0)
+		t.lean = 0.12
+		for k in full.size():
+			if is_instance_valid(full[k]) and int(t.s) == BARE:
+				full[k].visible = false
+				_fly(full[k].global_position, k)
+		if int(t.s) == BARE:
+			(t.band as Node3D).visible = false)
 	_take(got)
 	if count == 0 and got > 0 and int(_val("wood_zap_best", 0)) == 0 and not _said.has("basket"):
 		# (The rainbow that pointed there has just gone out.)
@@ -864,7 +869,8 @@ func _bang() -> void:
 	snd("vegas/clank", player.global_position + Vector3(0, 1.8, 0), 6.0)
 	_kick(0.18)
 	burst(&"star", player.global_position + Vector3(0, 2.2, 0), Color(1, 1, 0.8), 7, 1.8, 0.6, 0.5)
-	player.call("play_once", &"buck")
+	# (It is on her own head.)
+	player.call("play_once", &"shake")
 	for w in _heaps():
 		var d := w.global_position.distance_to(player.global_position)
 		if int(w.get("state")) in [WolfScript.UP, WolfScript.SEEK] and w != struck:

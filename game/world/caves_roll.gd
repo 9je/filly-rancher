@@ -16,6 +16,7 @@ extends "res://world/valley_place.gd"
 ## In the story: caves_roll_n, caves_roll_day, caves_roll_best (tenths), caves_roll_paid.
 
 const DayPay := preload("res://systems/day_pay.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const SoundsScript := preload("res://world/wild_sounds.gd")
 const HEARD := "gorge/cheer strays/knock strays/pat strays/pop strays/slam wild/split wild/roll wild/thud"
@@ -234,16 +235,20 @@ func go() -> void:
 	var to := b - p
 	to.y = 0.0
 	to = to.normalized() if to.length() > 0.1 else Vector3(0, 0, 1)
+	# Her tail to it, as far off as her legs are long.
+	p = Vector3(b.x, p.y, b.z) - to * (R + 0.85)
+	ranch.call("_place_player", p, atan2(to.x, to.z))
 	var side := to.cross(Vector3.UP)
 	var out := _w(along(9.0), 0.1)
 	var way := out - p
 	var shots: Array = [
 		{"from": p - to * 2.6 + side * 3.4 + Vector3(0, 1.5, 0), "look": (p + b) * 0.5 + Vector3(0, 0.9, 0), "time": 3.6, "fov": 52.0, "with_you": true,
 			"call": func() -> void:
-				player.call("play_once", &"buck")
-				snd("strays/slam", b, 0.0, 0.8)
+				Pose.kick_at(player, b)
 				var tw := Cinematic.cue(self)
-				tw.tween_interval(1.7)
+				tw.tween_interval(Pose.HIT)
+				tw.tween_callback(func() -> void: snd("strays/slam", b, 0.0, 0.8))
+				tw.tween_interval(1.7 - Pose.HIT)
 				tw.tween_callback(func() -> void: snd("caves/tick", b, 4.0, 0.7))
 				tw.tween_interval(0.5)
 				# The wrong way.

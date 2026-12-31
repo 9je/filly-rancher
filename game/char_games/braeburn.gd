@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## (2026-12-30: it was the tour and no more: whoever was good at it stood and waited for 21 s of 36.)
 
 const STOPS := 4
+const Pose := preload("res://encounters/smash_pose.gd")
 const NEXT := Color(0.45, 0.95, 0.85)
 const MARK_NEAR := 3.7
 ## How far outside his way each stands. (At 1.8 he ran you through the tower's legs, and cart and sign stood between you
@@ -709,6 +710,11 @@ func _buckball(delta: float) -> void:
 				GroundCueScript.set_color(_aim, Color(0.5, 1.0, 0.5) if _good() else GOLD)
 			if st_t > by_tier(7.5, 6.0, 5.0):
 				_wide("It ain't gonna buck itself!")
+		&"kicked":
+			# (Down to where her hooves will be.)
+			ball.global_position = ball.global_position.lerp(_land + Vector3(0, 0.75, 0), 0.3)
+			if st_t >= Pose.HIT:
+				_off_it_goes()
 		&"shot":
 			_shot(delta)
 		&"scored", &"missed":
@@ -720,7 +726,7 @@ func _buckball(delta: float) -> void:
 
 func _good() -> bool:
 	var x := (_land - c).dot(across)
-	return absf(_his_x(FLIGHT) - x) < _wideness() and not (weed.visible and absf(_weed_x(FLIGHT * 0.5) - x) < 0.8)
+	return absf(_his_x(Pose.HIT + FLIGHT) - x) < _wideness() and not (weed.visible and absf(_weed_x(Pose.HIT + FLIGHT * 0.5) - x) < 0.8)
 
 
 func _wideness() -> float:
@@ -748,9 +754,12 @@ func act() -> void:
 	if not can_act():
 		return
 	_aim.visible = false
+	Pose.kick_at(player, _land, 1.2)
+	_go_on(&"kicked")
+
+
+func _off_it_goes() -> void:
 	_bucked_from = ball.global_position
-	if player.has_method("play_once"):
-		player.call("play_once", &"kick")
 	scene_cue(&"bonk", -2.0, 0.8)
 	sound(&"boom_launch", _bucked_from)
 	jolt(0.1)
