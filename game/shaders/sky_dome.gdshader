@@ -94,7 +94,9 @@ void fragment() {
 		cl.a *= cloud_alpha;
 		col = over(cl, col);
 		vec4 mb = textureLod(band, vec2(u, v), 0.0);
-		mb.rgb = mix(mb.rgb * light, horizon, haze);
+		// Half the light's color and all of its strength: in the whole of it the snow was sand at dusk (2026-12-31).
+		vec3 far_light = mix(light, vec3(dot(light, vec3(0.30, 0.59, 0.11))), 0.6);
+		mb.rgb = mix(mb.rgb * far_light, horizon, haze);
 		mb.a *= band_show;
 		col = over(mb, col);
 	}
