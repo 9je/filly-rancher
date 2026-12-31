@@ -442,12 +442,15 @@ func _slumber(first := 0) -> void:
 		var steps := {}
 		var hits := 0
 		var at_once := 0
+		var glass := {}
 		s = 0.0
 		while bool(g.get("busy")) and s < 200.0:
 			await physics_frame
 			s += 1.0 / 60.0
 			var st: String = String(g.get("step"))
 			steps[st] = snappedf(float(steps.get(st, 0.0)) + 1.0 / 60.0, 0.01)
+			for w: String in g.call("on_the_glass"):
+				glass[w.get_slice(" ", 0) + " " + w.get_slice(" ", 1)] = "%s in %s" % [w, st]
 			var now := 0
 			for b: Node in get_nodes_in_group(&"barks"):
 				now += 1 if not b.is_queued_for_deletion() and (b as Label3D).visible else 0
@@ -487,6 +490,7 @@ func _slumber(first := 0) -> void:
 						await _tap()
 		if String(g.get("broke")) != "":
 			print("CHORE slumber | party %d BROKE OFF: %s" % [n, g.get("broke")])
+		print("CHORE glass | party %d: %d on the lens %s" % [n, glass.size(), glass])
 		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, %d lines at once at most, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
 			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), at_once, ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
 	print("CHORE slumber | day after: open again %s" % g.call("evening", int(g.get("_day")) + 1))
@@ -524,6 +528,9 @@ func _beds() -> void:
 		var beds: Array = []
 		for s: Dictionary in ((l.get("lamps") as Dictionary).get(pen.get_instance_id(), {"sleepers": []}).sleepers as Array):
 			beds.append({"id": s.id, "pose": s.pose, "place": s.place, "like": s.like, "way": s.get("way", 0.0), "hull": _outline(s.p), "has": is_instance_valid(s.get("has")), "p": s.p})
+			var f: Variant = s.p.call("_face_ref")
+			var ac: Variant = s.p.get("_acting")
+			print("CHORE lids | %s painted shut %s, worn %s" % [s.id, f != null and f.eyes_closed, ac.face_name if is_instance_valid(ac) else "none (far)"])
 			print("CHORE back | %s %s" % [s.id, _back(s.p)])
 		for inst: Variant in pen.call("ponies"):
 			var p: Variant = pen.call("body_for", inst.uid)
