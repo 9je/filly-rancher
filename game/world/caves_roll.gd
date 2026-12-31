@@ -552,7 +552,7 @@ func _unstrew() -> void:
 # --- the lens before you -------------------------------------------------------------------------------------------
 
 ## Down the long room the lens goes before you and looks back: you, and it. `forward` stays along the way all through (the player asks
-## the camera for it), and so do left and right: what you hold does not turn over in your hoof. Your own rig runs on behind you the
+## the camera for it). Left and right would be turned over: they fade to a fifth and come back with the lens. Your own rig runs on behind you the
 ## whole time, and it is given back looking down the way.
 func _lens_before(delta: float, her: float, lead: float) -> void:
 	var z := along(her).y
@@ -592,6 +592,8 @@ func _lens_before(delta: float, her: float, lead: float) -> void:
 	var ahead := _w(along(her + 6.0)) - player.global_position
 	ahead.y = 0.0
 	_front.set_meta(&"forward", ahead.normalized() if ahead.length() > 1.0 else way)
+	# (Left and right are the wrong way round in this picture: they hardly count, and forward finds the way.)
+	_front.set_meta(&"sideways", lerpf(1.0, 0.2, clampf(_front_k * 2.0, 0.0, 1.0)))
 	r_.rotation.y = lerp_angle(r_.rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-5.0 * delta))
 	var pivot := player.global_position + Vector3(0, 1.25, 0)
 	var k := smoothstep(0.0, 1.0, _front_k)

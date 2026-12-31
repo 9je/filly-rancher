@@ -2020,3 +2020,8 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Everything a pony game names is read ahead and kept until it is over (`tools/games_need.py` after adding a prop or cue). Things made by the dozen get their color from `tint_alike`. A line in a game goes through `Bark.game_line`. While a pony's game runs nothing else is offered. What a pony wears must also be placed in `outro_step`.
 - No spoken line runs out of the picture (`Bark.push_in`), in games or out of them.
 - Next big scene: "Magic Duel" (S3E5), for Trixie. A slumber party ("Look Before You Sleep", S1E8) at a pen's gate.
+- **Wood, a second day:** a manticore with a thorn (the lens on his face), a rock that knocks back, violet mist, in place of cards. He is away while the hydra is up. She stays 9 m behind you; each catch gives a longer pause, up to 5.4 s. With Pinkie sent, the knocks start by themselves and the organ plays before an empty stool.
+- **Beach, crab day:** gulls steal the party hats. The first six turtles pay 1 bit each, the others 7, all twelve 16 more.
+- **The round one (caves):** its shadow over you, and the lens looks back once, in the blue room. Forward follows the way through that; left and right, the wrong way round in that picture, count a fifth.
+- **Camera:** more than 3 m under the drawn ground you are in a room, and the rule that keeps the lens over the ground does not hold (the organ was played from under the castle's floor).
+- **"Magic Duel" (S3E5):** Day 16, the meadow before Trixie's stage; horn against horn, the chariot without wheels, a stage trick; 180 bits. The amulet was full when she bought it.
