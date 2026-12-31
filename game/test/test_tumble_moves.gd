@@ -77,3 +77,11 @@ func test_she_gives_way_at_e_with_news_too() -> void:
 		if not got.is_empty():
 			assert_true(bool(got[0].get("companion", false)), "and steps aside for whatever else is in reach")
 	assert_gt(people.candidates(Vector3.ZERO).size(), 0)
+
+
+## Under the pause menu nothing of hers goes on: a timer made without `false` runs there.
+func test_her_timers_stop_with_the_game() -> void:
+	for path: String in ["res://char_games/tumble_helper.gd", "res://world/people.gd"]:
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if line.contains("create_timer("):
+				assert_true(line.contains(", false)"), "%s: %s" % [path, line.strip_edges()])

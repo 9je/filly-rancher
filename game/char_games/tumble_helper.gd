@@ -207,6 +207,6 @@ func finished(won: bool) -> void:
 	_bark("You did it!" if won else "Aww! Next time!")
 	var player: Node3D = game.get("player")
 	if player != null:
-		tumble.get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		tumble.get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
 			if _ok() and is_instance_valid(player):
 				tumble.call("set_mode_follow", player))
