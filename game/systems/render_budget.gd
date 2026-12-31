@@ -26,17 +26,21 @@ var budgeted := 0
 ## Low draws things a little over half as far and drops shadows under 4 m; Medium three
 ## quarters (playtest 2026-12-21: Low drew about as much as High). settings.gd's
 ## apply_graphics() calls set_quality() on every change, the auto-quality's included.
-const REACH_SCALE := [0.55, 0.75, 1.0]
+## Lowest: under half as far for the small things; trees and houses, the shape of the valley, as near as they can without
+## coming up in front of you.
+const REACH_SCALE := [0.4, 0.55, 0.75, 1.0]
+const FAR_SCALE := [0.5, 0.55, 0.75, 1.0]
+const FAR_FROM := 180.0
 const GROUP := &"render_budgeted"
 ## Ponies (wild, penned) stop drawing past PONY_REACH (a pony far off is still one draw per
 ## body part per pass); scaled gentler than props so the herd stays spottable for catching.
 const PONY_REACH := 110.0
-const PONY_SCALE := [0.7, 0.85, 1.0]
+const PONY_SCALE := [0.6, 0.7, 0.85, 1.0]
 var quality := 2
 
 
 func set_quality(q: int) -> void:
-	quality = clampi(q, 0, 2)
+	quality = clampi(q, FullDetail.Quality.LOWEST, FullDetail.Quality.HIGH)
 	for g in get_tree().get_nodes_in_group(GROUP):
 		_apply(g as GeometryInstance3D)
 
@@ -46,13 +50,13 @@ func _apply(g: GeometryInstance3D) -> void:
 		return
 	var reach: float = g.get_meta(&"rb_reach", 0.0)
 	if g.has_meta(&"rb_pony"):
-		g.visibility_range_end = PONY_REACH * PONY_SCALE[quality]
+		g.visibility_range_end = PONY_REACH * float(FullDetail.of_quality(quality, PONY_SCALE))
 		return
 	if reach > 0.0:
-		g.visibility_range_end = reach * REACH_SCALE[quality] + float(g.get_meta(&"rb_spread", 0.0)) * 0.5
+		g.visibility_range_end = reach * float(FullDetail.of_quality(quality, FAR_SCALE if reach >= FAR_FROM else REACH_SCALE)) + float(g.get_meta(&"rb_spread", 0.0)) * 0.5
 	var size: float = g.get_meta(&"rb_size", 0.0)
 	var cast: int = g.get_meta(&"rb_cast", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
-	if size < 1.5 or (quality == 0 and size < 4.0):
+	if size < 1.5 or (quality <= 0 and size < 4.0):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
 		g.cast_shadow = cast as GeometryInstance3D.ShadowCastingSetting

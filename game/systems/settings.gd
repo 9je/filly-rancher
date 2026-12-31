@@ -74,10 +74,12 @@ var ui_volume := 0.8
 var music_volume := 0.8
 var voice_volume := 1.0
 
-## GRAPHICS. A preset (0 low, 1 medium, 2 high) sets render scale, anti-aliasing, SSAO,
+## GRAPHICS. A preset (-1 lowest, 0 low, 1 medium, 2 high) sets render scale, anti-aliasing, SSAO,
 ## glow and shadow resolution together; fullscreen and vsync are their own switches.
-enum Quality { LOW, MEDIUM, HIGH }
-const QUALITY_NAMES: Array[String] = ["Low", "Medium", "High"]
+## LOWEST IS BELOW NOTHING (owner 2026-12-31: "add a low graphics preset", for a friend's PC at 10 to 15 fps): -1, so every
+## file written before it still means what it said, and an older game reads it as Low. Never an index: of_quality().
+enum Quality { LOWEST = -1, LOW, MEDIUM, HIGH }
+const QUALITY_NAMES: Array[String] = ["Lowest", "Low", "Medium", "High"]
 var quality: int = Quality.HIGH
 ## THE GAME PICKS THE PRESET until the player does (owner playtest 2026-12-19, a friend's PC
 ## "pretty freaking laggy"): first run, an integrated GPU starts Low; in play, a run of slow
@@ -88,6 +90,8 @@ var quality_auto := true
 var quality_dip := 0
 ## Launches in a row that were slow; at auto_quality.gd's SLOW_STARTS the lower preset is saved.
 var slow_starts := 0
+## She has been told once that the game picked a lighter picture for this PC.
+var quality_told := false
 var vsync := true
 
 ## THE WINDOW. Windowed at `resolution`, borderless fullscreen at the desktop's own size, or
@@ -215,11 +219,12 @@ func load_from(path: String = "") -> void:
 	ui_volume = clampf(float(cfg.get_value(SECTION, "ui_volume", ui_volume)), 0.0, 1.0)
 	music_volume = clampf(float(cfg.get_value(SECTION, "music_volume", music_volume)), 0.0, 1.0)
 	voice_volume = clampf(float(cfg.get_value(SECTION, "voice_volume", voice_volume)), 0.0, 1.0)
-	quality = clampi(int(cfg.get_value(SECTION, "quality", quality)), 0, Quality.HIGH)
+	quality = clampi(int(cfg.get_value(SECTION, "quality", quality)), Quality.LOWEST, Quality.HIGH)
 	# A file from before the game picked presets: anything under High was the player's own pick.
 	quality_auto = bool(cfg.get_value(SECTION, "quality_auto", quality == Quality.HIGH))
 	quality_dip = 0
 	slow_starts = maxi(int(cfg.get_value(SECTION, "slow_starts", 0)), 0)
+	quality_told = bool(cfg.get_value(SECTION, "quality_told", false))
 	# THE PICTURE COMES BACK ONCE (2026-12-24): up to v0.1.5 one slow spell saved a lower preset
 	# for good. A file without this key that the game lowered starts over; her own pick stays.
 	if quality_auto and not cfg.has_section_key(SECTION, "slow_starts"):
@@ -285,6 +290,7 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "quality",
 		mini(quality + quality_dip, Quality.HIGH) if quality_auto else quality)
 	cfg.set_value(SECTION, "slow_starts", slow_starts)
+	cfg.set_value(SECTION, "quality_told", quality_told)
 	cfg.set_value(SECTION, "small_card", true)
 	cfg.set_value(SECTION, "quality_auto", quality_auto)
 	cfg.set_value(SECTION, "fullscreen", fullscreen)
@@ -360,7 +366,7 @@ func step_level(field: StringName, direction: int) -> bool:
 
 
 func step_quality(direction: int) -> bool:
-	var next := clampi(quality + signi(direction), 0, Quality.HIGH)
+	var next := clampi(quality + signi(direction), Quality.LOWEST, Quality.HIGH)
 	if next == quality:
 		return false
 	quality = next
@@ -378,14 +384,37 @@ static func small_card(card: String) -> bool:
 	return re.search(n) != null
 
 
-## The preset a first run starts on: Low on an integrated or software GPU, Medium on a small card, else High.
+## What of `four` (lowest, low, medium, high) belongs to preset `q`. (`four[q]` would take the LAST of a row for Lowest.)
+static func of_quality(q: int, four: Array) -> Variant:
+	return four[clampi(q, Quality.LOWEST, Quality.HIGH) + 1]
+
+
+static func quality_name(q: int) -> String:
+	return of_quality(q, QUALITY_NAMES)
+
+
+## The preset for a card, by what kind it is and its name. Lowest: a chip inside an ordinary processor, no card at all, and
+## the small old ones (2 GB and under). Low: the better built-in ones. Medium: 4 GB and under, and the GTX 1060 and its like,
+## which is what the friends have who saw 15 fps on High.
+static func card_quality(type: int, card: String) -> int:
+	var n := card.to_upper()
+	if type == RenderingDevice.DEVICE_TYPE_CPU:
+		return Quality.LOWEST
+	if type == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		var good := RegEx.create_from_string("IRIS|\\bARC\\b|APPLE|VANGOGH|\\b[678][4-9]0M\\b")
+		return Quality.LOW if good.search(n) != null else Quality.LOWEST
+	var old := RegEx.create_from_string("\\bGT ?[1-9][0-9]{2,3}M?\\b|GTX ?[4-7]50\\b|MX ?[12][0-9]0|\\bHD ?(GRAPHICS|[4-8][0-9]{3})|\\bR5\\b|\\bR7 (M?[23][0-6]0)|RX ?550")
+	if old.search(n) != null:
+		return Quality.LOWEST
+	var middling := RegEx.create_from_string("GTX ?(1060|980M|970M|1650)|RX ?[45]70")
+	return Quality.MEDIUM if small_card(card) or middling.search(n) != null else Quality.HIGH
+
+
+## The preset a first run starts on.
 static func first_run_quality() -> int:
 	if DisplayServer.get_name() == "headless":
 		return Quality.HIGH
-	var t := RenderingServer.get_video_adapter_type()
-	if t == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or t == RenderingDevice.DEVICE_TYPE_CPU:
-		return Quality.LOW
-	return Quality.MEDIUM if small_card(RenderingServer.get_video_adapter_name()) else Quality.HIGH
+	return card_quality(RenderingServer.get_video_adapter_type(), RenderingServer.get_video_adapter_name())
 
 
 ## Take every FIELDS value from `other` (the settings menu's draft and its snapshot).
@@ -395,6 +424,7 @@ func copy_from(other: Settings) -> void:
 		set(f, v.duplicate() if v is Dictionary else v)
 	quality_dip = other.quality_dip
 	slow_starts = other.slow_starts
+	quality_told = other.quality_told
 	changed.emit()
 
 
@@ -572,7 +602,8 @@ func apply_bindings() -> void:
 ## (renderer_scene_render_rd.cpp: its update stands outside the "did it change" test), so
 ## nothing built behind the loading screen survived a step (scenes/test/step_probe.gd). It cost
 ## a cold PC 654 ms, then ten seconds at 15 fps, not 39.
-static var _msaa_from := -1
+const NONE_YET := -99
+static var _msaa_from := NONE_YET
 ## The filter in force (RenderingServer.ShadowQuality), or -1 before the first.
 static var _filter_now := -1
 
@@ -580,7 +611,7 @@ static var _filter_now := -1
 ## HOW FAR FROM THE LENS A PONY IS DRAWN IN FULL (ink line, shadow, every frame of her stride), by
 ## preset. It was 12 m for everyone, and the lens hangs 4 m behind her: 8 m from you, ponies lost
 ## their outline and shadow and stepped at half rate (seen 2026-12-22). pony.gd, npc.gd read it.
-const FULL_DETAIL_AT := [12.0, 16.0, 24.0]
+const FULL_DETAIL_AT := [9.0, 12.0, 16.0, 24.0]
 static var full_detail_at := 12.0
 
 ## LOADING DOES NOT WAIT FOR THE SCREEN (lag 1A, 2026-12-22). The ranch hands back some two hundred
@@ -608,7 +639,7 @@ static func _apply_pace(sync: bool, cap: int) -> void:
 
 
 func apply_graphics(viewport: Viewport, with_window := true) -> void:
-	full_detail_at = FULL_DETAIL_AT[quality]
+	full_detail_at = of_quality(quality, FULL_DETAIL_AT)
 	if DisplayServer.get_name() == "headless":
 		return
 	_apply_pace(vsync, max_fps)
@@ -616,16 +647,16 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 		apply_window()
 	if viewport == null:
 		return
-	viewport.scaling_3d_scale = [0.67, 0.85, 1.0][quality]
+	viewport.scaling_3d_scale = of_quality(quality, [lowest_scale(DisplayServer.window_get_size().y), 0.67, 0.85, 1.0])
 	# Mesh LODs drop detail sooner on the lower presets (the props have LOD chains since the
 	# 2026-12-20 lag pass).
-	viewport.mesh_lod_threshold = [4.0, 2.0, 1.0][quality]
+	viewport.mesh_lod_threshold = of_quality(quality, [6.0, 4.0, 2.0, 1.0])
 	_msaa_from = msaa_preset(_msaa_from, quality, quality_auto)
-	viewport.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][_msaa_from]
-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == Quality.LOW else Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.msaa_3d = of_quality(_msaa_from, [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X])
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality <= Quality.LOW else Viewport.SCREEN_SPACE_AA_DISABLED
 	# P9 item 57: High is the project's own 8192 (P8 S4 chose it for clean hard edges); this
 	# preset used to cut it to 4096, which doubled every stair on a shadow's edge at 1440p.
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][quality], true)
+	RenderingServer.directional_shadow_atlas_set_size(of_quality(quality, [1024, 2048, 4096, 8192]), true)
 	# P9 item 57, round 4: the stair left on a long grazing edge (3-4 px at 1440p at dusk) is
 	# the sun's texel stretched by its low angle, so no map size or split removes it (40 m and
 	# tighter splits were measured: no better). High filters the sun's edge instead, at the
@@ -648,15 +679,16 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 		# splits for the whole day (perf_shadow_casters.gd, 2026-12-21).
 		for l in scene.find_children("*", "DirectionalLight3D", true, false):
 			var sun := l as DirectionalLight3D
-			sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,
+			sun.directional_shadow_mode = of_quality(quality, [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_ORTHOGONAL,
 				DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
-				DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
+				DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS])
 			# Low also keeps its sun shadows nearer (45 m of the scene's 60): 220 fewer draws
 			# and a quarter million fewer triangles in daylight. The scene's reach is the ceiling.
+			# Lowest: 22 m on half the map, as sharp as Low's, and everypony still stands on the ground.
 			if not sun.has_meta(&"authored_shadow_reach"):
 				sun.set_meta(&"authored_shadow_reach", sun.directional_shadow_max_distance)
 			var reach := float(sun.get_meta(&"authored_shadow_reach"))
-			sun.directional_shadow_max_distance = minf(reach, 45.0) if quality == Quality.LOW else reach
+			sun.directional_shadow_max_distance = minf(reach, of_quality(quality, [22.0, 45.0, INF, INF]))
 		# View distances and small shadows follow the preset (systems/render_budget.gd).
 		var rb := scene.find_child("RenderBudget", true, false)
 		if rb != null and rb.has_method(&"set_quality"):
@@ -676,15 +708,20 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 				env.glow_enabled = bool(env.get_meta(&"authored_glow")) and quality >= Quality.MEDIUM
 
 
+## How much of the window's height Lowest draws the valley at: about 540 lines whatever the window (the words and the menus
+## are drawn over it at full size), and never finer than Low.
+static func lowest_scale(high: int) -> float:
+	return clampf(540.0 / maxf(high, 1.0), 0.25, 0.67)
+
+
 ## The preset whose MSAA is in force: the session's first one while the game picks the preset.
 static func msaa_preset(held: int, now: int, auto: bool) -> int:
-	return held if auto and held >= 0 else now
+	return held if auto and held != NONE_YET else now
 
 
 ## The sun's shadow filter to set for `preset`, or -1 when `now` is already it (see _msaa_from).
 static func filter_change(now: int, preset: int) -> int:
-	var want: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_HARD,
-		RenderingServer.SHADOW_QUALITY_SOFT_HIGH][preset]
+	var want: int = RenderingServer.SHADOW_QUALITY_SOFT_HIGH if preset == Quality.HIGH else RenderingServer.SHADOW_QUALITY_HARD
 	return -1 if want == now else want
 
 

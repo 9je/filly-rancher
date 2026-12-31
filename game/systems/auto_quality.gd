@@ -2,14 +2,15 @@ extends Node
 ## HELPS A SLOW PC (owner playtest 2026-12-19: "pretty freaking laggy on his system"). While
 ## Settings.quality_auto holds (the player has never picked a preset), the median frame of each
 ## WINDOW seconds of play is checked. SLOW_WINDOWS slow ones in a row drop the preset one step,
-## and it stops at Low. Added by world/ranch.gd once the settings are loaded.
+## (two at once when it is slower than half of what it should be), and it stops at Lowest. Added by world/ranch.gd once the settings are loaded.
 ##
 ## A SLOW SPELL IS NOT A SLOW PC (owner 2026-12-23: "screen quality also looked worse than
 ## before"). One slow 8 s window used to lower the preset and SAVE it, for good: cold shaders
 ## after an update, or a second copy of the game left open by the updater, was enough, and the
 ## next launch then opened soft. Now a step lasts for this run of the game only. The lower preset
 ## is saved when SLOW_STARTS launches in a row were all slow, and one good launch in between
-## clears the count. Scenes, loading and a window in the background are not judged.
+## clears the count (a launch at under half the speed counts twice: such a PC opened at a picture
+## it cannot draw three times over). She is told in a few words, once a step. Scenes, loading and a window in the background are not judged.
 
 const CinematicScript := preload("res://systems/cinematic.gd")
 const LoadingScript := preload("res://ui/loading_screen.gd")
@@ -46,7 +47,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if settings == null or not settings.quality_auto or settings.quality <= Settings.Quality.LOW:
+	if settings == null or not settings.quality_auto:
+		return
+	if settings.quality < Settings.Quality.HIGH and not settings.quality_told and _warm <= 0.0 and not _not_play():
+		settings.quality_told = true
+		settings.save_to()
+		tell()
+	if settings.quality <= Settings.Quality.LOWEST:
+		_warm = maxf(_warm - delta, 0.0)
 		return
 	if _not_play():
 		_t = 0.0
@@ -89,23 +97,38 @@ func sample(delta: float, slow: float) -> void:
 	_slow_run += 1
 	if _slow_run >= SLOW_WINDOWS:
 		_slow_run = 0
-		_step_down(1.0 / median)
+		_step_down(1.0 / median, slow)
 
 
-func _step_down(fps: float) -> void:
+## (hud.gd shows it when there is room.)
+func tell() -> void:
+	var hud: Node = get_parent().get_node_or_null(^"HUD") if get_parent() != null else null
+	if hud != null and hud.has_method(&"toast"):
+		hud.call(&"toast", said(settings.quality))
+
+
+static func said(q: int) -> String:
+	return "Graphics set to %s for a smoother game. Change it in Settings." % Settings.quality_name(q)
+
+
+func _step_down(fps: float, slow := SLOW_FPS) -> void:
+	var very := fps < slow * 0.5
 	if not _launch_counted:
 		_launch_counted = true
-		settings.slow_starts += 1
+		settings.slow_starts += 2 if very else 1
 		if settings.slow_starts >= SLOW_STARTS:
 			settings.slow_starts = 0
 			_launch_confirms = true
-	settings.quality -= 1
+	var steps := mini(2 if very else 1, settings.quality - Settings.Quality.LOWEST)
+	settings.quality -= steps
 	if not _launch_confirms:
-		settings.quality_dip += 1
+		settings.quality_dip += steps
+	settings.quality_told = true
 	settings.apply_graphics(get_viewport(), false)
 	settings.save_to()
 	print("AUTO_QUALITY median %.1f fps, preset down to %s%s" % [fps,
-		Settings.QUALITY_NAMES[settings.quality], "" if _launch_confirms else " for now"])
+		Settings.quality_name(settings.quality), "" if _launch_confirms else " for now"])
+	tell()
 	# The new preset gets a fresh warm-up before it is judged.
 	_warm = SETTLE
 

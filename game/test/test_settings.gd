@@ -404,9 +404,10 @@ func test_the_run_follows_the_gallop_button() -> void:
 ## Lag 1A (2026-12-21): the auto-quality stepping down froze play for 8 s, because a new MSAA
 ## mode rebuilds every pipeline. The game's own steps keep the session's MSAA; hers change it.
 func test_auto_steps_keep_the_sessions_antialiasing() -> void:
-	assert_eq(SettingsScript.msaa_preset(-1, 2, true), 2, "the first preset sets it")
+	assert_eq(SettingsScript.msaa_preset(SettingsScript.NONE_YET, 2, true), 2, "the first preset sets it")
 	assert_eq(SettingsScript.msaa_preset(2, 1, true), 2, "an auto step keeps it")
 	assert_eq(SettingsScript.msaa_preset(2, 0, true), 2)
+	assert_eq(SettingsScript.msaa_preset(-1, 1, true), -1, "Lowest is a preset too, not \"none yet\"")
 	assert_eq(SettingsScript.msaa_preset(2, 0, false), 0, "her own pick changes it")
 
 
@@ -437,3 +438,60 @@ func test_small_cards_by_name() -> void:
 	for n in ["NVIDIA GeForce GTX 1060 6GB", "NVIDIA GeForce GTX 1070", "NVIDIA GeForce GTX 1080 Ti", "NVIDIA GeForce GTX 1660 SUPER", "NVIDIA GeForce RTX 3060",
 			"AMD Radeon RX 9070 (RADV NAVI48)", "AMD Radeon RX 580 Series", "NVIDIA GeForce RTX 4050 Laptop GPU"]:
 		assert_false(Settings.small_card(n), n)
+
+
+## Lowest (2026-12-31) is -1: every row of settings must be asked through of_quality, or it takes High's.
+func test_lowest_is_the_lowest_of_everything() -> void:
+	assert_eq(Settings.quality_name(Settings.Quality.LOWEST), "Lowest")
+	assert_eq(Settings.quality_name(Settings.Quality.HIGH), "High")
+	assert_eq(Settings.of_quality(-1, [1, 2, 3, 4]), 1)
+	assert_eq(Settings.of_quality(2, [1, 2, 3, 4]), 4)
+	var rb: Node = (load("res://systems/render_budget.gd") as GDScript).new()
+	add_child_autofree(rb)
+	var seen := []
+	for q in [-1, 0, 1, 2]:
+		rb.call("set_quality", q)
+		var row := []
+		for reach: float in [32.0, 105.0, 230.0]:
+			var g := MeshInstance3D.new()
+			g.set_meta(&"rb_reach", reach)
+			g.set_meta(&"rb_size", 5.0)
+			rb.call("_apply", g)
+			row.append(g.visibility_range_end)
+			g.free()
+		seen.append(row)
+	for i in 3:
+		for k in 3:
+			assert_lt(float(seen[i][k]), float(seen[i + 1][k]), "%d %d" % [i, k])
+
+
+func test_lowest_goes_through_the_file_and_the_steps() -> void:
+	var path := OS.get_temp_dir().path_join("filly_lowest_%d.cfg" % randi())
+	var a := SettingsScript.new()
+	a.quality = SettingsScript.Quality.LOW
+	assert_true(a.step_quality(-1))
+	assert_eq(a.quality, SettingsScript.Quality.LOWEST)
+	assert_false(a.step_quality(-1))
+	a.quality_auto = false
+	a.save_to(path)
+	var b := SettingsScript.new()
+	b.load_from(path)
+	assert_eq(b.quality, SettingsScript.Quality.LOWEST)
+	DirAccess.remove_absolute(path)
+
+
+func test_lowest_draws_as_many_lines_on_every_window() -> void:
+	assert_almost_eq(Settings.lowest_scale(1080), 0.5, 0.001)
+	assert_almost_eq(Settings.lowest_scale(720), 0.67, 0.001, "never finer than Low")
+	assert_almost_eq(Settings.lowest_scale(2160), 0.25, 0.001)
+
+
+func test_the_preset_by_the_card() -> void:
+	var chip := RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	var card := RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+	for a: Array in [[chip, "Intel(R) UHD Graphics 620", -1], [chip, "AMD Radeon(TM) Graphics", -1], [chip, "Intel(R) HD Graphics 4000", -1],
+			[chip, "Intel(R) Iris(R) Xe Graphics", 0], [chip, "AMD Radeon 780M", 0], [chip, "AMD Custom GPU 0405 (RADV VANGOGH)", 0],
+			[RenderingDevice.DEVICE_TYPE_CPU, "llvmpipe (LLVM 17)", -1], [card, "NVIDIA GeForce GT 1030", -1], [card, "NVIDIA GeForce GTX 750 Ti", -1],
+			[card, "NVIDIA GeForce MX150", -1], [card, "NVIDIA GeForce GTX 1060 6GB", 1], [card, "NVIDIA GeForce GTX 1050 Ti", 1], [card, "NVIDIA GeForce GTX 1650", 1],
+			[card, "AMD Radeon RX 580 Series", 2], [card, "NVIDIA GeForce GTX 1080", 2], [card, "NVIDIA GeForce RTX 3050", 2], [card, "Radeon RX 9070 (RADV NAVI48)", 2]]:
+		assert_eq(Settings.card_quality(a[0], a[1]), int(a[2]), String(a[1]))

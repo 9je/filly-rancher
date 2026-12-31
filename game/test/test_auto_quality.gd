@@ -7,6 +7,7 @@ const S := preload("res://systems/settings.gd")
 const HIGH := S.Quality.HIGH
 const MEDIUM := S.Quality.MEDIUM
 const LOW := S.Quality.LOW
+const LOWEST := S.Quality.LOWEST
 
 var _own_path := ""
 var _path := ""
@@ -40,7 +41,7 @@ func _launch() -> Node:
 
 func _play(aq: Node, seconds: float, fps: float) -> void:
 	for i in int(seconds * fps):
-		if aq.settings.quality <= LOW:
+		if aq.settings.quality <= LOWEST:
 			return
 		aq.sample(1.0 / fps, 40.0)
 
@@ -68,10 +69,12 @@ func test_freezes_in_good_play_change_nothing() -> void:
 
 func test_a_slow_run_is_helped_but_not_saved() -> void:
 	var aq := _launch()
-	_play(aq, 40.0, 15.0)
+	_play(aq, 40.0, 30.0)
 	assert_eq(aq.settings.quality, MEDIUM, "help within 40 s")
-	_play(aq, 40.0, 15.0)
+	_play(aq, 40.0, 30.0)
 	assert_eq(aq.settings.quality, LOW)
+	_play(aq, 40.0, 30.0)
+	assert_eq(aq.settings.quality, LOWEST)
 	assert_eq(_saved(), HIGH, "the next launch opens at the full picture")
 	aq.settings.music_volume = 0.1
 	aq.settings.save_to()
@@ -84,18 +87,49 @@ func test_a_slow_run_is_helped_but_not_saved() -> void:
 
 func test_three_slow_launches_in_a_row_are_saved() -> void:
 	for i in 2:
-		_play(_launch(), 90.0, 15.0)
+		_play(_launch(), 120.0, 30.0)
 		assert_eq(_saved(), HIGH)
-	_play(_launch(), 90.0, 15.0)
-	assert_eq(_saved(), LOW, "a truly slow PC opens at what it settled on")
+	_play(_launch(), 120.0, 30.0)
+	assert_eq(_saved(), LOWEST, "a truly slow PC opens at what it settled on")
+
+
+## 15 fps on High: two steps at the first look, and the second such launch is believed.
+func test_a_very_slow_pc_goes_down_faster() -> void:
+	var aq := _launch()
+	_play(aq, 40.0, 15.0)
+	assert_eq(aq.settings.quality, LOW, "within 40 s")
+	_play(aq, 30.0, 15.0)
+	assert_eq(aq.settings.quality, LOWEST, "within 70 s")
+	assert_eq(_saved(), HIGH)
+	_play(_launch(), 70.0, 15.0)
+	assert_eq(_saved(), LOWEST)
+
+
+class Hud:
+	extends Node
+	var said: Array[String] = []
+	func toast(t: String) -> void: said.append(t)
+
+
+func test_she_is_told_in_a_few_words() -> void:
+	var ranch := Node.new()
+	add_child_autofree(ranch)
+	var hud := Hud.new()
+	hud.name = "HUD"
+	ranch.add_child(hud)
+	var aq := _launch()
+	aq.reparent(ranch)
+	_play(aq, 40.0, 30.0)
+	assert_eq(hud.said, ["Graphics set to Medium for a smoother game. Change it in Settings."] as Array[String])
+	assert_true(aq.settings.quality_told, "and not again at the next start")
 
 
 func test_a_good_launch_clears_the_count() -> void:
 	for i in 2:
-		_play(_launch(), 90.0, 15.0)
+		_play(_launch(), 90.0, 30.0)
 	_play(_launch(), 150.0, 60.0)
 	for i in 2:
-		_play(_launch(), 90.0, 15.0)
+		_play(_launch(), 90.0, 30.0)
 	assert_eq(_saved(), HIGH)
 
 
@@ -107,7 +141,7 @@ func test_two_ranches_in_one_run_count_once() -> void:
 			aq.settings = S.new()
 			aq.settings.load_from()
 			add_child_autofree(aq)
-		_play(aq, 90.0, 15.0)
+		_play(aq, 90.0, 30.0)
 	assert_eq(_saved(), HIGH)
 
 
@@ -126,8 +160,8 @@ func test_a_v015_step_down_is_undone_once() -> void:
 	assert_eq(s.quality, HIGH, "the picture comes back")
 	s.save_to()
 	for i in 3:
-		_play(_launch(), 90.0, 15.0)
-	assert_eq(_saved(), LOW, "and once only")
+		_play(_launch(), 80.0, 30.0)
+	assert_lt(_saved(), HIGH, "and once only")
 
 
 func test_a_preset_she_chose_is_never_touched() -> void:

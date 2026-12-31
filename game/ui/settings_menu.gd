@@ -404,7 +404,7 @@ func _specs() -> Array:
 			[&"vsync", "VSync", Kind.TOGGLE,
 				"Waits for the monitor between frames. Stops tearing; off can feel a touch quicker."],
 			[&"quality", "Quality", Kind.CHOICE,
-				"Render scale, anti-aliasing, ambient occlusion, glow and shadow detail together. Low runs on modest laptops."],
+				"Render scale, anti-aliasing, ambient occlusion, glow and shadow detail together. Low runs on modest laptops, Lowest on weak ones."],
 			[&"fov", "Field of view", Kind.SLIDER,
 				"How wide the camera sees. Wider shows more of the ranch; narrower feels closer to her."],
 			[&"max_fps", "Frame rate cap", Kind.CHOICE,
@@ -474,7 +474,7 @@ func _step(key: StringName, dir: int) -> bool:
 			return true
 		&"quality":
 			# The player's own pick: the game stops choosing for her (systems/auto_quality.gd).
-			var moved := _set_int(&"quality", clampi(d.quality + dir, 0, SettingsScript.Quality.HIGH))
+			var moved := _set_int(&"quality", clampi(d.quality + dir, SettingsScript.Quality.LOWEST, SettingsScript.Quality.HIGH))
 			if moved:
 				d.quality_auto = false
 			return moved
@@ -589,7 +589,7 @@ func _value_text(s: Settings, key: StringName) -> String:
 		&"resolution":
 			return _resolution_text(s)
 		&"quality":
-			return SettingsScript.QUALITY_NAMES[s.quality]
+			return SettingsScript.quality_name(s.quality)
 		&"text_size":
 			return "%d%%" % s.text_size
 		&"max_fps":
@@ -650,7 +650,7 @@ func _choice_pips(key: StringName) -> Vector2i:
 		&"resolution":
 			return Vector2i(_resolution_index(draft), SettingsScript.RESOLUTIONS.size())
 		&"quality":
-			return Vector2i(draft.quality, 3)
+			return Vector2i(draft.quality - SettingsScript.Quality.LOWEST, SettingsScript.QUALITY_NAMES.size())
 		&"text_size":
 			return Vector2i(maxi(SettingsScript.TEXT_SIZES.find(draft.text_size), 0), SettingsScript.TEXT_SIZES.size())
 		&"max_fps":
