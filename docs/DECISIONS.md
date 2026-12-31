@@ -347,3 +347,4 @@ runs too and is left behind. Built after fb-games merges (same files).
 - In a pony's game the E prompt has one fixed place, hearts and name cards are off, and the line at the top may carry a count.
 - 2026-12-31, owner: no size cap on the project; be as efficient as can be and leave no lingering files. tidy.sh lost its 130 GB limit and gained the session's temp folder.
 - 2026-12-31. No autoload may stand above Updater in project.godot: whatever loads before the patch is mounted stays at the base version for good (proved with a small project). The friend's log starts with the ranch instead.
+- 2026-12-31. Under the pause menu every timer of the world stands still, but three in ranch.gd: the one before your eyes open in the morning (the new day's card holds the world by then), the counter that closes itself, the camera's wait for the toasts.
