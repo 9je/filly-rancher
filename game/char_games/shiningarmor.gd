@@ -59,7 +59,7 @@ var turn_kind: StringName = &"two"
 
 
 func begin() -> void:
-	timeout = 60.0
+	timeout = 45.0
 	show_seconds = 4.6
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"two", &"nap"][_last_turn]

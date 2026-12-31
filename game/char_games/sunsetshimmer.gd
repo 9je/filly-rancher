@@ -67,7 +67,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 4.6
-	timeout = 60.0
+	timeout = 45.0
 	open_len = by_tier(3.0, 2.5, 2.1)
 	need = by_tier(3, 3, 4)
 	if pony != null:
@@ -352,7 +352,7 @@ func _hunt(delta: float) -> void:
 
 const TOP := 7.2
 const WIDE := 4.2
-const CATCH := 1.25
+const CATCH := 1.4
 var side := Vector3.RIGHT
 var gx := 0.0
 var _gto := 0.0
@@ -488,7 +488,7 @@ func _down(delta: float) -> void:
 		jolt(0.2)
 		puff(player.global_position + Vector3(0, 0.2, 0), 1.6, Color(0.85, 0.8, 0.65, 0.8), 0.3, 0.6)
 		pony_act(&"laugh")
-		laps = maxi(0, laps - 3)
+		laps = maxi(0, laps - (1 if eased else 2))
 		_go(&"in")
 		fail()
 		return

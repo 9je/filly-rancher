@@ -48,7 +48,7 @@ const PROPS: Array[StringName] = [&"balloon", &"balloon_string", &"balloon_weigh
 
 
 func begin() -> void:
-	timeout = 55.0
+	timeout = 42.0
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"big", &"hen"][_last_turn]
 	show_seconds = 4.6

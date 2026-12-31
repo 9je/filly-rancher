@@ -57,7 +57,7 @@ var _last_lands := 0.0
 
 
 func begin() -> void:
-	timeout = 60.0
+	timeout = 45.0
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"scarf", &"hats"][_last_turn]
 	teases = by_tier(4, 5, 6) - (3 if turn_kind == &"hats" else 0)

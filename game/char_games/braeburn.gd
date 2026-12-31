@@ -76,7 +76,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 6.0
-	timeout = 60.0
+	timeout = 45.0
 	legs = by_tier(3, 4, 4)
 	if pony != null:
 		pony.set(&"scene_hold", true)

@@ -5,7 +5,7 @@ extends "res://char_games/char_game.gd"
 ##    done before it does. Late, or twitching, and she gives the same one again (soft fail). Never the same drill twice.
 ## 2. One of two (turn_kind):
 ##    THE DIZZITRON. Into the wheel with you. Out you come, and now a straight line, please, there and back: your hooves go
-##    one way and then the other, and you lean against it. A cone down, and it is back in the wheel (soft fail). Then "Maximum
+##    one way and then the other, and you lean against it. Two cones down, and it is back in the wheel (soft fail). Then "Maximum
 ##    speed."
 ##    CLEAR THE SKY. Little clouds hang over the yard at the height of a jump, and she busts them too: the most of them, or
 ##    they all come back (soft fail).
@@ -56,7 +56,7 @@ var turn_kind: StringName = &"dizzy"
 
 
 func begin() -> void:
-	timeout = 60.0
+	timeout = 45.0
 	show_seconds = 5.0
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"dizzy", &"sky"][_last_turn]
@@ -326,6 +326,8 @@ var _from := Vector3.ZERO
 var _sway := 0.0
 var _level := 0.0
 var _calm := 0.0
+## Cones down on this go. The second one is a crash.
+var _strikes := 0
 var _stars: Array[Sprite3D] = []
 
 
@@ -438,6 +440,7 @@ func _dizzy(delta: float) -> void:
 				scene_cue(&"dazed_stars", -10.0)
 				puff(player.global_position + Vector3(0, 0.2, 0), 1.6, Color(0.85, 0.8, 0.65, 0.8), 0.3, 0.6)
 				_far = true
+				_strikes = 0
 				_calm = 0.3
 				_face_the_line()
 				_level = 0.0
@@ -487,7 +490,7 @@ func _strapped(delta: float) -> void:
 		_go_sub(&"thrown")
 
 
-## Your hooves go one way and then the other, less and less by the end of it. A cone down is a miss.
+## Your hooves go one way and then the other, less and less by the end of it. The second cone down is a miss.
 func _reel(delta: float) -> void:
 	_sway += delta * (2.1 + 0.4 * goes)
 	var hard: float = by_tier(1.4, 1.8, 2.2) + 0.3 * goes
@@ -512,7 +515,11 @@ func _reel(delta: float) -> void:
 			tw.parallel().tween_property(n, "rotation:x", PI * 0.5, 0.25)
 			scene_cue(&"bonk", -4.0, 1.4)
 			if misses < 2:
-				say(["That is a cone, rookie.", "THAT is what I call a crash."][mini(misses, 1)])
+				say(["That was a cone, rookie.", "THAT is what I call a crash."][mini(_strikes, 1)])
+			_strikes += 1
+			if eased or _strikes <= 1:
+				# (One she lets pass. "New" people, who walk no ruled line, never once got back: 17 goes, 2026-12-30.)
+				continue
 			_dazed(false)
 			goal.visible = false
 			fail()
@@ -781,7 +788,7 @@ func bot(want_win: bool) -> Dictionary:
 			if sub != &"run":
 				return {}
 			var s := (player.global_position - foot).dot(along)
-			return {"to": _line(clampf(s + (1.5 if _far else -1.5), 0.4, LINE + 0.2)) - _aside() * sin(_sway + 0.5) * _level * 1.2}
+			return {"to": _line(clampf(s + (1.6 if _far else -1.6), 0.0, LINE + 0.6)) - _aside() * sin(_sway + 0.5) * _level * 1.2}
 		&"sky":
 			var best := {}
 			var least := INF

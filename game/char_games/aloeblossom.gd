@@ -60,7 +60,7 @@ const PROPS: Array[StringName] = [&"spa_tub", &"suds", &"lotus", &"spout", &"bub
 
 
 func begin() -> void:
-	timeout = 60.0
+	timeout = 45.0
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"guests", &"plug"][_last_turn]
 	show_seconds = 5.2
