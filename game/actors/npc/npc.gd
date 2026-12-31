@@ -630,9 +630,12 @@ func _physics_process(delta: float) -> void:
 		_yield = _yield.move_toward(Vector3.ZERO, YIELD_RETURN * delta)
 	# UP TO WHOEVER IS ON HER SPOT IS THERE (rule_body.gd, 2026-12-31: she shook on the spot): what she keeps clear of holds her off
 	# as hard as she makes for it, and never lets her there. Then she stands, for good if she was sent, for a while at your heels.
-	# (Not while you walk on: at your heels it made a stop and a start of every step past somepony.)
-	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target) and "velocity" in follow_target \
-			and _flat(follow_target.get("velocity")).length() > 0.4:
+	# (Not while you walk on: at your heels it made a stop and a start of every step past somepony. Nor when she shows you the way,
+	# nor with you in her: then she has to get out of it.)
+	var you_go := mode == Mode.FOLLOW and (lead_to != Vector3.INF or follow_target != null and is_instance_valid(follow_target) \
+			and "velocity" in follow_target and _flat(follow_target.get("velocity")).length() > 0.4)
+	var in_her := watch != null and is_instance_valid(watch) and _flat(watch.global_position - global_position).length() < 0.9
+	if you_go or in_her:
 		_held_off = 0.0
 	elif goal != Vector3.ZERO and desired.length() < goal.length() * HELD_OFF:
 		_held_off = HELD_SECONDS
@@ -744,6 +747,7 @@ func attended() -> bool:
 ## Left behind (LEAD_LOST) she comes back for him first; blocked, she follows like always for a bit.
 var lead_to := Vector3.INF
 const LEAD_AHEAD := 5.5
+const LEAD_BACK := 4.5
 const LEAD_LOST := 11.0
 const LEAD_NEAR := 5.0
 const LEAD_HOP_SECONDS := 3.5
@@ -794,7 +798,8 @@ func _lead_step(me: Vector3, at: Vector3, vel: Vector3, delta: float) -> Vector3
 	if spot == Vector3.INF or _lead_off > 0.0:
 		return Vector3.INF
 	var gap := _flat(at - me).length()
-	_lead_back = gap > LEAD_LOST or (_lead_back and gap > 3.0)
+	# (Back is where she pulls up at your heels, 3.4 m: at 3.0 she was only since she ran on past it.)
+	_lead_back = gap > LEAD_LOST or (_lead_back and gap > LEAD_BACK)
 	if _lead_back:
 		return Vector3.INF
 	var to := _flat(spot - me)
