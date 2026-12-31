@@ -1143,6 +1143,16 @@ const SLOPE_PROBES: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vec
 const SLOPE_SLACK := 0.2
 
 
+## Under the drawn ground by this much she is in a room beneath it, not on it.
+const BENEATH := 3.0
+
+
+## A room under the ground (the organ under the old castle, 46 m down): the ground overhead is its sky, and to hold the lens above
+## THAT was to leave her below and look at rabbits on the floor of the castle.
+static func is_beneath(terrain: Node, at: Vector3) -> bool:
+	return at.y < float(terrain.call("surface_height_at", at.x, at.z)) - BENEATH
+
+
 func _keep_above_ground() -> void:
 	var at := _camera.global_position
 	var floor_y := -INF
@@ -1152,7 +1162,7 @@ func _keep_above_ground() -> void:
 	if ground_guard:
 		if _terrain == null or not is_instance_valid(_terrain):
 			_terrain = get_tree().get_first_node_in_group(&"terrain") if is_inside_tree() else null
-		if _terrain != null:
+		if _terrain != null and not (body != null and is_beneath(_terrain, body.global_position)):
 			# The ground round the lens as well as under it (docs/MAP_AUDIT.md M7): on the Night
 			# Meadow's steep slope the hill a step uphill stood higher than the lens and filled
 			# the near plane.

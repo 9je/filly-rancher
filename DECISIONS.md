@@ -2017,3 +2017,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Home:** each pony ties one strip a day on her pen's top rail, kept by her uid; nopony ties beside those of one who was sent. A lamp at the gate from dusk: down, and that pen goes to bed (+0.05 happiness once an evening, no bits). It lights itself the night a pony is sent from there and every third night after; nothing explains it. "Pass It On" at the gate is ours, not the show's.
 - **Home:** gems lie in a heap by the gate and are yours when you walk up; the Market and the chute still collect the rest. By day food goes before a hello. With a pony following you, E at a gate puts her in before it touches the lamp.
 - Braeburn's buckball clears the tour's tower and cart off the field; pulling his cart, the lens stands back.
+- Everything a pony game names is read ahead and kept until it is over (`tools/games_need.py` after adding a prop or cue). Things made by the dozen get their color from `tint_alike`. A line in a game goes through `Bark.game_line`. While a pony's game runs nothing else is offered. What a pony wears must also be placed in `outro_step`.
+- No spoken line runs out of the picture (`Bark.push_in`), in games or out of them.
+- Next big scene: "Magic Duel" (S3E5), for Trixie. A slumber party ("Look Before You Sleep", S1E8) at a pen's gate.

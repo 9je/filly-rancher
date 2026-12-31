@@ -35,6 +35,8 @@ const WAY: Array[Vector3] = [Vector3(0, -2, 3.0), Vector3(0, 6, 4.0), Vector3(3,
 	Vector3(7, 60, 6.0), Vector3(10, 77, 12.0), Vector3(3, 94, 6.0), Vector3(-2, 106, 8.0), Vector3(-2, 134, 9.0),
 	Vector3(-2, 150, 15.0), Vector3(-2, 172, 15.0)]
 const BOG := Vector3(10, 77, 9.0)
+## Kept clear of ferns and caps, x, z and how far round: where the manticore sits and where the mirror pool was (everfree_meets.gd).
+const CLEARINGS: Array[Vector3] = [Vector3(-2.2, 83.0, 5.6), Vector3(9.6, 16.0, 4.6)]
 const BOG_WATER := -0.55
 const GORGE := Vector2(111.0, 130.0)
 const GORGE_DEEP := 24.0
@@ -560,6 +562,9 @@ func _small(id: StringName, n: int, xfs := [], tries := 0) -> void:
 			continue
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.5)),
 			Vector3(p.x, h(p.x, p.y) - 0.03, p.y)))
+	# (Taken out after, not passed over: what is drawn next must fall where it always fell.)
+	xfs = xfs.filter(func(xf: Transform3D) -> bool:
+		return not CLEARINGS.any(func(c: Vector3) -> bool: return Vector2(xf.origin.x - c.x, xf.origin.z - c.y).length() < c.z))
 	var src := GameProps.make(id)
 	for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
 		_many(mi.mesh, mi, xfs, 55.0)
@@ -674,7 +679,8 @@ func _bridge() -> void:
 	for z: float in [z0 - 0.4, z1 + 0.4]:
 		for s: float in [-1.0, 1.0]:
 			var w := StaticBody3D.new()
-			w.collision_layer = LayersScript.PROPS
+			# (She cannot walk through it; the lens can: against a wall nopony sees it was pushed down on her head, 2026-12-31.)
+			w.collision_layer = LayersScript.PONY
 			w.collision_mask = 0
 			var c2 := CollisionShape3D.new()
 			var bx := BoxShape3D.new()

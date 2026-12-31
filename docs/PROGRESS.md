@@ -569,7 +569,16 @@ Left: every film (night_films.sh), lag on the GPU (night_lag.sh), the calendar s
 **2026-12-30, 06:40.** Suite tw40 at 0fe6e2d2: 430 of 433, nothing failed. Since: the Mayor's side from Day 8 to both endings, the ground of ten more stories kept from ponies' games, faces that were none, the boat says what to fish out, and scenes/test/starts_probe.gd: every story walked up to from 35 m off, on two or three sides, with the ponies standing about. All of it headless.
 Left besides the films: Last One and Spike's hoard not walked up to; the Everfree's mouth can wait 16 s after a film.
 
-## RESUME HERE (2026-12-31, 02:00)
+## RESUME HERE (2026-12-31, 03:50)
+Pushed: life at home (strips, lamps, Pass It On, hay, gem heap), the slumber party's first form, places to sleep, the manticore and the
+hydra where they can be seen, pony games' first-time stutters (452 ticks over 6 ms to 23, headless), Spitfire's line clear of the wheel,
+no spoken line out of the picture. Full suite tw46 (442 files): the usual three with only pending tests, and two shaders missing from the
+warm-up, since added; after the last merges only the 22 files around them were run.
+In work: "Magic Duel" (wt30-games: lens nearer, the dome to be seen), slumber party films and quieter-evening numbers (wt30-life), the
+Everfree's last films (wt30-wild). Films next: 07_45_* (open notes of 12-24), then 08_5x_lag_*.
+Not done: evenings at home still too quiet when last measured (day 2: 40 to 50 %).
+
+## Before that (2026-12-31, 02:00)
 
 The push before the next playtest (days Dec 30 to Jan 5). Nothing is released until the owner says yes (v0.1.13).
 - **In:** Las Pegasus nights and the gala, the gorge and the places between the places, the sky, the wild places round one, the pony games' second turns (two rounds). Suite tw44 at a56535fa: 435 of 438, nothing failed (the three always marked).

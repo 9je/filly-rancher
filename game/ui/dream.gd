@@ -27,9 +27,10 @@ const OF := {
 	&"las_pegasus": [&"vg_shades", Vector3(8, 0, -10), "vegas/win"],
 	&"ursa_night": [&"star", Vector3(0, 0, 10), "ursa/yawn"],
 	&"swarm_day": [&"sw_sprite", Vector3(0, 20, 0), "swarm/hic"],
-	&"hurricane": [&"lone_feather", Vector3(0, 0, 24), "wind/lift"],
+	&"hurricane": [&"lone_feather", Vector3(0, 62, 24), "wind/lift"],
 	&"canterlot": [&"ga_tiara", Vector3(12, 0, 0), "gala/bell"],
 	&"rainboom_day": [&"rb_feather", Vector3(0, 0, -20), "rainboom/boom_far"],
+	&"magic_duel": [&"du_amulet", Vector3(58, 0, -6), "duel/hum"],
 	&"pinkie_day": [&"balloon", Vector3(0, 0, 6), "pinkies/giggle"],
 	&"cider_race": [&"aj_cup", Vector3(0, 0, -8), "cider/hoedown"],
 }
