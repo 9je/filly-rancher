@@ -106,11 +106,13 @@ func _paint_rim() -> void:
 			rim_mats.append(m)
 	# THE LENS STOPS AT THE RIM (docs/MAP_AUDIT.md M14). At the valley's corners the rim rises
 	# inside the walls, and with nothing to stop it the lens swung into the hill and the screen
-	# went one flat green. It is solid to the camera only (CANOPY): the walls still say where
-	# the player may go.
+	# went one flat green.
+	# Solid to her as well: round the whole valley the hill comes down 2 to 10 m inside those walls, 1400 m2 of it, and she
+	# walked in under the grass (2026-12-30).
 	var body := StaticBody3D.new()
 	body.name = "RimLensStop"
-	body.collision_layer = preload("res://world/collision_layers.gd").CANOPY
+	const Layers := preload("res://world/collision_layers.gd")
+	body.collision_layer = Layers.CANOPY | Layers.TERRAIN
 	body.collision_mask = 0
 	rim.add_child(body)
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
