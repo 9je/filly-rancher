@@ -404,9 +404,10 @@ func test_the_run_follows_the_gallop_button() -> void:
 ## Lag 1A (2026-12-21): the auto-quality stepping down froze play for 8 s, because a new MSAA
 ## mode rebuilds every pipeline. The game's own steps keep the session's MSAA; hers change it.
 func test_auto_steps_keep_the_sessions_antialiasing() -> void:
-	assert_eq(SettingsScript.msaa_preset(-1, 2, true), 2, "the first preset sets it")
+	assert_eq(SettingsScript.msaa_preset(SettingsScript.NONE_YET, 2, true), 2, "the first preset sets it")
 	assert_eq(SettingsScript.msaa_preset(2, 1, true), 2, "an auto step keeps it")
 	assert_eq(SettingsScript.msaa_preset(2, 0, true), 2)
+	assert_eq(SettingsScript.msaa_preset(-1, 1, true), -1, "Lowest is a preset too, not \"none yet\"")
 	assert_eq(SettingsScript.msaa_preset(2, 0, false), 0, "her own pick changes it")
 
 
@@ -437,3 +438,211 @@ func test_small_cards_by_name() -> void:
 	for n in ["NVIDIA GeForce GTX 1060 6GB", "NVIDIA GeForce GTX 1070", "NVIDIA GeForce GTX 1080 Ti", "NVIDIA GeForce GTX 1660 SUPER", "NVIDIA GeForce RTX 3060",
 			"AMD Radeon RX 9070 (RADV NAVI48)", "AMD Radeon RX 580 Series", "NVIDIA GeForce RTX 4050 Laptop GPU"]:
 		assert_false(Settings.small_card(n), n)
+
+
+## Lowest (2026-12-31) is -1: every row of settings must be asked through of_quality, or it takes High's.
+func test_lowest_is_the_lowest_of_everything() -> void:
+	assert_eq(Settings.quality_name(Settings.Quality.LOWEST), "Lowest")
+	assert_eq(Settings.quality_name(Settings.Quality.HIGH), "High")
+	assert_eq(Settings.of_quality(-1, [1, 2, 3, 4]), 1)
+	assert_eq(Settings.of_quality(2, [1, 2, 3, 4]), 4)
+	var rb: Node = (load("res://systems/render_budget.gd") as GDScript).new()
+	add_child_autofree(rb)
+	var seen := []
+	for q in [-1, 0, 1, 2]:
+		rb.call("set_quality", q)
+		var row := []
+		for reach: float in [32.0, 105.0, 230.0]:
+			var map := Node3D.new()
+			map.name = "Rnl"
+			var g := MultiMeshInstance3D.new()
+			map.add_child(g)
+			g.set_meta(&"rb_reach", reach)
+			g.set_meta(&"rb_size", 5.0)
+			rb.call("_apply", g)
+			row.append(g.visibility_range_end)
+			map.free()
+		seen.append(row)
+	for i in 3:
+		for k in 3:
+			assert_lt(float(seen[i][k]), float(seen[i + 1][k]), "%d %d" % [i, k])
+
+
+func test_lowest_goes_through_the_file_and_the_steps() -> void:
+	var path := OS.get_temp_dir().path_join("filly_lowest_%d.cfg" % randi())
+	var a := SettingsScript.new()
+	a.quality = SettingsScript.Quality.LOW
+	assert_true(a.step_quality(-1))
+	assert_eq(a.quality, SettingsScript.Quality.LOWEST)
+	assert_false(a.step_quality(-1))
+	a.quality_auto = false
+	a.save_to(path)
+	var b := SettingsScript.new()
+	b.load_from(path)
+	assert_eq(b.quality, SettingsScript.Quality.LOWEST)
+	DirAccess.remove_absolute(path)
+
+
+func test_lowest_draws_as_many_lines_on_every_window() -> void:
+	assert_almost_eq(Settings.lowest_scale(1080), 0.5, 0.001)
+	assert_almost_eq(Settings.lowest_scale(720), 0.67, 0.001, "never finer than Low")
+	assert_almost_eq(Settings.lowest_scale(2160), 0.25, 0.001)
+
+
+## The usual cards, and the preset meant for each. (2026-12-31: "RX 550" was found in "RX 5500 XT", and it got Lowest.)
+const CHIP := RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+const CARDS := {
+	# Lowest
+	"NVIDIA GeForce GT 710": -1, "NVIDIA GeForce GT 1030": -1, "NVIDIA GeForce GTX 750 Ti": -1, "NVIDIA GeForce GTX 650": -1, "NVIDIA GeForce MX150": -1,
+	"NVIDIA GeForce MX250": -1, "NVIDIA GeForce 940MX": -1, "NVIDIA GeForce 830M": -1, "NVIDIA GeForce GTX 560 Ti": -1, "AMD Radeon 530": -1, "AMD Radeon(TM) 630": -1, "AMD Radeon RX 550": -1, "Radeon RX 550X": -1, "AMD Radeon HD 6450": -1, "AMD Radeon R5 M330": -1, "AMD Radeon R7 240": -1,
+	# Medium
+	"NVIDIA GeForce GTX 860M": 1, "NVIDIA GeForce GTX 850M": 1, "NVIDIA GeForce GTX 965M": 1, "NVIDIA GeForce GTX 765M": 1, "Quadro P1000": 1, "NVIDIA T600 Laptop GPU": 1,
+	"NVIDIA GeForce GTX 950": 1, "NVIDIA GeForce GTX 960": 1, "NVIDIA GeForce GTX 970": 1, "NVIDIA GeForce GTX 980": 1, "NVIDIA GeForce GTX 1050": 1,
+	"NVIDIA GeForce GTX 1050 Ti": 1, "NVIDIA GeForce GTX 1050Ti": 1, "NVIDIA GeForce GTX 1060 3GB": 1, "NVIDIA GeForce GTX 1060 6GB": 1, "NVIDIA GeForce GTX 1650": 1,
+	"NVIDIA GeForce GTX 1650 SUPER": 1, "NVIDIA GeForce RTX 2050": 1, "NVIDIA GeForce RTX 3050 Laptop GPU": 1, "NVIDIA GeForce MX450": 1, "AMD Radeon RX 460": 1,
+	"AMD Radeon RX 480": 1, "Radeon RX 560 Series": 1, "AMD Radeon RX 570": 1, "AMD Radeon RX 580 Series": 1, "AMD Radeon RX 590": 1, "AMD Radeon RX 5500 XT": 1,
+	"AMD Radeon RX 5500M": 1, "AMD Radeon RX 6400": 1, "AMD Radeon RX 6500 XT": 1, "AMD Radeon HD 7970": 1, "AMD Radeon R9 290": 1, "Intel(R) Arc(TM) A380 Graphics": 1,
+	# High
+	"NVIDIA GeForce GTX 980 Ti": 2, "NVIDIA GeForce GTX 1070": 2, "NVIDIA GeForce GTX 1080 Ti": 2, "NVIDIA GeForce GTX 1660": 2, "NVIDIA GeForce GTX 1660 Ti": 2,
+	"NVIDIA GeForce RTX 2060": 2, "NVIDIA GeForce RTX 2070 SUPER": 2, "NVIDIA GeForce RTX 3050": 2, "NVIDIA GeForce RTX 3060 Laptop GPU": 2, "NVIDIA GeForce RTX 3080": 2,
+	"NVIDIA GeForce RTX 4060": 2, "NVIDIA GeForce RTX 4050 Laptop GPU": 2, "NVIDIA GeForce RTX 4090": 2, "NVIDIA GeForce RTX 5070 Ti": 2, "AMD Radeon RX 5600 XT": 2,
+	"AMD Radeon RX 5700 XT": 2, "AMD Radeon RX 6600": 2, "AMD Radeon RX 6700 XT": 2, "AMD Radeon RX 7600": 2, "AMD Radeon RX 7900 XTX": 2,
+	"AMD Radeon RX 9070 (RADV NAVI48)": 2, "Radeon RX Vega 56": 2, "AMD Radeon VII": 2, "Intel(R) Arc(TM) A770 Graphics": 2, "Intel(R) Arc(TM) B580 Graphics": 2,
+	"A card nobody has heard of": 2,
+}
+const CHIPS := {
+	"Intel(R) HD Graphics 4000": -1, "Intel(R) UHD Graphics 620": -1, "Intel(R) UHD Graphics": -1, "AMD Radeon(TM) Graphics": -1, "AMD Radeon(TM) Vega 8 Graphics": -1,
+	"AMD Radeon Graphics (RADV RENOIR)": -1,
+	"Intel(R) Iris(R) Xe Graphics": 0, "Intel(R) Arc(TM) 140V GPU (16GB)": 0, "AMD Radeon 680M": 0, "AMD Radeon 780M Graphics": 0, "AMD Radeon(TM) 890M Graphics": 0,
+	"AMD Custom GPU 0405 (RADV VANGOGH)": 0, "Apple M1": 0, "Apple M2 Pro": 0,
+}
+
+
+func test_the_preset_by_the_card() -> void:
+	for n: String in CARDS:
+		assert_eq(Settings.card_quality(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, n), int(CARDS[n]), n)
+	for n: String in CHIPS:
+		assert_eq(Settings.card_quality(CHIP, n), int(CHIPS[n]), n)
+	assert_eq(Settings.card_quality(RenderingDevice.DEVICE_TYPE_CPU, "llvmpipe (LLVM 17.0.6, 256 bits)"), -1)
+
+
+func test_a_window_of_another_size_has_as_many_lines() -> void:
+	var s := SettingsScript.new()
+	var vp := SubViewport.new()
+	add_child_autofree(vp)
+	s.quality = SettingsScript.Quality.LOWEST
+	for a: Array in [[1080, 0.5], [2160, 0.25], [720, 0.67]]:
+		s.rescale(vp, a[0])
+		assert_almost_eq(vp.scaling_3d_scale, float(a[1]), 0.001)
+	s.quality = SettingsScript.Quality.HIGH
+	vp.scaling_3d_scale = 1.0
+	s.rescale(vp, 2160)
+	assert_eq(vp.scaling_3d_scale, 1.0)
+	var aq: Node = (load("res://systems/auto_quality.gd") as GDScript).new()
+	add_child_autofree(aq)
+	assert_true(get_viewport().size_changed.is_connected(aq._on_resized), "and somebody listens")
+
+
+## What stands by itself may be a ball, a letter, something to pick up: as far off as on High. Only the map's own batches come in.
+func test_what_you_play_with_does_not_vanish_before_your_hooves() -> void:
+	var rb: Node = (load("res://systems/render_budget.gd") as GDScript).new()
+	add_child_autofree(rb)
+	var ball := MeshInstance3D.new()
+	ball.mesh = SphereMesh.new()
+	(ball.mesh as SphereMesh).radius = 0.12
+	(ball.mesh as SphereMesh).height = 0.24
+	var gems := _batch(ball.mesh)
+	for g: Node in [ball, gems]:
+		add_child_autofree(g)
+	for q in [2, 1, 0, -1]:
+		rb.set_quality(q)
+		for g: GeometryInstance3D in [ball, gems]:
+			g.remove_from_group(&"render_budgeted")
+			g.visibility_range_end = 0.0
+			rb._budget(g)
+			assert_gte(g.visibility_range_end, 32.0, "%s on %d" % [g.get_class(), q])
+	# The same ball as a part of a house, and as something to find in there.
+	var house := Node3D.new()
+	house.name = "Buildings"
+	add_child_autofree(house)
+	ball.reparent(house)
+	rb._budget(ball)
+	rb.set_quality(-1)
+	assert_true(rb._furniture(ball))
+	assert_lt(ball.visibility_range_end, 32.0, "the map's furniture does come in")
+	ball.add_to_group(&"small_thing")
+	assert_false(rb._furniture(ball))
+	assert_false(rb._furniture(gems))
+	# Asked once a thing, not at every change of the preset: that was 50 ms.
+	var post := MeshInstance3D.new()
+	post.mesh = ball.mesh
+	house.add_child(post)
+	rb._budget(post)
+	assert_eq(post.get_meta(&"rb_furniture"), true)
+	post.set_meta(&"rb_furniture", false)
+	rb.set_quality(-1)
+	assert_eq(post.visibility_range_end, 32.0, "what it says is what counts")
+	# Carried off by somepony: asked again.
+	post.set_meta(&"rb_furniture", true)
+	post.reparent(self)
+	rb._budget(post)
+	assert_eq(post.get_meta(&"rb_furniture"), false)
+	post.free()
+
+
+func _batch(mesh: Mesh) -> MultiMeshInstance3D:
+	var g := MultiMeshInstance3D.new()
+	g.multimesh = MultiMesh.new()
+	g.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	g.multimesh.mesh = mesh
+	g.multimesh.instance_count = 2
+	return g
+
+
+## On Lowest only ponies are drawn with ink. Nothing is written into a material for it (2026-12-31: they are shared and copied, and
+## after a load on Lowest a third of the valley had no line and no shadow, on High too).
+func test_the_ink_goes_without_a_mark_on_any_material() -> void:
+	var Budget: GDScript = load("res://systems/render_budget.gd")
+	var make := func() -> MeshInstance3D:
+		var g := MeshInstance3D.new()
+		g.mesh = BoxMesh.new()
+		(g.mesh as BoxMesh).size = Vector3.ONE * 5.0
+		var m := ShaderMaterial.new()
+		m.shader = ToonStyler.TOON
+		m.next_pass = ShaderMaterial.new()
+		g.material_override = m
+		return g
+	var barn: MeshInstance3D = make.call()
+	add_child_autofree(barn)
+	var hers: MeshInstance3D = make.call()
+	var her := Node3D.new()
+	her.name = "Player"
+	add_child_autofree(her)
+	her.add_child(hers)
+	var line: Material = barn.material_override.next_pass
+	var old: Node = Budget.new()
+	add_child(old)
+	old.set_quality(-1)
+	old._no_line(barn)
+	old._no_line(hers)
+	her.name = "Spike"
+	old._no_line(hers)
+	assert_eq(Budget.lineless.keys(), [barn.material_override.get_instance_id()], "the barn's is left out, hers and Spike's are not")
+	assert_eq(barn.material_override.next_pass, line, "and the material still says what it is")
+	var copy := (load("res://systems/same_paint.gd") as GDScript).call("of", barn.material_override) as ShaderMaterial
+	assert_eq(copy.next_pass, line, "a copy made on Lowest has its line")
+	old._no_new_shadow(barn)
+	assert_eq(barn.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	# The ranch is loaded again, still on Lowest, and then High.
+	remove_child(old)
+	old.free()
+	assert_eq(Budget.lineless.size(), 0, "the ranch that goes gives them back")
+	var next: Node = Budget.new()
+	add_child_autofree(next)
+	next.set_quality(-1)
+	next._budget(barn)
+	assert_eq(barn.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	assert_eq(Budget.lineless.size(), 1, "what comes later goes without too")
+	next.set_quality(2)
+	assert_eq(Budget.lineless.size(), 0)
+	assert_eq(barn.material_override.next_pass, line)
