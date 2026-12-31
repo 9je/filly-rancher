@@ -630,13 +630,13 @@ func _thanks(i: int) -> void:
 	her.express(&"grin", 0.1)
 	BarkScript.pop(her, ["Muffin!", "They like it!", "A muffin! For ME!"][i % 3], 2.4, HER)
 	var to := m.global_position
-	get_tree().create_timer(1.3, false).timeout.connect(func() -> void:
+	m.create_tween().tween_callback(func() -> void:
 		if is_instance_valid(m) and her != null:
 			var tw := m.create_tween()
 			tw.tween_method(func(u: float) -> void:
 				if her != null:
 					m.global_position = to.lerp(her.face_point() - Vector3(0, 0.25, 0), u), 0.0, 1.0, 0.5)
-			tw.tween_callback(m.queue_free))
+			tw.tween_callback(m.queue_free)).set_delay(1.3)
 
 
 # --- the last of the day --------------------------------------------------------------------------------------------------------

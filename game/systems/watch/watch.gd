@@ -11,7 +11,8 @@ extends Node
 const RULES := [
 	"res://systems/watch/rule_frame.gd", "res://systems/watch/rule_overlap.gd", "res://systems/watch/rule_body.gd",
 	"res://systems/watch/rule_pulled.gd", "res://systems/watch/rule_tumble.gd", "res://systems/watch/rule_spawn.gd",
-	"res://systems/watch/rule_scene.gd", "res://systems/watch/rule_stuck.gd", "res://systems/watch/rule_pause.gd"]
+	"res://systems/watch/rule_scene.gd", "res://systems/watch/rule_stuck.gd", "res://systems/watch/rule_pause.gd",
+	"res://systems/watch/rule_fall.gd"]
 const GAP := 3.0
 const KEEP := 20
 const DIR := "user://watch"

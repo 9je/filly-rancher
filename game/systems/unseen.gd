@@ -150,6 +150,9 @@ func _process(delta: float) -> void:
 			if seen:
 				b.out = 0.0
 				if b.rests:
+					# (And this frame, which her clip has not had: she came back behind by as much as the frame she lay down in was
+					# longer or shorter than this one, 5 cm of a leg on a busy PC, 2026-12-31.)
+					b.owed += delta
 					_wake(b, delta)
 				continue
 		if not b.rests:
@@ -157,6 +160,9 @@ func _process(delta: float) -> void:
 			if b.out < AFTER:
 				continue
 			_rest(b)
+			resting += 1
+			# (Her clip has had this frame already.)
+			continue
 		resting += 1
 		if b.clip_rests and is_instance_valid(b.anim) and b.anim.can_process():
 			b.owed += delta

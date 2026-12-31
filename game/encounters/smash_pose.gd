@@ -79,7 +79,7 @@ static func once(player: Node3D, clip: StringName) -> bool:
 ## A kick AT something: her rump comes round to it, and she backs up to it if it is out of reach (`near`: from her middle to its).
 ## The blow is HIT seconds off; whoever asks waits for it.
 static func kick_at(player: Node3D, at: Vector3, near := 1.2) -> void:
-	if not player.has_method("play_once") or not bool(player.call("play_once", &"buck")):
+	if not player.has_method("play_once") or player.call("play_once", &"buck") != true:
 		return
 	var p := attach(player)
 	var way := (at - player.global_position) * Vector3(1, 0, 1)

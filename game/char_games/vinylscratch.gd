@@ -238,6 +238,7 @@ func _build_rig() -> void:
 		cs.position = b[1]
 		body.add_child(cs)
 	rig_.add_child(body)
+	gives_way(body)
 	_exit_way()
 
 
@@ -273,6 +274,7 @@ func _build_arm() -> void:
 	cs.shape = c
 	body.add_child(cs)
 	post.add_child(body)
+	gives_way(body)
 	bow = CelloPlay.BOW.instantiate() as Node3D
 	ToonStyler.style(bow, &"prop", {})
 	bow.scale = Vector3.ONE * 0.01

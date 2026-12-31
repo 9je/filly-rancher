@@ -239,6 +239,7 @@ func _build_room() -> void:
 	cs.position.y = 1.5
 	body.add_child(cs)
 	room.add_child(body)
+	gives_way(body)
 	glow = OmniLight3D.new()
 	glow.omni_range = 6.0
 	glow.light_color = Color(1.0, 0.86, 0.6)

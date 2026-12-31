@@ -947,6 +947,7 @@ func _landmark(i: int, at: Vector3, front: Vector3) -> Node3D:
 	body.add_to_group(&"lens_passes")
 	add_child(body)
 	body.global_position = at + Vector3(0, 1.5, 0)
+	gives_way(body)
 	var m := model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)
 	m.set_meta(&"solid", body)
 	return m

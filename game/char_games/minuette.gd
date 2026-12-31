@@ -199,6 +199,7 @@ func _build_camera() -> void:
 	cs.position.y = 0.9
 	body.add_child(cs)
 	cam.add_child(body)
+	gives_way(body)
 	lamp = OmniLight3D.new()
 	lamp.omni_range = 11.0
 	lamp.light_energy = 0.0
@@ -240,6 +241,7 @@ func solid_sides(n: Node3D) -> Node3D:
 		body.add_child(cs)
 		add_child(body)
 		body.global_position = n.global_position + right * 2.3 * s + Vector3(0, 1.3, 0)
+		gives_way(body)
 	return n
 
 

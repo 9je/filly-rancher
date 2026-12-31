@@ -102,3 +102,54 @@ static func _copy_missing_bones(source: Skeleton3D, target: Skeleton3D, rename: 
 				target.set_bone_parent(nb, tp)
 		target.set_bone_rest(nb, source.get_bone_rest(b))
 		target.set_bone_pose(nb, source.get_bone_rest(b))
+
+
+## A mesh of `from`'s put on `sk` with its own skin still names all of her bones (Lyra's horn on the two sisters asked for Lyra's hair,
+## which they have not got). What `sk` has not got is hung on the nearest bone above it that it has, and stays where it was on that one.
+static func fit_skin(m: MeshInstance3D, from: Skeleton3D, sk: Skeleton3D) -> void:
+	var skin: Skin = null
+	for i in m.skin.get_bind_count():
+		var bn := m.skin.get_bind_name(i)
+		if bn == &"" or sk.find_bone(bn) >= 0:
+			continue
+		var b := from.find_bone(bn)
+		var up := b
+		while up >= 0 and sk.find_bone(from.get_bone_name(up)) < 0:
+			up = from.get_bone_parent(up)
+		if up < 0:
+			continue
+		if skin == null:
+			skin = m.skin.duplicate()
+		skin.set_bind_pose(i, from.get_bone_global_rest(up).affine_inverse() * from.get_bone_global_rest(b) * m.skin.get_bind_pose(i))
+		skin.set_bind_name(i, from.get_bone_name(up))
+	if skin != null:
+		m.skin = skin
+
+
+## WHAT HANGS ON NOTHING: "mesh -> bone (weight)" for each bone a skin under `body` names that its skeleton has not got. The weight is how much
+## of the mesh hangs on it: at 0 nothing is seen of it, above that some of her lies where it should not.
+static func lost_binds(body: Node) -> Array[String]:
+	var out: Array[String] = []
+	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var sk := m.get_node_or_null(m.skeleton) as Skeleton3D
+		if m.skin == null or sk == null or m.is_queued_for_deletion():
+			continue
+		for i in m.skin.get_bind_count():
+			var bn := m.skin.get_bind_name(i)
+			if bn != &"" and sk.find_bone(bn) < 0:
+				out.append("%s -> %s (%.1f)" % [m.name, bn, _hangs_on(m.mesh, i)])
+	return out
+
+
+static func _hangs_on(mesh: Mesh, bind: int) -> float:
+	var sum := 0.0
+	for s in mesh.get_surface_count() if mesh != null else 0:
+		var a := mesh.surface_get_arrays(s)
+		if a[Mesh.ARRAY_BONES] == null:
+			continue
+		var by: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var how: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		for k in by.size():
+			if by[k] == bind:
+				sum += how[k]
+	return sum

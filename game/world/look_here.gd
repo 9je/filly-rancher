@@ -155,24 +155,39 @@ static func stand(game: Node3D, spot: Vector3, to: Vector3) -> void:
 ## the ground holds from above only, so you fell for ever (Rainbow Dash's tents as you ran by, 2026-12-31). Say it of the
 ## body as soon as it is made. (`body`: a box, as char_game.gd solid() makes it.)
 static func give_way(game: Node3D, body: StaticBody3D) -> void:
-	var cs := body.get_child(0) as CollisionShape3D
-	if cs == null or not cs.shape is BoxShape3D or not _in_it(game, body, cs):
+	if not is_instance_valid(body) or not _in_it(game, body):
 		return
 	var layer := body.collision_layer
 	body.collision_layer = 0
 	var tw := body.create_tween().set_loops().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tw.tween_interval(0.05)
 	tw.tween_callback(func() -> void:
-		if not _in_it(game, body, cs):
+		if not _in_it(game, body):
 			body.collision_layer = layer
 			tw.kill())
 
 
-static func _in_it(game: Node3D, body: StaticBody3D, cs: CollisionShape3D) -> bool:
+## Any shape, by the box round it.
+static func _in_it(game: Node3D, body: StaticBody3D) -> bool:
 	var you := game.get(&"player") as Node3D if is_instance_valid(game) else null
 	if you == null or not you.is_inside_tree() or not body.is_inside_tree():
 		return false
-	var at := cs.global_transform.affine_inverse() * (you.global_position + Vector3(0, 0.65, 0))
-	var half := (cs.shape as BoxShape3D).size * 0.5
-	# (Your own half width, and a step of a run.)
-	return absf(at.x) < half.x + 0.6 and absf(at.z) < half.z + 0.6 and absf(at.y) < half.y + 0.75
+	for n: Node in body.get_children():
+		var cs := n as CollisionShape3D
+		if cs == null or cs.shape == null:
+			continue
+		var half := Vector3.ZERO
+		if cs.shape is BoxShape3D:
+			half = (cs.shape as BoxShape3D).size * 0.5
+		elif cs.shape is CylinderShape3D:
+			var c := cs.shape as CylinderShape3D
+			half = Vector3(c.radius, c.height * 0.5, c.radius)
+		elif cs.shape is SphereShape3D:
+			half = Vector3.ONE * (cs.shape as SphereShape3D).radius
+		else:
+			continue
+		var at := cs.global_transform.affine_inverse() * (you.global_position + Vector3(0, 0.65, 0))
+		# (Your own half width, and a step of a run.)
+		if absf(at.x) < half.x + 0.6 and absf(at.z) < half.z + 0.6 and absf(at.y) < half.y + 0.75:
+			return true
+	return false

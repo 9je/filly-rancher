@@ -68,6 +68,8 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	# (It rises and fades in the time she is given, not on top of it.)
 	tw.tween_interval(secs if said <= 0.0 else maxf(0.1, secs - 0.5))
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	# (Its outline has an alpha of its own: every line went out as a dark ghost of itself.)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
 	return l
 
