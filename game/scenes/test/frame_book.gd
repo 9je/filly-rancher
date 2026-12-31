@@ -302,7 +302,31 @@ static func _built() -> int:
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH))
 
 
+const Notes := preload("res://systems/frame_notes.gd")
+var _notes: Notes
+var _look_in := 0
+
+
+## What a probe calls it; one that says nothing gets what the game itself says it is at ("game minuette", "story the hurricane",
+## "scene <who asked for it>"): tools/lag_table.py puts those in its table.
 func _where() -> String:
+	if part == "":
+		var ranch := tree.current_scene
+		if _notes == null and ranch != null and "boot_done" in ranch and bool(ranch.get("boot_done")):
+			_notes = Notes.new()
+			_notes._tree = tree
+			_notes.ranch = ranch
+			Cinematic.name_callers = true
+		if _notes == null:
+			return ""
+		_look_in -= 1
+		if not is_instance_valid(_notes.ranch):
+			_notes = null
+			return ""
+		if _look_in <= 0 or Cinematic.is_playing() != _notes.at.begins_with("scene"):
+			_look_in = 15
+			_notes.at = _notes.where()
+		return _notes.at
 	var w := part
 	if Cinematic.is_playing():
 		w += " (film)"
