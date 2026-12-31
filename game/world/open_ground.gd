@@ -128,12 +128,13 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 ## THE VALLEY'S OPEN PLACES (from the same map: 7 m clear all round and more; the
 ## Market, the Barn and the Farmhouse were not on it till 2026-12-24, and three of these were inside them), for a pony who lives where her game
 ## has no room (looked over again that night: bushes and a water tower had come to stand in ten of them): the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
-## (Read off the map again 2026-12-31, its roomiest places first, 9 m apart: of the old ones five had things standing in them.)
+## (Read off the map again 2026-12-31, its roomiest places first, 9 m apart: of the old ones five had things standing in them.
+## Four of the new ones lay on something out of the show, show_finds.gd: test_show_finds.gd.)
 const FIELDS: Array[Vector2] = [Vector2(-105.2, -13.2), Vector2(48.2, 56.8), Vector2(-108.2, 0.8), Vector2(41.8, -102.2), Vector2(-75.8, -0.8), Vector2(33.2, 66.8),
 	Vector2(106.8, 30.2), Vector2(25.8, 53.2), Vector2(77.8, -38.2), Vector2(-51.2, 87.8), Vector2(20.8, -103.8), Vector2(32.8, -82.2),
-	Vector2(-64.2, 59.8), Vector2(15.2, 83.8), Vector2(24.2, 83.8), Vector2(33.2, 83.8), Vector2(42.2, 83.8), Vector2(-15.2, 83.8),
-	Vector2(75.8, -85.8), Vector2(-85.8, 22.8), Vector2(77.8, -101.2), Vector2(-80.2, -20.8), Vector2(112.2, -39.8), Vector2(50.8, -110.2),
-	Vector2(-39.2, -43.2), Vector2(102.2, -3.2), Vector2(-113.8, 45.8), Vector2(13.8, 54.8)]
+	Vector2(-65, 59), Vector2(15.2, 83.8), Vector2(24.2, 83.8), Vector2(33.2, 83.8), Vector2(42.2, 83.8),
+	Vector2(75.8, -85.8), Vector2(-85.8, 22.8), Vector2(-80.2, -20.8), Vector2(50.8, -110.2),
+	Vector2(-39.2, -43.2), Vector2(102.2, -3.2), Vector2(-113.8, 45.8)]
 
 
 ## Is there a middle with `need` metres round it, a short walk from `from`?
