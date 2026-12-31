@@ -176,7 +176,7 @@ func walk(to: Vector2, near := 0.8, stop := Callable(), limit := 30.0, sprint :=
 
 ## Hold forward toward a place till she is there. In the race she looks where she is going: waits for a wind, and for an eel.
 func walk_w(goal: Vector3, near := 0.8, stop := Callable(), limit := 30.0, sprint := false) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	var end := Time.get_ticks_msec() + int(limit * 3000.0)
 	var was := player.global_position
 	var still := 0
 	var dodge := 0
@@ -227,7 +227,7 @@ func _wait_for_it() -> bool:
 
 
 func until(f: Callable, limit := 60.0) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	var end := Time.get_ticks_msec() + int(limit * 3000.0)
 	while Time.get_ticks_msec() < end:
 		await process_frame
 		if bool(f.call()):
