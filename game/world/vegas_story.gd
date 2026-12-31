@@ -901,12 +901,23 @@ func coaster_goes_out() -> void:
 
 
 func coaster_backwards(c: CoasterScript) -> void:
-	if c.m > 180.0 and not _said.has("bw1"):
-		_said["bw1"] = true
-		say(guide, "bw1", "You can't see what's coming. It's better.")
-	if c.m > 520.0 and not _said.has("bw2"):
-		_said["bw2"] = true
-		say(guide, "bw2", "It went left. It always goes left now.")
+	for r: Array in BACKWARDS:
+		if c.m > float(r[0]) and not _said.has(r[1]):
+			_said[r[1]] = true
+			var who: StageActor = gladmane if r[2] == "him" else guide
+			if r[2] == "him":
+				who.express(&"smug", 0.1)
+			say(who, r[1], r[3])
+
+
+## [how far along, take, who, what]
+const BACKWARDS: Array = [
+	[60.0, "bw1", "guide", "You can't see what's coming. It's better."],
+	[126.0, "bw3", "guide", "...Is somepony behind us?"],
+	[152.0, "bw4", "him", "That box is my VOICE, sugar!"],
+	[186.0, "bw5", "guide", "He's STANDING. Nopony stands!"],
+	[524.0, "bw2", "guide", "It went left. It always goes left now."],
+]
 
 
 var _print: MeshInstance3D
@@ -958,6 +969,14 @@ func _the_photo() -> void:
 	_got_off("The hall. And not a word near Gladmane.")
 
 
+## Under it he is as anypony is.
+func _bald(on: bool) -> void:
+	var hair := gladmane.body.find_child("Wear_vg_pomp", true, false) as Node3D
+	if hair != null:
+		hair.visible = not on
+	gladmane.visible = gladmane.visible and on
+
+
 func _got_off(text: String) -> void:
 	player.set_physics_process(true)
 	mode = "free"
@@ -972,8 +991,35 @@ func _last_bow() -> void:
 	_fill(&"yonder")
 	you(0.6, -57.6, 0.0, -48.0)
 	put(guide, 2.2, -57.4, 0.0, -48.0)
+	# (Skipped on the way: it is on your head all the same.)
+	wear(&"vg_pomp")
+	var his := GameProps.make_vegas(&"vg_car")
+	add_child(his)
+	his.visible = false
+	var out: Object = CoasterScript.out_line()
 	await film([
-		{"from": at(1.4, -51.4, 3.2), "to": at(1.4, -52.0, 3.0), "look": at(1.2, -58.0, 2.4), "time": 4.4, "with_you": true, "fov": 50.0, "call": func() -> void:
+		# Where it goes when it goes left: in by the show, out by the front doors.
+		{"time": 3.6, "setup": func() -> Dictionary:
+			place.call("go", &"ride")
+			his.visible = true
+			gladmane.visible = true
+			gladmane.stop()
+			Folk.hair_at(gladmane.body)
+			_bald(true)
+			gladmane.express(&"gasp", 0.0)
+			his.create_tween().tween_method(func(k: float) -> void:
+				var x: Transform3D = out.call("at", 7.0 + k * 74.0)
+				x.origin += place.get("O") as Vector3
+				his.global_transform = x
+				gladmane.global_transform = x * Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, 0.6, 0.35)), 0.0, 1.0, 3.6)
+			return {"from": at(5.4, 60.0, 2.2), "to": at(6.4, 63.0, 3.4), "look_node": his, "look_height": 1.4, "fov": 58.0, "sets": false}, "call": func() -> void:
+				snd("crash", at(0.0, 27.0), 4.0, 30.0)
+				after(0.5, func() -> void: say(gladmane, "bye", "Thank you very MUUUCH!"))},
+		{"setup": func() -> Dictionary:
+			place.call("go", &"yonder")
+			his.visible = false
+			gladmane.visible = false
+			return {}, "from": at(1.4, -51.4, 3.2), "to": at(1.4, -52.0, 3.0), "look": at(1.2, -58.0, 2.4), "time": 4.4, "with_you": true, "fov": 50.0, "call": func() -> void:
 			guide.express(&"grin", 0.0)
 			crowd.call("all", "up", 1.4)
 			snd("claps", at(-9.0, -52.0), 0.0, 20.0)
@@ -981,8 +1027,15 @@ func _last_bow() -> void:
 		face_shot(guide, 0.45, 2.0, 3.6, func() -> void:
 			guide.express(&"coy", 0.0)
 			say(guide, "week", "It's been closing every week since I was a filly.")),
+		your_shot(0.5, 1.9, 3.0, func() -> void:
+			your_face(&"smug", 0.0)
+			say(guide, "suits", "Keep the hair. It suits you.")),
 	])
-	grant(20 * coaster.stars)
+	his.queue_free()
+	_bald(false)
+	place.call("go", &"yonder")
+	your_face(&"neutral", 0.0)
+	grant(20 * coaster.stars + 45 * coaster.bags)
 	_got_off("Home? I'm all shook up.")
 
 
