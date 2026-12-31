@@ -574,9 +574,10 @@ const TOAST_RULES := [
 	# [pattern, words ($1.. from the match), icon, [[chip kind, chip text], ...]]
 	["^(.+) penned\\. Pen full\\.$", "$1 penned", "fence", [["tag", "Full"]]],
 	["^(.+) penned\\.$", "$1 penned", "fence", []],
-	["^Request done: .*\\(\\+(\\d+) bits and (\\d+) (.+)\\)$", "Request done", "objective",
-		[["coin", "+$1"], ["tag", "+$2 $3"]]],
-	["^Request done: .*\\(\\+(\\d+) bits\\)$", "Request done", "objective", [["coin", "+$1"]]],
+	# (WHICH one: "Request done, +20" in the first minute, of a board not yet seen, said nothing. 2026-12-31.)
+	["^Request done: (.+?)\\.? \\(\\+(\\d+) bits and (\\d+) (.+)\\)$", "Done: $1", "objective",
+		[["coin", "+$2"], ["tag", "+$3 $4"]]],
+	["^Request done: (.+?)\\.? \\(\\+(\\d+) bits\\)$", "Done: $1", "objective", [["coin", "+$2"]]],
 	["^Sold everything for (\\d+) bits\\.$", "Sold it all", "sell_all", [["coin", "+$1"]]],
 	["^Sold (\\d+) (.+) for (\\d+) bits\\.$", "Sold $1 $2", "sold", [["coin", "+$3"]]],
 	["^Set complete: (.+)! (\\d+) bits\\.$", "$1 complete!", "star", [["coin", "+$2"]]],

@@ -3295,6 +3295,13 @@ func scene_free() -> bool:
 	return (room_since() or _came_for_it()) and _nothing_on()
 
 
+## FOR WHAT HAPPENS WHEREVER YOU ARE (Tumble's paper, somepony being led away, a word that comes): the pause after the last thing holds for it
+## always. scene_free() waives it on the ground of a story, for the story you came for; and these went first there, 0.03 to 0.4 s after a
+## scene had ended (owner: "all fired at once"; found by systems/watch/rule_scene.gd, 2026-12-31).
+func by_itself() -> bool:
+	return room_since() and scene_free()
+
+
 func _nothing_on() -> bool:
 	return not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
@@ -4607,7 +4614,7 @@ func _statue_moment(decor_id: StringName, set_name: String) -> void:
 		await get_tree().create_timer(0.5).timeout
 		if not is_inside_tree():
 			return
-		var free: bool = people != null and player != null and scene_free() \
+		var free: bool = people != null and player != null and by_itself() \
 			and not Cinematic.shared(get_tree()).playing and (player as CharacterBody3D).is_on_floor()
 		quiet = quiet + 0.5 if free else 0.0
 	var statue := _statue_node(decor_id)
@@ -14034,7 +14041,7 @@ func _derpy_find() -> void:
 		return
 	if Vector2(player.global_position.x, player.global_position.z).distance_to(DERPY_FIND_AT) > DERPY_FIND_RADIUS:
 		return
-	if Cinematic.shared(get_tree()).playing or not scene_free():
+	if Cinematic.shared(get_tree()).playing or not by_itself():
 		return
 	_game_state.story.set_flag(flag)
 	# South-west of the Market's south wall, facing it: in the scene's wide shots, and Derpy
@@ -14530,6 +14537,9 @@ func _gift(gear: StringName, label: String, food: String = "", n: int = 0) -> vo
 ## BRAMBLE'S NEW STOCK, said out loud: an item whose story flag just went up is news.
 func _announce_stock() -> void:
 	if _shop == null or market_menu == null:
+		return
+	# (Not on Day 1: "New at Bramble's: Steward's Monocle" came half a minute in, before you knew who Bramble is. 2026-12-31.)
+	if _world != null and _world.cycle_index() < 1:
 		return
 	var seen: Array = _game_state.story.get_var("stock_seen", [])
 	for it: ShopItem in (market_menu.get("_all_items") as Array):
@@ -15931,7 +15941,7 @@ func _update_guide(delta: float) -> void:
 	_guide_trail.visible = playing == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
 	_show_task(playing)
-	if _mail_unsaid and playing == null and scene_free() and not _touring():
+	if _mail_unsaid and playing == null and by_itself() and not _touring():
 		_mail_unsaid = false
 		_toast(MAIL_ARRIVED)
 	_guide_t -= delta
@@ -16005,6 +16015,9 @@ func _update_guide(delta: float) -> void:
 const CatchMarkScript := preload("res://actors/player/catch_mark.gd")
 var _task_card: Control
 var _goal_words := ""
+var _just_won := false
+
+
 func _show_task(g: Node3D) -> void:
 	if _task_card == null:
 		var hud := get_node_or_null(^"HUD")
@@ -16021,12 +16034,18 @@ func _show_task(g: Node3D) -> void:
 		words = String(g.call("task"))
 		count = String(g.call("count")) if words != "" else ""
 	elif g == null and not Cinematic.is_playing() and _won_now() != null:
+		_just_won = true
 		# (Nothing said so: "I think I won her".)
 		words = "%s is yours!" % _won_now().call("get_data").display_name
 	# THE FIRST TWO DAYS, WHAT IS NEXT AS WELL: with a pony just penned a stranger to the game saw nothing but "That sun again." and
 	# a price, and did not know what to do (2026-12-31). After that you know the round, and goals live in the world again.
 	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and _nothing_on() \
 			and not Cinematic.is_playing() and not _intro_on:
+		# (Asked anew once her ending is over: for half a second it told you again to find a pony.)
+		if _just_won:
+			_just_won = false
+			_goal_words = ""
+			_guide_t = 0.0
 		words = _goal_words
 	_task_card.call("say", words, count)
 
