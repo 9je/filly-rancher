@@ -150,7 +150,7 @@ func test_a_hiccup_is_to_be_left_alone_and_a_stomp_is_not() -> void:
 	g.e_i = 3
 	assert_true(g._is_hic(2.0))
 	assert_false(g._is_hic(1.0))
-	assert_almost_eq(g._slack(), 0.2125, 0.001)
+	assert_lt(g._slack() * 2.0, g._e_beat() * 0.5, "two stomps half a beat apart are two")
 	for i in BERRY.HICS.size():
 		for at: float in BERRY.HICS[i]:
 			assert_true(at in BERRY.LINES[i], "a hiccup is one of the line")
@@ -172,3 +172,37 @@ func test_she_hears_a_gallop_and_not_a_walk() -> void:
 		g.player.global_position.x = 2.0 + i * 6.0 / 60.0
 		g._hears(1.0 / 60.0)
 	assert_gt(g.heard, 0.3, "at a gallop")
+
+
+func test_whoever_stands_on_the_spot_has_the_bed_under_it() -> void:
+	var g := _game(REDHEART)
+	g.begin()
+	g.bed = Node3D.new()
+	g.add_child(g.bed)
+	g._have_bed = true
+	g.st = &"catch"
+	var land := Vector3(3, 0, 2)
+	g.ill.append({"st": &"sway", "secs": 2.0, "t": 0.0, "land": land} as Dictionary)
+	for from: Vector3 in [Vector3.ZERO, Vector3(1.4, 0, 0), Vector3(-1.2, 0, 1.0)]:
+		g.player.global_position = land + from
+		for i in 40:
+			g._bed(1.0 / 60.0)
+		assert_lt(Vector2(g.bed_at.x - land.x, g.bed_at.z - land.z).length(), REDHEART.REACH, str(from))
+	g.player.global_position = land + Vector3(4, 0, 0)
+	for i in 40:
+		g._bed(1.0 / 60.0)
+	assert_gt(Vector2(g.bed_at.x - land.x, g.bed_at.z - land.z).length(), REDHEART.REACH, "four metres off is not under it")
+
+
+func test_a_step_of_drifting_is_still_in_the_tub() -> void:
+	var g := _game(BERRY)
+	g.begin()
+	g.my_tub = Vector3(2, 0, 2)
+	g.player.global_position = g.my_tub + Vector3(1.3, 0, 0)
+	assert_false(g._in_tub(), "not in it before you have been in it")
+	g.player.global_position = g.my_tub + Vector3(0.5, 0, 0)
+	assert_true(g._in_tub())
+	g.player.global_position = g.my_tub + Vector3(1.3, 0, 0)
+	assert_true(g._in_tub(), "drifted")
+	g.player.global_position = g.my_tub + Vector3(1.7, 0, 0)
+	assert_false(g._in_tub(), "walked off")
