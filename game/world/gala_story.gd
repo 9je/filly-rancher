@@ -2189,6 +2189,9 @@ func _process(delta: float) -> void:
 			cake.call("run", delta)
 
 
+var _waits := false
+
+
 ## She goes ahead, and waits for you.
 func _lead(delta: float) -> void:
 	if guide == null or _goal == Vector3.INF:
@@ -2202,7 +2205,9 @@ func _lead(delta: float) -> void:
 	if off.length() < 5.4 and to.dot(off) < 0.0:
 		to = Vector3(-6.0, 0, -1.6)
 	var gap := guide.global_position.distance_to(player.global_position)
-	if to.length() > 0.5 and gap < 7.5:
+	# (Slack between stopping and going on, or she does both at every step of yours.)
+	_waits = gap > (5.0 if _waits else 7.5)
+	if to.length() > 0.5 and not _waits:
 		guide.global_position += to.normalized() * minf(5.2 * delta, to.length())
 		guide.rotation.y = lerp_angle(guide.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-8.0 * delta))
 		guide.clip(&"trot")

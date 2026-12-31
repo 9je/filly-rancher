@@ -342,13 +342,17 @@ func _let_her_by() -> void:
 			taken.erase(e)
 
 
+var _waits := false
+
+
 func _walks(delta: float, q: Vector2) -> void:
 	var to := spot(n) if at == WALKS else EGG_AT + Vector2(1.2, -0.6)
 	var goal: float = gorge.call("along", to)
 	# (She does not wait for anypony. But she stops to look at things if nopony comes.)
 	var far := q.distance_to(_flat(maud))
 	var left := goal - _goes_m
-	if far > 17.0:
+	_waits = far > (13.0 if _waits else 17.0)
+	if _waits:
 		maud.clip(&"idle", 0.2)
 		_far_t += delta
 		if _far_t > 5.0:

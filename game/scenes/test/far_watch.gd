@@ -6,6 +6,7 @@ extends Node
 var _old := {}
 var _said := {}
 var _in := 0.0
+var _looks := 0
 
 
 static func on(tree: SceneTree) -> void:
@@ -46,6 +47,9 @@ func _process(delta: float) -> void:
 	if _in > 0.0 or cam == null:
 		return
 	_in = 0.5
+	_looks += 1
+	if _looks % 60 == 1:
+		print("FAR %d things known, %d in the budget, lens %s" % [_old.size(), get_tree().get_node_count_in_group(&"render_budgeted"), cam.global_position])
 	var bud := get_tree().root.find_child("RenderBudget", true, false)
 	for id: int in _old.keys():
 		if not is_instance_id_valid(id):
@@ -64,10 +68,16 @@ func _process(delta: float) -> void:
 			continue
 		if box.size.length() < 60.0 and not cam.is_position_in_frustum(g.global_transform * box.get_center()):
 			continue
+		if not g.is_in_group(&"render_budgeted") and not g.has_meta(&"budget_skip"):
+			continue
 		_said[id] = true
 		var by := ""
 		var p: Node = g
 		while p != null and by == "":
 			by = (p.get_script() as Script).resource_path.get_file() if p.get_script() != null else ""
 			p = p.get_parent()
+		var kind := "%s %s" % [by, g.get_class()]
+		if _said.has(kind):
+			continue
+		_said[kind] = true
 		print("HID %.0f old %.0f new %.0f %s %s | %s" % [d, _old[id], g.visibility_range_end, g.get_class(), g.get_path(), by])

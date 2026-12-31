@@ -140,9 +140,18 @@ func face(p: Vector3) -> void:
 func clip(name: StringName, blend: float = 0.15) -> void:
 	if anim != null and anim.has_animation(name):
 		var on := anim.current_animation == name
+		# ASKED FOR THE SAME GAIT AGAIN, and her own legs have taken the one that covers this ground (pony_life.gd): leave them.
+		# Asked every frame she went gallop, sprint, gallop, sprint, and never got through a stride (the duel, 2026-12-31).
+		if not on and name == _asked_gait and life != null and anim.is_playing() and life.took(anim.current_animation):
+			return
+		_asked_gait = name if name in GAITS_ASKED else &""
 		anim.play(name, blend)
 		if not on:
 			_own_time(name)
+
+
+var _asked_gait: StringName = &""
+const GAITS_ASKED := preload("res://systems/gait.gd").MOVING
 
 
 ## A clip that goes round begins somewhere of her own in it: no two in step.

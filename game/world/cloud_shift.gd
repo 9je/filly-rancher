@@ -465,6 +465,7 @@ var _white: MeshInstance3D
 var _ride_v := 0.0
 var _ride_way := Vector3.UP
 var _ride_t := 0.0
+var _risen := 0.0
 ## Round her, out where the clouds are: white, and how much of it.
 func _fog(k: float) -> void:
 	if _white == null:
@@ -473,17 +474,15 @@ func _fog(k: float) -> void:
 		s.radius = 11.0
 		s.height = 22.0
 		_white.mesh = s
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.disable_fog = true
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/cloud_white.gdshader")
 		_white.material_override = m
 		_white.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_white)
 	_white.visible = k > 0.002
 	var white := Color(0.90, 0.91, 0.98).lerp(Color(0.98, 0.84, 0.80), smoothstep(0.5, 1.0, float(city.get("hour"))))
-	(_white.material_override as StandardMaterial3D).albedo_color = Color(white, k)
+	(_white.material_override as ShaderMaterial).set_shader_parameter(&"white", white)
+	(_white.material_override as ShaderMaterial).set_shader_parameter(&"much", k)
 
 
 func _seat_on(n: Node3D) -> void:
@@ -508,6 +507,8 @@ func _ride_frame() -> void:
 	player.call("reset_tick_blend")
 	if _white != null:
 		_white.global_position = player.global_position + Vector3(0, 1, 0)
+		_risen += _ride_way.y * _ride_v * delta
+		(_white.material_override as ShaderMaterial).set_shader_parameter(&"gone", _risen)
 	if _beside != null:
 		var side := _seat_node.global_basis.orthonormalized() * Vector3(2.7, 0.55 + 0.22 * sin(_ride_t * 1.6), -0.7)
 		_beside.global_position = _beside.global_position.lerp(_seat_node.global_position + side, 1.0 - exp(-7.0 * delta)) if _beside.global_position.distance_to(_seat_node.global_position) < 40.0 else _seat_node.global_position + side
@@ -757,6 +758,27 @@ func here() -> Vector3:
 	return player.global_position - (city.get("o") as Vector3)
 
 
+## NEVER BETWEEN THE LENS AND YOU (films of 12-31: she hung over the player, the storm cloud and its "Buck"). She keeps to a ring
+## round you that is wider than the lens stands off, beyond you and to the right; when you turn about she goes round it, and what
+## of it lies behind the lens is behind the lens. Over your head at all times.
+const RING := 7.0
+const ASIDE := 0.62
+static func beside_you(at: Vector3, you: Vector3, lens: Vector3, ahead: Vector3, delta: float) -> Vector3:
+	var off := at - you
+	var flat := Vector2(off.x, off.z)
+	var back := Vector2(lens.x - you.x, lens.z - you.z).length()
+	var wide := maxf(RING, back + 2.2)
+	var want := atan2(ahead.z, ahead.x) + ASIDE
+	var now := flat.angle() if flat.length() > 0.3 else want
+	var turned := angle_difference(now, want)
+	now += turned * (1.0 - exp(-3.8 * delta))
+	var far := lerpf(flat.length(), wide, 1.0 - exp(-3.0 * delta))
+	# (Round the side of you or behind, never nearer than the lens is; in front there is room to fall back a little.)
+	far = maxf(far, lerpf(4.6, back + 1.6, smoothstep(0.7, 1.3, absf(angle_difference(now, want - ASIDE)))))
+	var up := lerpf(off.y, 2.3 + 0.2 * sin(Time.get_ticks_msec() * 0.0013), 1.0 - exp(-2.6 * delta))
+	return you + Vector3(cos(now) * far, up, sin(now) * far)
+
+
 ## Flying along with you, where you can see her.
 func _escort(delta: float) -> void:
 	if guide == null or not guide.visible:
@@ -764,18 +786,16 @@ func _escort(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var f := -cam.global_basis.z
-	f.y = 0.0
-	f = f.normalized()
-	var r := Vector3(-f.z, 0, f.x)
-	var goal := player.global_position + f * 3.4 + r * 2.9 + Vector3(0, 1.3 + 0.2 * sin(Time.get_ticks_msec() * 0.0013), 0)
-	if mode == "climb":
-		var p := here()
-		var i := 0
-		var steps: Array = city.get("STEPS")
-		while i < steps.size() and p.z < (steps[i] as Vector3).z + 2.4:
-			i += 1
-		goal = city.call("at", (steps[i] as Vector3) + Vector3(2.8, 2.0, -1.0) if i < steps.size() else Vector3(2.5, 9.6, 19.0))
+	if mode != "climb":
+		guide.global_position = beside_you(guide.global_position, player.global_position, cam.global_position, -cam.global_basis.z, delta)
+		_turn(guide, player.global_position, 1.0 - exp(-5.0 * delta))
+		return
+	var p := here()
+	var i := 0
+	var steps: Array = city.get("STEPS")
+	while i < steps.size() and p.z < (steps[i] as Vector3).z + 2.4:
+		i += 1
+	var goal: Vector3 = city.call("at", (steps[i] as Vector3) + Vector3(2.8, 2.0, -1.0) if i < steps.size() else Vector3(2.5, 9.6, 19.0))
 	guide.global_position = guide.global_position.lerp(goal, 1.0 - exp(-2.6 * delta))
 	_turn(guide, player.global_position, 1.0 - exp(-5.0 * delta))
 
@@ -1527,7 +1547,8 @@ func face_shot(who: StageActor, side: float, back: float, time: float, call: Cal
 			call.call()
 		var f := who.face_point()
 		var b := Basis(Vector3.UP, who.global_rotation.y + PI)
-		return {"from": f + b * Vector3(side, 0.06, back), "look": f + b * Vector3(side * -0.06, 0.05, 0)}}
+		# (With her chin over the bar.)
+		return {"from": f + b * Vector3(side, 0.04, back), "look": f + b * Vector3(side * -0.06, -0.10, 0)}}
 
 
 ## assets/audio/voice/proof/<id>/cloud_<take>.wav; a caption until there is one.

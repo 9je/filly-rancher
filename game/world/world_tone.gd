@@ -96,8 +96,11 @@ func _process(delta: float) -> void:
 
 
 func _apply() -> void:
-	var g := grade(shown, free_grade)
-	RenderingServer.global_shader_parameter_set(&"dread", 0.0 if free_grade else shown)
+	# WHERE THE SKY IS ANOTHER ONE (Cloudsdale, Appleloosa; sky_rig.gd far_off) the valley's dread stays in the valley, as it does
+	# on the beach: a white city washed gray was a flat cut-out, gold frames, rainbows and all.
+	var d := shown * (1.0 - float(sky_rig.call("far_off"))) if sky_rig != null and sky_rig.has_method("far_off") else shown
+	var g := grade(d, free_grade)
+	RenderingServer.global_shader_parameter_set(&"dread", 0.0 if free_grade else d)
 	if _env != null:
 		_env.adjustment_enabled = true
 		_env.adjustment_saturation = g.saturation

@@ -482,6 +482,11 @@ func _beside(p: Vector3, back: Vector3) -> Vector3:
 	return back
 
 
+var _pace := 0.0
+var _gait: StringName = &"idle"
+const PACE_TURN := 16.0
+
+
 ## She goes with you, on the way you went.
 func _follow(delta: float) -> void:
 	if her == null or not is_instance_valid(her):
@@ -503,11 +508,16 @@ func _follow(delta: float) -> void:
 	to = _beside(p, to)
 	to.y = float(ground_fn.call(to.x, to.z))
 	var was := her.global_position
-	her.global_position = was.lerp(to, 1.0 - exp(-6.0 * delta))
-	var v := _flat(her.global_position, was) / maxf(delta, 0.0001)
+	# (She picks up and slows down like somepony with legs: eased by the distance alone she went through five gaits in half a
+	# second each time you stood still, 2026-12-31.)
+	_pace = move_toward(_pace, was.distance_to(to) * 6.0, PACE_TURN * delta)
+	her.global_position = was.move_toward(to, _pace * delta)
+	var v := _pace
 	if v > 0.4:
 		her.face(her.global_position + (to - was) * Vector3(1, 0, 1) * 10.0)
-	her.clip(&"gallop" if v > 4.0 else (&"trot" if v > 1.2 else &"idle"))
+	if v > 5.0 or v < 3.0:
+		_gait = &"gallop" if v > 5.0 else &"trot" if v > (0.5 if _gait == &"trot" else 1.4) else &"idle"
+	her.clip(_gait)
 
 
 func _keep_step(delta: float) -> void:

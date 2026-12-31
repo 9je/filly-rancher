@@ -2,6 +2,23 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
+## RESUME HERE (2026-12-31, 09:50) -- THE OWNER'S NEW WORK RULES
+Read docs/WORK_RULES.md (the owner's words) and docs/AGENT_BRIEF.md first, at the start of each work block. docs/REPEATS.md is the nightly checklist.
+**Order today:** the watch (systems/watch) and the soak bot first, beside the open 12-24 notes; then the rest of today's list. Feature freeze at the end of Jan 1.
+Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs in scratchpad/gpu_queue/alone (measured with nobody else running: SLOT_ALONE=1).
+
+**Who owns what right now** (base d38ead75; the lead is the only one in shared code, and merges into wt-ground2 one branch at a time, suite after each)
+| Agent | Worktree, branch | Its files |
+|---|---|---|
+| lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
+| soak | sky, wt31-soak | tools/soak*.sh, tools/night*.sh, tools/gate/soak.gd |
+| ponies (rules 2, 8) | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled; actors/pony/*, world/spawner.gd, world/herd.gd, pen code |
+| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, systems/open_ground, world/hunt.gd, encounters |
+| scenes, stuck, pause (5, 7, 11) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, story_calendar, human pauses |
+| frames, low preset, friend log (4) | films, wt31-low | rule_frame; systems/auto_quality, perf_log, render_budget, graphics settings |
+| smash | wild, wt31-smash | the barrels and crates it is building |
+| dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar |
+
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).
 - Pushed since 05:45: the half-second stop of a fresh install (Winsome Falls on the loading tour), 1432 hill trees set on the ground, the caves' mirror exact, quilts on the ponies in the pens, unseen ponies rest.

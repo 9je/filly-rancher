@@ -410,6 +410,9 @@ func next_stop() -> int:
 	return LEAD.size() - 1
 
 
+var _waits := false
+
+
 func _lead(delta: float) -> void:
 	if host == null:
 		return
@@ -419,7 +422,9 @@ func _lead(delta: float) -> void:
 	var hp: Vector3 = host.global_position - town.get("o")
 	var to := goal - Vector2(hp.x, hp.z)
 	var gap := host.global_position.distance_to(player.global_position)
-	if to.length() > 0.3 and (gap < 10.0 or _lead_i == 0 and gap < 14.0 or _went_on):
+	# (He waits at that far, and goes on only when you are nearer again: at one and the same he set off and stopped at each step.)
+	_waits = to.length() > 0.3 and not _went_on and gap > ((14.0 if _lead_i == 0 else 10.0) if not _waits else 7.0)
+	if to.length() > 0.3 and not _waits:
 		var step := minf((8.5 if _went_on else 6.0) * delta, to.length())
 		var d := to.normalized() * step
 		var at: Vector3 = town.at(hp.x + d.x, hp.z + d.y)

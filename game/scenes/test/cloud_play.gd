@@ -126,6 +126,27 @@ func mark(s: String) -> void:
 	print("CLOUD %6.1f s  #%d %s" % [(Time.get_ticks_msec() - t0) / 1000.0, _n, s])
 
 
+## Is she between the lens and you while you play? COVER <mode> <share of the time> of how many frames, once a mode ends.
+var _cov := {}
+func _covered() -> void:
+	var g := tale.get("guide") as StageActor
+	var lens := root.get_viewport().get_camera_3d()
+	if g == null or not g.visible or lens == null or Cinematic.is_playing() or not bool(city.get("inside")):
+		return
+	var you: Vector3 = ranch.get("player").global_position + Vector3(0, 0.9, 0)
+	var her := g.global_position + Vector3(0, 0.8, 0)
+	var way := you - lens.global_position
+	var k := clampf((her - lens.global_position).dot(way) / way.length_squared(), 0.0, 1.0)
+	var c: Array = _cov.get_or_add(String(tale.get("mode")), [0, 0, 99.0])
+	c[1] += 1
+	var near := her.distance_to(lens.global_position + way * k)
+	c[2] = minf(c[2], near)
+	if near < 1.3 and k > 0.05:
+		c[0] += 1
+	if c[1] % 600 == 0:
+		print("COVER %s %.1f %% of %d, nearest %.1f m" % [tale.get("mode"), 100.0 * c[0] / c[1], c[1], c[2]])
+
+
 func _film() -> void:
 	var next := 0
 	while true:
@@ -135,6 +156,7 @@ func _film() -> void:
 		if DisplayServer.get_name() == "headless" and Engine.get_process_frames() % 24 == 0:
 			var w: Object = ranch.get("_world")
 			tale.call("tick", w.call("phase"), w.call("cycle_index"))
+		_covered()
 		if bool(city.get("inside")):
 			var d := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			if d > _draws + 40:

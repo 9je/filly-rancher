@@ -30,6 +30,7 @@ const CardsScript := preload("res://ui/tale_cards.gd")
 const Tales := preload("res://world/camp_tales.gd")
 const Yard := preload("res://world/home_yard.gd")
 const Lamps := preload("res://world/home_lamps.gd")
+const Chin := preload("res://world/chin_up.gd")
 const Guard := preload("res://ui/face_guard.gd")
 const MenuStyle_ := preload("res://ui/menu_style.gd")
 const Knots := preload("res://world/home_knots.gd")
@@ -51,6 +52,8 @@ const PAY := 25
 const NEAR := 40.0
 const FAR := 62.0
 const PALE := Color(0.50, 0.78, 0.96)
+## Every box is ticked from somewhere else.
+const TICKED: Array[StringName] = [&"over", &"list", &"faces", &"over"]
 const PARTIES: Array[Array] = [[&"mud", &"pillows"], [&"story", &"dare", &"branch"], [&"pillows", &"story"], [&"mud", &"dare"], [&"story", &"pillows", &"branch"], [&"dare", &"mud"]]
 ## In the pen: [along the fence, out from its middle toward the gate].
 const HOST := Vector2(0.0, -3.0)
@@ -65,6 +68,9 @@ const PILES: Array[Vector2] = [Vector2(-3.2, 1.9), Vector2(3.1, 1.6), Vector2(-3
 ## name -> [eye, aim (along, out, up), how wide, how bright]
 const SHOTS := {
 	&"book": [Vector3(-0.55, -0.35, 1.6), Vector3(-0.72, -2.9, 0.92), 46.0, 1.0],
+	# (Over the back of the book, at her who reads it; and the page itself.)
+	&"over": [Vector3(-2.45, -2.6, 1.3), Vector3(-0.3, -2.95, 1.12), 40.0, 1.0],
+	&"list": [Vector3(-1.05, -1.45, 1.4), Vector3(-1.34, -2.75, 0.72), 38.0, 1.0],
 	&"faces": [Vector3(0.1, -3.45, 1.6), Vector3(-0.05, -0.4, 0.95), 58.0, 0.62],
 	&"all": [Vector3(2.9, 3.3, 2.5), Vector3(-0.15, -1.75, 0.8), 50.0, 0.8],
 	&"arena": [Vector3(2.0, 3.65, 3.2), Vector3(-0.35, -1.1, 0.55), 68.0, 1.0],
@@ -115,6 +121,8 @@ var _hold := Vector3.INF
 var _bolt := 0.0
 var _glow: OmniLight3D
 var _lantern: Node3D
+var _chin: Node
+var _found := {}
 ## Whose face the picture is of (null: of the place), and where the lens stands from it.
 var _of: Node3D
 var _off := Vector3.ZERO
@@ -340,6 +348,7 @@ func _lay() -> void:
 				her.only_one(false)
 				her.face(at(Vector2(0, 4.0)))
 				her.clip(&"sit")
+				_chin = Chin.on(her)
 				her.express(&"happy")
 		_:
 			state = LAID
@@ -385,6 +394,8 @@ func _put_away() -> void:
 	_flash = null
 	_glow = null
 	_lantern = null
+	_chin = null
+	_found.clear()
 	_lens = null
 	_of = null
 	_out.clear()
@@ -602,13 +613,19 @@ func _check(words := "Check!") -> void:
 	_s["go"] = false
 	step = &"book"
 	_sit_down()
-	_shot(&"book")
+	_shot(TICKED[k % TICKED.size()])
+	if _cut == &"faces":
+		for i in cast.size():
+			_moments().call("_face", i, &"grin", 1.8)
+			_look_at(i, her.global_position)
+		_moments().call("_clip", _n % cast.size(), &"hop")
 	_after(2.1, _next_step)
 
 
 func _have_fun() -> void:
 	step = &"book"
 	her.face(player.global_position)
+	_shot(&"faces")
 	_say("Have fun: CHECK.", 2.2)
 	(_ticks[4] as Node3D).visible = true
 	for i in cast.size():
@@ -779,6 +796,11 @@ func _cut_to(which: StringName, eye: Vector3, aim: Vector3, wide: float, bright:
 	_lens_t = 0.0
 	if is_inside_tree():
 		_lens.make_current()
+	if _lit and which == &"faces":
+		_lantern_at(at(CHIN))
+	# Twilight looks up at who looks at her; over the book too.
+	if is_instance_valid(_chin):
+		_chin.set("at", eye if which == &"over" or which == &"face" and _of == her else at(YOU) + Vector3(0, 1.2, 0) if which != &"book" and which != &"list" else Vector3.INF)
 	# (What comes near a film's lens on purpose is not dots: systems/cinematic.gd.)
 	Cinematic._door(true)
 	_all_in()
@@ -788,19 +810,42 @@ func _cut_to(which: StringName, eye: Vector3, aim: Vector3, wide: float, bright:
 ## HER FACE FILLS IT, wherever she has got to: from in front of her, round to the side as far as it takes until nothing stands between.
 func _shot_of(p: Node3D, bright := 1.0, far := 1.75) -> void:
 	_of = p
-	_seen_at = Guard.head_of(p)
+	_seen_at = _eyes(p)
 	var mid := at(Vector2(0.0, -1.2)) if p != her else at(YOU)
 	var to := (mid - p.global_position) * Vector3(1, 0, 1)
 	to = to.normalized() if to.length() > 0.2 else Vector3.BACK
-	var things: Array[Vector3] = [at(BOOK) + Vector3(0, 0.8, 0), at(CHIN if _lit else LANTERN) + Vector3(0, 0.85, 0)]
-	for turn: float in [0.22, -0.22, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]:
-		_off = to.rotated(Vector3.UP, turn) * far + Vector3(0, 0.12, 0)
+	var things: Array[Vector3] = [at(BOOK) + Vector3(0, 0.8, 0)]
+	if not (p == her and _lit):
+		things.append(at(CHIN if _lit else LANTERN) + Vector3(0, 0.85, 0))
+	for turn: float in [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 1.1, -1.1]:
+		# (From a little under her eyes: a fringe hangs over them, and nopony looks down on who tells the story.)
+		_off = to.rotated(Vector3.UP, turn) * far + Vector3(0, -0.14, 0)
 		var eye := _seen_at + _off
 		var o := (eye - at(Vector2.ZERO)) * Vector3(1, 0, 1)
 		if maxf(absf(o.x), absf(o.z)) < Pen.HALF_EXTENT - 0.45 and things.all(func(q: Vector3) -> bool:
-				return p == her and _lit and q == things[1] or Geometry3D.get_closest_point_to_segment(q, eye, _seen_at).distance_to(q) > 0.8):
+				return Geometry3D.get_closest_point_to_segment(q, eye, _seen_at).distance_to(q) > 0.8):
 			break
+	if p == her and _lit:
+		# (Low in the corner, before her: the light is under her chin, the lantern is not on her nose.)
+		var aside := Vector3(_off.z, 0, -_off.x).normalized()
+		_lantern_at(her.global_position + (_off * Vector3(1, 0, 1)).normalized() * 1.0 + aside * 0.62)
 	_cut_to(&"face", _seen_at + _off, _seen_at, 42.0, bright)
+
+
+func _lantern_at(p: Vector3) -> void:
+	if is_instance_valid(_lantern):
+		p.y = Yard._ground(pen, p)
+		_lantern.global_position = p + Vector3(0, 0.42, 0)
+
+
+## The middle between her eyes, as she is drawn.
+func _eyes(p: Node3D) -> Vector3:
+	if p == her and is_instance_valid(_chin) and bool(_chin.get("seen")):
+		return (_chin.get("face_now") as Transform3D).origin
+	if not _found.has(p):
+		_found[p] = Mask.seek(p)
+	var f: Array = _found[p]
+	return Mask.frame(f[0], f[1], f[2], f[3]).origin if not f.is_empty() and is_instance_valid(f[0]) and f[0].is_inside_tree() else Guard.head_of(p)
 
 
 ## Everypony who can be in the picture.
@@ -834,9 +879,9 @@ func _near_glass(p: Node3D) -> float:
 func _off_the_glass() -> void:
 	if _cut == &"" or _lens == null:
 		return
-	var close := _cut == &"face" or _cut == &"book"
+	var close := _cut in [&"face", &"book", &"over", &"list"]
 	var to := -_lens.global_basis.z
-	var subject: Node3D = her if _cut == &"book" else _of
+	var subject: Node3D = her if _cut in [&"book", &"over", &"list"] else _of
 	var deep := to.dot(subject.global_position - _lens.global_position) if close and is_instance_valid(subject) else 0.0
 	for p: Node3D in _bodies():
 		var v := _drawn(p)
@@ -844,13 +889,44 @@ func _off_the_glass() -> void:
 			continue
 		var d := to.dot(p.global_position - _lens.global_position)
 		if _near_glass(p) < GLASS or close and d > -0.6 and d < deep + 0.45:
-			v.visible = false
-			_out.append(v)
+			_leave_out(p)
 	# (And a thing that is nearer than that: the lantern, a pillow in the air.)
 	for n: Node3D in _small_things():
 		if _thing_near(n) < GLASS:
 			n.visible = false
 			_out.append(n)
+
+
+## SHE AND ALL SHE WEARS: two slices of cucumber hung in the air where a guest had been.
+func _leave_out(p: Node3D) -> void:
+	var v := _drawn(p)
+	v.visible = false
+	_out.append(v)
+	for n: Variant in _worn(p):
+		(n as Node3D).visible = false
+		_out.append(n)
+
+
+## What is drawn on her and is not her own body: the slices, a pillow held up, those she is under.
+func _worn(p: Node3D) -> Array:
+	var out: Array = p.get_children().filter(func(n: Node) -> bool: return n is Node3D and not n is Label3D and not n is CollisionShape3D and n != _drawn(p))
+	if p == player:
+		out.append_array(_s.get("on_you", []))
+	var i := cast.find(p)
+	if i >= 0 and i < (_s.get("them", []) as Array).size():
+		out.append(_s.them[i].held)
+	return out.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node3D).visible)
+
+
+## Worn by nopony: drawn while she who has it on is not (the tests want none).
+func worn_alone() -> Array[String]:
+	var out: Array[String] = []
+	for p: Node3D in _bodies():
+		if not _drawn(p).visible:
+			for n: Node3D in _worn(p):
+				if n is VisualInstance3D or not n.find_children("*", "VisualInstance3D", true, false).is_empty():
+					out.append("%s: %s of %s" % [_cut, n.name, p.name])
+	return out
 
 
 ## What the fade at the lens would touch right now (the tests want none, ever).
@@ -907,7 +983,7 @@ func _lens_goes(delta: float) -> void:
 	_lens_t += delta
 	if is_instance_valid(_of):
 		# (She nods, laughs, hops: it goes with her, not at once.)
-		_seen_at = _seen_at.lerp(Guard.head_of(_of), 1.0 - exp(-7.0 * delta))
+		_seen_at = _seen_at.lerp(_eyes(_of), 1.0 - exp(-7.0 * delta))
 		var eye := _seen_at + _off * lerpf(1.0, 0.95, smoothstep(0.0, 5.0, _lens_t))
 		_lens.global_transform = Transform3D(Basis.looking_at(_seen_at - eye - Vector3(0, 0.05, 0), Vector3.UP), eye)
 	else:
@@ -1111,7 +1187,8 @@ func _lay_on(i: int) -> void:
 		if cast.all(func(q: Node3D) -> bool: return masks.has(q)):
 			_s.go = false
 			_after(1.5, func() -> void:
-				_shot(&"book")
+				her.face(at(YOU))
+				_shot_of(her)
 				_say("Now the cucumbers.", 1.8))
 		else:
 			_s.go = false
@@ -1150,7 +1227,8 @@ func _lay_on(i: int) -> void:
 # --- pillows --------------------------------------------------------------------------------------------------------------------
 
 func _begin_pillows() -> void:
-	_shot(&"book")
+	her.face(at(BOOK))
+	_shot(&"over")
 	_say("\"Pillow fight.\" How do you...", 2.0)
 	_s = {"go": false, "load": 0.0, "hits": 0, "on_you": [], "flying": [], "held": [], "cues": [], "them": [], "her": 11.0, "her_n": 0, "t": 0.0, "fx": []}
 	for i in cast.size():
@@ -1784,7 +1862,9 @@ func _begin_branch() -> void:
 		_shot(&"book")
 		her.face(at(BOOK))
 		_say("B. Boa. Bran muffin...", 1.9))
-	_after(8.5, func() -> void: _say("There's NOTHING on branches!", 1.9))
+	_after(8.5, func() -> void:
+		_shot(&"over")
+		_say("There's NOTHING on branches!", 1.9))
 	_after(10.6, func() -> void:
 		_shot(&"all")
 		_hold = at(Vector2(0.0, 1.5))
@@ -1839,7 +1919,7 @@ func _heave() -> void:
 		b.rotation.z = -k * 2.4, 0.0, 1.0, 0.8)
 	tw.tween_callback(b.queue_free)
 	_after(1.3, func() -> void:
-		_shot(&"book")
+		_shot(&"over")
 		her.face(at(BOOK))
 		_say("I'm writing it in myself.", 2.0))
 	_s["loose"] = false
