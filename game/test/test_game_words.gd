@@ -146,3 +146,10 @@ func test_the_hats_go_where_your_head_goes() -> void:
 	assert_lt(hats[0].n.global_position.y, stood.y - 0.35)
 	assert_almost_eq((hats[0].n.global_position as Vector3).distance_to(stood), 0.58, 0.1)
 	assert_gt(hats[2].n.global_position.y, hats[0].n.global_position.y + 0.3, "still a tower")
+
+
+func test_her_scarf_goes_with_her_when_she_is_won() -> void:
+	var src := FileAccess.get_file_as_string("res://char_games/cocopommel.gd")
+	var at := src.find("func outro_step")
+	assert_gt(src.find("_wrap_neck()", at), at)
+	assert_gt(src.find("_tower()", at), at)

@@ -471,6 +471,9 @@ func _your_crown() -> Transform3D:
 func outro_step(delta: float) -> void:
 	super(delta)
 	_tower()
+	# (And the scarf on her neck: it was left standing on the paving behind her as she came up to you.)
+	if worn != null and worn.visible:
+		_wrap_neck()
 
 
 var _sway := Vector3.ZERO

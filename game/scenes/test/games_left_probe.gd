@@ -65,6 +65,9 @@ func _ids() -> Array[StringName]:
 
 
 func _run() -> void:
+	# (Headless the window is square: a picture as wide as yours.)
+	root.size = Vector2i(1280, 720)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	world = Harness.HarnessWorld.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -615,6 +618,16 @@ func _seen(id: StringName, turn: int) -> void:
 		var look: Vector3 = b.get("look", b.get("eyes", Vector3.INF))
 		if look != Vector3.INF:
 			who.append(["look", [look + Vector3(0, 0.4, 0), look + Vector3(0, 1.0, 0)], null])
+		# Half out of a picture the game itself has framed, while it is you who runs, is not seen either.
+		var go: Vector3 = b.get("to", Vector3.INF)
+		if lens != cam and player.is_visible_in_tree() and go != Vector3.INF and CharGame.flat(go, player.global_position) > 0.5:
+			var see := lens.unproject_position(_drawn_at(player) + Vector3(0, 0.9, 0)) / root.get_visible_rect().size
+			if lens.is_position_behind(_drawn_at(player)) or see.x < 0.05 or see.x > 0.95 or see.y < 0.05 or see.y > 0.93:
+				if not hid.has("you out"):
+					hid["you out"] = {"t": 0.0, "by": {}, "in": {}}
+				hid["you out"].t += SEEN_EVERY / 60.0
+				var pt := _part().left(40)
+				hid["you out"]["in"][pt] = snappedf(float(hid["you out"]["in"].get(pt, 0.0)) + SEEN_EVERY / 60.0, 0.01)
 		for w: Array in who:
 			var it: Node3D = w[2]
 			if it != null and not it.is_visible_in_tree():
@@ -640,8 +653,11 @@ func _seen(id: StringName, turn: int) -> void:
 	var worst := 0.0
 	for k: String in hid:
 		worst = maxf(worst, hid[k].t)
+		# (A cut to something else for a moment is a story's right: out of the picture counts in one part of it.)
+		if k == "you out" and float((hid[k]["in"] as Dictionary).values().max()) <= most:
+			continue
 		if hid[k].t > most:
-			var known: String = FINE.get("%s %s" % [id, k.get_slice(" ", 0)], "")
+			var known: String = FINE.get("%s %s" % [id, k if k == "you out" else k.get_slice(" ", 0)], "")
 			if known != "" and (hid[k].t < FINE_MOST or not game.won):
 				print("SEEN FINE %s %d %s: %.1f s, %s" % [id, turn, k, hid[k].t, known])
 				continue
