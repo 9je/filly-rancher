@@ -171,7 +171,104 @@ func _duel() -> void:
 		print("HUMAN_DONE")
 		quit()
 		await create_timer(5.0).timeout
+	if part == "jobs":
+		await _jobs()
+		print("HUMAN_DONE")
+		quit()
+		await create_timer(5.0).timeout
 	await super()
+
+
+## The judge's three things, by somebody who has only the gold light and what is on the screen.
+func _jobs() -> void:
+	var fun := tale.get("fun") as Node3D
+	var out_: Array = tale.call("to_do", tale.get("mode"), func(f: String) -> bool: return bool(tale.call("flag", f)))
+	mark("lit: %s" % [out_])
+	await walk(fun.get("MARK"), 1.2, Callable(), 30.0)
+	if await _press_e(func() -> bool: return fun.get("act") != "", "hats"):
+		var t := 0.0
+		var throws := 0
+		while fun.get("act") == "hats" and t < 260.0 and not Cinematic.is_playing():
+			var bare: Array = fun.get("bare")
+			if bare.is_empty():
+				break
+			# The nearest bare one (the little one last), and a guess at the wind.
+			var i: int = bare[0]
+			var d: Vector2 = fun.call("xz", (fun.get("cacti") as Array)[i]) - (fun.get("MARK") as Vector2)
+			var want := d.angle() + rng.randf_range(-0.05, 0.05)
+			var k: int = 0
+			while absf(want - float(fun.get("aim"))) > 0.03 and k < 200:
+				await process_frame
+				k += 1
+				hold(&"move_left", want < float(fun.get("aim")))
+				hold(&"move_right", want > float(fun.get("aim")))
+			hold(&"move_left", false)
+			hold(&"move_right", false)
+			var far := clampf(inverse_lerp(fun.get("NEAR_THROW"), fun.get("FAR_THROW"), d.length()) + rng.randf_range(-0.05, 0.05), 0.05, 0.97)
+			hold(&"interact", true)
+			# (The strength of the last throw stands there till this one is begun.)
+			for q in 3:
+				await process_frame
+			k = 0
+			while float(fun.get("power")) < far - 0.02 and k < 200:
+				await process_frame
+				k += 1
+			hold(&"interact", false)
+			throws += 1
+			for q in 100:
+				await process_frame
+			t += 4.0
+			if throws % 6 == 0:
+				mark("hats: %d throws, bare %d, wind %.1f" % [throws, bare.size(), fun.get("wind")])
+		if fun.get("act") == "hats" and not Cinematic.is_playing() and not (fun.get("bare") as Array).is_empty():
+			mark("GAVE UP on the hats")
+			await tap(&"move_back")
+		await until(func() -> bool: return fun.get("act") == "", 30.0)
+		mark("hats done=%s after %d throws" % [fun.call("done", &"hats"), throws])
+	await walk(Vector2(2.0, -8.0), 1.2, Callable(), 30.0)
+	await walk((fun.get("MOUTH") as Vector2) + Vector2(1.8, 0), 1.0, Callable(), 30.0)
+	if await _press_e(func() -> bool: return fun.get("act") != "", "weeds"):
+		var a := Engine.get_physics_frames()
+		var o: Vector3 = town.get("o")
+		var left := 99
+		while fun.get("act") == "weeds" and Engine.get_physics_frames() - a < 60 * 240 and not Cinematic.is_playing():
+			await physics_frame
+			if int(fun.call("loose")) != left:
+				left = fun.call("loose")
+				mark("weeds loose %d" % left)
+			var best := Vector2.INF
+			for w: Dictionary in fun.get("weeds"):
+				if not bool(w["in"]) and (w.p as Vector2).distance_to(here()) < best.distance_to(here()):
+					best = w.p
+			if best == Vector2.INF:
+				continue
+			# From the far side of it, seen from the jail.
+			var way := (best - (fun.get("MOUTH") as Vector2)).normalized()
+			var to := best + way * 2.4 if (here() - best).normalized().dot(way) < 0.5 and here().distance_to(best) > 1.0 else best
+			var d := Vector3(o.x + to.x, 0, o.z + to.y) - player.global_position
+			rig.call("reset_look", rotate_toward(rig.global_rotation.y, atan2(-d.x, -d.z), 5.0 / 60.0))
+			hold(&"move_forward", true)
+			hold(&"sprint", true)
+		hold(&"move_forward", false)
+		hold(&"sprint", false)
+		await until(func() -> bool: return fun.get("act") == "", 30.0)
+		mark("weeds done=%s in %.0f s" % [fun.call("done", &"weeds"), (Engine.get_physics_frames() - a) / 60.0])
+	await walk(fun.get("CAMERA"), 1.2, Callable(), 30.0)
+	if await _press_e(func() -> bool: return fun.get("act") != "", "photo"):
+		await until(func() -> bool: return bool(fun.get("ready_for_it")), 20.0)
+		var shots := 0
+		var quiet_ := 0.0
+		var a := Engine.get_physics_frames()
+		while fun.get("act") == "photo" and bool(fun.get("ready_for_it")) and Engine.get_physics_frames() - a < 60 * 120:
+			await process_frame
+			quiet_ = quiet_ + 1.0 / 60.0 if (fun.get("spoilt") as Array).is_empty() else 0.0
+			if quiet_ > 0.36:
+				quiet_ = -2.0
+				shots += 1
+				await tap(&"interact")
+		await until(func() -> bool: return fun.get("act") == "", 30.0)
+		mark("photo done=%s in %d pictures, %.0f s" % [fun.call("done", &"photo"), shots, (Engine.get_physics_frames() - a) / 60.0])
+	mark("lit now: %s" % [tale.call("to_do", tale.get("mode"), func(f: String) -> bool: return bool(tale.call("flag", f)))])
 
 
 ## E from here, with the running key still down as often as not.

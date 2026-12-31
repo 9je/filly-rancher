@@ -599,14 +599,15 @@ func _ride_up() -> void:
 				snd("wind_loop", seat.global_position, -6.0, 30.0)},
 		{"time": 4.4, "setup": func() -> Dictionary:
 			_streaks = true
-			return _aboard(Vector3(2.6, 0.6, 6.0), Vector3(1.8, 0.2, 5.2), Vector3(0, 3.6, -1.0), 4.4, 62.0), "call": func() -> void:
+			return _aboard(Vector3(2.6, 0.6, 6.0), Vector3(1.8, 0.2, 5.2), Vector3(0.6, 2.2, -1.0), 4.4, 62.0), "call": func() -> void:
 				Cinematic.cue(self).tween_method(_fog, 0.0, 1.0, 3.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 				if guide != null and first:
 					say(guide, "white", "Eyes open. This is the good bit.")},
 		# In the white, the one place for the other.
 		{"time": 3.0, "setup": func() -> Dictionary:
 			_over_there()
-			return _aboard(Vector3(1.6, 1.5, -3.6), Vector3(1.2, 1.4, -3.2), Vector3(0.6, 1.15, 0), 3.0, 46.0)},
+			# (From her other side: from the right one, all there was of Dash was a wing.)
+			return _aboard(Vector3(-1.9, 1.5, -4.3), Vector3(-1.6, 1.4, -4.0), Vector3(0.7, 1.35, 0), 3.0, 50.0)},
 		{"time": 8.5, "setup": func() -> Dictionary:
 			Cinematic.cue(self).tween_method(_fog, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE)
 			_streaks = false
