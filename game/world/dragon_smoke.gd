@@ -38,7 +38,10 @@ static func ball() -> SphereMesh:
 func _start(many: int) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material_override = look()
+	# (Each puff is set anew every drawn frame: between two ticks of the clock there is nothing to make up, and it drew none of them.)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var m := MultiMesh.new()
+	m.physics_interpolation_quality = MultiMesh.INTERP_QUALITY_FAST
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.mesh = ball()
 	m.instance_count = many
@@ -80,7 +83,11 @@ static func lid(half: float, gap := 24.0, open := Vector2.INF, hole := 0.0) -> M
 	flat.size = Vector2(half, half) * 2.0
 	flat.flip_faces = true
 	top.mesh = flat
-	top.material_override = look()
+	var dull := StandardMaterial3D.new()
+	dull.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dull.disable_fog = true
+	dull.albedo_color = Color(0.225, 0.228, 0.242)
+	top.material_override = dull
 	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(top)
 	top.position.y = 3.0

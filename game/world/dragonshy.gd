@@ -544,7 +544,7 @@ func _they_try() -> Array:
 			da.express(&"grin", 0.0)
 			line(da, "Heh. Sorry."), 0.0))
 	# Up, and up.
-	shots.append(_wide(DragonPlay.m(X + 5, 12.0, 1.2), DragonPlay.m(X + 4, 15.0, 1.0), DragonPlay.h(0, -9.0, 9.6), 3.6, 74.0, func() -> void:
+	shots.append(_wide(DragonPlay.m(X + 5, 12.0, 1.2), DragonPlay.m(X + 4, 15.0, 1.0), DragonPlay.h(0, -9.0, 9.6), 3.2, 74.0, func() -> void:
 		_cut()
 		_sleeps = false
 		player.visible = true
@@ -560,7 +560,7 @@ func _they_try() -> Array:
 			dp.him.jaw = 1.0
 			dp.snd("roar", dp.him.mouth(), 6.0)
 			_cin().kick(0.30))
-		_later(3.1, func() -> void: dp.him.jaw = 0.2)))
+		_later(2.7, func() -> void: dp.him.jaw = 0.2)))
 	return shots
 
 
@@ -576,7 +576,7 @@ func _dress(pk: StageActor) -> void:
 func _over_the_edge() -> Array:
 	var X := DragonPlay.MID_X
 	return [
-		_wide(DragonPlay.m(X + 9.0, 38, -3.0), DragonPlay.m(X + 8.0, 36, -8.0), DragonPlay.h(0, 8.4, 0.5), 2.6, 60.0, func() -> void:
+		_wide(DragonPlay.m(X + 9.0, 38, -3.0), DragonPlay.m(X + 8.0, 36, -8.0), DragonPlay.h(0, 8.4, 0.5), 2.2, 60.0, func() -> void:
 			_cut()
 			dp.turn_him()
 			player.visible = true
@@ -612,7 +612,7 @@ func _how_dare_you() -> Array:
 	var B := DragonPlay.BEFORE
 	var shots: Array = [
 		# You, on the end of his nose. He has to squint to see you.
-		_wide(DragonPlay.m(X + 7.0, 11.0, 9.6), DragonPlay.m(X + 6.0, 10.0, 9.4), DragonPlay.m(X, -7.0, 8.2), 3.0, 52.0, func() -> void:
+		_wide(DragonPlay.m(X + 7.0, 11.0, 9.6), DragonPlay.m(X + 6.0, 10.0, 9.4), DragonPlay.m(X, -7.0, 8.2), 2.4, 52.0, func() -> void:
 			_cut()
 			dp.face_him()
 			player.visible = true
@@ -642,15 +642,17 @@ func _how_dare_you() -> Array:
 				dp.snd("whip", _by(Vector3(0, 1, 4)), 0.0)
 				line(shy, "How DARE you!")),
 			_face_shot(Vector3(4.1, 1.05, 5.0), Vector3(3.6, 1.0, 4.7), Vector3(0.42, 0.78, 2.75), 3.2, 44.0, func() -> void:
+				_aside = -0.75
 				line(shy, "Big is no reason to be a BULLY!")
 				_cin().kick(0.04)),
-			_face_shot(Vector3(2.9, 1.5, 6.4), Vector3(2.4, 1.3, 5.8), Vector3(0, 0.62, 2.0), 3.6, 46.0, func() -> void:
+			_face_shot(Vector3(2.9, 1.5, 6.4), Vector3(2.4, 1.3, 5.8), Vector3(0, 0.62, 2.0), 3.2, 46.0, func() -> void:
 				_sorry = 0.25
 				line(shy, "You do NOT! HURT! MY! FRIENDS!")
 				for k in 3:
 					_later(0.5 + 0.55 * k, func() -> void: _cin().kick(0.07))),
 			_face_shot(Vector3(-2.2, 0.6, 7.4), Vector3(-1.9, 0.6, 6.9), Vector3(0, 0.45, 2.0), 3.2, 48.0, func() -> void:
 				_sorry = 0.80
+				_aside = 0.6
 				shy.express(&"determined", 0.1)
 				dp.snd("yip", dp.him.mouth(), 0.0, 0.6)
 				he_says("But that rainbow one KICKED me." if _who.has(&"rainbowdash") else "But that one KICKED me.")),
@@ -702,7 +704,7 @@ func _he_goes() -> Array:
 	var top := roof()
 	return [
 		# Nopony is in the cave now. He had been comfortable.
-		_wide(bed + Vector3(3.0, 11.0, 24.0), bed + Vector3(1.0, 10.0, 15.0), bed + Vector3(0, -0.5, 0), 4.2, 46.0, func() -> void:
+		_wide(bed + Vector3(3.0, 11.0, 24.0), bed + Vector3(1.0, 10.0, 15.0), bed + Vector3(0, -0.5, 0), 3.8, 46.0, func() -> void:
 			_cut()
 			_sits = false
 			_sorry = -1.0

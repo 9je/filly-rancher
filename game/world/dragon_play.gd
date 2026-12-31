@@ -195,7 +195,7 @@ func ready_up() -> bool:
 			put(&"dr_cave", h(0, -12, -0.02), 0, S).scale = HOLE * S
 		3:
 			# What he lies on, and in.
-			for x: Array in [[HEAP.x, HEAP.y, HEAP_WIDE, HEAP_HIGH], [8.6, -22.5, 0.8, 0.9], [-12.4, -20.5, 0.8, 0.8]]:
+			for x: Array in [[HEAP.x, HEAP.y, HEAP_WIDE, HEAP_HIGH], [12.0, -32.0, 0.9, 1.0], [-12.4, -20.5, 0.8, 0.8]]:
 				var n := put(&"dr_gold", h(x[0], x[1], -0.05), x[0], x[2] * S)
 				n.scale.y = x[3] * S
 		4:
@@ -805,7 +805,7 @@ func _snore(delta: float) -> void:
 
 # --- 3. on the ledge --------------------------------------------------------------------------------------------------
 
-const PLACES_: Array[Vector2] = [Vector2(-9.5, 4.0), Vector2(5.0, 1.0), Vector2(-2.5, 8.0), Vector2(11.0, 3.0), Vector2(-13.0, 0.0)]
+const PLACES_: Array[Vector2] = [Vector2(-9.5, 4.0), Vector2(5.0, 1.0), Vector2(-2.5, 4.6), Vector2(11.0, 3.0), Vector2(-13.0, 0.0)]
 const WINDUP := 1.75
 const EACH := 3.1
 const SPOT := 3.6
@@ -826,9 +826,10 @@ func start_fight() -> void:
 	saved = 0
 	blown = 0
 	_goes.clear()
-	for i in 5:
+	# (And the last but one is for you, too.)
+	for i in 6:
 		var who: StageActor = others[i] if i < others.size() else null
-		_goes.append({"who": who, "at": Vector2(MID_X, 0) + PLACES_[i], "how": [&"claw", &"blow", &"bite"][i % 3], "safe": false})
+		_goes.append({"who": who, "at": Vector2(MID_X, 0) + PLACES_[i % 5], "how": [&"claw", &"blow", &"bite"][i % 3], "safe": false})
 		if who != null:
 			who.visible = true
 			stand(who, MID_X + PLACES_[i].x, PLACES_[i].y, 0, Vector2(0, -1), &"idle")

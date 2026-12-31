@@ -54,7 +54,7 @@ def _face(p, w, h, seed, key="tile_d", lit="tile", dark="gun", nx=9, ny=7, deep=
         z = -lean * y + deep * .2
         p.rock("gun_l" if y < h * .5 else "tile_d", (w_, rng.uniform(.7, 1.3), rng.uniform(1.1, 1.8)), (at[0] + x, at[1] + y, at[2] + z), (0, rng.uniform(-14, 14), rng.uniform(-7, 7)), seed * 9 + k, 13, top="white" if k > 1 else "tile")
         for q in range(3):
-            p.ball("white", (w_ * rng.uniform(.10, .19), .17, .34), (at[0] + x + (q - 1) * w_ * .24, at[1] + y + .52, at[2] + z + .22), (0, 0, 0), 9, 5)
+            p.ball("white", (w_ * rng.uniform(.17, .26), .12, .46), (at[0] + x + (q - 1) * w_ * .24, at[1] + y + .52, at[2] + z + .22), (0, 0, 0), 9, 5)
         # What stands up out of it.
         p.rock("gun_l", (w_ * .4, rng.uniform(1.6, 3.4), .9), (at[0] + x + rng.uniform(-.3, .3) * w_, at[1] + y - 1.6, at[2] + z), (0, 20, rng.uniform(-8, 8)), seed * 9 + 50 + k, 10)
 
@@ -98,7 +98,7 @@ def _slab(p, x0, x1, z0, z1, seed, deep=13.0, top="slab_d", rim="lime"):
             a = base + r * m + i
             for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1)):
                 fs.append(list(t))
-                ks.append(rim if r == 0 else ("tile_d" if r == 1 else "gun_l" if r == 2 else "cloud_gd") if rng.random() < .8 else "gun_l")
+                ks.append(rim if r == 0 else ("gun_l" if r == 1 else "cloud_gd" if r == 2 else "gun") if rng.random() < .8 else "gun_l")
     # The two ends, for where it is broken off.
     for side, i in ((-1, 0), (1, n)):
         col = [base + r * m + i for r in range(len(rows))]
@@ -394,10 +394,10 @@ def _():
     """What lies under it all: the valley, a long way down. 500 across, flat; its middle at the origin."""
     p = Part("Below", sharp=16)
     rng = random.Random(4)
-    p.disc("leaf_d", 250, .5, (0, -.3, 0), (0, 0, 0), 40, .1)
+    p.disc("olive_d", 250, .5, (0, -.3, 0), (0, 0, 0), 40, .1)
     for k in range(26):
         a, r = rng.uniform(0, math.tau), 225 * math.sqrt(rng.random())
-        p.ball(("leaf", "leaf_l", "pine", "leaf_d")[k % 4], (rng.uniform(14, 38), rng.uniform(1.0, 6.0), rng.uniform(12, 30)), (math.sin(a) * r, 0, math.cos(a) * r), (0, rng.uniform(0, 180), 0), 14, 6)
+        p.ball(("leaf_d", "olive_d", "pine", "leaf_d")[k % 4], (rng.uniform(14, 38), rng.uniform(1.0, 6.0), rng.uniform(12, 30)), (math.sin(a) * r, 0, math.cos(a) * r), (0, rng.uniform(0, 180), 0), 14, 6)
     pts = [(-240, 1.6, 40), (-120, 6.0, 10), (-40, 6.0, 52), (50, 6.0, 20), (130, 6.0, 66), (235, 1.6, 40)]
     p.tube("water_l", pts, [7, 6, 7, 6, 8, 9], 6, 6, .12)
     for k in range(46):
