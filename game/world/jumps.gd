@@ -7,6 +7,8 @@ const Cal := preload("res://systems/story_calendar.gd")
 const CanonSpotsScript := preload("res://encounters/canon_spots.gd")
 const OpenGround := preload("res://world/open_ground.gd")
 const DAY_S := 1200.0
+## The rest begin by day (none at dawn).
+const EVENING: Array[StringName] = [&"ursa_night", &"canterlot"]
 
 var ranch: Node3D
 
@@ -54,11 +56,14 @@ func story(id: StringName) -> bool:
 	for f: Node in ranch.call("get_region_fences"):
 		f.call("set_open", true)
 	tale.call("set_var", Cal.key(id), day)
-	(ranch.get("_world") as Object).call("set_elapsed", day * DAY_S + 60.0)
+	(ranch.get("_world") as Object).call("set_elapsed", day * DAY_S + (700.0 if id in EVENING else 260.0))
 	var at := Vector3.INF
-	for i in 240:
+	for i in 400:
 		await ranch.get_tree().process_frame
-		at = ranch.call("_valley_place", id, 0)
+		# (A new day opens the morning card, and the world stands still under it: no story came. 19 of 24, 2026-12-31.)
+		if ranch.get_tree().paused or Cinematic.is_playing():
+			_clear()
+		at = ranch.call("_valley_place", id, ranch.get("_world").call("phase"))
 		if at != Vector3.INF and i > 30:
 			break
 	if at == Vector3.INF:
@@ -122,4 +127,7 @@ func hour(s: float) -> void:
 func _clear() -> void:
 	if Cinematic.is_playing():
 		Cinematic.shared(ranch.get_tree()).skip()
+	var card: Object = ranch.get("morning_card")
+	if card != null and bool(card.call("is_open")):
+		card.call("close")
 	ranch.get_tree().paused = false

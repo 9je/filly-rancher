@@ -111,6 +111,11 @@ func can_act() -> bool:
 	return false
 
 
+## What E does right now, one word, beside the button: "Shoo", "Stomp", "Turn it". Override.
+func act_word() -> String:
+	return ""
+
+
 ## The action button was pressed while can_act(). Override.
 func act() -> void:
 	pass
@@ -985,6 +990,13 @@ func _show_shot(delta: float) -> void:
 				if _show_off != Vector3.ZERO and _room_t <= 0.0:
 					_room_t = 0.2
 					shut = not _sees(at, _lens_focus)
+					# YOU, OR SHE, WALKED INTO IT: the place was looked at once, when the show began, and in half of all the games
+					# your own back was what a stranger saw of it (2026-12-31). It cuts to another, once in a while at most.
+					_block_t = _block_t + 0.2 if _body_before(at, _lens_focus) else 0.0
+					if _block_t >= 0.4 and t - _cut_at > 1.0:
+						_cut_at = t
+						_block_t = 0.0
+						shut = true
 				if _show_off != Vector3.ZERO and (shut or flat(pony.global_position, at) < 2.6):
 					# She has walked up to it, or walked on and it followed her into a wall (Apple
 					# Bloom's whole show was the inside of Sunny Acres): it stands somewhere else.
@@ -1231,6 +1243,24 @@ var _show_off := Vector3.INF
 var _show_at := Vector3.INF
 var _show_hide := 0.0
 var _room_t := 0.0
+
+
+var _block_t := 0.0
+var _cut_at := -9.0
+
+
+## Is your body in the picture's way, or hers right before the lens?
+func _body_before(at: Vector3, to: Vector3) -> bool:
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	var on := Geometry3D.get_closest_point_to_segment(you, at, to)
+	if on.distance_to(you) < 1.0 and on.distance_to(to) > 1.2:
+		return true
+	var ahead := (to - at) * Vector3(1, 0, 1)
+	for who: Node3D in [player, pony]:
+		var d := (who.global_position - at) * Vector3(1, 0, 1)
+		if d.length() < 2.6 and d.dot(ahead) > 0.0:
+			return true
+	return false
 
 
 func _pick_show_off() -> Vector3:
