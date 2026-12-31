@@ -400,6 +400,8 @@ func test_every_party_comes_to_its_end() -> void:
 		while g.busy and secs < 240.0:
 			secs += STEP
 			seen[g.step] = true
+			for s: String in g.worn_alone():
+				glass["worn " + s] = g.step
 			for s: String in g.on_the_glass():
 				glass[s.get_slice(" ", 0) + " " + s.get_slice(" ", 1)] = "%s at %.1f s of %s, party %d" % [s, secs, g.step, n]
 			if secs > 12.0 and int(m.get("_phase")) == 2:

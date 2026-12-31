@@ -105,8 +105,8 @@ func _run() -> void:
 	pen.call("add_pony", _pony(1))
 	ranch.set("_interactive", true)
 	await _clock(2, 300.0)
-	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "slumber7", "beds"]:
-		if only.is_empty() and name != "slumber7" or only.has(name):
+	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "slumber1", "slumber7", "beds"]:
+		if only.is_empty() and not name in ["slumber1", "slumber7"] or only.has(name):
 			Cinematic.shared(self).skip()
 			await _shut()
 			await call("_" + name)
@@ -410,16 +410,20 @@ func _pass() -> void:
 
 
 ## Six slumber parties, with nothing but keys: played by somepony who tries, and (the last two) by somepony who stands about.
+func _slumber1() -> void:
+	await _slumber(1, 2)
+
+
 func _slumber7() -> void:
 	await _slumber(7)
 
 
-func _slumber(first := 0) -> void:
+func _slumber(first := 0, end := 8) -> void:
 	var g: Node = ranch.get("_home_slumber")
 	if g == null:
 		return
 	pen.set("capacity", 4)
-	for n in range(first, 8):
+	for n in range(first, end):
 		var lazy := n > 5
 		var day := 10 + 4 * n
 		(ranch.call("get_story") as Object).call("set_var", "slumber_day", -9)
@@ -443,6 +447,10 @@ func _slumber(first := 0) -> void:
 		var hits := 0
 		var at_once := 0
 		var glass := {}
+		var hid: Array[String] = []
+		var looked := 0
+		var cut: Variant = null
+		var cut_t := 0.0
 		s = 0.0
 		while bool(g.get("busy")) and s < 200.0:
 			await physics_frame
@@ -451,6 +459,25 @@ func _slumber(first := 0) -> void:
 			steps[st] = snappedf(float(steps.get(st, 0.0)) + 1.0 / 60.0, 0.01)
 			for w: String in g.call("on_the_glass"):
 				glass[w.get_slice(" ", 0) + " " + w.get_slice(" ", 1)] = "%s in %s" % [w, st]
+			for w: String in g.call("worn_alone"):
+				glass["worn " + w] = st
+			# Her face in every planned close picture of one: a little after the cut, and again later.
+			if g.get("_shot_from") != cut:
+				cut = g.get("_shot_from")
+				cut_t = 0.0
+			cut_t += 1.0 / 60.0
+			# (NO_CHIN=1: as it was before chin_up.gd, to see that this look finds it.)
+			if OS.has_environment("NO_CHIN") and is_instance_valid(g.get("_chin")):
+				(g.get("_chin") as SkeletonModifier3D).active = false
+				g.get("_chin").set("seen", false)
+				if g.get("_of") == g.get("her"):
+					var o: Vector3 = g.get("_off")
+					g.set("_off", Vector3(o.x, 0.42, o.z))
+			if StringName(g.get("_cut")) in [&"face", &"over"] and (absf(cut_t - 0.5) < 0.009 or absf(cut_t - 1.5) < 0.009):
+				var bad: String = await _covered(g)
+				looked += 1
+				if bad != "":
+					hid.append("%s %s %.1f: %s" % [st, g.get("_cut"), cut_t, bad])
 			var now := 0
 			for b: Node in get_nodes_in_group(&"barks"):
 				now += 1 if not b.is_queued_for_deletion() and (b as Label3D).visible else 0
@@ -490,6 +517,7 @@ func _slumber(first := 0) -> void:
 						await _tap()
 		if String(g.get("broke")) != "":
 			print("CHORE slumber | party %d BROKE OFF: %s" % [n, g.get("broke")])
+		print("CHORE faces | party %d: %d of %d looks have an eye or the mouth covered %s" % [n, hid.size(), looked, hid])
 		print("CHORE glass | party %d: %d on the lens %s" % [n, glass.size(), glass])
 		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, %d lines at once at most, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
 			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), at_once, ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
@@ -554,6 +582,125 @@ func _beds() -> void:
 		_say("beds", "%s pen %d/%d, used %s" % [row[0], (pen.call("ponies") as Array).size(), row[1], used], "%d lie, %d pairs overlap, least gap %.2f m (%s), rail %.2f m, badge %s, %s" % [
 			beds.size(), inside, least, who, rail, (pen.get_node_or_null(^"PenReadout") != null and pen.get_node(^"PenReadout").call("badge").visible),
 			beds.map(func(b: Dictionary) -> String: return "%s:%s@%d%s %.1fs %s" % [b.id, b.pose, b.place, "+thing" if b.has else "", b.way, b.like])])
+
+
+const Mask := preload("res://world/mud_mask.gd")
+
+
+## Everything drawn of `p`, as posed right now, as triangles in the world.
+func _tris(p: Node) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for mi: MeshInstance3D in ([p] if p is MeshInstance3D else []) + p.find_children("*", "MeshInstance3D", true, false):
+		# (The slices of cucumber are meant to be over her eyes.)
+		if not mi.is_visible_in_tree() or mi.mesh == null or _is_slice(p, mi):
+			continue
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin != null else null
+		var bones: Array[Transform3D] = []
+		if sk != null:
+			for b in mi.skin.get_bind_count():
+				var id := mi.skin.get_bind_bone(b)
+				if id < 0:
+					id = sk.find_bone(mi.skin.get_bind_name(b))
+				bones.append(sk.global_transform * sk.get_bone_global_pose(maxi(id, 0)) * mi.skin.get_bind_pose(b))
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var at := PackedVector3Array()
+			at.resize(vs.size())
+			if sk != null and a[Mesh.ARRAY_BONES] != null:
+				var bs: PackedInt32Array = a[Mesh.ARRAY_BONES]
+				var ws: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+				var per := bs.size() / maxi(vs.size(), 1)
+				for i in vs.size():
+					var v := Vector3.ZERO
+					for k in per:
+						if ws[i * per + k] > 0.0:
+							v += bones[bs[i * per + k]] * vs[i] * ws[i * per + k]
+					at[i] = v
+			else:
+				for i in vs.size():
+					at[i] = mi.global_transform * vs[i]
+			if a[Mesh.ARRAY_INDEX] != null:
+				for i: int in a[Mesh.ARRAY_INDEX]:
+					out.append(at[i])
+			else:
+				out.append_array(at)
+	return out
+
+
+func _is_slice(p: Node, mi: Node) -> bool:
+	var n := mi
+	while n != null and n != p:
+		if n.get_script() == Mask:
+			return true
+		n = n.get_parent()
+	return false
+
+
+func _first_hit(tris: PackedVector3Array, a: Vector3, b: Vector3) -> float:
+	var best := INF
+	for i in range(0, tris.size() - 2, 3):
+		var h: Variant = Geometry3D.segment_intersects_triangle(a, b, tris[i], tris[i + 1], tris[i + 2])
+		if h != null:
+			best = minf(best, a.distance_to(h))
+	return best
+
+
+## Rays from the lens to both her pupils and her mouth, against her own mesh as she is posed (hair and all) and every prop: what is covered.
+func _covered(g: Node) -> String:
+	var who: Node3D = g.get("her") if g.get("_cut") == &"over" else g.get("_of")
+	if who == null:
+		return "nopony"
+	var found: Array = Mask.seek(who)
+	if found.is_empty():
+		return "%s has no face" % who.name
+	var sk: Skeleton3D = found[0]
+	# (Only while this is being told are her bones where they are drawn: chin_up.gd.)
+	await sk.skeleton_updated
+	var f: Transform3D = Mask.frame(sk, found[1], found[2], found[3])
+	var own := _tris(who)
+	var lens: Vector3 = (g.get("_lens") as Node3D).global_position
+	var things := PackedVector3Array()
+	for n: Node in (g.get("_root") as Node).get_children():
+		if n != who and n != g.get("_shadow") and n is Node3D and (n as Node3D).global_position.distance_to(lens) < 4.0:
+			things.append_array(_tris(n))
+	own = _by_the_way(own, lens, f.origin)
+	things = _by_the_way(things, lens, f.origin)
+	var skin := _first_hit(own, f * Vector3(0, -0.2, 0.6), f * Vector3(0, -0.2, 0.0))
+	# Nine spots on each eye (white and all: the pupils peeped out under a fringe that hid the rest), three on the mouth.
+	var spots := {"right eye": [], "left eye": [], "mouth": []}
+	for x: float in [0.10, 0.145, 0.19]:
+		for y: float in [-0.06, 0.02, 0.10]:
+			spots["right eye"].append(f * Vector3(-x, y, 0.11 - 0.35 * maxf(0.0, x - 0.12)))
+			spots["left eye"].append(f * Vector3(x, y, 0.11 - 0.35 * maxf(0.0, x - 0.12)))
+	for x: float in [-0.04, 0.0, 0.04]:
+		spots["mouth"].append(f * Vector3(x, -0.2, 0.6 - (skin if skin < INF else 0.35) + 0.02))
+	var to := (lens - f.origin).normalized()
+	var out := []
+	var told := ""
+	for k: String in spots:
+		var hers := 0
+		var its := 0
+		for q: Vector3 in spots[k]:
+			hers += 1 if _first_hit(own, lens, q) < INF else 0
+			its += 1 if _first_hit(things, lens, q) < INF else 0
+		told += " %s %d+%d of %d" % [k, hers, its, spots[k].size()]
+		if hers + its > spots[k].size() / 3:
+			out.append("%s %d by herself, %d by a thing" % [k, hers, its])
+	print("LOOK %s %s %s up %.0f deg, lens %.2f above her eyes, %.2f m off, covered%s" % [g.get("step"), g.get("_cut"), who.name, rad_to_deg(asin(clampf(f.basis.z.y, -1.0, 1.0))), lens.y - f.origin.y, lens.distance_to(f.origin), told])
+	return "" if out.is_empty() else "%s: %s, %.0f deg to the side" % [who.name, "; ".join(out), rad_to_deg(f.basis.z.signed_angle_to(to, f.basis.y))]
+
+
+## Only what comes near the way from the lens to her face.
+func _by_the_way(tris: PackedVector3Array, a: Vector3, b: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in range(0, tris.size() - 2, 3):
+		var m := (tris[i] + tris[i + 1] + tris[i + 2]) / 3.0
+		if Geometry3D.get_closest_point_to_segment(m, a, b).distance_squared_to(m) < 0.2:
+			out.append(tris[i])
+			out.append(tris[i + 1])
+			out.append(tris[i + 2])
+	return out
 
 
 ## Her back as she lies: for slices from her chest to her rump, how high and how wide she is (no head, hair, tail).
