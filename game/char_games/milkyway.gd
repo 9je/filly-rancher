@@ -17,6 +17,11 @@ const MILK := Color(1.0, 0.985, 0.94)
 const BERRY := Color(1.0, 0.36, 0.55)
 const SPLAT := Color(1.0, 0.24, 0.42, 1.0)
 
+## THE SECOND TURN (2026-12-31, asked for again only): the berries lie in the two arms of what she is called after, and it turns.
+static var _last_turn := -1
+var turn_kind: StringName = &"heart"
+const TURNS := 0.20
+
 var c := Vector3.ZERO
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
@@ -51,6 +56,8 @@ var _slosh := 0.0
 
 
 func begin() -> void:
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"heart", &"swirl"][_last_turn]
 	PicturesScript.ahead({"milk splat": _draw_splat})
 	timeout = 38.0
 	show_seconds = 5.6
@@ -86,6 +93,28 @@ func _heart(u: float) -> Vector3:
 	return _at(x * 0.3, -(y + 2.0) * 0.3)
 
 
+## A point on one of the two arms: from near the middle out to the rim, half a turn on the way.
+func _arm(k: int, n: int) -> Vector3:
+	var u := (k / 2 + 0.5) / ceilf(n * 0.5)
+	var a := PI * (k % 2) + u * PI * 0.95
+	return _at(cos(a) * lerpf(1.7, 5.3, u), sin(a) * lerpf(1.7, 5.3, u))
+
+
+## Round it goes, all of it, no faster than you can roll.
+func _swirl(delta: float) -> void:
+	for b in berries:
+		if not b["up"] or b["hops"]:
+			continue
+		var off := ((b["at"] as Vector3) - c) * Vector3(1, 0, 1)
+		var next := c + off.rotated(Vector3.UP, TURNS * delta)
+		if not is_open(next, 0.6):
+			continue
+		b["at"] = on_ground(next)
+		var n: Node3D = b["node"]
+		n.global_position = b["at"]
+		n.rotation.y += TURNS * delta
+
+
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
@@ -102,7 +131,7 @@ func _build() -> void:
 	_stain()
 	var n: int = by_tier(10, 11, 12)
 	for k in n:
-		_berry(open_spot(_heart((k + 0.5) / n), 1.15, 3.0), 0.05 * k, false)
+		_berry(open_spot(_heart((k + 0.5) / n) if turn_kind == &"heart" else _arm(k, n), 1.15, 3.0), 0.05 * k, false)
 	total = n + hoppers
 	seat = open_spot(_at(-FIELD - 1.0, 1.5), 0.8, 3.0)
 	pony_to(home + dir * 1.4, 5.0)
@@ -297,6 +326,8 @@ func step(delta: float, _dist: float) -> void:
 		pony_face(at)
 	_cool = maxf(0.0, _cool - delta)
 	_hoppers(delta)
+	if turn_kind == &"swirl":
+		_swirl(delta)
 	cue.visible = not riding
 	if not riding:
 		vel = vel.move_toward(Vector3.ZERO, 2.6 * delta)

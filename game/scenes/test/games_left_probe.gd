@@ -115,7 +115,30 @@ func _script(id: StringName) -> GDScript:
 	return load("res://char_games/%s.gd" % id)
 
 
+## --keys: with your own legs, on the keys, by what the picture shows (Vinyl's record, Night Light's swing and Cloudchaser's
+## ball push you about themselves: set each frame, your speed was never theirs to push, and nobody got to the end).
+var _tap := 0.0
+
+func _press(v: Vector3, jump: bool, delta: float) -> void:
+	var f := -root.get_camera_3d().global_basis.z
+	var mv := (v / 5.2).limit_length(1.0).rotated(Vector3.UP, -atan2(-f.x, -f.z))
+	for pair: Array in [[&"move_forward", -mv.z], [&"move_back", mv.z], [&"move_left", -mv.x], [&"move_right", mv.x]]:
+		if float(pair[1]) > 0.08:
+			Input.action_press(pair[0], float(pair[1]))
+		else:
+			Input.action_release(pair[0])
+	_tap -= delta
+	if jump and _tap <= 0.0:
+		_tap = 0.3
+		Input.action_press(&"jump")
+	elif _tap < 0.2:
+		Input.action_release(&"jump")
+
+
 func _begin(id: StringName, turn: int) -> void:
+	for k: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump"]:
+		Input.action_release(k)
+	player.set_physics_process(args.has("keys"))
 	player.call("let_go")
 	player.global_position = Vector3(0, 0.05, 8)
 	player.velocity = Vector3.ZERO
@@ -181,11 +204,14 @@ func _tick(delta: float) -> void:
 			if d.length() > 0.25:
 				v = d.normalized() * minf(clampf(float(b.get("speed", 5.2)), 0.0, 5.2), d.length() / delta)
 				_yaw = atan2(-d.x, -d.z)
+		if args.has("keys"):
+			_press(v, bool(b.get("jump", false)), delta)
 		var vy := player.velocity.y - 9.8 * delta
 		if bool(b.get("jump", false)) and player.is_on_floor():
 			vy = sqrt(2.0 * 9.8 * 0.9)
-		player.velocity = Vector3(v.x, vy, v.z)
-		player.move_and_slide()
+		if not args.has("keys"):
+			player.velocity = Vector3(v.x, vy, v.z)
+			player.move_and_slide()
 		var inter := bool(b.get("act", false)) and game.phase == &"play"
 		_since += delta
 		if inter and (not _pressed or _since > 0.3) and game.can_act():
@@ -492,7 +518,7 @@ const FINE := {
 	"berrypunch look": "the bubble is what you wait for", "berrypunch her": "the bubble goes up between you",
 	"carrottop look": "it is the carrot itself", "carrottop her": "she is under a carrot top",
 	"derpyhooves you": "the parcel on your back is bigger than you: the joke", "pokeypierce her": "the balloon he is after",
-	"cloudchaser her": "the ball of cloud, by the end as big as a house", "caramel look": "hens behind hens",
+	"cloudchaser you": "it hovers, and you only watch", "cloudchaser her": "the ball of cloud, by the end as big as a house", "cloudchaser look": "the ball you push stands before what you push it at", "caramel look": "hens behind hens",
 	"caramel her": "round the coop's corner", "sunsetshimmer you": "a wood of mirrors", "sunsetshimmer look": "a wood of mirrors",
 	"rarity you out": "the picture is of her, whining",
 	"drwhooves her": "round the machine", "redheart her": "the bottle she holds up",
@@ -602,6 +628,8 @@ func _seen(id: StringName, turn: int) -> void:
 		_tick(1.0 / 60.0)
 		var b: Dictionary = game.bot(true) if game.phase == &"play" and not game.won else {}
 		_behind_you(1.0 / 60.0, b.get("eyes", b.get("look", Vector3.INF)))
+		if args.has("trace") and n % 600 == 0:
+			print("seen %s %.0f s [%s] you %s going %s for %s misses %d" % [id, clock, _part(), player.global_position.snapped(Vector3.ONE * 0.1), player.velocity.snapped(Vector3.ONE * 0.1), b, game.misses])
 		n += 1
 		if n % SEEN_EVERY != 0 or game.phase != &"play" or game.won:
 			continue
