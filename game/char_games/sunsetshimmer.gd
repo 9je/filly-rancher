@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## (Rewritten 2026-12-21, N37 "sunset's game is dumb as rocks": it was "walk to the mirror that is glowing", three times.
 ## 2026-12-30: after that it was the first part and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const MIRRORS := 4
 const RING := 6.2
 const GLASS := Color(0.62, 0.72, 0.9)
@@ -103,13 +104,26 @@ func demo(_d: float, s: float) -> void:
 		say("Keep up!")
 
 
+## The first glass she makes for, lit: that one.
+var _that_one: Node3D
+
+
 func start_play() -> void:
-	_run_to(_next(3))
+	# (The far one: she is in the picture still when you have read whom to follow. The near one had her gone in a second.)
+	var far := 0
+	for i in MIRRORS:
+		if flat(_front(i), pony.global_position) > flat(_front(far), pony.global_position):
+			far = i
+	_run_to(far)
+	_that_one = marker(_front(cur))
+	LookHere.at(self, mirrors[cur])
 
 
 func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	_animate()
+	if is_instance_valid(_that_one) and hops > 0:
+		_that_one.queue_free()
 	if part_now == &"crown":
 		_crown(delta)
 		return
@@ -569,8 +583,15 @@ func _flash_flat(y: float, x: float) -> void:
 	tw.tween_callback(r.queue_free)
 
 
-## Falling is seen from one side, a little from above, so that the glass in the grass is a glass and not a line.
+## It begins with all four glasses, her, and you in one picture (strangers saw a blank mirror and no pony, 2026-12-31).
+const OPENS := 3.4
+
+
 func play_shot() -> Array:
+	if part_now == &"chase" and play_t < OPENS and hops == 0 and st in [&"run", &"open"]:
+		return LookHere.wide(self, player.global_position, _front(cur), OPENS)
+	shot_fades = true
+	# Falling is seen from one side, a little from above, so that the glass in the grass is a glass and not a line.
 	if part_now == &"fall" and st in [&"down", &"both", &"end"]:
 		var g := on_ground(mid)
 		return [g + toward * 11.0 + Vector3(0, 5.6, 0), g + Vector3(0, 3.0, 0)]
@@ -583,6 +604,24 @@ func can_ask() -> bool:
 
 func can_act() -> bool:
 	return false
+
+
+func count() -> String:
+	match part_now:
+		&"crown":
+			return "%d/%d" % [hops, by_tier(5, 6, 7)] if st != &"gloat" else ""
+		&"fall":
+			return "%d/%d" % [mini(laps, many), many]
+	return "%d/%d" % [hops, need]
+
+
+func task() -> String:
+	match part_now:
+		&"crown":
+			return "Bump her, take the crown" if st == &"gloat" else "Escape through the open mirror"
+		&"fall":
+			return "Steer into the mirror below" if st in [&"down", &"both", &"end"] else "Jump into the mirror below"
+	return "Follow Sunset into the lit mirror"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -673,7 +712,7 @@ func _animate() -> void:
 		if cam != null:
 			var rel := cam.global_position - mirrors[i]
 			_aside(i, rel.dot(faces[i]) < 0.3 and flat(cam.global_position, mirrors[i]) < 4.0)
-		var on := i == cur and st == &"open" and phase == &"play"
+		var on := i == cur and (st == &"open" and phase == &"play" or phase == &"show" and _shown == 1)
 		var w := waves[i]
 		w.visible = on
 		if on:

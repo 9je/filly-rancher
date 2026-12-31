@@ -19,10 +19,11 @@ extends "res://char_games/char_game.gd"
 ## silly name: Rainbow Dash flew into the trash cans and has been "Crash" since.
 ## (2026-12-22: it was the drill and no more, and the same one every time.)
 
+const LookHere := preload("res://world/look_here.gd")
 const APART := 3.6
 const GOLD := Color(1.0, 0.8, 0.2)
 const RED := Color(1.0, 0.25, 0.2)
-const PROPS: Array[StringName] = [&"cone", &"cone_lamp", &"find_dizzy", &"cc_puff", &"sf_pin", &"vg_shades"]
+const PROPS: Array[StringName] = [&"cone", &"cone_lamp", &"find_dizzy", &"cc_puff", &"sf_pin", &"sf_shades", &"sf_whistle"]
 ## The line you are to run: how far to the end of it, cones either side, this far apart.
 const LINE := 9.6
 ## From the wheel to where the line begins: nearer, and your own lens had the wheel's rim in it all the way (film, 2026-12-31).
@@ -97,7 +98,9 @@ func _setup() -> void:
 	c = arena(arena_size())
 	dir = (player.global_position - c) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.5 else Vector3.BACK
-	wears(&"vg_shades")
+	# (Her own from "Wonderbolts Academy", not Las Pegasus's jeweled ones: those stood on the end of her nose.)
+	wears(&"sf_shades")
+	wears(&"sf_whistle")
 	# A bearing with room for both rows.
 	for k in 8:
 		var d := dir.rotated(Vector3.UP, 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
@@ -174,6 +177,7 @@ func start_play() -> void:
 	st = &"ready"
 	st_t = -0.4
 	scene_cue(&"g3_tweet")
+	LookHere.at(self, hers[1])
 
 
 func _give() -> void:
@@ -584,8 +588,16 @@ func ride_lost() -> void:
 		_go_sub(&"back")
 
 
-## In the wheel you are seen from before it.
+## Your first look at the drill is on both rows of cones, over your shoulder: right in front of her there was nothing to copy.
+const OPENS := 2.6
+
+
 func play_shot() -> Array:
+	if part_now == &"drill" and play_t < OPENS and yours.size() > 1:
+		shot_fades = false
+		return [yours[1] + dir * 5.2 + right * 2.8 + Vector3(0, 3.4, 0), c + Vector3(0, 0.6, 0)]
+	shot_fades = true
+	# In the wheel you are seen from before it.
 	if part_now == &"dizzy" and sub in [&"spin", &"thrown"] and wheel != null:
 		return [wheel.global_position + _toward() * 8.6 + along * 1.6 + Vector3(0, 3.0, 0), wheel.global_position + along * 0.7 + Vector3(0, 2.4, 0)]
 	return []
@@ -774,6 +786,26 @@ func watched() -> Vector3:
 
 func can_ask() -> bool:
 	return part_now == &"drill" and super()
+
+
+func count() -> String:
+	return "%d/%d" % [mini(drill, need), need] if part_now == &"drill" and phase == &"play" else ""
+
+
+func task() -> String:
+	match part_now:
+		&"dizzy":
+			if sub in [&"spin", &"thrown"]:
+				return "Hold on tight"
+			return "Run straight between the cones" if sub == &"run" else "Run into the big wheel"
+		&"sky":
+			return "Jump into the small clouds"
+		&"pin":
+			return "Stand still for your wings"
+	# (The first is a cone. "Moves" alone had strangers look for keys to pose with: 2026-12-31.)
+	if phase == &"play" and drill == 0:
+		return "Run to the cone she lights"
+	return "Copy her: run, jump or freeze"
 
 
 func bot(want_win: bool) -> Dictionary:

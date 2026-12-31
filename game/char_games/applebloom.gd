@@ -18,6 +18,7 @@ extends "res://char_games/char_game.gd"
 ## with a pop; Zecora's seeds of truth, which only come up when somepony tells it: it was Heart's Desire in the potion.
 ## (2026-12-22: it was the one crate and no more. 2026-12-30: the crate and the tower, and nothing after them.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CRATE_H := 0.8
 ## How far over it can lean, and how far is steady enough for her to go on up.
 const OVER := 0.6
@@ -116,6 +117,7 @@ func _setup() -> void:
 	GameProps.no_cues(crate)
 	# It is the crate she wants moved: light under it, as well as where it goes (N24: standing in
 	# the ring by the tree did nothing, and nothing said "the crate").
+	# (Pink: the yellow ring is where it goes.)
 	var glow := ground_cue(crate_home, Color(1.0, 0.7, 0.8), 1.1)
 	glow.reparent(crate)
 	pony_to(target, 4.0)
@@ -161,6 +163,13 @@ func demo(_d: float, st: float) -> void:
 func start_play() -> void:
 	if pony != null:
 		pony_to(target + (tree - target).normalized().rotated(Vector3.UP, 1.2) * 2.0, 3.0)
+	# (From between it and the ring, a push goes the wrong way: from behind it, then, with both before you. 2026-12-31)
+	var push := _flat_dir(target - crate.global_position)
+	if part_now == &"bow" and _flat_dir(player.global_position - crate.global_position).dot(push) > -0.6:
+		var behind := on_ground(crate.global_position - push * 2.0)
+		if is_open(behind, 0.4):
+			LookHere.stand(self, behind, target)
+	LookHere.at(self, crate.global_position.lerp(target, 0.5))
 
 
 func step(delta: float, _dist: float) -> void:
@@ -218,6 +227,27 @@ func make_easier() -> void:
 	shove = 1.6
 	ring.scale = Vector3(1.5, 1.0, 1.5)
 	unruly *= 0.6
+
+
+func act_word() -> String:
+	return "Spin" if part_now == &"pox" else "Push"
+
+
+func count() -> String:
+	match part_now:
+		&"bounce":
+			return "%d/%d" % [mini(bounces, bounce_need), bounce_need]
+		&"pox":
+			return "%d/%d" % [plates.filter(func(q: Dictionary) -> bool: return float(q.k) > 0.3).size(), plates.size()] if st != &"truth" and not plates.is_empty() else ""
+	return ""
+
+
+func task() -> String:
+	if part_now == &"pox":
+		return "Listen to her" if st == &"truth" else "Spin every plate with E"
+	if part_now == &"bounce":
+		return "Run under her as she falls"
+	return "Push crate into the ring: E" if stand == &"" else "Stand under the leaning side"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -309,7 +339,9 @@ func _crate_at(i: int) -> Vector3:
 
 ## The whole of the tower and her on it, from far enough back: her head was out of the picture.
 func play_shot() -> Array:
-	if stand == &"" or part_now != &"bow":
+	if stand == &"" and part_now == &"bow":
+		return LookHere.opening(self, target)
+	if part_now != &"bow":
 		return []
 	var mid := target + Vector3(0, 2.1, 0)
 	var pts: Array[Vector3] = [mid]

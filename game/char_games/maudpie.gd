@@ -175,7 +175,7 @@ func start_play() -> void:
 	shade.visible = false
 	land = drop_cue(mid, true, catch_r / 0.9)
 	land.visible = false
-	cue = ground_cue(boulder.global_position, COLLAR, 0.8)
+	cue = ground_cue(boulder.global_position, Color(1.0, 0.85, 0.3), 0.8)
 	_mp_lie()
 
 
@@ -710,6 +710,40 @@ func make_easier() -> void:
 
 func hint_point() -> Vector3:
 	return boulder.global_position if st == &"lie" and good > 0 else Vector3.INF
+
+
+func act_word() -> String:
+	if _can_look_up():
+		return "Look up"
+	match st:
+		&"back":
+			return "Put down"
+		&"up", &"wait":
+			return "Take"
+		&"down":
+			return "Kick"
+	return "Pick up"
+
+
+func count() -> String:
+	return "%d/%d" % [mini(good, throws), throws] if phase == &"play" and st in [&"lie", &"back", &"throw"] else ""
+
+
+func task() -> String:
+	if phase == &"show":
+		return "Carry rock to blue cushion: E"
+	match st:
+		&"lie":
+			return "Carry rock to blue cushion: E" if good == 0 else "Find the collared rock, press E"
+		&"back":
+			return "Put him on the cushion: E"
+		&"up", &"wait":
+			return "Take the cushion with E" if not has_cushion else ("Look up with E" if _can_look_up() else "Watch for his shadow")
+		&"fall", &"hop":
+			return "Stand under the falling rock"
+		&"down":
+			return "Kick him up again with E"
+	return "Follow the thrown rock"
 
 
 func bot(want_win: bool) -> Dictionary:

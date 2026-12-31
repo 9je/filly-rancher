@@ -681,7 +681,7 @@ func test_a_toast_is_a_picture_a_few_words_and_its_numbers_as_chips() -> void:
 	assert_eq(pen.chips, [{"kind": "tag", "text": "Full"}])
 	var done: Dictionary = HudScript.toast_card_for(
 		"Request done: Catch a pony with your magic beam. (+20 bits)")
-	assert_eq(done.words, "Request done")
+	assert_eq(done.words, "Done: Catch a pony with your magic beam", "which one it was")
 	assert_eq(done.chips, [{"kind": "coin", "text": "+20"}], "the bits survive as a coin chip")
 	var food: Dictionary = HudScript.toast_card_for("Request done: Feed them (+40 bits and 2 hay)")
 	assert_eq(food.chips, [{"kind": "coin", "text": "+40"}, {"kind": "tag", "text": "+2 hay"}])
@@ -792,3 +792,17 @@ func test_the_dawn_and_dusk_calls() -> void:
 	assert_eq(ranch.quota_call({"quota": 90, "delivered": 60}, true), "30 color short. At dawn they take a pony.")
 	assert_eq(ranch.quota_call({"quota": 90, "delivered": 90}, true), "")
 	assert_eq(ranch.quota_call({"quota": 0, "delivered": 0}, false), "")
+
+
+## In a pony's game only what the game asks for is on the screen (round 3 of the strangers, 2026-12-31), and all of it comes back.
+func test_in_a_ponys_game_the_bag_and_the_first_tasks_stand_aside() -> void:
+	_hud.set("in_game", true)
+	await wait_seconds(0.4)
+	assert_eq((_hud.get_node(^"Bag") as CanvasItem).modulate.a, 0.0)
+	assert_eq((_hud.get_node(^"Tasks") as CanvasItem).modulate.a, 0.0)
+	_hud.set("in_game", false)
+	_hud.set("in_game", true)
+	_hud.set("in_game", false)
+	await wait_seconds(0.4)
+	assert_eq((_hud.get_node(^"Bag") as CanvasItem).modulate.a, 1.0, "back, however often it changed")
+	assert_eq((_hud.get_node(^"Tasks") as CanvasItem).modulate.a, 1.0)

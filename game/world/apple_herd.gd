@@ -18,6 +18,7 @@ extends Node3D
 ## In the story: flag herd_done (a win); vars herd_days (days played), herd_best, herd_paid, herd_paid_had.
 ## world/apple_story.gd owns it.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const Buffalo := preload("res://world/buffalo.gd")
@@ -139,7 +140,7 @@ func _files() -> void:
 		ReaderScript.ask(p)
 	for p in want:
 		while ReaderScript.status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 		_held.append(ReaderScript.take(p))
 
 
@@ -1055,7 +1056,9 @@ func run_beside(line: Node3D) -> void:
 		b.call("dust", true)
 		_beside.append(b)
 	_beside_t = 0.0
-	var f := func() -> void: _beside_step(get_process_delta_time())
+	var f := func() -> void:
+		if not get_tree().paused:
+			_beside_step(get_process_delta_time())
 	_beside_call = f
 	get_tree().process_frame.connect(f)
 

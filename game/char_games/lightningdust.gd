@@ -15,6 +15,7 @@ extends "res://char_games/char_game.gd"
 ## over a row of carts and through fire. Nopony is to say "safe".
 ## (2026-12-30: it was the first part and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const TWISTER := preload("res://shaders/twister.gdshader")
 const RING := 4.3
 const IN := 1.9
@@ -62,7 +63,6 @@ var _fling := -1.0
 func begin() -> void:
 	timeout = 45.0
 	show_seconds = 4.8
-	show_lens = false
 	laps = by_tier(1.7, 2.1, 2.5)
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"loose", &"rocket"][_last_turn]
@@ -209,6 +209,28 @@ func start_play() -> void:
 		b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.8, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		barrels.append({"node": b, "a": from + TAU * (k + 0.6) / n, "r": RING + [0.0, 0.9, -0.8][k], "roll": 0.0,
 			"cue": drop_cue(home, false, BARREL_R / 0.9)})
+	# (Nothing on the grass said where to run, or which way round: strangers, 2026-12-31.)
+	_draw_lap()
+	LookHere.at(self, home)
+
+
+## The lap to run, in arrows on the grass, the way the wind goes round.
+var _lap_marks: Array[Sprite3D] = []
+func _draw_lap() -> void:
+	for k in 9:
+		# (A hand over the grass, not on it: half of each was between the blades.)
+		var d := glow_sprite(&"arrow", home, 1.9, Color(1.0, 0.8, 0.2))
+		d.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		d.axis = Vector3.AXIS_Y
+		_lap_marks.append(d)
+	_turn_lap(1.0)
+
+
+func _turn_lap(way: float) -> void:
+	for k in _lap_marks.size():
+		var a := TAU * k / _lap_marks.size()
+		_lap_marks[k].global_position = _ring(a, RING) + Vector3(0, 0.42, 0)
+		_lap_marks[k].rotation.y = atan2(-sin(a) * way, cos(a) * way)
 
 
 func _airborne() -> bool:
@@ -333,6 +355,9 @@ func _let_go() -> void:
 	power = 1.0
 	sound(&"boom_launch", home)
 	say("WOOOOO!")
+	for d in _lap_marks:
+		if is_instance_valid(d):
+			d.visible = false
 	for b in barrels:
 		(b["cue"] as Node3D).queue_free()
 		var n: Node3D = b["node"]
@@ -393,6 +418,7 @@ var _told_loose := 0.0
 ## It has had enough of standing there.
 func _off_it_goes() -> void:
 	part_now = &"loose"
+	_turn_lap(-1.0)
 	power = 1.0
 	_tick = 0
 	_last_a = INF
@@ -411,6 +437,10 @@ func _loose(delta: float) -> void:
 	st_t += delta
 	_walk(delta)
 	_whirl(delta)
+	_turn_lap(-1.0)
+	for d in _lap_marks:
+		if is_instance_valid(d):
+			d.visible = st != &"calm"
 	match st:
 		&"wake":
 			_roll(delta)
@@ -778,11 +808,36 @@ func play_shot() -> Array:
 		var up := 3.0 * clampf(st_t / 1.3, 0.0, 1.0) if st == &"up" else 0.0
 		# (Farther off than it was, 11.5 and 8.0: the near side of the round ran out of the picture. Filmed 2026-12-31.)
 		return [on_ground(mid) + _way_in * 14.0 + Vector3(0, 9.8, 0), on_ground(mid) + _way_in * 1.6 + Vector3(0, 0.6 + up, 0)]
+	# (The whole round, tornado and arrows, from the place her show was seen from. From behind you it was one arrow and your ear.)
+	if part_now == &"wind" and play_t < LookHere.HELD:
+		var at := show_from()
+		return [at, home + Vector3(0, 1.0, 0)] if at != Vector3.INF else LookHere.opening(self, home)
 	return []
+
+
+func show_from() -> Vector3:
+	return LookHere.over(self, home + Vector3(0, 1.0, 0), 10.0, 5.0) if _set else Vector3.INF
 
 
 func can_ask() -> bool:
 	return part_now == &"wind" and super()
+
+
+func count() -> String:
+	match part_now:
+		&"wind":
+			return "" if phase == &"show" else "%d%%" % (10 * int(clampf(power, 0.0, 1.0) * 10.0))
+		&"loose":
+			return "%d%%" % (10 * int(clampf(1.0 - power, 0.0, 1.0) * 10.0))
+	return ""
+
+
+func task() -> String:
+	if part_now == &"loose":
+		return "Run back round, jump barrels"
+	if part_now == &"rocket":
+		return "Get on her rocket" if st == &"come" else ("Steer between the fires" if st in [&"lit", &"ride"] else "Hold on tight")
+	return "Run laps with arrows: grow tornado"
 
 
 func bot(want_win: bool) -> Dictionary:

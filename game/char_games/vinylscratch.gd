@@ -309,9 +309,9 @@ func _tavis(i: int) -> bool:
 func _paint(i: int, k := 1.0) -> void:
 	var c := GOLD if _tavis(i) else (HERS if i % 4 == 0 or stage > 0 else HERS2)
 	if lit[i]:
-		tint(pads[i], c.lerp(Color.BLACK, 0.12), 0.42 * k)
+		tint(pads[i], c, 0.9 * k)
 	else:
-		tint(pads[i], c.lerp(Color(0.03, 0.025, 0.06), 0.9 - 0.12 * k), 0.03 * k)
+		tint(pads[i], c.lerp(Color(0.03, 0.025, 0.06), 0.94 - 0.04 * k), 0.0)
 
 
 func _paint_all(k := 1.0) -> void:
@@ -955,6 +955,16 @@ func hint_point() -> Vector3:
 	if st != &"her" and st != &"split" and st != &"fast" or _on(player.global_position).x < OUT:
 		return Vector3.INF
 	return home
+
+
+func count() -> String:
+	return "%d/%d" % [mini(_count(), _need()), _need()] if st in [&"her", &"split", &"fast"] else ""
+
+
+func task() -> String:
+	if st in [&"drop", &"fly", &"roll"]:
+		return "Hold on tight"
+	return "Light every pad, jump the arm"
 
 
 func bot(want_win: bool) -> Dictionary:

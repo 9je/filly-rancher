@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## (2026-12-22: it was the peek-a-boo and no more. 2026-12-25: her head comes out of the things and she no longer
 ## stands beside them; the cups, the head and the cake are new.)
 
+const LookHere := preload("res://world/look_here.gd")
 const Kit := preload("res://systems/game_kit.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const TAGS := 3
@@ -271,6 +272,12 @@ func can_ask() -> bool:
 func start_play() -> void:
 	up = false
 	_pop(_next_spot())
+	_here = ground_cue(spots[at], Color(1.0, 0.85, 0.3), 1.5)
+	LookHere.at(self, spots[at])
+
+
+## Under the first one she comes out of: her head was not in the picture, and "her" was nopony (2026-12-31).
+var _here: Node3D
 
 
 ## Never where she just was, nor beside you: one of the far ones, picked at random.
@@ -337,6 +344,8 @@ func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 		# (Seven a frame: the cake with its cherries, its puffs and all twenty of these in one was 38 ms.)
 		if i % 7 == 6:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:
+				await get_tree().process_frame
 		# (A dozen colors, so that each is mixed once: tint_alike().)
 		var c := Color.from_hsv((randi() % 12) / 12.0, 0.7, 1.0)
 		var bit := model(&"confetti", p, 1.1)
@@ -352,6 +361,9 @@ func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 func step(delta: float, _dist: float) -> void:
 	match stage:
 		&"peek":
+			if is_instance_valid(_here):
+				_here.visible = up and hits == 0
+				_here.global_position = on_ground(spots[at])
 			if up:
 				up_t += delta
 				if up_t >= up_time:
@@ -775,6 +787,9 @@ func _under(delta: float) -> void:
 func play_shot() -> Array:
 	var up_v := Vector3.UP
 	# (With her under you, or beside the cake, you are half of the picture.)
+	if stage == &"peek":
+		# (The first only: where she goes next is for you to find.)
+		return LookHere.opening(self, spots[at] + up_v * 0.6, 3.0) if hits == 0 else []
 	shot_fades = not (stage == &"under" or stage == &"cannon" and shot == &"splat")
 	match stage:
 		&"cups":
@@ -1058,6 +1073,37 @@ func hint_point() -> Vector3:
 	if stage == &"shake" and shake_t > 0.0:
 		return spots[at]
 	return cannon_at if stage == &"cannon" and shot == &"wait" else Vector3.INF
+
+
+func act_word() -> String:
+	match stage:
+		&"shake":
+			return "Open"
+		&"cups":
+			return "Lift"
+		&"cannon":
+			return "Fire" if shot == &"aim" else "Climb in"
+	return "Tag"
+
+
+func count() -> String:
+	match stage:
+		&"peek":
+			return "%d/%d" % [hits, need]
+	return ""
+
+
+func task() -> String:
+	match stage:
+		&"shake":
+			return "E at the one with confetti"
+		&"cups":
+			return "Pick her cup with E" if cup == &"pick" else "Watch which cup hides her"
+		&"under":
+			return "Hold on tight"
+		&"cannon":
+			return "Fire at the cake with E" if shot in [&"aim", &"fly", &"splat"] else "Climb into the cannon with E"
+	return "Find Pinkie, tag her with E"
 
 
 func bot(want_win: bool) -> Dictionary:

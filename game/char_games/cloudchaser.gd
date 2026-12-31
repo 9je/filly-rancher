@@ -14,6 +14,7 @@ extends "res://char_games/char_game.gd"
 ## into the clouds, stuck, and takes the balloon with five friends in it; Rainbow Dash packs the loose clouds into one big one, and they land in it.
 ## In "Hurricane Fluttershy" she is the one who catches Fluttershy, and is cross when Fluttershy remembers her wings.
 
+const LookHere := preload("res://world/look_here.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const FlightScript := preload("res://actors/pony/pony_flight.gd")
 const Accessories := preload("res://systems/accessories.gd")
@@ -193,7 +194,8 @@ func _make_ball() -> void:
 
 
 func _color() -> void:
-	tint(ball, PINK if turn_kind == &"pink" else GRAY)
+	# (The one you push is the pale one, or the dark one: never as the small ones are.)
+	tint(ball, PINK.lightened(0.7) if turn_kind == &"pink" else GRAY)
 
 
 func _seat_ball() -> void:
@@ -272,7 +274,7 @@ func _puffs(delta: float) -> void:
 			p.t = minf(p.t + delta / 0.95, 1.0)
 			var k: float = p.t
 			n.global_position = (p.from as Vector3).lerp(p.at, k) + Vector3(0, 11.0 * k * (1.0 - k) + 0.3 * k, 0)
-			n.scale = Vector3.ONE * (0.35 + 0.65 * k)
+			n.scale = Vector3.ONE * (0.35 + 0.37 * k)
 			continue
 		n.global_position.y = p.at.y + 0.34 + 0.05 * sin(t * 3.0 + p.at.x)
 		if flat(p.at, at) < r + 0.42:
@@ -299,7 +301,7 @@ func _blow(spot := Vector3.INF) -> void:
 	var from := m.global_position + Vector3(0, 1.9, 0)
 	var n := model(&"cc_puff", from, 0.35, dir)
 	n.rotation.y = randf() * TAU
-	tint(n, PINK if turn_kind == &"pink" else GRAY.lightened(0.2))
+	tint(n, Color(1.0, 0.56, 0.76) if turn_kind == &"pink" else GRAY.lightened(0.5))
 	puffs.append({"n": n, "at": to, "from": from, "t": 0.0})
 	scene_cue(&"cc_spout", -3.0, randf_range(0.9, 1.15))
 	puff(from, 1.1, Color(1.0, 0.85, 0.92, 0.7) if turn_kind == &"pink" else Color(0.7, 0.72, 0.8, 0.7))
@@ -353,12 +355,19 @@ func demo(delta: float, s: float) -> void:
 				say("Pack it BIGGER!" if turn_kind == &"pink" else "It's a live one! Pack it!")
 
 
+var _mine_cue: Node3D
+
+
 func start_play() -> void:
 	_held = false
+	# The ball is the thing: lit till you have a shoulder to it.
+	_mine_cue = marker(at)
+	_mine_cue.scale = Vector3(2.0, 1.0, 2.0)
 	vel = Vector3.ZERO
 	pony_to(_g(4.4, -4.4), 6.0)
 	_to(&"pack")
 	_charge = 5.0
+	LookHere.at(self, at)
 
 
 func _to(s: StringName) -> void:
@@ -394,6 +403,8 @@ func _push(p: Vector3, v: Vector3, delta: float) -> bool:
 
 func step(delta: float, _dist: float) -> void:
 	st_t += delta
+	if is_instance_valid(_mine_cue) and (_held or st != &"pack"):
+		_mine_cue.queue_free()
 	if _zapped > 0.0:
 		_fly_off(delta)
 	elif not riding and _up < 0.0:
@@ -823,7 +834,7 @@ func play_shot() -> Array:
 					_lens_x = x
 					break
 		return [on_ground(at + dir * 7.0 + right * _lens_x) + Vector3(0, 2.4, 0), at + Vector3(0, 3.1, 0) + right * 0.7]
-	return []
+	return LookHere.opening(self, at) if st == &"pack" and got == 0 else []
 
 
 func outro_step(delta: float) -> void:
@@ -842,6 +853,18 @@ func _exit_tree() -> void:
 
 
 # --- the bot -----------------------------------------------------------------------------
+
+func count() -> String:
+	return "%d/%d" % [mini(got, need), need] if st in [&"pack", &"twin"] else "%d/%d" % [caught, who.size()]
+
+
+func task() -> String:
+	if st in [&"pack", &"twin"]:
+		if turn_kind == &"storm" and phase == &"play" and (_charge < WARN or _live > 0.0):
+			return "Get away, it's about to zap!"
+		return "Push big cloud over small ones"
+	return "Catch them on your cloud"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if not _built or st in [&"twin", &"burst", &"down", &"hover", &"end"] or _zapped > 0.0:
@@ -865,6 +888,12 @@ func bot(want_win: bool) -> Dictionary:
 	if goal == Vector3.INF:
 		return {"to": Vector3.INF, "still": true, "eyes": ball.global_position}
 	if not _held:
+		# (Round behind it first, as anyone would: with the puff at its own back it took hold and let go for two minutes.)
+		var on := ((goal - at) * Vector3(1, 0, 1)).normalized()
+		var mine := ((me - at) * Vector3(1, 0, 1)).normalized()
+		if mine.dot(on) > -0.3:
+			var by := on.cross(Vector3.UP) * (1.0 if mine.dot(on.cross(Vector3.UP)) >= 0.0 else -1.0)
+			return {"to": at + (by if mine.dot(on) > 0.3 else (by - on).normalized()) * (r + 1.3), "eyes": ball.global_position}
 		return {"to": at, "eyes": ball.global_position}
 	# (It is the ball that has to be there, and that is before you: on the puff yourself, go on, and round.)
 	if flat(me, goal) < r + 0.9:

@@ -705,7 +705,7 @@ func boom() -> void:
 	if dash != null:
 		dash.express(&"grin", 0.1)
 	day.call("hall", "boom", 2.0)
-	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+	get_tree().create_timer(1.5, false).timeout.connect(func() -> void:
 		if is_instance_valid(self) and _set != null and mode != NONE:
 			music = day.call("hall", "upward", -5.0, false, &"Music"))
 

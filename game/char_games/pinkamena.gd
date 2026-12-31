@@ -12,6 +12,7 @@ extends "res://char_games/char_game.gd"
 
 const GUESTS: Array[StringName] = [&"guest_flour", &"guest_rocks", &"guest_turnips", &"guest_lint"]
 ## Round the table from your chair (0), her at the far side (180).
+const LookHere := preload("res://world/look_here.gd")
 const PLACES := [60.0, 120.0, 240.0, 300.0]
 ## Which leave first, by how many are out at the start.
 const FIRST := [2, 0, 3, 1]
@@ -66,7 +67,7 @@ func _process_game(delta: float, dist: float) -> void:
 		_build()
 	super(delta, dist)
 	if not done and _sat < 0.0:
-		lamp.light_energy = 2.2 + 0.25 * sin(t * 7.0) * sin(t * 2.3)
+		lamp.light_energy = 1.35 + 0.2 * sin(t * 7.0) * sin(t * 2.3)
 
 
 func _build() -> void:
@@ -273,16 +274,44 @@ func demo(delta: float, st: float) -> void:
 
 # --- play ---------------------------------------------------------------------------------
 
+## Your turn begins on the whole table and whoever has got down from it (her head filled the picture, 2026-12-31).
+const OPENS := 2.4
+## A light under each that is out.
+var _lights: Array[Decal] = []
+
+
+func play_shot() -> Array:
+	# (own_faces keeps every lens but its own shut, and this one with them: char_game.gd _lens_open().)
+	own_faces = play_t > OPENS or _sat >= 0.0
+	if own_faces:
+		return []
+	shot_fades = false
+	return [on_ground(c + dir * 8.0) + Vector3(0, 5.6, 0), c + Vector3(0, 0.4, 0)]
+
+
+func _light_them() -> void:
+	for i in guests.size():
+		if _lights.size() <= i:
+			_lights.append(ground_cue(c, Color(1.0, 0.85, 0.3), 0.75, 1.8))
+		_lights[i].visible = guests[i].st == &"out"
+		if _lights[i].visible:
+			_lights[i].global_position = on_ground((guests[i].node as Node3D).global_position)
+
+
 func start_play() -> void:
 	pony_to(_her_place(), 3.4)
 	_deal()
-	say("Leaving already?")
+	# (Not from behind her chair, where nothing was to be seen of you: 2026-12-31.)
+	if flat(player.global_position, _her_place()) < 2.6 or (player.global_position - c).dot(dir) < 0.5:
+		LookHere.stand(self, on_ground(c + dir.rotated(Vector3.UP, 0.9) * 3.0), c)
+	say("My guests! They're leaving!")
 
 
 func step(delta: float, _dist: float) -> void:
 	if _sat >= 0.0:
 		_take_tea(delta)
 		return
+	_light_them()
 	var at := player.global_position
 	var out := 0
 	for g in guests:
@@ -332,7 +361,7 @@ func step(delta: float, _dist: float) -> void:
 		pony_face((guests[worst].node as Node3D).global_position)
 	var full := _seated() == guests.size()
 	if full and cue == null:
-		cue = ground_cue(own_chair.global_position, Color(1.0, 0.5, 0.75), 1.0)
+		cue = marker(own_chair.global_position)
 		sound(&"sparkle", own_chair.global_position)
 		pony_face(player.global_position)
 		if not _said:
@@ -359,7 +388,7 @@ func _take_tea(delta: float) -> void:
 	ride(own_chair.global_position + Vector3(0, 0.41, 0) + dir * 0.1, true)
 	if was == 0.0 and player.has_method("play_once"):
 		player.call("play_once", &"sit")
-	lamp.light_energy = lerpf(2.2, 1.0, clampf(_sat / 0.9, 0.0, 1.0))
+	lamp.light_energy = lerpf(1.35, 1.0, clampf(_sat / 0.9, 0.0, 1.0))
 	if was < 1.0 and _sat >= 1.0:
 		for g in guests:
 			_stare(g.node, player.global_position)
@@ -494,6 +523,18 @@ func hint_point() -> Vector3:
 # --- bot ----------------------------------------------------------------------------------
 
 var _bot_on := -1
+
+func count() -> String:
+	return "%d/%d" % [_seated(), guests.size()] if phase == &"play" and _sat < 0.0 else ""
+
+
+func task() -> String:
+	if phase == &"show":
+		return "Touch a guest, lead it back"
+	if riding_i >= 0:
+		return "Carry it to the empty chair"
+	return "Sit on the glowing chair" if cue != null or _sat >= 0.0 else "Touch a guest, lead it back"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if guests.is_empty() or phase != &"play":

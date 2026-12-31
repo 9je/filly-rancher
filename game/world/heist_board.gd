@@ -508,7 +508,7 @@ func _process(delta: float) -> void:
 		return
 	if covered():
 		_shy_sounds(delta)
-		if _slips() and player.global_position.distance_to(_b(STAND)) < NEAR and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
+		if _slips() and player.global_position.distance_to(_b(STAND)) < NEAR and bool(ranch.call("by_itself")) and not Cinematic.is_playing():
 			_slip()
 	if not up or not on():
 		return

@@ -13,6 +13,7 @@ extends "res://char_games/char_game.gd"
 ## A round reservoir at sunset, pegasi circling low; the water comes up in a lump, falls back in splashes, and then goes up
 ## in a teal spout and bursts at the top. Ours: seven meters and not a mile, and nopony is flying it.
 
+const LookHere := preload("res://world/look_here.gd")
 const R := 5.4
 const GAP := 0.5
 const HIGH := 0.55
@@ -159,7 +160,7 @@ func _settle(p: Dictionary) -> void:
 		var f := _new_fly(at + Vector3(randf_range(-2, 2), 4.0 + k * 0.5, randf_range(-2, 2)))
 		(p["flies"] as Array).append(f)
 	if p["cue"] == null:
-		p["cue"] = ground_cue(at, TEAL, 1.05, 1.8)
+		p["cue"] = ground_cue(at, Color(1.0, 0.85, 0.3), 1.05, 1.8)
 	(p["cue"] as Node3D).visible = true
 
 
@@ -652,6 +653,8 @@ func _frog() -> void:
 ## Round the pool you are seen from without, the spout behind you: one key held is all the way round.
 ## Then from across the pool, when you go up.
 func play_shot() -> Array:
+	if st == &"ribbon":
+		return LookHere.opening(self, _lit_at)
 	if st == &"spin" or st == &"grab":
 		var a := _angle(player.global_position)
 		if is_nan(_look_a):
@@ -727,6 +730,10 @@ func demo_focus() -> Vector3:
 	return c + Vector3(0, 0.9, 0) if _built else Vector3.INF
 
 
+func show_from() -> Vector3:
+	return LookHere.over(self, c, 9.0, 5.0) if _built else Vector3.INF
+
+
 ## She has wings: straight there, whatever a shore or a stone has to say about it.
 func _go(to: Vector3, delta: float) -> void:
 	pony_to(to, 8.0)
@@ -777,6 +784,15 @@ func start_play() -> void:
 	pony_to(seat, 5.0)
 	_next_perch()
 	_next_perch()
+	_lit_at = INF * Vector3.ONE
+	for p in perches:
+		if not (p["flies"] as Array).is_empty() and (_lit_at == Vector3.INF or flat(p["at"], player.global_position) < flat(_lit_at, player.global_position)):
+			_lit_at = p["at"]
+	LookHere.at(self, _lit_at)
+
+
+## The clump of them nearest you as your turn begins.
+var _lit_at := Vector3.INF
 
 
 func step(delta: float, _dist: float) -> void:
@@ -864,6 +880,21 @@ func make_easier() -> void:
 	bite = 0.28
 	goal = maxi(7, goal - 4)
 	laps *= 0.75
+
+
+func count() -> String:
+	return "%d/%d" % [mini(train.size(), goal), goal] if st == &"ribbon" and phase == &"play" else ""
+
+
+func task() -> String:
+	match st:
+		&"spin":
+			return "Circle the water, jump what comes"
+		&"grab":
+			return "Jump and grab the pony"
+		&"up", &"rain":
+			return "Hold on tight"
+	return "Get more, jump over your trail" if train.size() > 3 and phase == &"play" else "Run to the ringed dragonflies"
 
 
 func bot(want_win: bool) -> Dictionary:

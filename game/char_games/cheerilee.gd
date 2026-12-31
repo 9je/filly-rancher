@@ -183,6 +183,24 @@ func show_from() -> Vector3:
 var _lens_from := Vector3.INF
 
 
+## THE CLASS FROM THE CLASS'S SIDE: as each part of it begins for you, and whenever you have walked round behind the board (strangers'
+## first picture of your turn was the back of it: no stools, no drawing, not even yourself, 2026-12-31).
+const OPENS := 2.6
+var _behind := false
+
+
+func play_shot() -> Array:
+	if part_now != &"quiz" or pads.size() < 3:
+		return []
+	var from := ((player.global_position - board_at) * Vector3(1, 0, 1)).dot(board_way)
+	_behind = from < (1.5 if _behind else 0.7)
+	if play_t > OPENS and not _behind:
+		return []
+	shot_fades = false
+	var look := board_at.lerp(pads[1], 0.45) + Vector3(0, 0.9, 0)
+	return [on_ground(pads[1] + board_way * 4.6) + Vector3(0, 3.6, 0), look]
+
+
 func start_play() -> void:
 	question = 0
 	_ask(_pick_new())
@@ -289,6 +307,37 @@ func make_easier() -> void:
 		pad_rings[i].scale = Vector3(1.0, 1.0, 1.0) if i == right else Vector3(0.6, 1.0, 0.6)
 
 
+func act_word() -> String:
+	return "Pick"
+
+
+func count() -> String:
+	if phase != &"play":
+		return ""
+	if part_now == &"draw":
+		return "%d/%d" % [mini(shape_i, shapes.size()), shapes.size()]
+	return "%d/%d" % [clampi(question, 0, quiz.size()), quiz.size()] if part_now == &"quiz" else ""
+
+
+func task() -> String:
+	if part_now == &"draw":
+		return "Run from dot to dot" if shape_i == 0 else "Run the shape on the board"
+	if part_now == &"punch":
+		return "Watch them drink" if st in [&"set", &"sip", &"smit"] else "Stand between the two ponies"
+	if peek > 0.0:
+		return "Remember which stool has what"
+	if mixes > 0:
+		return "Watch the presents move"
+	match quiz[question] if question >= 0 and question < quiz.size() else &"same":
+		&"shadow":
+			return "Match the shadow with E"
+		&"count":
+			return "Find the same number with E"
+		&"memory", &"mixed":
+			return "Pick the matching present: E"
+	return "Press E at the matching stool"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}
@@ -354,7 +403,12 @@ func _ask(kind: StringName) -> void:
 	shown.global_position = board_at + Vector3(0, 1.8, 0) + board_way * 0.4
 	shown.scale = Vector3(1.6, 1.6, 1.6)
 	if q == &"shadow":
-		tint(shown, Color(0.05, 0.04, 0.12), 0.0)
+		# (All of it: a tint left its own colors in it, and it was no shadow.)
+		var dark := StandardMaterial3D.new()
+		dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dark.albedo_color = Color(0.05, 0.04, 0.12)
+		for m: MeshInstance3D in shown.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = dark
 	elif q == &"memory" or q == &"mixed":
 		shown.visible = false
 		peek = PEEK

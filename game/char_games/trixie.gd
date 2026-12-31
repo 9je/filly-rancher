@@ -122,6 +122,7 @@ func demo(_d: float, st: float) -> void:
 		pony_act(&"rear")
 		magic(1.3)
 		say("Behold, the Great and Powerful!")
+		_hold = 1.4
 		_start_reveal(&"shuffle", 2)
 	elif _shown == 1 and state == &"pick":
 		_shown = 2
@@ -138,7 +139,12 @@ func demo(_d: float, st: float) -> void:
 func start_play() -> void:
 	if pony != null:
 		pony_to(slots[1] - toward * 1.6, 3.0)
+	_hold = 1.4
 	_start_reveal(&"shuffle", 3)
+
+
+## The first time it is held up longer: the ball was under its hat again before a stranger had seen that there was one (2026-12-31).
+var _hold := 0.0
 
 
 ## Anypony who has wandered on to her ground walks off it again (not somepony's own game, nor one who is
@@ -236,6 +242,20 @@ func make_easier() -> void:
 	turn_speed *= 0.6
 
 
+func act_word() -> String:
+	return "Lift"
+
+
+func count() -> String:
+	return "%d/%d" % [mini(found, ROUNDS), ROUNDS] if not big and phase == &"play" else ""
+
+
+func task() -> String:
+	if big:
+		return "Press E at the hiding tail"
+	return "Lift the ball's hat with E" if state == &"pick" and phase == &"play" else "Watch the ball's hat, then E"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}
@@ -287,7 +307,7 @@ func _lift(h: int) -> void:
 	lifted = h
 	var tw := hat.create_tween()
 	tw.tween_property(hat, "global_position", base + Vector3(0, 0.9, 0), 0.2).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.6)
+	tw.tween_interval(0.6 + _hold)
 	tw.tween_property(hat, "global_position", base, 0.2).set_ease(Tween.EASE_IN)
 	sound(&"card_flip", base)
 
@@ -309,7 +329,8 @@ func _run(delta: float) -> void:
 			else slots[slot_of[ball_hat]] + Vector3(0, 0.18, 0)
 	match state:
 		&"reveal":
-			if state_t >= 1.2:
+			if state_t >= 1.2 + _hold:
+				_hold = 0.0
 				state = &"swap_next"
 		&"swap_next":
 			if cheats_left > 0 and swaps_left <= 2 * cheats_left - 1:

@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## Redheart": impatient with troublemakers and gentle with the sick; Ponyville Hospital's nurse for "sudden stampedes to baking gone
 ## awry". (2026-12-30: it was the first part, the same three patients, and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const ITEMS: Array[StringName] = [&"bandage", &"medicine", &"splint"]
 const NAMES := ["Bandage!", "Medicine!", "Splint!"]
@@ -154,6 +155,10 @@ func _patient(secs: float, asks := true) -> void:
 	patients.append(p)
 	if asks:
 		_wants(p)
+		if phase == &"play" and not _shown_one:
+			# Your first one, wherever it lies.
+			_shown_one = true
+			LookHere.at(self, at)
 
 
 ## Up comes the picture of what it needs, and the light it lies in.
@@ -162,10 +167,25 @@ func _wants(p: Dictionary) -> void:
 	add_child(icon)
 	icon.global_position = (p.at as Vector3) + Vector3(0, 1.9, 0)
 	part(ITEMS[p.want], icon, Vector3.ZERO, 1.9)
+	# (In a bubble: a splint loose in the air was a thing lying about. Two rounds of strangers, 2026-12-31.)
+	for b: Array in [[Vector3(0, 0, -0.3), 0.78], [Vector3(-0.3, -0.86, -0.3), 0.15], [Vector3(-0.16, -1.1, -0.3), 0.09]]:
+		var m := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = b[1]
+		s.height = float(b[1]) * 2.0
+		m.mesh = s
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(1.0, 0.99, 0.95)
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		icon.add_child(m)
+		m.position = b[0]
+		m.scale.z = 0.06
 	icon.scale = Vector3.ONE * 0.01
 	icon.create_tween().tween_property(icon, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	p.icon = icon
-	p.cue = ground_cue(p.at, MINT, 1.1, 1.2)
+	p.cue = ground_cue(p.at, Color(1.0, 0.85, 0.3), 1.1, 1.2)
 	scene_cue(&"pop_up", -6.0, 1.3)
 
 
@@ -180,11 +200,14 @@ func _tend(delta: float) -> void:
 		n.rotation.z = 0.3 + sin(t * 3.0) * 0.06 + sin(t * 36.0) * 0.07 * bad
 		var icon: Node3D = p.icon
 		# Turned to you, and swaying: a thing it asks for, not a prize going round.
-		icon.rotation.y = atan2(player.global_position.x - icon.global_position.x, player.global_position.z - icon.global_position.z) + 0.3 * sin(t * 2.2)
+		# (To the lens, not to you: in her show it was a plate seen on its edge.)
+		var cam := get_viewport().get_camera_3d()
+		var eye := cam.global_position if cam != null else player.global_position
+		icon.rotation.y = atan2(eye.x - icon.global_position.x, eye.z - icon.global_position.z) + 0.3 * sin(t * 2.2)
 		icon.global_position = (p.at as Vector3) + Vector3(sin(t * 38.0) * 0.09 * bad, 1.9 + 0.08 * sin(t * 3.0), 0)
 		if (bad > 0.0) != bool(p.hot):
 			p.hot = bad > 0.0
-			GroundCueScript.set_color(p.cue as Decal, RED if p.hot else MINT)
+			GroundCueScript.set_color(p.cue as Decal, RED if p.hot else Color(1.0, 0.85, 0.3))
 		var s := 1.0 + 0.22 * bad * absf(sin(t * 7.0))
 		(p.cue as Node3D).scale = Vector3(s, 1, s)
 
@@ -261,6 +284,9 @@ func show_from() -> Vector3:
 
 
 var _lens_spot := Vector3.INF
+
+
+var _shown_one := false
 
 
 func start_play() -> void:
@@ -418,6 +444,28 @@ func hop_once(n: Node3D) -> void:
 	var tw := n.create_tween()
 	tw.tween_property(n, "global_position:y", y + 0.6, 0.16).set_ease(Tween.EASE_OUT)
 	tw.tween_property(n, "global_position:y", y, 0.16).set_ease(Tween.EASE_IN)
+
+
+func act_word() -> String:
+	return "Take"
+
+
+func count() -> String:
+	match part_now:
+		&"hush":
+			return "%d/%d" % [mini(pushes, pushes_need), pushes_need]
+		&"dose":
+			return "%d/%d" % [mini(caught, catch_need), catch_need]
+	return "%d/%d" % [mini(given, need), need] if phase == &"play" else ""
+
+
+func task() -> String:
+	match part_now:
+		&"hush":
+			return "Push the pink pony away"
+		&"dose":
+			return "Get the mattress under them"
+	return "Fetch what their bubble shows: E" if held < 0 or phase == &"show" else "Bring it to the matching bubble"
 
 
 func bot(want_win: bool) -> Dictionary:

@@ -66,7 +66,7 @@ func _say(text: String) -> void:
 	s.call("snd", "pop", (s.get("player") as Node3D).global_position, -4.0)
 	s.call("hint", text)
 	_busy = true
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	_busy = false
 
 
@@ -180,9 +180,9 @@ func _dance() -> void:
 	for k in 4:
 		(load("res://world/gala_crowd.gd") as GDScript).call("manner", s.call("visuals"), ["left", "right", "up", "down"][k], 0.45)
 		s.call("snd", "ding", player_at(), -4.0, 9.0, [1.0, 1.12, 1.26, 1.5][k])
-		await get_tree().create_timer(0.48).timeout
+		await get_tree().create_timer(0.48, false).timeout
 	s.call("hint", "TOO MANY LEGS")
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	_busy = false
 
 

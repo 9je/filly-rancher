@@ -18,6 +18,7 @@ extends "res://char_games/char_game.gd"
 ## and is not where she was a moment ago. We never see what is in the pram.
 ## (Playtest 2026-12-21 N53: his was the old hide, chase and press E. 2026-12-30: it was the bolts and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SHIELD := preload("res://shaders/shield_dome.gdshader")
 const PINK := Color(1.0, 0.45, 0.85)
 const GREEN := Color(0.45, 1.0, 0.35)
@@ -104,7 +105,7 @@ func _build() -> void:
 	first = by_tier(4, 5, 6)
 	need = first + by_tier(3, 4, 4)
 	flight = by_tier(3.0, 2.6, 2.2)
-	ground_cue(home, Color(PINK, 0.8), HIS_RING, 0.7)
+	_his_ring = ground_cue(home, Color(PINK, 0.8), HIS_RING, 0.7)
 	bubble = _dome(BUBBLE)
 	bubble.global_position = home + Vector3(0, 0.9, 0)
 	bubble.visible = false
@@ -220,9 +221,15 @@ func demo_reset() -> void:
 		_end_bolt(b, false)
 
 
+## His own circle, in his show only: with it there were a pink, a gold and a green one, and only the gold is where you stand.
+var _his_ring: Decal
+
+
 func start_play() -> void:
+	_his_ring.visible = false
 	demo_reset()
 	say("Be my shield!")
+	LookHere.at(self, home)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -802,6 +809,29 @@ func can_ask() -> bool:
 	return part_now == &"bolts" and super()
 
 
+func act_word() -> String:
+	return "Pick him"
+
+
+func count() -> String:
+	return "%d/%d" % [blocks, need] if part_now in [&"bolts", &"two"] else ""
+
+
+func task() -> String:
+	match part_now:
+		&"round", &"fire":
+			return "Watch which one is real"
+		&"which":
+			return "Press E at the real one"
+		&"pram", &"nap":
+			return "Stand between him and the pram"
+		&"long":
+			return "Push against the light beam"
+		&"over":
+			return "Watch the dome"
+	return "Shield him: stand in yellow rings"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _built or phase != &"play":
 		return {}
@@ -828,3 +858,23 @@ func bot(want_win: bool) -> Dictionary:
 		to = mid + from.normalized().slerp(way, 0.4).normalized() * 3.0 if absf(from.normalized().dot(way)) < 0.98 \
 			else mid + from.rotated(Vector3.UP, 1.0).normalized() * 3.0
 	return {"to": to if flat(to, player.global_position) > 0.3 else Vector3.INF}
+
+
+const FIRST_LOOK := 3.0
+
+
+## Him, the edge the first bolt comes from and the ring to stand in, past your own shoulder: neither was in the picture (2026-12-31).
+func play_shot() -> Array:
+	if part_now != &"bolts" or bolts.is_empty() and not has_meta(&"look_a"):
+		return []
+	if play_t >= FIRST_LOOK:
+		return []
+	# (From the side: the bolt, the ring it comes over, and him.)
+	if not has_meta(&"look_a"):
+		var way := _way(float(bolts[0].ang))
+		var across := way.cross(Vector3.UP)
+		set_meta(&"look_a", home + way * 2.8)
+		set_meta(&"look_b", across if across.dot(player.global_position - home) >= 0.0 else -across)
+	shot_fades = false
+	var on: Vector3 = get_meta(&"look_a")
+	return [on + (get_meta(&"look_b") as Vector3) * 8.0 + Vector3(0, 4.2, 0), on + Vector3(0, 0.8, 0)]

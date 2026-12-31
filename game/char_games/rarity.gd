@@ -25,6 +25,7 @@ extends "res://char_games/char_game.gd"
 ## not. In the show the bush is a bush, and a dog is in it.)
 ## (Before 2026-12-25: five lights on the grass and a magpie. The digging, her lights and the thief who doubles back stay.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SmashScript := preload("res://world/smash.gd")
 const SpikeScript := preload("res://world/spike_actor.gd")
 const CUTS: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart"]
@@ -313,7 +314,7 @@ func _new_spot(big: bool, at := Vector3.INF) -> void:
 	var n := model(&"dg_armful", at + Vector3(0, -0.75, 0), 1.35 if big else 0.78)
 	n.rotation.y = _seed.randf() * TAU
 	n.visible = false
-	var cue := ground_cue(at, GOLD if big else HERS, 1.35 if big else 0.95, 2.0)
+	var cue := ground_cue(at, Color(1.0, 0.85, 0.3), 1.35 if big else 0.95, 2.0)
 	cue.visible = false
 	spots.append({"at": at, "node": n, "cue": cue, "big": big, "left": 3 if big else 1, "t": -1.0, "of": 3 if big else 1})
 
@@ -428,7 +429,7 @@ func _tip_out(delta: float) -> void:
 	got += 1
 	if _spike_does == &"idle":
 		_spike_do(&"cheer")
-		get_tree().create_timer(1.4).timeout.connect(func() -> void:
+		get_tree().create_timer(1.4, false).timeout.connect(func() -> void:
 			if is_instance_valid(self) and _spike_does == &"cheer":
 				_spike_do(&"idle"))
 
@@ -481,7 +482,7 @@ func demo(delta: float, s: float) -> void:
 		1:
 			if s > 0.9:
 				_demo = 2
-				ground_cue(dig, HERS, 1.0, 2.2).set_meta(&"demo", true)
+				ground_cue(dig, Color(1.0, 0.85, 0.3), 1.0, 2.2).set_meta(&"demo", true)
 				glint(dig + Vector3(0, 0.8, 0), HERS)
 				_spike_face(dig)
 				_spike_do(&"run")
@@ -547,7 +548,7 @@ func demo(delta: float, s: float) -> void:
 				pony_face(player.global_position)
 				magic(1.6)
 				for i in spots.size():
-					get_tree().create_timer(0.25 * i).timeout.connect(_light_i.bind(i))
+					get_tree().create_timer(0.25 * i, false).timeout.connect(_light_i.bind(i))
 		7:
 			var k := clampf((s - _at_t - 2.2) / 0.5, 0.0, 1.0)
 			spike.global_position = on_ground(_spike_from.lerp(_spike_spot(), k)) + Vector3(0, 0.5 * sin(k * PI), 0)
@@ -581,6 +582,7 @@ func start_play() -> void:
 		spike.global_position = _spike_spot()
 		_spike_face(c)
 	pony_to(stand, 3.0)
+	LookHere.at(self, cart_at.lerp(_nearest_spot(player.global_position).get("at", c), 0.6))
 
 
 func _go(to: StringName) -> void:
@@ -1426,6 +1428,35 @@ func make_easier() -> void:
 
 func hint_point() -> Vector3:
 	return spots[0].at if not spots.is_empty() else Vector3.INF
+
+
+func act_word() -> String:
+	if st == &"bush":
+		return "Reach in"
+	return "Dig" if _stuck_paw().is_empty() else "Stomp"
+
+
+func count() -> String:
+	if phase != &"play" or st in [&"heist", &"home", &"bush", &"run"]:
+		return ""
+	return "%d/%d" % [mini(given, give_need), give_need] if st == &"whine" else "%d/%d" % [mini(got + mine.size(), need), need]
+
+
+func task() -> String:
+	if phase == &"show":
+		return "Dig up glowing gems with E"
+	match st:
+		&"bush":
+			return "Reach into the bush with E"
+		&"run":
+			return "Catch the gem thief"
+		&"whine":
+			return "Take the gems from the paws"
+		&"heist", &"home":
+			return "Watch the cart"
+	if not _stuck_paw().is_empty():
+		return "Stomp the paw with E"
+	return "Dig up glowing gems with E" if mine.is_empty() else "Take your gems to the cart"
 
 
 func bot(want_win: bool) -> Dictionary:

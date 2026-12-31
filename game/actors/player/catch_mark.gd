@@ -19,6 +19,8 @@ var _t := 0.0
 ## How far each heart is up out of the way of what she is saying.
 var _up: Array[float] = []
 static var _mat: ShaderMaterial
+## In somepony's game there are no hearts: who is meant is plain by now, and they lay over the line that says what to do (ranch.gd).
+static var hushed := false
 
 
 ## `who`: every pony you may win now. Call it each frame; it only sorts them now and then.
@@ -32,7 +34,7 @@ func follow(player: Node3D, who: Callable, delta: float) -> void:
 		if i < _on.size() and is_instance_valid(_on[i]):
 			n = _on[i]
 		# (Nor over a slumber party: world/home_slumber.gd.)
-		_marks[i].visible = n != null and n.is_visible_in_tree() and PlaceSign.under == Vector3.INF
+		_marks[i].visible = n != null and n.is_visible_in_tree() and PlaceSign.under == Vector3.INF and not hushed
 		if _marks[i].visible:
 			# A little bigger far away, so it is still a heart at thirty metres.
 			var k := clampf(player.global_position.distance_to(n.global_position) / 11.0, 1.0, 3.0)

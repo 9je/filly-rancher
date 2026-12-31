@@ -763,6 +763,9 @@ func _wake() -> void:
 ## While the film runs nothing else moves them.
 func _film_heads() -> void:
 	while state == UP and is_inside_tree():
+		if Cinematic.held:
+			await get_tree().process_frame
+			continue
 		var delta := get_process_delta_time()
 		_t += delta
 		_sunk = move_toward(_sunk, _to_sunk, delta * 0.8)
@@ -1237,7 +1240,7 @@ func _drop_hat(over: bool) -> void:
 		var r: Object = ranch.get("_rig")
 		if r != null:
 			r.call("stand_back", 5.4)
-			get_tree().create_timer(4.5).timeout.connect(func() -> void:
+			get_tree().create_timer(4.5, false).timeout.connect(func() -> void:
 				if state == OFF and is_instance_valid(r):
 					r.call("stand_back", 0.0))
 		BarkScript.game_line(player, "You can get off now.", 2.6))

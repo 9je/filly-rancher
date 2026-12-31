@@ -214,21 +214,21 @@ func _tutorial_request(id: String, kind: int, reward_bits: int, text: String) ->
 	return _blank_request(id, kind, reward_bits, "", 0, text)
 
 
-## THE CHECKLIST THE HUD PINS. The three tutorial requests that are on this board and have
-## not been claimed, in seeded order, as flat rows.
+## THE CHECKLIST THE HUD PINS. The three tutorial requests on this board, in seeded order, as flat rows, until all three are paid.
 ##
-## A FINISHED ONE STAYS PINNED UNTIL IT IS CLAIMED, deliberately: "done" is the thing the
-## player did and "paid" is the bits arriving, and a row that vanished the moment it was
-## satisfied would take the reward off the screen before she saw it land.
+## A FINISHED ONE STAYS, TICKED: it is paid in the same call that finishes it, so with only the open ones here the icons went away one
+## after another without a tick, and a stranger to the game did not know what they had been (2026-12-31).
 ##
 ## AN EMPTY ANSWER IS THE NORMAL LATE GAME STATE, and the HUD draws nothing at all for it.
 func tutorial_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var open := false
 	for id: String in TUTORIAL_IDS:
 		for r in _requests:
 			var req: Dictionary = r
-			if String(req.get("id", "")) != id or bool(req.get("paid", false)):
+			if String(req.get("id", "")) != id:
 				continue
+			open = open or not bool(req.get("paid", false))
 			out.append({
 				"id": id,
 				"text": String(_worded(req)["text"]),
@@ -236,7 +236,7 @@ func tutorial_rows() -> Array[Dictionary]:
 				"paid": bool(req.get("paid", false)),
 				"reward_bits": int(req.get("reward_bits", 0)),
 			})
-	return out
+	return out if open else ([] as Array[Dictionary])
 
 
 func _blank_request(id: String, kind: int, reward_bits: int, reward_food: String,

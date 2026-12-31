@@ -7,6 +7,7 @@ extends "res://char_games/char_game.gd"
 ## that stand right round the thing you may not touch.
 ## SHOW: she rams the boulder herself and flattens a stack. No button: your run is the shove.
 
+const LookHere := preload("res://world/look_here.gd")
 const FIELD := 6.3
 const BALL := 0.7
 const HOLDER := 1.45
@@ -373,7 +374,7 @@ func demo(delta: float, st: float) -> void:
 	elif _demo == 3 and st >= 3.9:
 		_demo = 4
 		pony_face(egg_at)
-		say("Not Holder's Boulder, though.")
+		say("But NEVER the fenced one.")
 		pony_to(seat, 5.0)
 
 
@@ -382,6 +383,7 @@ func start_play() -> void:
 	if flat(ball_at, ball_home) > 0.4:
 		_hop_home()
 	_set_again()
+	LookHere.at(self, ball_at)
 
 
 ## The show's stack back up for you.
@@ -476,6 +478,16 @@ func make_easier() -> void:
 
 var _bot_way := 0.0
 var _bot_go := false
+
+
+func count() -> String:
+	return "%d/%d" % [stacks.filter(func(s: Dictionary) -> bool: return not s["up"]).size(), stacks.size()] if phase == &"play" and not stacks.is_empty() else ""
+
+
+func task() -> String:
+	if phase == &"play" and wave_i > 0 and wave_i + 1 >= waves.size():
+		return "Hit stacks, not the fenced rock"
+	return "Run into the boulder, hit stacks"
 
 
 func bot(want_win: bool) -> Dictionary:

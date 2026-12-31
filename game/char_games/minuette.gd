@@ -15,6 +15,7 @@ extends "res://char_games/char_game.gd"
 ## bow, pink streamers, balloons, paper hats, and Pinkie Pie, the "secret weapon", out of nowhere. 1,729 days.
 ## Ours: Moon Dancer's glasses have no tape, the camera is a big old one on legs (Spike's was a small gray one).
 
+const LookHere := preload("res://world/look_here.gd")
 const RED := Color(1.0, 0.13, 0.12)
 const GREEN := Color(0.35, 1.0, 0.4)
 const YELLOW := Color(1.0, 0.85, 0.3)
@@ -285,6 +286,8 @@ func _corners(color: Color) -> void:
 		var up := k < 2
 		var c := corners[k]
 		c.global_position = frame + facing * 0.75 + s * (wide * 0.5) * l + Vector3(0, high + (tall if up else 0.12), 0)
+		# (Till the glass is running they frame nothing: four red bars in the air. Only the moon has you choose by them.)
+		c.visible = st != &"ask" or stage == 1
 		var x := s * -l
 		var y := Vector3.UP * (1.0 if up else -1.0)
 		c.global_basis = Basis(x, y, x.cross(y))
@@ -455,6 +458,7 @@ func start_play() -> void:
 	spot.visible = false
 	pony_to(her_mark(), 5.0)
 	_ask()
+	LookHere.at(self, cam.global_position)
 
 
 # --- the round ---------------------------------------------------------------------------
@@ -472,6 +476,7 @@ func _ask() -> void:
 		fill.queue_free()
 		fill = null
 	_put_cam(_cam_spot())
+	_corners(RED)
 	here.visible = true
 	here.global_position = on_ground(cam.global_position + facing * 0.9)
 
@@ -499,11 +504,20 @@ func _secs() -> float:
 	return s - 0.2 * tier + (0.6 if eased else 0.0)
 
 
+var _first_run := true
+var _look_till := 0.0
+
+
 func _run() -> void:
 	_to(&"run")
 	here.visible = false
 	ahead.visible = false
 	spot.visible = false
+	if _first_run:
+		# You stood at the camera, with your back to the place.
+		_first_run = false
+		_look_till = play_t + 1.6
+		LookHere.at(self, your_mark())
 	fill = drop_cue(your_mark(), true, NEAR_MARK + (0.25 if stage == 3 else 0.0))
 	for d: Node in [fill] + fill.find_children("*", "Decal", true, false):
 		if d is VisualInstance3D:
@@ -610,7 +624,7 @@ func _to_the_lens(you: bool) -> void:
 
 ## Laughing starts when the picture has been taken, not in it.
 func _after_it(act_: StringName) -> void:
-	await get_tree().create_timer(0.12).timeout
+	await get_tree().create_timer(0.12, false).timeout
 	if is_inside_tree() and is_instance_valid(player):
 		burst(player.global_position + Vector3(0, 1.4, 0), YELLOW, 8, 0.05)
 		pony_act(act_)
@@ -977,6 +991,12 @@ func play_shot() -> Array:
 	# In your place: you see the three of you as the camera does.
 	if stage != 2 and (st == &"run" and in_it() and (high > 0.0 or player_speed() < 0.9) or st == &"look" and _last_ok):
 		return [cam.global_position + Vector3(0, 2.45, 0) + facing * 0.5, frame + Vector3(0, 1.0 + high * 0.5, 0)]
+	if st == &"ask" and good == 0:
+		return LookHere.opening(self, cam.global_position)
+	if st == &"run" and _look_till > play_t:
+		# (From over the camera, as it looks: she stood before the ring.)
+		shot_fades = false
+		return [cam.global_position - facing * 5.0 + Vector3(0, 4.6, 0), your_mark() + Vector3(0, 0.4, 0)]
 	return []
 
 
@@ -1003,6 +1023,25 @@ func make_easier() -> void:
 
 
 # --- the bot -----------------------------------------------------------------------------
+
+func act_word() -> String:
+	return "Start"
+
+
+func count() -> String:
+	return "%d/%d" % [_chase, need] if stage == 2 else ""
+
+
+func task() -> String:
+	if stage == 2:
+		return "Follow it, stand in red corners"
+	match st:
+		&"run":
+			return "Jump in the ring at flash" if high > 0.0 else "Freeze in the yellow ring"
+		&"look", &"reveal", &"album":
+			return "Look at your picture"
+	return "E when the walking pony fits" if stage == 1 and turn_kind == &"moon" else "Press E and run into picture"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if cam == null:

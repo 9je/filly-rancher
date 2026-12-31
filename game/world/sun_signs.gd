@@ -66,6 +66,10 @@ func notice(place: String) -> void:
 	var seen: Array = (story.call("get_var", "suns_seen", []) as Array).duplicate()
 	if seen.has(place):
 		return
+	# (Not on the first day: "That sun again." of a sun nopony had looked at yet, in the minute you wonder what to do next.)
+	var world: Object = ranch.get("_world")
+	if world != null and int(world.call("cycle_index")) < 1:
+		return
 	seen.append(place)
 	story.call("set_var", "suns_seen", seen)
 	SceneSound.play(ranch, &"acres_tune", -4.0)

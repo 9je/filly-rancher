@@ -193,6 +193,11 @@ func _equals(at: Vector3) -> void:
 func _streak(delta: float) -> void:
 	var k := clampf(st_t / FLY, 0.0, 1.0)
 	_glint_t -= delta
+	# (A bright head on it: which end was the end nobody could say. It is gone once it is down.)
+	if _head == null:
+		_head = glow_sprite(&"star", from, 2.4, Color(1.0, 0.95, 0.7))
+	_head.visible = k < 1.0
+	_head.global_position = _along(k)
 	if k < 1.0:
 		while _glint_t <= 0.0:
 			_glint_t += 0.016
@@ -211,11 +216,15 @@ func _along(k: float) -> Vector3:
 	return from.lerp(spots[true_i], k) + Vector3(0, 1.0 + 1.5 * sin(k * PI) - 0.6 * k, 0)
 
 
+var _head: Sprite3D
+
+
 func _bit(at: Vector3, color: Color) -> void:
 	var s := glow_sprite(&"star", at + Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12), randf_range(-0.12, 0.12)),
 		randf_range(0.4, 0.75), color)
 	var tw := s.create_tween()
-	tw.tween_property(s, "scale", Vector3.ZERO, 0.6)
+	# (Her first one hangs there: you are to see what a trail is. It was gone before a stranger had found her, 2026-12-31.)
+	tw.tween_property(s, "scale", Vector3.ZERO, 2.4 if phase == &"show" or hits + misses == 0 else 0.6)
 	tw.tween_callback(s.queue_free)
 
 
@@ -532,9 +541,23 @@ func _make_room(delta: float) -> void:
 	player.global_position = p
 
 
+var _open_way := Vector3.ZERO
+var _open_look := Vector3.INF
+
+
 func play_shot() -> Array:
 	var up := Vector3.UP
 	shot_fades = false
+	if _mode == &"tag" and hits + misses == 0:
+		# (Her five places are all round you: strangers saw two rings, no pony and no trail, 2026-12-31.)
+		if _open_way == Vector3.ZERO:
+			_open_way = ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
+			if _open_way == Vector3.ZERO:
+				_open_way = Vector3.BACK
+		# (On her, and then along with her trail to where it comes down.)
+		var to := spots[true_i].lerp(from, 0.35) if st == &"fly" else pony.global_position
+		_open_look = to if _open_look == Vector3.INF else _open_look.lerp(to, 1.0 - exp(-3.0 * get_process_delta_time()))
+		return [on_ground(c + _open_way * 10.5) + up * 5.4, _open_look.lerp(c, 0.3) + up * 0.8]
 	if _mode == &"spell":
 		var way := ((c - _her) * Vector3(1, 0, 1)).normalized()
 		if sub == &"rises" or sub == &"hush" and sub_t > 0.5:
@@ -606,6 +629,28 @@ func _exit_tree() -> void:
 			fly.done()
 		pony.visible = true
 	super()
+
+
+func count() -> String:
+	match _mode:
+		&"tag":
+			return "%d/%d" % [mini(hits, need), need]
+		&"two":
+			return "%d/%d" % [clampi(hits - need, 0, twos), twos]
+	return ""
+
+
+func task() -> String:
+	match _mode:
+		&"two":
+			return "Follow color, not the gray trail"
+		&"spell":
+			return "Watch her spell"
+		&"again":
+			return "Run where she went before"
+		&"kite":
+			return "Look at her kite"
+	return "Run where her trail lands"
 
 
 func bot(want_win: bool) -> Dictionary:

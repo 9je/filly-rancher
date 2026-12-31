@@ -236,7 +236,7 @@ func test_with_spikes_plan_on_the_wall_nopony_is_taken_up_there() -> void:
 	s.flags = ["heist_end"]
 	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Find her a real family")
 	s.route = "steward"
-	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Take her to Sunny Acres")
+	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Find her a home at Sunny Acres")
 
 
 ## Owner 2026-12-24: "how are we supposed to get the good ending if we have to kill ponies to move forward".
@@ -270,14 +270,14 @@ func test_after_the_cart_the_trail_does_not_send_her_up() -> void:
 	assert_eq(String(Objective.current(s).words), "Hammering, in your barn")
 
 
-## human_days.gd day 2, 2026-12-27: "Walk her home" to pens that were all full, for ten minutes, beside a free plot.
+## human_days.gd day 2, 2026-12-27: "Walk her to a pen" to pens that were all full, for ten minutes, beside a free plot.
 func test_with_every_pen_full_the_card_says_what_makes_room() -> void:
 	var s := {"friends": true, "flags": ["tour_on", "tour_done"], "pens": 1, "penned": 3, "bag": 2, "bits": 40, "pen_cost": 150, "gems": 2}
 	var said := func(way: StringName) -> Array:
 		s["pen_way"] = way
 		var o: Dictionary = ObjectiveScript._friends_loop(s)
 		return [StringName(o.goal), String(o.words)]
-	assert_eq(said.call(&"room"), [&"pens", "Walk her home"])
+	assert_eq(said.call(&"room"), [&"pens", "Walk her to a pen"])
 	assert_eq(said.call(&"free"), [&"pens", "Pens full: build a free one"])
 	assert_eq(said.call(&"bigger"), [&"pens", "Pens full: make one bigger"])
 	assert_eq(said.call(&"clear"), [&"pens", "Pens full: clear a plot"])

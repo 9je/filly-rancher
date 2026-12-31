@@ -60,7 +60,7 @@ static func play(ranch: Node3D, player: Node3D, statue: Node3D, set_name: String
 				ranch.add_child(p)
 				p.global_position = at + Vector3(0, 0.4 if i < 4 else 2.4, 0)
 				p.emitting = true
-				ranch.get_tree().create_timer(3.0).timeout.connect(p.queue_free))
+				ranch.get_tree().create_timer(3.0, false).timeout.connect(p.queue_free))
 		tw.tween_property(statue, "scale", Vector3(1.08, 0.86, 1.08), 0.07)
 		tw.tween_property(statue, "scale", Vector3.ONE, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	await Cinematic.shared(ranch.get_tree()).play([

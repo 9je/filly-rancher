@@ -572,7 +572,7 @@ func _eats(i: int) -> void:
 	_size += 0.22
 	_wait = 1.1
 	_snd("improve/chomp_%d.wav" % (1 + eaten.size() % 3), _it.global_position, 2.0)
-	get_tree().create_timer(0.55).timeout.connect(func() -> void:
+	get_tree().create_timer(0.55, false).timeout.connect(func() -> void:
 		if part == "lead":
 			_burp(0.75 - 0.05 * eaten.size()))
 	_splat(_it.global_position + Vector3(0, _size, 0), 14, 4.0)

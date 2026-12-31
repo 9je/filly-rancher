@@ -9,6 +9,7 @@ extends "res://char_games/char_game.gd"
 ## sings. She opens her mouth for it. In the chorus the notes that are not called are small.
 ## (2026-12-22: it was the three notes and no more, and the pads were flat rings nobody saw.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 ## As wide as the pad ever glows (1.1 left its bright edge counting for nothing).
 const PAD_R := 1.5
@@ -189,9 +190,26 @@ func demo_focus() -> Vector3:
 	return ((pads[1] as Node3D).global_position + pony.global_position) * 0.5 + Vector3(0, 0.9, 0)
 
 
+## Your first go begins on all three pads and her, from your side of them.
+const OPENS := 2.4
+
+
+func play_shot() -> Array:
+	if stage > 0 or play_t > OPENS:
+		return []
+	shot_fades = false
+	var mid := (pads[1] as Node3D).global_position
+	var way := ((mid - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	return [on_ground(mid + way * 7.0) + Vector3(0, 4.9, 0), mid.lerp(pony.global_position, 0.2) + Vector3(0, 0.6, 0)]
+
+
 func start_play() -> void:
 	for k in 3:
 		_lit(k, false)
+	# (Off the notes: you began upon the yellow one, and it was the one you were on, or the one to go to? 2026-12-31)
+	var mid := (pads[1] as Node3D).global_position
+	if _pad_under() >= 0:
+		LookHere.stand(self, on_ground(mid + ((mid - pony.global_position) * Vector3(1, 0, 1)).normalized() * (pad_r + 1.4)), mid)
 	_your_turn()
 	pony_face(player.global_position)
 
@@ -374,6 +392,16 @@ func reset_round() -> void:
 func make_easier() -> void:
 	pad_r = PAD_R * 1.25
 	beat_len *= 1.4
+
+
+func count() -> String:
+	return "%d/%d" % [mini(next, tune.size()), tune.size()] if phase == &"play" and replay_t < 0.0 and stage < 2 else ""
+
+
+func task() -> String:
+	if phase == &"show" or replay_t >= 0.0:
+		return "Watch which notes she sings"
+	return "Step on the note that lights" if stage == 2 else "Step on them in her order"
 
 
 func bot(want_win: bool) -> Dictionary:

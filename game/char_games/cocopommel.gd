@@ -14,6 +14,7 @@ extends "res://char_games/char_game.gd"
 ## Rarity the one thing she made for herself.)
 ## (2026-12-22: it was run up and press E, nine seconds.)
 
+const LookHere := preload("res://world/look_here.gd")
 const NEARLY := 2.6
 const UNDER := 1.35
 const SCARF := Color(0.35, 0.8, 0.85)
@@ -106,12 +107,12 @@ func _build() -> void:
 	for k in 5:
 		var c := SCARF if k % 4 != 0 else Color(1.0, 0.55, 0.7)
 		var sg := part(&"scarf_seg", scarf, Vector3(0, 0, 0.46 * k))
-		tint(sg, c, 0.12)
+		tint(sg, c, 0.45)
 		if k % 4 == 0:
 			# Tassels at both ends.
 			var fr := part(&"scarf_fringe", sg, Vector3(0, 0, -0.25 if k == 0 else 0.25))
 			fr.rotation.y = PI if k == 0 else 0.0
-			tint(fr, c, 0.12)
+			tint(fr, c, 0.45)
 		segs.append(sg)
 	for k in 14:
 		var s := model(&"wind_curl", Vector3.ZERO)
@@ -119,7 +120,7 @@ func _build() -> void:
 		s.look_at(s.global_position + wind, Vector3.UP) if s.is_inside_tree() else null
 		streaks.append(s)
 		_reset_streak(s, rng.randf() * 20.0)
-	rest_ring = marker(home, Color(0.6, 0.95, 1.0))
+	rest_ring = marker(home, Color(1.0, 0.85, 0.3))
 	rest_ring.scale = Vector3(1.2, 1, 1.2)
 	rest_ring.visible = false
 	shadow = ground_paint(home, Color(0.05, 0.12, 0.2, 0.75), 1.0)
@@ -160,6 +161,9 @@ func _lift(dist_m: float, shy := Vector3.ZERO) -> void:
 		wind = -wind
 		tgt = fly_from + wind * dist_m + side
 	fly_to = open_spot(tgt, 0.8, 4.0)
+	# (Lit from the moment it is off: strangers took it for a ribbon in the grass, 2026-12-31.)
+	rest_ring.visible = true
+	rest_ring.global_position = on_ground(fly_to) + Vector3(0, 0.05, 0)
 	sound(&"ui_move", fly_from)
 
 
@@ -219,7 +223,7 @@ func _scarf(delta: float) -> void:
 				st = &"rest"
 				st_t = 0.0
 				rest_ring.visible = true
-				rest_ring.global_position = on_ground(scarf.global_position) + Vector3(0, 0.05, 0) + scarf.global_basis.z * 0.9
+				rest_ring.global_position = on_ground(scarf.global_position) + Vector3(0, 0.05, 0) + scarf.global_basis.z * 0.4
 		&"rest":
 			pass
 		&"kite":
@@ -248,6 +252,7 @@ func demo(delta: float, s: float) -> void:
 
 func start_play() -> void:
 	say("My scarf!")
+	LookHere.at(self, scarf.global_position)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -563,6 +568,21 @@ func make_easier() -> void:
 	fly_len = 1.5
 
 
+func count() -> String:
+	return "%d/%d" % [mini(_on_you, by_tier(3, 4, 5)), by_tier(3, 4, 5)] if st == &"hats" else ""
+
+
+func task() -> String:
+	match st:
+		&"kite":
+			return "Stand under the falling scarf"
+		&"hats":
+			return "Stand under every falling hat"
+		&"yours", &"caught":
+			return "Take the scarf to her"
+	return "Run and catch the flying scarf"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if scarf == null or phase == &"show":
 		return {}
@@ -578,3 +598,7 @@ func bot(want_win: bool) -> Dictionary:
 			return {"to": shadow.global_position if st_t < RISE + fall_len * 0.5 else drift_to}
 		return {"to": drift_to + (drift_to - home).normalized() * 4.0}
 	return {"to": scarf.global_position}
+
+
+func play_shot() -> Array:
+	return LookHere.opening(self, scarf.global_position) if is_instance_valid(scarf) and st in [&"worn", &"fly", &"rest", &"warn"] else []

@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## SHOW: he gets behind the first chicken and drives it into the coop.
 ## (2026-12-22: it was three plain hens and no more. 2026-12-30: and the same Gladys every time.)
 
+const LookHere := preload("res://world/look_here.gd")
 const GLADYS := 4.4
 const RUSH := 9.0
 const NEED := 2
@@ -133,6 +134,7 @@ func demo(delta: float, st: float) -> void:
 func start_play() -> void:
 	if not penned[0]:
 		_pen(0)
+	LookHere.at(self, door)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -186,6 +188,24 @@ func make_easier() -> void:
 	flee_speed = 2.2
 	lock = 0.6
 	stare_len = 1.8
+
+
+func act_word() -> String:
+	return "Stamp" if g_state == &"hear" else "Shoo"
+
+
+func count() -> String:
+	return "%d/%d" % [got, NEED] if g_state == &"" else ""
+
+
+func task() -> String:
+	if g_state == &"":
+		return "Get behind hens: E shoos home"
+	if turn_kind == &"gladys":
+		return "Dodge so she hits the coop"
+	if g_state == &"hatch":
+		return "Watch the hen"
+	return "Get away from the hay!" if g_state == &"rush" else "Go behind hay, stamp with E"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -545,6 +565,11 @@ func hint_point() -> Vector3:
 
 ## Her coming, and her going in and out: seen from where there is room to see it.
 func play_shot() -> Array:
+	if g_state == &"" and got == 0:
+		# (The hens and where they are to go, in one picture, from behind the hens.)
+		# (From well behind the hens: they run off from you, and were under the edge of it.)
+		var hens := (chicks[1].global_position + chicks[2].global_position) * 0.5
+		return LookHere.wide(self, hens - _flat(door - hens) * 3.0, door, 2.8)
 	if gladys == null:
 		return []
 	if g_state == &"hatch" and g_t > 0.9:

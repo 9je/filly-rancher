@@ -317,7 +317,7 @@ func _sparkle(at: Vector3, colors: Array[Color]) -> void:
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 
 
 static func _bullseye() -> ImageTexture:

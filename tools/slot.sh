@@ -5,6 +5,13 @@
 # waits till nobody else runs and lets nobody else begin. At the desk (scratchpad/OWNER_PLAYING) tools/quiet.sh takes over.
 S=/home/admin/Documents/filly-rancher/scratchpad/slots; N=${SLOTS:-4}; mkdir -p "$S"
 say() { echo "slot: $* ($(date +%T))" >&2; }
+# A picture is waiting for its 12 GB (gpu_run.sh): nobody new begins till it runs, for ten minutes at most.
+film_waits() {
+	local l; l=$(tail -40 "$S/../away.log" 2>/dev/null | grep -E " (START|DONE|BACK) " | tail -1)
+	case "$l" in *" START "*) ;; *) return 1;; esac
+	ps -eo args= | grep -q "[-]-display-driver wayland" && return 1
+	[ -n "$(find "$S/../away.log" -mmin -10)" ]
+}
 free() { awk '/^MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 exec 7>"$S/gate"
 if [ -n "${SLOT_ALONE:-}" ]; then
@@ -13,6 +20,7 @@ if [ -n "${SLOT_ALONE:-}" ]; then
 	say "alone"; exec nice -n 5 "$@"
 fi
 while true; do
+	while film_waits; do sleep 4; done
 	flock -s 7
 	for i in $(seq "$N"); do
 		exec 9>"$S/$i"

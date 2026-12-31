@@ -35,3 +35,19 @@ func test_never_in_the_way() -> void:
 				seen += 1
 		assert_gt(worst, 1.3, "lens %.1f m back: she was %.2f m from the line to you" % [back, worst])
 		assert_gt(seen, 4200, "lens %.1f m back: and you see her most of the time (%d of 5940)" % [back, seen])
+
+
+func test_she_picks_up_speed() -> void:
+	var w: Node3D = autofree(Shift.new())
+	var g := StageActor.new()
+	g.set_process(false)
+	add_child_autofree(g)
+	w.set("guide", g)
+	var was := 0.0
+	for i in 200:
+		var from := g.global_position
+		w.call("_flies", from.lerp(Vector3(40, 0, 0), 0.05), 1.0 / 60.0)
+		var v := from.distance_to(g.global_position) * 60.0
+		assert_lt(v - was, 0.6)
+		was = v
+	assert_gt(g.global_position.x, 30.0, "and gets there")

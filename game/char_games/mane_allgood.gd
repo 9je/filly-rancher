@@ -10,6 +10,7 @@ extends "res://char_games/char_game.gd"
 ## THE RIDE STAYS ON GROUND THAT WAS LOOKED AT (owner: "tough to beat with environment"): straight in from its
 ## bush, then round the middle, on a ring as wide as there is room for; with no room it bucks on the spot.
 
+const LookHere := preload("res://world/look_here.gd")
 const PicturesScript := preload("res://systems/pictures.gd")
 const Wolf := preload("res://world/timber_wolf.gd")
 
@@ -175,6 +176,10 @@ func demo_focus() -> Vector3:
 	return spots[0].lerp(c, 0.4) + Vector3(0, 0.7, 0) if not spots.is_empty() else super()
 
 
+func show_from() -> Vector3:
+	return LookHere.over(self, demo_focus(), 7.0, 3.6) if not spots.is_empty() else Vector3.INF
+
+
 # --- the wolf -----------------------------------------------------------------------------
 
 ## A wolf's print, dark and pressed in: a pad and four toes.
@@ -199,7 +204,7 @@ static func _draw_print() -> Array:
 func _stamp(at: Vector3, way: Vector3) -> void:
 	_foot += 1
 	var side := Vector3(-way.z, 0, way.x) * (0.24 if _foot % 2 == 0 else -0.24)
-	var d := ground_paint(at + side, Color(0.2, 0.12, 0.05, 0.95), 0.34)
+	var d := ground_paint(at + side, Color(0.16, 0.08, 0.02, 1.0), 0.44)
 	d.texture_albedo = _print()
 	d.rotation.y = atan2(-way.x, -way.z)
 	d.add_to_group(&"wolf_prints")
@@ -340,6 +345,9 @@ func _run(delta: float) -> bool:
 			_shiver(in_i)
 			return true
 		_stamp(q[0], q[1])
+		if is_instance_valid(_print_cue):
+			_print_cue.visible = finds == 0
+			_print_cue.global_position = on_ground(q[0])
 	return false
 
 
@@ -391,12 +399,20 @@ func demo(delta: float, s: float) -> void:
 
 # --- play ---------------------------------------------------------------------------------
 
+## The newest print, lit: that way (the first time only; after that you know).
+var _print_cue: Node3D
+
+
 func start_play() -> void:
 	finds = 0
 	if _show < 4:
 		_bolt()
 	elif st != &"run":
 		st = &"hid"
+	var q := _along(_gone) if st == &"run" else []
+	_print_cue = marker(q[0] if not q.is_empty() else c)
+	_print_cue.visible = not q.is_empty()
+	LookHere.at(self, _print_cue.global_position)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -642,6 +658,16 @@ func hint_point() -> Vector3:
 
 # --- bot ----------------------------------------------------------------------------------
 
+func count() -> String:
+	return "%d/%d" % [finds, FINDS + 1] if not st in [&"up", &"ride", &"calm"] else ""
+
+
+func task() -> String:
+	if st in [&"up", &"ride", &"calm"]:
+		return "Lean away from the tilt"
+	return "Track the pup: follow paw prints"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _built or phase != &"play":
 		return {}
@@ -663,3 +689,8 @@ func bot(want_win: bool) -> Dictionary:
 				_bot_wrong = i
 				break
 	return {"to": spots[_bot_wrong]}
+
+
+## The prints as they land, past your own shoulder (they were smudges under your own saddlebag: 2026-12-31).
+func play_shot() -> Array:
+	return LookHere.opening(self, _print_cue.global_position, 3.0) if is_instance_valid(_print_cue) and finds == 0 and st in [&"run", &"hid"] else []

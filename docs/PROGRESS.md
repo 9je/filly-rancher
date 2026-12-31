@@ -2,7 +2,7 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
-## RESUME HERE (2026-12-31, 09:50) -- THE OWNER'S NEW WORK RULES
+## RESUME HERE (2026-12-31, 11:42) -- THE OWNER'S NEW WORK RULES
 Read docs/WORK_RULES.md (the owner's words) and docs/AGENT_BRIEF.md first, at the start of each work block. docs/REPEATS.md is the nightly checklist.
 **Order today:** the watch (systems/watch) and the soak bot first, beside the open 12-24 notes; then the rest of today's list. Feature freeze at the end of Jan 1.
 Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs in scratchpad/gpu_queue/alone (measured with nobody else running: SLOT_ALONE=1).
@@ -11,13 +11,19 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | Agent | Worktree, branch | Its files |
 |---|---|---|
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
-| soak | sky, wt31-soak | tools/soak*.sh, tools/night*.sh, tools/gate/soak.gd |
-| ponies (rules 2, 8) | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled; actors/pony/*, world/spawner.gd, world/herd.gd, pen code |
-| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, systems/open_ground, world/hunt.gd, encounters |
-| scenes, stuck, pause (5, 7, 11) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, story_calendar, human pauses |
-| frames, low preset, friend log (4) | films, wt31-low | rule_frame; systems/auto_quality, perf_log, render_budget, graphics settings |
-| smash | wild, wt31-smash | the barrels and crates it is building |
-| dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_* |
+| soak: MERGED 27d52912, both parts; now what the bot found (a skin without its bones, a freed lambda, three jumps, boarding by E), due 16:30 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
+| ponies (rules 2, 8): 9a48f6f5 SENT BACK 13:10 (dash given up far off, followers left at doorways, sleepers turn their heads). Due 15:30; shaking and the 42 games after it | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
+| tumble + game spots (3, 6): 7a39a199 SENT BACK 13:05 (games began 23-37 m from you; two ponies jump in view; Tumble beats other townsponies for E). Reach goes back to 16 m, room comes from where she stands. Due 16:00 | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
+| scenes, stuck, pause (5, 7, 11): MERGED at 84183931 (12:20); goes on with whole days under the watch, and quitting in the middle of a film (25 scenes) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, bark.gd, pause_menu, stage_actor, heist_board, human_days, story timers |
+| frames, low preset, friend log (4): befedcfb SENT BACK 12:05 (ink lines lost after a load on Lowest, the log wiped at the next start, card names). NO autoload above Updater, ever | films, wt31-low | rule_frame, frame_notes; auto_quality, friend_log, perf_log, render_budget, settings |
+| words (1): MERGED e6f476c2; strangers 37 of 42 clear (14:00, goal 35 reached); now the fall at the Strip, the last five games, small looks, due 17:00 | words, wt31-words | char_games/* words, counts, starting pictures, look_here |
+| smash: MERGED 208b18bb, all of it; now the kick nobody sees (player.play_once with no "buck" clip, ten places) and six to eight rude replies | wild, wt31-smash | world/barrels.gd, encounters/smash_pose.gd, ONLY play_once in actors/player, data/dialogue_src |
+| dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
+
+**Merge of wt31-ponies takes along:** ranch.gd _gate_lures: `if not spawner.stand_by_gate(p, gate, side): break` for the block that sets p's place.
+**Pushed:** 2a5cb65e (tw58 clean, 12:50). tw59 on 2a1666f8 done 13:46: 462 files, only faults in two tests (mended 1121b1ca) and the old test_spawner. **Running:** tw60 from 13:48, with the barrels, the soak bot and those two; pushed when clean.
+**Tonight:** pack from the merged code about 18:00 (tools/soak_build.sh), the lag jobs alone (gpu_queue/alone), then the bots: tools/soak.sh 8 2 linux & tools/soak.sh 8 1 wine.
+**No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).

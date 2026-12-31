@@ -14,6 +14,7 @@ extends "res://char_games/char_game.gd"
 ## another with his horn and a smile. He says almost nothing. Nopony minds.
 ## (2026-12-30: it was three strings and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SPACING := 2.8
 const RUN_UP := 3.2
 const FIRST_Y := 2.5
@@ -116,8 +117,9 @@ func _string(count: int) -> void:
 		at.y = ground(from.x, from.z) + FIRST_Y + RISE * i
 		balloons.append(_balloon(i, g, at))
 	if _cue == null:
-		_cue = ground_cue(start, Color(1.0, 0.8, 0.35), 0.9)
-	_cue.global_position = on_ground(start)
+		_cue = marker(start)
+	# (Under the balloon, not where the run at it begins: it is the balloon you are to jump at.)
+	_cue.global_position = on_ground(balloons[0]["at"])
 	_light_next()
 
 
@@ -146,7 +148,7 @@ func _balloon(i: int, g: Vector3, at: Vector3) -> Dictionary:
 ## The one to hit next shines; the rest wait.
 func _light_next() -> void:
 	for i in balloons.size():
-		tint(balloons[i]["body"], balloons[i]["color"], 0.12 if i == next_i else 0.0)
+		tint(balloons[i]["body"], balloons[i]["color"], 0.4 if i == next_i else 0.0)
 	if _cue != null:
 		_cue.visible = next_i == 0
 
@@ -228,7 +230,7 @@ func demo(_d: float, st: float) -> void:
 		_demo = 4
 		pony_face(player.global_position)
 		pony_act(&"hop")
-		say("Your turn! Jump in!")
+		say("Your turn! Jump at them!")
 
 
 ## His body up to a balloon at height `y` (his feet stay the controller's); -INF is down again.
@@ -249,6 +251,7 @@ func start_play() -> void:
 		body.position.y = 0.0
 	_refill()
 	_watch()
+	LookHere.at(self, balloons[0]["at"])
 
 
 ## He waits beside the string, out of your lane, and watches.
@@ -705,6 +708,8 @@ func play_shot() -> Array:
 	if part_now == &"hen" and st == &"climb" and next_i > 0:
 		var y := clampf(player.global_position.y - c.y, 0.0, 12.0)
 		return [c + _view * 11.5 + Vector3(0, 2.5 + 0.85 * y, 0), c + Vector3(0, 1.8 + 0.85 * y, 0)]
+	if part_now == &"strings" and round_i == 0 and next_i == 0:
+		return LookHere.opening(self, (balloons[0]["at"] as Vector3) - Vector3(0, 1.0, 0))
 	return []
 
 
@@ -722,6 +727,18 @@ func _bot_big(want_win: bool) -> Dictionary:
 			best = d
 			to = player.global_position + way.normalized() * 2.0
 	return {"to": to}
+
+
+func count() -> String:
+	return "%d/%d" % [next_i, balloons.size()] if part_now != &"big" and not balloons.is_empty() and phase == &"play" else ""
+
+
+func task() -> String:
+	if part_now == &"big":
+		return "Hold the big balloon" if st in [&"blow", &"hold", &"itch"] else "Steer into the small balloons"
+	if part_now == &"hen":
+		return "Bounce up balloon by balloon"
+	return "Steer to the next balloon" if phase == &"play" and next_i > 0 else "Jump and pop the first balloon"
 
 
 func bot(want_win: bool) -> Dictionary:

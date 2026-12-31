@@ -20,6 +20,7 @@ extends "res://char_games/char_game.gd"
 ## avalanche of packages at the post office. And the muffin.
 ## (Before 2026-12-25: letters under gold rings and barrels under red ones till she had eight. That is part 1 and stays.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SmashScript := preload("res://world/smash.gd")
 const FlightScript := preload("res://actors/pony/pony_flight.gd")
 const HIGH := 11.0
@@ -242,8 +243,9 @@ func _fall(delta: float, under: Node3D) -> void:
 		drop_fill(d.cue, u)
 		if letter:
 			n.global_position = (d.from as Vector3).lerp(land + Vector3(0, 1.3, 0), u) + Vector3(sin(u * 11.0) * 0.8 * (1.0 - u), 0, 0)
-			var to := player.global_position - n.global_position
-			# (Its mark to you, always, flapping.)
+			# (Its mark to the lens, always, flapping. Turned to you, it was a thin line in any picture not taken from where you stand.)
+			var cam := get_viewport().get_camera_3d()
+			var to := (cam.global_position if cam != null else player.global_position) - n.global_position
 			n.rotation = Vector3(sin(d.t * 5.0) * 0.3, atan2(to.x, to.z) + sin(d.t * 3.1) * 0.35, sin(d.t * 8.0) * 0.4)
 			var near := flat(under.global_position, land) <= _reach()
 			# In the rain what is over your head is yours a little early.
@@ -521,13 +523,15 @@ func _toss() -> void:
 # --- play ----------------------------------------------------------------------------------------------
 
 func start_play() -> void:
-	next_t = 0.5
+	# (The first one is in the air as your turn begins, and in the picture.)
+	next_t = 0.0
 	for g in mine:
 		(g.n as Node).queue_free()
 	mine.clear()
 	if wearer == pony:
 		_toss()
 	pony_to(stand, 3.0)
+	LookHere.at(self, c)
 
 
 func _go(to: StringName) -> void:
@@ -543,11 +547,17 @@ func _look(at: Vector3, to: Vector3, secs: float) -> void:
 
 
 func play_shot() -> Array:
-	return _shot if t < _shot_until else []
+	if t < _shot_until:
+		return _shot
+	if st == &"round" and wave <= 1 and got == 0:
+		if drops.is_empty() and not has_meta(&"look_a"):
+			return []
+		return LookHere.wide(self, player.global_position, (drops[0].land as Vector3) + Vector3(0, 1.6, 0) if not drops.is_empty() else c, 3.2)
+	return []
 
 
 func can_ask() -> bool:
-	return play_shot().is_empty() and st == &"round" and super()
+	return t >= _shot_until and st == &"round" and super()
 
 
 func step(delta: float, _dist: float) -> void:
@@ -600,7 +610,7 @@ func _round(delta: float) -> void:
 func _mail(delta: float, most: int) -> void:
 	next_t -= delta
 	var letters := drops.filter(func(d: Dictionary) -> bool: return d.which >= 0).size()
-	if next_t > 0.0 or letters >= most or _wanted() <= 0 or not play_shot().is_empty() or flat(player.global_position, c) > 13.0:
+	if next_t > 0.0 or letters >= most or _wanted() <= 0 or t < _shot_until or flat(player.global_position, c) > 13.0:
 		return
 	next_t = 1.1
 	wave += 1
@@ -615,7 +625,8 @@ func _mail(delta: float, most: int) -> void:
 		if d.which >= 0:
 			at = _spot(d.land, 2.6, 4.2)
 			secs = maxf(secs, float(d.fall) - float(d.t) + maxf(0.0, flat(at, d.land) - CATCH) / 5.2 + by_tier(SPARE + 0.2, SPARE, SPARE - 0.25) + 0.5 * turn_secs(at))
-	_throw(at, _whose(), secs)
+	# (The first from no higher than the picture is: strangers saw a ring and no letter. It is as long on its way.)
+	_throw(at, _whose(), secs, on_ground(at) + Vector3(0.6, 4.6, 0.6) if wave == 1 else Vector3.INF)
 	if st != &"round":
 		return
 	# And what else: first where you stand, then in your way as well.
@@ -748,7 +759,7 @@ func _on_a_cloud(delta: float) -> void:
 				_hops += 1
 				_hop_t = by_tier(2.1, 1.85, 1.6)
 				pony_act(&"hop")
-				get_tree().create_timer(0.35).timeout.connect(func() -> void:
+				get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
 					if is_instance_valid(self):
 						_squash())
 				if _hops == 3:
@@ -1241,6 +1252,27 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	pass  # `eased`: slower letters, a wider catch, nothing aimed at you.
+
+
+func count() -> String:
+	if st == &"rain":
+		return "%d/%d" % [mini(caught, rain_need), rain_need]
+	return "%d/%d" % [got, need] if st == &"round" else ""
+
+
+func task() -> String:
+	match st:
+		&"cloud", &"parcel":
+			return "Dodge her, catch the letters"
+		&"proud":
+			return "Watch the mailboxes"
+		&"rain":
+			return "Catch letters, dodge red rings"
+		&"muffin":
+			return "Get out of the big shadow"
+	if not mine.is_empty() and phase == &"play":
+		return "Bring letters to matching boxes"
+	return "Catch her falling letters" if wave < 2 else "Catch letters, dodge red rings"
 
 
 func bot(want_win: bool) -> Dictionary:
