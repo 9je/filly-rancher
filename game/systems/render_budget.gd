@@ -84,11 +84,11 @@ func _no_line(g: GeometryInstance3D) -> void:
 			m.next_pass = null
 
 
-## Hers, whoever she is: a pony of the herd, of a scene, of the town, or you.
+## Hers, whoever she is: a pony of the herd, of a scene, of the town, you, or Spike.
 func _somepony(g: Node) -> bool:
 	var p := g.get_parent()
 	while p != null and p != get_tree().current_scene:
-		if p is StageActor or p is Npc or p is Pony or p.name == &"Player":
+		if p is StageActor or p is Npc or p is Pony or p.name == &"Player" or p.name == &"Spike":
 			return true
 		p = p.get_parent()
 	return false

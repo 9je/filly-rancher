@@ -522,6 +522,9 @@ func test_the_ink_line_of_things_goes_and_comes_back() -> void:
 	rb.call("_no_line", hers)
 	assert_null(barn.material_override.next_pass)
 	assert_not_null(hers.material_override.next_pass, "hers stays")
+	her.name = "Spike"
+	rb.call("_no_line", hers)
+	assert_not_null(hers.material_override.next_pass, "and Spike's")
 	rb.call("_no_new_shadow", barn)
 	assert_eq(barn.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	rb.call("set_quality", 0)
