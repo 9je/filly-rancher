@@ -21,7 +21,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar |
 
 **Pushed:** 747fd514 (tw56: the usual three). **Running:** tw57 on a7f7cd5c. On wt-ground2 after that: 2e5511a0 (first pony goes home before the mail), e7ae735f (`./play.sh jump`: all 24 stories and 42 games land).
-**Project size** 133 GB at 10:35, over 130: scratchpad/soak was 12 (its agent slims it), each worktree is 3.3.
+**No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).

@@ -22,13 +22,12 @@ if [ "${1:-}" != "--each" ]; then
   fi
   rm -rf "$TMP"
   if [ -n "$fails" ]; then echo "$fails"; exit 1; fi
-  # Once a day the project is tidied (tools/tidy.sh); its last word is shown until it is under its size again.
+  # Once a day the project is tidied (tools/tidy.sh).
   stamp="$(git rev-parse --path-format=absolute --git-common-dir)/tidy_$(date +%F)"
   if [ ! -e "$stamp" ]; then
     rm -f "${stamp%_*}"_*
     nice -n 19 ionice -c 3 tools/tidy.sh --do > "$stamp" 2>&1
   fi
-  grep -A9 "TIDY_TOO_BIG" "$stamp"
   echo "PARSE_OK"
   exit 0
 fi
