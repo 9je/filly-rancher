@@ -41,6 +41,11 @@ const AGAIN := 6
 const AFTER := 2
 ## It hops so high and so far, on that kind of day.
 const HOP := 2.5
+## Crystals close by its way: how far along it, how far aside. (Aside of what you run on; it takes them with it.)
+const GLASSY: Array[Vector2] = [Vector2(12, 2.5), Vector2(19, -2.6), Vector2(33, 2.7), Vector2(52, -2.5), Vector2(56, 2.6), Vector2(60, -2.7), Vector2(63.5, 2.5), Vector2(67, -2.6), Vector2(70.5, 2.7), Vector2(74, -2.5), Vector2(77.5, 2.6), Vector2(135, -2.7)]
+## The lens is before you from z to z, down the long room, turns included in what comes after; and how long one turn takes.
+const BEFORE := Vector2(128.0, 109.5)
+const TURN := 0.9
 const HOP_LONG := 9.0
 
 enum { OFF, THINKS, ROLLS, DONE }
@@ -51,7 +56,15 @@ var caves: Node3D
 var state := OFF
 var twist := ONE
 var ball: Node3D
+var _shadow: Decal
 var little: Node3D
+var _pebbles: Array[Dictionary] = []
+var _glassy: Array[Dictionary] = []
+var _dusty := 0.0
+var _wide := 0.0
+var _front: Camera3D
+var _front_k := 0.0
+var _front_side := 1.0
 var maud: StageActor
 var t := 0.0
 var flat := 0.0
@@ -166,6 +179,14 @@ func _kick(amount: float) -> void:
 func _lay() -> void:
 	ball = small(GameProps.make(&"cv_geode"), 90.0)
 	add_child(ball)
+	# Its shadow runs on before it, over the floor and over you: with the thing behind you, that is how you see how near it is.
+	_shadow = Decal.new()
+	_shadow.texture_albedo = GroundCueScript.picture(&"puff")
+	_shadow.modulate = Color(0.05, 0.03, 0.16, 1.0)
+	_shadow.upper_fade = 0.05
+	_shadow.lower_fade = 0.05
+	_shadow.visible = false
+	add_child(_shadow)
 	ball.scale = Vector3.ONE * R
 	little = small(GameProps.make(&"cv_geode"), 70.0)
 	add_child(little)
@@ -176,6 +197,7 @@ func _lay() -> void:
 
 
 func _rest() -> void:
+	_shadow.visible = false
 	ball.global_position = _w(START, R * 0.94)
 	ball.basis = Basis(Vector3(0.3, 1, 0.1).normalized(), 0.8 * _today()).scaled(Vector3.ONE * R)
 	ball.visible = true
@@ -202,6 +224,8 @@ func go() -> void:
 	_side = 0.0
 	_air = 0.0
 	_said.clear()
+	_unstrew()
+	_strew()
 	_want_maud()
 	if maud != null and is_instance_valid(maud):
 		maud.visible = true
@@ -313,6 +337,9 @@ func _process(delta: float) -> void:
 			PiecePace.took(from, _want_maud)
 		return
 	if state == ROLLS and not Cinematic.is_playing() and not bool(tale.get("_busy")):
+		var her := s_of(_l())
+		_lens_before(minf(delta, 0.05), her, her - _s)
+	if state == ROLLS and not Cinematic.is_playing() and not bool(tale.get("_busy")):
 		_roll(minf(delta, 0.05))
 
 
@@ -324,10 +351,17 @@ func _roll(delta: float) -> void:
 	# As fast as you can, whatever that is today.
 	_top = clampf(maxf(_top, Vector2(player.velocity.x, player.velocity.z).length()), TuningScript.f(&"player.run_speed"), 11.0)
 	var run := _top
+	var her_z := along(her).y
 	# Faster than you, but for the corners; and it does not let you get out of sight of it.
 	var here := along(_s)
 	var bend := absf((along(_s + 5.0) - here).angle_to(here - along(_s - 3.0)))
 	var want := run * (1.4 if lead > 13.0 else 1.1 if lead > 7.0 else 0.98)
+	# Where you see it, it comes up to four meters and a half; and is back at six and a half when the lens is behind you again.
+	if _front_k > 0.0:
+		if her_z > BEFORE.y + 4.0:
+			want = maxf(want, run * 1.35) if lead > 4.6 else want
+		elif lead < 6.6:
+			want = run * 0.6
 	want *= 1.0 - 0.34 * clampf(bend / 0.9, 0.0, 1.0)
 	if passed:
 		want = run * 1.7
@@ -367,6 +401,10 @@ func _roll(delta: float) -> void:
 		if far_ < 22.0 and randf() < 0.45:
 			var v := player.velocity
 			burst(&"puff", player.global_position + Vector3(v.x, 0, v.z) * randf_range(0.3, 0.9) + Vector3(randf_range(-2, 2), 3.4, randf_range(-2, 2)), Color(0.62, 0.6, 0.7), 2, 0.5, -3.0, 0.8, 0.4)
+	_felt(delta, on, up, lead)
+	# (With the lens in it there is a gray sieve over everything. Its shadow says enough.)
+	var own := get_viewport().get_camera_3d()
+	ball.visible = own == null or own.global_position.distance_to(w) > R + 0.5
 	if twist == TWO:
 		_little(delta, q, lead)
 	top_line("%.1f" % t)
@@ -380,6 +418,228 @@ func _roll(delta: float) -> void:
 			say(player, "After you.", 2.0, 1.4)
 	if _s >= _long - 0.05:
 		_arrives()
+
+
+## What you have of it while it is behind you. Its shadow over you and on before you, longer and darker the nearer it is; the pebbles
+## of the floor hop; crystals by the way shiver and go to bits as it comes by; its dust overtakes you; and with it at your tail the
+## lens trembles and opens a little.
+func _felt(delta: float, on: Vector2, up: float, lead: float) -> void:
+	var near := 0.0 if passed or lead < -1.0 else 1.0 - smoothstep(3.0, 15.0, lead)
+	var from := _w(on, 0.0)
+	var to := _w(along(_s + maxf(lead, 0.0) + 2.5 + 4.0 * near), 0.0)
+	var d := to - from
+	_shadow.visible = near > 0.0 and d.length() > 1.0
+	if _shadow.visible:
+		var side := d.cross(Vector3.UP).normalized()
+		_shadow.global_transform = Transform3D(Basis(side, side.cross(d.normalized()).normalized() * -1.0, d.normalized()).orthonormalized(), (from + to) * 0.5 + Vector3(0, 0.9, 0))
+		_shadow.size = Vector3(R * (2.0 + 1.2 * near), 4.6, d.length() * 1.25)
+		_shadow.albedo_mix = (0.45 + 0.35 * near) * (1.0 - 0.5 * clampf(up / HOP, 0.0, 1.0))
+	# Pebbles: there before you come to them, and up and down more the nearer it is.
+	var her := _s + lead
+	for i in _pebbles.size():
+		var g := _pebbles[i]
+		if float(g.s) < her - 7.0 or float(g.s) > her + 24.0:
+			g.s = her + randf_range(9.0, 17.0)
+			var a := along(g.s)
+			var dir := (along(float(g.s) + 0.8) - along(float(g.s) - 0.8)).normalized()
+			g.at = _w(a + Vector2(-dir.y, dir.x) * randf_range(-2.4, 2.4), 0.04)
+			g.k = 0.0
+		g.k = minf(1.0, float(g.k) + delta * 3.0)
+		var n := g.n as Node3D
+		n.scale = Vector3.ONE * float(g.r) * float(g.k)
+		n.global_position = (g.at as Vector3) + Vector3(0, absf(sin(t * 11.0 + i * 2.1)) * (0.05 + 0.42 * near), 0)
+		n.rotation = Vector3(t * 5.0 * near + i, i, 0)
+	for c in _glassy:
+		if c.gone:
+			continue
+		var off := float(c.s) - _s
+		var n := c.n as Node3D
+		if off < 0.6:
+			c.gone = true
+			n.visible = false
+			burst(&"star", n.global_position + Vector3(0, 0.8, 0), c.color, 7, 2.6, 2.2, 0.8, 0.45)
+			burst(&"puff", n.global_position + Vector3(0, 0.3, 0), Color(0.72, 0.68, 0.85), 3, 1.6, 0.8, 0.7, 0.7)
+			snd("wild/split", n.global_position, -7.0, randf_range(1.5, 1.9))
+		elif off < 9.0:
+			var k := 1.0 - off / 9.0
+			n.rotation.x = sin(t * 47.0 + float(c.s)) * 0.13 * k
+			n.rotation.z = sin(t * 39.0 + float(c.s) * 2.0) * 0.13 * k
+	_dusty -= delta
+	if near > 0.15 and _dusty <= 0.0:
+		_dusty = lerpf(0.26, 0.10, near)
+		_dust_by()
+	var close := 0.0 if passed or lead < -1.0 else 1.0 - smoothstep(R + 1.2, R + 3.0, lead)
+	if close > 0.0:
+		_kick(delta * (1.5 + 1.0 * close))
+	_widen(6.0 * close, delta)
+
+
+## A puff from behind you, low, by one side or the other, and on ahead.
+func _dust_by() -> void:
+	var her := s_of(_l())
+	var d := (along(her + 1.0) - along(her - 1.0)).normalized()
+	var side := Vector2(-d.y, d.x) * (1.0 if randf() < 0.5 else -1.0) * randf_range(0.8, 1.7)
+	var n := Sprite3D.new()
+	n.texture = GroundCueScript.picture(&"puff")
+	n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	n.shaded = false
+	n.modulate = Color(0.74, 0.70, 0.82, 0.0)
+	n.pixel_size = randf_range(0.5, 0.95) / float(GroundCueScript.SIZE)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	var from := _w(along(her - 2.6) + side, randf_range(0.2, 0.6))
+	var to := _w(along(her + 11.0) + side * 1.3, randf_range(0.6, 1.3))
+	n.global_position = from
+	var tw := n.create_tween().set_parallel()
+	tw.tween_property(n, "global_position", to, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "modulate:a", 0.55, 0.2)
+	tw.tween_property(n, "modulate:a", 0.0, 0.6).set_delay(0.4)
+	tw.chain().tween_callback(n.queue_free)
+
+
+## (The rig takes any other hand's fov for a new one of its own: it is told.)
+func _widen(to: float, delta: float) -> void:
+	var r_: Object = ranch.get("_rig")
+	if r_ == null:
+		return
+	var cam := r_.call("get_camera") as Camera3D
+	var was := _wide
+	_wide = to if delta <= 0.0 else lerpf(_wide, to, 1.0 - exp(-3.5 * delta))
+	if absf(_wide) < 0.01 and to == 0.0:
+		_wide = 0.0
+	if cam != null and _wide != was:
+		cam.fov += _wide - was
+		r_.set("_fov_written", cam.fov)
+
+
+## Stones and crystals for one run of it, two to a frame while the film shows something else.
+func _strew() -> void:
+	for i in 12:
+		var n := GameProps.make(&"cv_geode")
+		add_child(small(n, 26.0))
+		n.scale = Vector3.ONE * 0.001
+		n.global_position = _w(START, -2.0)
+		_pebbles.append({"n": n, "s": -99.0, "r": randf_range(0.05, 0.11), "at": n.global_position, "k": 0.0})
+		if i % 2 == 1:
+			await get_tree().process_frame
+			if state == OFF:
+				return
+	for i in GLASSY.size():
+		var g := GLASSY[i]
+		var q := along(g.x)
+		var d := (along(g.x + 0.8) - along(g.x - 0.8)).normalized()
+		var n := GameProps.make([&"cv_shard_a", &"cv_shard_c"][i % 2])
+		var on := Node3D.new()
+		add_child(on)
+		on.add_child(small(n, 60.0))
+		on.global_position = _w(q + Vector2(-d.y, d.x) * g.y, -0.08)
+		n.rotation.y = i * 1.9
+		n.scale = Vector3.ONE * (0.75 + 0.15 * (i % 3))
+		_glassy.append({"n": on, "s": g.x, "gone": false, "color": [Color(0.62, 0.95, 1.0), Color(1.0, 0.70, 0.95), Color(0.80, 0.72, 1.0)][i % 3]})
+		await get_tree().process_frame
+		if state == OFF:
+			return
+
+
+func _unstrew() -> void:
+	for g: Dictionary in _pebbles + _glassy:
+		if is_instance_valid(g.n):
+			(g.n as Node3D).queue_free()
+	_pebbles.clear()
+	_glassy.clear()
+
+
+# --- the lens before you -------------------------------------------------------------------------------------------
+
+## Down the long room the lens goes before you and looks back: you, and it. `forward` stays along the way all through (the player asks
+## the camera for it), and so do left and right: what you hold does not turn over in your hoof. Your own rig runs on behind you the
+## whole time, and it is given back looking down the way.
+func _lens_before(delta: float, her: float, lead: float) -> void:
+	var z := along(her).y
+	var on := state == ROLLS and not passed and flat <= 0.0 and lead > 0.0 and lead < 16.0 and z < BEFORE.x and z > BEFORE.y
+	if not on and _front_k <= 0.0:
+		return
+	var r_ := ranch.get("_rig") as Node3D
+	var own := r_.call("get_camera") as Camera3D if r_ != null else null
+	if own == null:
+		return
+	if _front_k <= 0.0:
+		if not own.current:
+			return
+		if _front == null:
+			_front = Camera3D.new()
+			add_child(_front)
+		_front.environment = own.environment
+		_front.attributes = own.attributes
+		_front.cull_mask = own.cull_mask
+		_front.near = own.near
+		_front.far = own.far
+		var w0: Vector3 = _w(along(her)) - _w(along(her - 1.0))
+		w0.y = 0.0
+		var cross := w0.normalized().cross(Vector3.UP)
+		_front_side = 1.0 if _clear_to(cross * 4.0) >= _clear_to(cross * -4.0) else -1.0
+		_front.global_transform = own.global_transform
+		_front.fov = own.fov
+		_front.make_current()
+	_front_k = move_toward(_front_k, 1.0 if on else 0.0, delta / TURN)
+	if _front_k <= 0.0:
+		_give_back()
+		return
+	var way := _w(along(her + 5.0)) - _w(along(her - 1.0))
+	way.y = 0.0
+	way = way.normalized()
+	# Forward is to where the way is, six meters on.
+	var ahead := _w(along(her + 6.0)) - player.global_position
+	ahead.y = 0.0
+	_front.set_meta(&"forward", ahead.normalized() if ahead.length() > 1.0 else way)
+	r_.rotation.y = lerp_angle(r_.rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-5.0 * delta))
+	var pivot := player.global_position + Vector3(0, 1.25, 0)
+	var k := smoothstep(0.0, 1.0, _front_k)
+	var own_off := own.global_position - pivot
+	var a0 := atan2(own_off.x, own_off.z)
+	# (A little to one side: she is not before it.)
+	var a1 := atan2(way.x, way.z) - 0.36 * _front_side
+	var turn := wrapf(a1 - a0, -PI, PI)
+	# The side with more room, whichever way round is shorter.
+	if absf(turn) > PI * 0.6:
+		var s0 := way.cross(Vector3.UP) * _front_side
+		var by := Vector3(sin(a0 + turn * 0.5), 0, cos(a0 + turn * 0.5))
+		if by.dot(s0) < 0.0:
+			turn -= TAU * signf(turn)
+	var a := a0 + turn * k
+	var flat0 := Vector2(own_off.x, own_off.z).length()
+	var off := Vector3(sin(a) * lerpf(flat0, 3.5, k), lerpf(own_off.y, -0.25, k), cos(a) * lerpf(flat0, 3.5, k))
+	off *= _clear_to(off)
+	var at := pivot + off
+	# Between the two of you, a little over your head.
+	var see := pivot - way * 1.6 * k + Vector3(0, 0.45 * k, 0)
+	var looks := Basis.looking_at(see - at, Vector3.UP).get_rotation_quaternion()
+	var own_looks := Basis.looking_at(pivot - own.global_position, Vector3.UP).get_rotation_quaternion()
+	var rest := own_looks.inverse() * own.global_transform.basis.get_rotation_quaternion()
+	_front.global_transform = Transform3D(Basis(looks * rest.slerp(Quaternion.IDENTITY, k)), at)
+	_front.fov = lerpf(own.fov, 60.0 + _wide, k)
+	_front.h_offset = own.h_offset
+	_front.v_offset = own.v_offset
+
+
+## How much of the way out from over her back there is nothing in, 0.25 to 1.
+func _clear_to(off: Vector3) -> float:
+	var from := player.global_position + Vector3(0, 1.25, 0)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + off + off.normalized() * 0.4, CollisionLayers.TERRAIN)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		return 1.0
+	return clampf((from.distance_to(hit.position) - 0.4) / maxf(0.1, off.length()), 0.25, 1.0)
+
+
+func _give_back() -> void:
+	_front_k = 0.0
+	if _front == null or not _front.current:
+		return
+	var r_: Object = ranch.get("_rig")
+	var own := r_.call("get_camera") as Camera3D if r_ != null else null
+	if own != null:
+		own.make_current()
 
 
 ## A hop comes to its end.
@@ -460,6 +720,10 @@ func _want_maud() -> void:
 
 ## She puts up a hoof. Or nopony does, and it stops there all the same.
 func _arrives() -> void:
+	_shadow.visible = false
+	ball.visible = true
+	_give_back()
+	_widen(0.0, 0.0)
 	state = DONE
 	_hum(false)
 	top_line("")
@@ -490,8 +754,9 @@ func _the_end(b: Vector3, here: bool) -> void:
 	var yours := _w(HER + Vector2(2.6, -2.2), 0.05)
 	ranch.call("_place_player", yours, atan2(-inward.x, -inward.z))
 	var shots: Array = [
+		# (From between two of the pit props, not from behind one.)
 		# One hoof, or one pebble; and a rock twice as high as either.
-		{"from": m - inward * 1.5 + side * 3.6 + up * 1.2, "to": m - inward * 1.2 + side * 3.2 + up * 1.2, "look": (m + b) * 0.5 + up * 0.8, "time": 2.7 if here else 4.2, "fov": 52.0, "with_you": true,
+		{"from": m + inward * 0.9 + side * 4.0 + up * 1.2, "to": m + inward * 0.95 + side * 3.7 + up * 1.2, "look": (m + b) * 0.5 + up * 0.8, "time": 2.7 if here else 4.2, "fov": 56.0, "with_you": true,
 			"call": func() -> void:
 				if here:
 					var tw := Cinematic.cue(self)
@@ -577,6 +842,9 @@ func _pay_up() -> void:
 
 
 func _clear() -> void:
+	_unstrew()
+	_give_back()
+	_widen(0.0, 0.0)
 	for h in _halves:
 		if is_instance_valid(h):
 			h.queue_free()

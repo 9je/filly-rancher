@@ -347,6 +347,7 @@ func _roll(how: String) -> void:
 	_check(int(it.get("state")) == 2, "it rolls after %.1f s of film; she is at %s" % [t, _here().round()])
 	t = 0.0
 	var said := 0.0
+	var front := {"n": 0, "full": 0, "seen": 0, "back": 1.0, "near": 99.0, "jump": 0.0, "z1": 0.0, "at": Vector3.ZERO}
 	while int(it.get("state")) == 2 and t < 90.0:
 		var q := _here()
 		var her := float(it.call("s_of", q))
@@ -356,6 +357,20 @@ func _roll(how: String) -> void:
 			a = Vector2(3.4, 20.0)
 		_look(place.call("at", a.x, a.y), 0.3)
 		hold(&"move_forward", not (how == "bad" and t > 9.0) and not (end and q.y < 22.0))
+		var lens := root.get_viewport().get_camera_3d()
+		if lens != null and lens == it.get("_front"):
+			var ball := it.get("ball") as Node3D
+			var v := player.velocity.normalized()
+			var ray := PhysicsRayQueryParameters3D.create(lens.global_position, ball.global_position, CollisionLayers.TERRAIN)
+			front.n += 1
+			front.back = minf(front.back, v.dot(((place.call("at", a.x, a.y) as Vector3) - player.global_position).normalized()))
+			front.near = minf(front.near, lens.global_position.distance_to(player.global_position))
+			if float(it.get("_front_k")) > 0.95:
+				front.full += 1
+				front.seen += 1 if lens.is_position_in_frustum(ball.global_position) and lens.is_position_in_frustum(player.global_position) and player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else 0
+			front.z1 = q.y
+			front.jump = maxf(front.jump, lens.global_position.distance_to(front.at) if front.n > 1 else 0.0)
+			front.at = lens.global_position
 		if t >= said:
 			said += 3.0
 			if Vector2(player.velocity.x, player.velocity.z).length() < 1.0:
@@ -366,6 +381,7 @@ func _roll(how: String) -> void:
 		await physics_frame
 		t += 1.0 / 60.0
 	hold(&"move_forward", false)
+	print("WILD the lens before her: %s; the rig has it back: %s" % [front, root.get_viewport().get_camera_3d() != it.get("_front")])
 	print("WILD ended after %.1f s, passed %s" % [t, it.get("passed")])
 	t = 0.0
 	while int(it.get("state")) != 0 and t < 25.0:
@@ -423,12 +439,19 @@ func _turtles(how: String) -> void:
 
 
 func _organ(_how: String) -> void:
+	var lens := 0.0
+	var since := 0.0
 	var t := 0.0
 	var said := 0.0
 	while int(it.get("state")) != 0 and t < 120.0:
 		if t >= said:
 			said += 4.0
 			print("WILD   %3.0f s state %s, she %s" % [t, it.get("state"), player.global_position - (it.get("room_at") as Vector3)])
+		if int(it.get("state")) > 1 and not Cinematic.is_playing():
+			lens = maxf(lens, absf(root.get_viewport().get_camera_3d().global_position.y - player.global_position.y)) if since > 0.3 else lens
+			since += 1.0 / 60.0
+		else:
+			since = 0.0
 		var to: Vector3 = it.call("wants") if it.has_method("wants") else Vector3.INF
 		hold(&"move_forward", to != Vector3.INF and _flat(to) > 0.8)
 		if to != Vector3.INF:
@@ -439,6 +462,8 @@ func _organ(_how: String) -> void:
 		await physics_frame
 		t += 1.0 / 60.0
 	hold(&"move_forward", false)
+	_check(lens < 6.0, "the lens is with her down there: at most %.1f m over or under her" % lens)
+	_check(bool((ranch.get("_rig") as Object).get("ground_guard")) or int(it.get("state")) != 0, "and over the ground again up here")
 
 
 func _skips() -> void:

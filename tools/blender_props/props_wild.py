@@ -661,11 +661,11 @@ def _():
     for k in range(11):
         a = math.tau * k / 11
         r.rock("stone_d" if k % 2 else "stone_dd", (.62, .42, .52), (math.cos(a) * 1.55, .10, math.sin(a) * 1.55), (0, k * 40, 0), seed=k + 3)
-    # Brambles, thick and low, over and under one another, with thorns and a few leaves.
+    # Brambles, thick and so low that the rock is seen over them (they were a fence before it), over and under one another, with thorns and a few leaves.
     for k in range(13):
         a = k * 2.39
         d = a + 1.7 + .5 * (k % 3)
-        h = .42 + .22 * (k % 4)
+        h = .16 + .09 * (k % 4)
         ra, rb = 1.95 + .25 * (k % 2), 2.1 - .2 * (k % 3)
         pts = [(math.cos(a) * ra * 1.1, -.12, math.sin(a) * ra * 1.1), (math.cos(a + .35) * ra * .95, h * .8, math.sin(a + .35) * ra * .95), (math.cos((a + d) / 2) * 1.62, h, math.sin((a + d) / 2) * 1.62),
                (math.cos(d - .35) * rb * .95, h * .7, math.sin(d - .35) * rb * .95), (math.cos(d) * rb * 1.1, -.12, math.sin(d) * rb * 1.1)]

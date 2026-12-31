@@ -373,6 +373,7 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.05)
 	_t += delta
+	_lens_below(state != OFF and _l().y < 12.0)
 	match state:
 		OFF:
 			_over_it(delta)
@@ -385,6 +386,18 @@ func _process(delta: float) -> void:
 		if _l().y < -8.0 or _l().y > 20.0:
 			# (Fetched somewhere else by somepony: it is over.)
 			_shut()
+
+
+## The room is under the ground, and the rig holds its lens above the ground: down here that was the floor of the castle, with a hundred
+## small animals on it and you nowhere.
+var _below := false
+func _lens_below(on: bool) -> void:
+	if on == _below:
+		return
+	var r_: Object = ranch.get("_rig")
+	if r_ != null:
+		_below = on
+		r_.set("ground_guard", not on)
 
 
 func _come_up(inside: bool) -> void:
@@ -800,6 +813,7 @@ func _climb_out() -> void:
 
 
 func _shut() -> void:
+	_lens_below(false)
 	state = OFF
 	_t = 0.0
 	_away = false
