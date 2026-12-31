@@ -53,10 +53,22 @@ func look(dt: float) -> void:
 		_forget()
 		_no_hold(c, still, dt, fresh)
 		return
+	# (Held in a story that has its own lens on it, the slumber party in her pen: then the picture has to go on.)
+	var ride: Variant = player.get("carried")
+	if ride is Vector3 and ride != Vector3.INF and _their_lens():
+		_forget()
+		_no_hold(null, false, dt, fresh)
+		return
 	_sig_t = 0.0
 	_hold(dt)
 	_at_game(dt)
 	_goal(dt)
+
+
+func _their_lens() -> bool:
+	var cam := player.get_viewport().get_camera_3d()
+	var rig: Variant = ranch.get("_rig")
+	return cam != null and not player.is_ancestor_of(cam) and not (is_instance_valid(rig) and is_same((rig as Object).get("camera"), cam))
 
 
 ## Nothing answers her: then something has to be going on.
@@ -215,8 +227,25 @@ func _no_way(at: Vector3) -> String:
 		return " is under the ground"
 	if not Nav.is_ready() or not player.is_on_floor():
 		return ""
-	var way: PackedVector3Array = Nav.route(player.global_position, at)
+	# (Up in a tree or on a roof she jumps down first.)
+	var from := player.global_position
+	if Pony.ground_height.is_valid() and from.y > float(Pony.ground_height.call(from.x, from.z)) + 1.0:
+		return ""
+	var way: PackedVector3Array = Nav.route(starts_from(from, ranch.call("_plot_slots") if ranch.has_method("_plot_slots") else []), at)
 	if way.is_empty():
 		return ""
 	var end := way[-1]
 	return " can not be walked to" if Vector2(end.x - at.x, end.z - at.z).length() > 5.0 else ""
+
+
+## In a pen she walks out by the gate, which the mesh has as a wall (day 4, 2026-12-31: whatever the card named was out of reach from in there).
+static func starts_from(p: Vector3, slots: Array) -> Vector3:
+	for slot: Object in slots:
+		var pen: Variant = slot.call("get_built")
+		if not is_instance_valid(pen) or not (pen as Object).has_method("gate_point"):
+			continue
+		var m: Vector3 = (pen as Node3D).global_position
+		if maxf(absf(p.x - m.x), absf(p.z - m.z)) < 4.3:
+			var g: Vector3 = pen.call("gate_point")
+			return g + ((g - m) * Vector3(1, 0, 1)).normalized() * 2.5
+	return p

@@ -11,6 +11,7 @@ class Farm:
 	var _world: Object = null
 	func blocking_menu() -> String: return ""
 	func at_a_game() -> bool: return false
+	func get_pause_menu() -> Node: return null
 
 
 class Bad:
