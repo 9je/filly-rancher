@@ -1504,22 +1504,54 @@ func footing_near(centre: Vector3, within: float) -> Vector3:
 
 ## BY A SHUT GATE, TO BE SEEN FROM THE OTHER SIDE OF IT (ranch.gd _gate_lures). She was set down 3 m to the left or the right of it,
 ## whoever stood there: two by every gate 6 m apart, each in the other's game, and once two on one spot (scenes/test/spawn_apart.gd,
-## 2026-12-31; owner 2026-12-24: "spawned ponies piling up on each other"). So far to either side, on open ground a game's range from
-## anypony, and her stroll cut to her half of the way. False: there is no such place now, and she stays where she is.
+## 2026-12-31; owner 2026-12-24: "spawned ponies piling up on each other"). On open ground behind the gate, never on your side of it
+## (scenes/test/gates_eight.gd), near `along` of it first, as far from anypony as there is room for, and her stroll cut to her half of
+## the way. `gate`: a few steps in from it. False: there is no such place now, and she stays where she is.
 const LURE_ASIDE := 7.5
+## No farther from the gate than ranch.gd counts one as standing by it.
+const LURE_WITHIN := 13.5
+const LURE_APART: Array[float] = [12.0, 10.0, 8.0]
 
 
 func stand_by_gate(pony: Node3D, gate: Vector3, along: Vector3) -> bool:
-	for way: float in [1.0, -1.0]:
-		var at := footing_near(gate + along * LURE_ASIDE * way, 6.0)
-		if at == Vector3.INF:
-			continue
-		pony.global_position = at + Vector3(0, 0.1, 0)
-		pony.set(&"_home", at)
-		pony.set(&"velocity", Vector3.ZERO)
-		pony.set(&"roam_radius", maxf(ROAM_LEAST, minf(float(pony.get(&"roam_radius")), apart_from(at, pony) * 0.5 - 3.5)))
-		return true
+	if not is_inside_tree() or not RnlLayout.active:
+		return false
+	if _regions == null:
+		_regions = RegionRegistryScript.new()
+		_regions.load_all()
+	var behind := _regions.region_at(Vector2(gate.x, gate.z))
+	if behind == null:
+		return false
+	for apart in LURE_APART:
+		for way: float in [1.0, -1.0]:
+			var at := _behind_gate(pony, behind.id, gate, gate + along * LURE_ASIDE * way, apart)
+			if at == Vector3.INF:
+				continue
+			pony.global_position = at + Vector3(0, 0.1, 0)
+			pony.set(&"_home", at)
+			pony.set(&"velocity", Vector3.ZERO)
+			pony.set(&"roam_radius", maxf(ROAM_LEAST, minf(float(pony.get(&"roam_radius")), apart_from(at, pony) * 0.5 - 3.5)))
+			return true
 	return false
+
+
+func _behind_gate(pony: Node3D, zone: StringName, gate: Vector3, from: Vector3, apart: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var found := [Vector3.INF]
+	OpenGroundScript.nearest(from, 1.4, 12.0, func(p: Vector3) -> bool:
+		if Vector2(p.x - gate.x, p.z - gate.z).length() > LURE_WITHIN or _dry_from(p) > 0.0 or apart_from(p, pony) < apart:
+			return false
+		# (All of her on that side of the fence, not her middle.)
+		for off: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var of := _regions.region_at(Vector2(p.x, p.z) + off * 1.2)
+			if of == null or of.id != zone:
+				return false
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * RAY_UP, p + Vector3.DOWN * RAY_DOWN, LayersScript.WORLD))
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.88 or _blocked_by_prop(space, hit["position"]):
+			return false
+		found[0] = hit["position"]
+		return true)
+	return found[0]
 
 
 func _cramped(pony: Node3D, data: PonyData) -> bool:
