@@ -31,18 +31,16 @@ if [ "${1:-}" = --one ]; then
 	home=$S/home_${os}_$bot; stopf=$S/stop_${os}_$bot; rm -f "$stopf"
 	base=$(sed -n 2p "$B/COMMIT"); commit=$(head -1 "$B/COMMIT" | cut -c1-8)
 	if [ $os = wine ]; then
-		export WINEPREFIX=$home/prefix WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=" WINEARCH=win64
-		unset DISPLAY WAYLAND_DISPLAY
-		mkdir -p "$home"
-		if [ ! -e "$WINEPREFIX/soak_ready" ]; then
-			wineboot -i >/dev/null 2>&1 9>&-; timeout 60 wineserver -w 9>&-
-			# (Half a GB of 32-bit libraries nobody asks for; and its Documents, Desktop... were links to the owner's own.)
-			rm -rf "$WINEPREFIX/drive_c/windows/syswow64"
-			for l in "$WINEPREFIX/drive_c/users/$USER"/*; do [ -L "$l" ] && { rm "$l"; mkdir "$l"; }; done
-			: > "$WINEPREFIX/soak_ready"
-		fi
-		user=$WINEPREFIX/drive_c/users/$USER/AppData/Roaming/Godot/app_userdata/"Filly Rancher"
-		bin=(wine "$B/bin_wine/FillyRancher.exe"); stopa=Z:$stopf
+		# (GE-Proton, as tools/run_windows_build.sh: Ubuntu's own wine 9 dies on this program before its first line. And with a screen that is
+		# nobody's (Xvfb): with none at all it never gets going. It says nothing to stdout there: its log file is read along.)
+		PD=$HOME/.steam/debian-installation/compatibilitytools.d/GE-Proton11-5
+		[ -x "$PD/proton" ] || { echo "SOAK_RUN no GE-Proton: tools/install_proton.sh" >> "$log"; exit 1; }
+		export STEAM_COMPAT_DATA_PATH=$home/compat STEAM_COMPAT_CLIENT_INSTALL_PATH=$HOME/.steam/debian-installation SteamGameId=0 SteamAppId=0 WINEDEBUG=-all
+		unset DISPLAY WAYLAND_DISPLAY; mkdir -p "$home/compat"
+		wine_off() { WINEPREFIX=$home/compat/pfx "$PD/files/bin/wineserver" -k 2>/dev/null 9>&-; }
+		user=$home/compat/pfx/drive_c/users/steamuser/AppData/Roaming/Godot/app_userdata/"Filly Rancher"
+		eng=$home/engine.log
+		bin=(xvfb-run -a -s "-screen 0 1280x720x24" "$PD/proton" run "$B/bin_wine/FillyRancher.exe" --log-file "Z:$(printf %s "$eng" | tr / '\\')"); stopa=Z:$stopf
 	else
 		export XDG_DATA_HOME=$home MALLOC_PERTURB_=165
 		user=$home/godot/app_userdata/"Filly Rancher"
@@ -63,12 +61,14 @@ if [ "${1:-}" = --one ]; then
 	while [ "$left" -gt 90 ]; do
 		at=$(stat -c%s "$log"); t0=$(now)
 		CAP=(systemd-run --user --scope --quiet --collect -p MemoryMax=${MAX_MB}M -p MemorySwapMax=0 choom -n 1000 --)
-		"${CAP[@]}" "${bin[@]}" --headless --audio-driver Dummy --max-fps 60 -- --watch --no-update-check --settings-saved --seed=$((seed + n * 100000)) --secs="$left" --stop="$stopa" "${args[@]}" >> "$log" 2>&1 9>&- &
+		tp=; [ $os = wine ] && { rm -f "$home"/engine*.log; tail -n +1 -s 1 -F "$eng" >> "$log" 2>/dev/null 9>&- & tp=$!; }
+		out=$log; [ $os = wine ] && out=$home/stdout
+		"${CAP[@]}" "${bin[@]}" --headless --audio-driver Dummy --max-fps 60 -- --watch --no-update-check --settings-saved --seed=$((seed + n * 100000)) --secs="$left" --stop="$stopa" "${args[@]}" >> "$out" 2>&1 < /dev/null 9>&- &
 		pid=$!; how=; size=$at; quiet=$(now); minute=0
 		while kill -0 $pid 2>/dev/null; do
 			sleep 5
 			# (The game's own process: under wine and systemd-run it is not $pid.)
-			if [ $os = wine ]; then game=$(for p in /proc/[0-9]*; do [ "$(readlink "$p/exe" 2>/dev/null | grep -c wine)" = 1 ] && grep -qz "^WINEPREFIX=$WINEPREFIX$" "$p/environ" 2>/dev/null && tr '\0' ' ' < "$p/cmdline" | grep -q FillyRancher.exe && echo "$(awk '/^VmRSS/{print $2}' "$p/status") ${p#/proc/}"; done | sort -rn | head -1 | cut -d' ' -f2)
+			if [ $os = wine ]; then game=$(for p in $(pgrep -f '^Z:.*FillyRancher.exe'); do grep -qz "^STEAM_COMPAT_DATA_PATH=$home/compat$" "/proc/$p/environ" 2>/dev/null && echo "$p"; done | head -1)
 			else game=$pid; fi
 			t=$(now); s=$(stat -c%s "$log")
 			[ "$s" = "$size" ] || { size=$s; quiet=$t; }
@@ -81,12 +81,12 @@ if [ "${1:-}" = --one ]; then
 			# NOTHING SAID FOR SO LONG (it says something every minute): it has frozen. SEGV first: the engine then writes down where it was.
 			if [ $((t - quiet)) -gt "$STALL" ] || [ $((t - t0)) -gt $((left + 300)) ]; then
 				how=freeze; echo "SOAK_FROZEN after $((t - t0)) s" >> "$log"
-				for th in /proc/$game/task/*; do echo "SOAK_THREAD $(cat "$th/comm") $(awk '{print $3}' "$th/stat" 2>/dev/null) $(cat "$th/wchan" 2>/dev/null)"; done 2>/dev/null | sort | uniq -c >> "$log"
-				kill -SEGV "$game" 2>/dev/null; sleep 15; kill -9 "$game" 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null
+				for th in /proc/${game:-0}/task/*; do echo "SOAK_THREAD $(cat "$th/comm") $(awk '{print $3}' "$th/stat" 2>/dev/null) $(cat "$th/wchan" 2>/dev/null)"; done 2>/dev/null | sort | uniq -c >> "$log"
+				[ -n "$game" ] && { kill -SEGV "$game"; sleep 15; kill -9 "$game"; } 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null
 			fi
 		done
 		wait $pid; code=$?
-		[ $os = wine ] && wineserver -k 2>/dev/null
+		[ $os = wine ] && { sleep 3; kill $tp 2>/dev/null; wine_off; }
 		part=$(tail -c +$((at + 1)) "$log" | grep -a "^SOAK_OK" | tail -1)
 		if [ -z "$how" ]; then
 			if [ -n "$part" ] && [ $code = 0 ]; then how=ok

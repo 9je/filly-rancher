@@ -125,7 +125,7 @@ if not a.all and len(rows) > 22:
 if seen:
     s = lambda pre: sum(v for k, v in seen.items() if k.startswith(pre))
     print("\ngot to: %d talks with %d ponies, %d games (%s), %d scenes, %d pauses, %d menus, %d nights, %d loads, places %s, days %s" % (seen["talks"], len(talked), sum(v for k, v in seen.items() if k.startswith("games ") and k != "games won"),
-          ", ".join("%s %d" % (k[6:], v) for k, v in seen.most_common() if k.startswith("games ")), s("scenes "), s("pause over"), s("menu "), seen["nights"], seen["loads"] + s("left by a load"),
+          ", ".join("%s %d" % (k[6:], v) for k, v in seen.most_common() if k.startswith("games ") and k != "games won") + "; won %d" % seen["games won"], s("scenes "), s("pause over"), s("menu "), seen["nights"], seen["loads"] + s("left by a load"),
           " ".join("%s %d" % (k[6:], v) for k, v in seen.items() if k.startswith("place ")) or "none", "%d-%d" % (min(days), max(days)) if days else "-"))
 if peak:
     growth.sort(reverse=True)

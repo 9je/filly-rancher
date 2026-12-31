@@ -275,7 +275,7 @@ func _process(delta: float) -> void:
 		_held = false
 	if _held_t > HELD_LONG and not _held:
 		_held = true
-		bad("nothing works: walks and stays where she is", {"can": player.can_process(), "physics": player.is_physics_processing(), "floor": player.is_on_floor(),
+		bad("nothing works: walks and stays where she is%s" % (", in a pony's game" if bool(ranch.call("at_a_game")) else ""), {"can": player.can_process(), "physics": player.is_physics_processing(), "floor": player.is_on_floor(),
 			"v": str(player.velocity.snapped(Vector3.ONE * 0.1)), "story": bool(ranch.call("mid_story")), "prompt": _prompt(), "against": _against()})
 		_stuck_for_good = true
 
@@ -298,7 +298,7 @@ func _caption() -> String:
 
 
 func _riding() -> bool:
-	var g := _game_by(14.0)
+	var g := _game_by(14.0, true)
 	return g != null and bool(g.get("riding"))
 
 
@@ -762,7 +762,7 @@ func _press() -> void:
 
 # --- somepony's game ----------------------------------------------------------------------------------------------------
 
-func _game_by(within: float) -> Node3D:
+func _game_by(within: float, left_too := false) -> Node3D:
 	if not _there():
 		return null
 	var hunt: Variant = ranch.get("hunt")
@@ -771,7 +771,7 @@ func _game_by(within: float) -> Node3D:
 	var games: Dictionary = ((hunt as Object).get("encounters") as Object).get("_games")
 	for id: Variant in games:
 		var g: Variant = games[id]
-		if not is_instance_valid(g) or bool(g.get("won")) or bool(g.get("done")) or float(_tried.get(id, -1.0)) > t:
+		if not is_instance_valid(g) or bool(g.get("won")) or bool(g.get("done")) or not left_too and float(_tried.get(id, -1.0)) > t:
 			continue
 		var pony: Variant = g.get("pony")
 		if is_instance_valid(pony) and StringName(g.get("phase")) in [&"show", &"play"] and flat((pony as Node3D).global_position, player.global_position) < within:
