@@ -1140,7 +1140,7 @@ func _meet() -> void:
 		# (WHOSE they are, in so many words: owner 2026-12-24 P35 and 12-31, "the tags in the sand ... that part was confusing".)
 		_close(-0.7, 2.7, 34.0, 6.4, func() -> void:
 			her.express(&"happy", 0.3)
-			_after(0.2, func() -> void: say("names", "I write everypony who went to Sunny Acres."))
+			_after(0.2, func() -> void: say("names", "I write down everypony who went to Sunny Acres."))
 			_after(3.6, func() -> void: say("takes", "The sea takes them."))),
 		{"from": wide + Vector3(0, 0.6, 0), "to": _w(Vector2(-7.0, 20.6), 3.0), "look": _w(ROWS, 0.2), "time": 4.0, "fov": 52.0,
 			"call": func() -> void: _after(0.3, func() -> void: say("tidy", "Then their name tags wash up. I line them up."))},
