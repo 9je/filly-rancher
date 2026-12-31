@@ -38,3 +38,8 @@ Owner: "All areas should be built out to be interesting and have some sort of st
 **Poison joke** (2026-12-30, `world/everfree_joke.gd`). "Bridle Gossip": three beds of blue flowers where a pony cuts the corner. Nothing happens, and then she is a quarter of her size for forty seconds. Once a day.
 
 **Giggle at the ghosties** (2026-12-30, `world/everfree_faces.gd`). "Friendship is Magic - Part 2": five trees beside the way are trees until you are near; then they have eyes and claws. Go right up to one and it smiles, for the rest of the day. All five: 15 bits, once a day. From the day after she is found.
+
+**Who you meet on the way in** (2026-12-31, `world/everfree_meets.gd`). Nothing on screen says what any of it is.
+- **The manticore**, z 43 ("Friendship is Magic - Part 2"). It roars, and looks at its paw, and at you. E: a thorn, a roar in the face, a lick. From the next time it sleeps there with a leaf round the paw; E scratches its ear and its leg goes. If you sold the animals there is only the thorn. Flag wood_thorn.
+- **The boulder on the mirror pool**, z 97 ("Too Many Pinkie Pies"). E knocks. Somepony knocks back, once more each day (7 at most). With Pinkie sent, they start. Vars wood_knocks, wood_knock_day.
+- **Violet mist**, over the bridge ahead of you and in at the castle's door, once a visit.

@@ -34,10 +34,12 @@ func setup(tale_: Node3D) -> void:
 static func bed(way: GDScript, z: float, side: float) -> Vector2:
 	var best := Vector2(0, z)
 	var low := INF
+	# (Once: asked again for every one of the ninety it was 65 ms, five times over, in the wood's first second.)
+	var mid := _mid(way, z)
 	for i in 90:
 		var x := -22.0 + 0.5 * i
 		var w: Vector2 = way.call("way_at", x, z)
-		var off := absf(w.y - w.x - 1.0) + (0.0 if signf(x - _mid(way, z)) == side else 50.0)
+		var off := absf(w.y - w.x - 1.0) + (0.0 if signf(x - mid) == side else 50.0)
 		if off < low:
 			low = off
 			best = Vector2(x, z)

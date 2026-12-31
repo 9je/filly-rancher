@@ -28,6 +28,7 @@ func test_small_bits_and_more_for_better() -> void:
 	assert_gt(Roll.worth(true), Roll.worth(false))
 	assert_eq(Turtles.worth(0), 0)
 	assert_gt(Turtles.worth(Turtles.MANY), Turtles.worth(Turtles.MANY - 1) + Turtles.PAY)
+	assert_gt(Turtles.worth(Turtles.MANY), 8 * Turtles.worth(Turtles.ALONE), "it pays to stand and watch")
 	assert_between(Turtles.worth(Turtles.MANY), 40, 120)
 	assert_eq(Organ.worth(0), 0)
 	assert_between(Organ.worth(18), 40, 120)
@@ -77,3 +78,16 @@ func test_the_trees_with_faces_stand_beside_the_way_and_can_be_walked_up_to() ->
 		var w := Deep.way_at(q.x, q.y)
 		assert_gt(w.x - w.y, 0.6, "%s is in the way" % q)
 		assert_lt(w.x - w.y, Faces.NEAR - 1.0, "nopony gets near %s" % q)
+
+
+func test_who_you_meet_stands_clear_of_the_way_and_in_reach_of_it() -> void:
+	var Meets: GDScript = load("res://world/everfree_meets.gd")
+	var m: Vector2 = Meets.place(Deep, Meets.MANTI_Z, -1.0, -0.6)
+	var w := Deep.way_at(m.x, m.y)
+	assert_gt(w.x, 2.4, "the manticore fills the way")
+	assert_lt(w.x - w.y, Meets.NEAR - 0.8, "nopony gets near the manticore")
+	var p: Vector2 = Meets.place(Deep, Meets.POOL_Z, -1.0, 0.4)
+	w = Deep.way_at(p.x, p.y)
+	assert_gt(w.x, 2.8, "the pool is in the way")
+	assert_lt(w.x - w.y, 2.6, "nopony can knock")
+
