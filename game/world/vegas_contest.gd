@@ -1,12 +1,14 @@
 extends Node3D
 ## THE GLADMANE CONTEST (world/vegas_story.gd): five of him in a row. Do what the one before you did, and what the one before
-## her did. One of the five has a mustache on, and is very good; he comes third.
+## her did. One of the five has a mustache on, and is very good; he comes third. In the middle of his figure it falls off,
+## and he hops after it; the house thinks that is the best of it, so it is in the act from then on.
 
 const GameProps := preload("res://world/game_props.gd")
 const Folk := preload("res://world/gala_folk.gd")
 const Crowd := preload("res://world/gala_crowd.gd")
 const KeysScript := preload("res://world/vegas_keys.gd")
-const KEYS := {"up": &"move_forward", "down": &"move_back", "left": &"move_left", "right": &"move_right"}
+const KEYS := {"up": &"move_forward", "down": &"move_back", "left": &"move_left", "right": &"move_right", "hop": &"jump"}
+const PITCH := {"up": 1.33, "down": 0.75, "left": 0.9, "right": 1.12, "hop": 1.6, "": 0.6}
 const LONG := [3, 4, 5]
 
 var s: Node3D
@@ -32,6 +34,56 @@ static func figure(n: int, seed_: int) -> Array[String]:
 	return out
 
 
+## The hop goes into his figure, and into the one after his; never first.
+static func with_the_hop(steps: Array[String], round_: int) -> Array[String]:
+	var out := steps.duplicate()
+	if round_ > 0:
+		out.insert(2 if round_ == 1 else 3, "hop")
+	return out
+
+
+## Up after it, all four hooves off the floor.
+func _hop(n: Node3D) -> void:
+	var body := Crowd._body(n)
+	if body == null:
+		return
+	if body.has_meta(&"manner") and (body.get_meta(&"manner") as Tween).is_valid():
+		(body.get_meta(&"manner") as Tween).kill()
+	body.rotation = Vector3.ZERO
+	var tw := body.create_tween()
+	body.set_meta(&"manner", tw)
+	tw.tween_property(body, "position", Vector3(0, 0.62, 0), 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(body, "rotation:x", 0.3, 0.17)
+	tw.tween_property(body, "position", Vector3.ZERO, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(body, "rotation:x", 0.0, 0.15)
+
+
+func _step_of(n: Node3D, id: String, secs: float) -> void:
+	if id == "hop":
+		_hop(n)
+		s.call("snd", "swoop", n.global_position, -8.0, 9.0, 1.5)
+	else:
+		Crowd.manner(n, id, secs)
+	s.call("snd", "ding", n.global_position, -3.0, 9.0, PITCH[id])
+
+
+## Off, up, and on again before (nearly) anypony saw.
+func _it_falls(him: StageActor) -> void:
+	var it := him.body.find_child("Wear_cr_mustache", true, false) as Node3D
+	if it == null or it.get_child_count() == 0:
+		return
+	var c := it.get_child(0) as Node3D
+	var was := c.transform
+	him.express(&"oh", 0.0)
+	var tw := c.create_tween()
+	tw.tween_property(c, "position", was.origin + Vector3(0, 0.75, -0.25), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(c, "rotation:z", c.rotation.z + TAU, 0.42)
+	tw.tween_property(c, "position", was.origin, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		c.transform = was
+		him.express(&"smug", 0.1))
+
+
 func _p(x: float, z: float, up := 0.0) -> Vector3:
 	return place.call("at", float(place.get("STAGE_X")) + x, float(place.get("STAGE_Z")) + z, up)
 
@@ -45,6 +97,8 @@ func run() -> void:
 	s.call("put", flam, sx + 8.4, sz - 2.6, sx + 4.0, sz + 6.0)
 	s.call("put", him, sx - 1.6, sz - 4.4, sx - 1.6, sz + 8.0)
 	Folk.put_on(him.body, &"cr_mustache")
+	# (It has been down the Yonder standing up: vegas_coaster.gd.)
+	Folk.hair_at(him.body, Vector3(-0.16, 0, 0.2), 0.95)
 	var in_it: Array[Node3D] = []
 	for i in [2, 7]:
 		var g: Node3D = guests[i]
@@ -71,23 +125,25 @@ func run() -> void:
 	add_child(keys)
 	var right := 0
 	for round_ in LONG.size():
-		var steps := figure(LONG[round_], randi())
+		var steps := with_the_hop(figure(LONG[round_], randi()), round_)
 		var who: Node3D = in_it[round_]
 		_lens(who)
 		await get_tree().create_timer(0.7, false).timeout
 		for id in steps:
-			Crowd.manner(who, id, 0.5)
-			s.call("snd", "ding", who.global_position, -4.0, 9.0, {"up": 1.33, "down": 0.75, "left": 0.9, "right": 1.12}[id])
+			_step_of(who, id, 0.5)
+			if id == "hop" and who == him:
+				_it_falls(him)
+				s.call("snd", "gasp", _p(0, 5.0), -4.0, 20.0)
+				s.call("after", 0.4, func() -> void: s.call("snd", "claps", _p(0, 5.0), -6.0, 20.0))
 			await get_tree().create_timer(0.62, false).timeout
 		_lens(s.call("visuals"))
-		keys.call("show_keys", [[&"move_forward", ""], [&"move_back", ""], [&"move_left", ""], [&"move_right", "the same again"]])
+		keys.call("show_keys", [[&"move_forward", ""], [&"move_back", ""], [&"move_left", ""], [&"move_right", "the same again"]] if round_ == 0 else [[&"move_forward", ""], [&"move_back", ""], [&"move_left", ""], [&"move_right", ""], [&"jump", "the same again"]])
 		var ok := true
 		for id in steps:
 			wanted = id
 			var got := await _key()
 			wanted = ""
-			Crowd.manner(s.call("visuals"), got, 0.42)
-			s.call("snd", "ding", (s.get("player") as Node3D).global_position, -2.0, 9.0, {"up": 1.33, "down": 0.75, "left": 0.9, "right": 1.12, "": 0.6}[got])
+			_step_of(s.call("visuals"), got, 0.42)
 			if got != id:
 				ok = false
 				break
@@ -109,6 +165,7 @@ func run() -> void:
 			s.call("after", 0.6, func() -> void: s.call("say", him, "recount", "THIRD?"))),
 	])
 	Folk.take_off(him.body, &"cr_mustache")
+	Folk.hair_at(him.body)
 	for g: Node3D in [in_it[0], in_it[2]]:
 		Folk.take_off(Crowd._body(g), &"vg_pomp")
 	s.call("undress")

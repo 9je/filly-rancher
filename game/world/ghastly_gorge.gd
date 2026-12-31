@@ -542,7 +542,7 @@ func _light(sky: Object, k: float, d: float) -> void:
 
 # --- building it --------------------------------------------------------------------------------
 
-const MODELS := "wall_a wall_b wall_c crag shelf boulder slabrock rubble tunnel mouth hole thorn_a thorn_b thorn_arch cactus spruce tree_a tree_b tree_c far stake line podium carriers falcon blowhole span perch nest egg eelet shells eel eyes"
+const MODELS := "wall_a wall_b wall_c crag shelf boulder slabrock rubble tunnel mouth hole thorn_a thorn_b thorn_arch cactus spruce tree_a tree_b tree_c far stake line podium carriers falcon blowhole span perch nest egg eelet shells eel eyes jasper dig"
 var _asked: Array[String] = []
 var _held: Array[Resource] = []
 

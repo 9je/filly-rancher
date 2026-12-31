@@ -6,6 +6,7 @@ const Gorge := preload("res://world/ghastly_gorge.gd")
 const Race := preload("res://world/gorge_race.gd")
 const Eel := preload("res://world/gorge_eel.gd")
 const Tale := preload("res://world/gorge_story.gd")
+const Dig := preload("res://world/gorge_maud.gd")
 
 const RUN := 5.2
 var gorge: Node3D
@@ -106,7 +107,7 @@ func test_every_sound_is_there() -> void:
 
 
 func test_what_is_said() -> void:
-	for path: String in ["res://world/gorge_story.gd", "res://world/gorge_race.gd", "res://world/ghastly_gorge.gd", "res://world/gorge_eel.gd"]:
+	for path: String in ["res://world/gorge_story.gd", "res://world/gorge_race.gd", "res://world/ghastly_gorge.gd", "res://world/gorge_eel.gd", "res://world/gorge_maud.gd"]:
 		var text := FileAccess.get_file_as_string(path)
 		assert_false(text.contains(char(0x2014)) or text.contains(char(0x2013)), path)
 	var say := RegEx.create_from_string("bark\\(\"[a-z]+\", \"([^\"]+)\"")
@@ -119,3 +120,48 @@ func test_what_is_said() -> void:
 func test_the_visitors_are_ponies_there_are() -> void:
 	for id in Tale.VISITORS:
 		assert_true(ResourceLoader.exists("res://data/ponies/%s.tres" % id), id)
+
+
+# --- "What eel?" (world/gorge_maud.gd) ---------------------------------------------------------------------
+
+func test_what_maud_says_is_short() -> void:
+	for all: Array in [Dig.WORDS, Dig.SHOVED_SAYS, Dig.INSIDE_SAYS, Dig.RUN_SAYS]:
+		for s: String in all:
+			assert_lte(s.length(), 32, s)
+
+
+func test_shoved_she_is_out_of_that_one_and_not_in_the_next() -> void:
+	assert_eq(Dig.WARNS.size(), Dig.STOPS.size())
+	for k in Dig.STOPS:
+		var z := Race.HOLES[k].y + Dig.SHOVED
+		for i in Race.HOLES.size():
+			assert_gt(absf(Race.HOLES[i].y - z), Eel.THICK + 0.6, "from hole %d, at hole %d" % [k, i])
+
+
+func test_there_is_time_to_shove_her() -> void:
+	for w in Dig.WARNS:
+		assert_gte(w, Eel.WARN)
+
+
+## Where the mother breaks out no small one does, and from where you see her there is time to stop.
+func test_the_way_home_can_be_run() -> void:
+	for b in Dig.BREAKS:
+		for q in Race.HOLES:
+			assert_gt(absf(q.y - b.x), 2.0, "%s at %s" % [b, q])
+	for i in range(1, Dig.BREAKS.size()):
+		assert_gt(Dig.BREAKS[i - 1].x - Dig.BREAKS[i].x, Dig.SEES + 3.0)
+	assert_gt((Dig.SEES - 1.72 * Eel.THICK) / 7.8, 0.9)
+	assert_lt(Dig.BREAKS[0].x + 2.0, Dig.EGG_AT.y)
+
+
+func test_bitten_on_the_way_home_you_do_not_gain_by_it() -> void:
+	race.set("homeward", true)
+	var e := Node3D.new()
+	for q in Race.HOLES:
+		e.position = Vector3(0, 0, q.y)
+		assert_gt(Race.STAKES[race.call("_back_to", e)], q.y)
+	race.set("homeward", false)
+	for q in Race.HOLES:
+		e.position = Vector3(0, 0, q.y)
+		assert_lt(Race.STAKES[race.call("_back_to", e)], q.y)
+	e.free()

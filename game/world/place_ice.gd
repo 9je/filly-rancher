@@ -14,7 +14,9 @@ const MARKS := 260
 const DRIFTS := [["b", 46.6, -131.4, 1.4, 1.0], ["b", 71.6, -129.0, 1.6, 1.0], ["c", 47.0, -123.6, 0.7, 0.8], ["c", 71.6, -125.6, -0.9, 0.8],
 	["b", 53.6, -123.5, 0.15, 0.55], ["c", 56.6, -123.3, -0.2, 0.5], ["b", 65.6, -123.9, -0.25, 0.42], ["a", 57.5, -132.6, 0.1, 0.75], ["a", 65.6, -130.5, -0.5, 0.62]]
 ## The slope behind: half of its snow is cleared. What still lies there: [x, z, half as wide, half as deep]; and its trees: [x, z, size]
-const PATCHES := [[47.5, -134.0, 3.3, 1.3], [54.9, -134.8, 2.7, 1.4], [62.6, -134.2, 3.0, 1.2], [70.4, -134.8, 2.8, 1.4], [51.0, -139.6, 3.4, 1.6], [60.4, -139.0, 4.0, 1.6], [67.6, -140.4, 3.4, 1.7], [56.0, -144.0, 3.6, 1.6]]
+const PATCHES := [[47.5, -134.0, 3.3, 1.3], [54.9, -134.8, 2.7, 1.4], [62.6, -134.2, 3.0, 1.2], [70.4, -134.8, 2.8, 1.4], [51.0, -139.6, 3.4, 1.6], [60.4, -139.0, 4.0, 1.6], [67.6, -140.4, 3.4, 1.7], [56.0, -144.0, 3.6, 1.6],
+	# (And over the foot of the hill and the rocks at the northeast end, that came up through the ice and the bank; the last number: how much thicker.)
+	[62.9, -131.2, 2.1, 1.8, 1.1], [65.6, -130.9, 1.9, 1.2, 1.3], [72.4, -130.6, 2.8, 2.7, 1.8]]
 const TREES := [[50.8, -131.9, 0.8], [55.4, -132.3, 0.9], [60.6, -132.2, 0.8], [45.0, -133.4, 0.95], [50.6, -134.6, 1.05], [57.6, -134.3, 0.85], [61.2, -136.8, 1.15], [66.4, -134.6, 1.0], [72.4, -134.6, 1.05], [53.2, -138.4, 1.2], [47.6, -138.6, 1.1], [64.8, -139.6, 1.2], [70.4, -139.0, 1.1], [58.0, -142.6, 1.2]]
 const ON_AT := Vector2(61.0, -124.6)
 var ice: float
@@ -39,7 +41,13 @@ func mid() -> Vector2:
 
 
 func pieces() -> Array[Callable]:
-	var out: Array[Callable] = [_sheet, _bank_ring.bind(0), _bank_ring.bind(2), _bank_ring.bind(4), _bank_ring.bind(6), _shore, _woods, _plow, _things, _path]
+	var out: Array[Callable] = [_sheet]
+	for i in BANK.size():
+		out.append(_bank_ring.bind(i))
+	out.append_array([_shore, _woods, _plow, _things, _path])
+	for i in TREES.size():
+		out.append(_foot.bind(i))
+	out.append(_feet)
 	for d: Array in PATCHES:
 		out.append(_patch.bind(d))
 	for d: Array in DRIFTS:
@@ -103,31 +111,32 @@ func _sheet() -> void:
 
 ## A bank of snow all round it, a hoof high: a blue lip over the ice, white and round on top, and blue again where it ends. [how far
 ## out, how high, blue below it]
-const BANK := [[0.0, -0.02], [0.04, 0.30], [0.16, 0.50], [0.42, 0.58], [0.70, 0.40], [0.90, 0.20], [1.0, -0.16]]
+## (A row every 0.4 m: where the hill comes down to the ice a green ridge of it stood a meter out of the snow between two rows.)
+const BANK := [[0.0, -0.02], [0.04, 0.30], [0.16, 0.50], [0.29, 0.56], [0.42, 0.58], [0.56, 0.50], [0.70, 0.40], [0.81, 0.30], [0.90, 0.20], [1.0, -0.16]]
+## Northeast it goes on up over the foot of the hill: grass and a rock lay between the end of the snow and the slope.
+const NE := -0.62
 
-const ROUND := 84
+const ROUND := 96
 var _bank := PackedVector3Array()
-## Two of its rings a call.
-func _bank_ring(from: int) -> void:
-	for r in range(from, mini(from + 2, BANK.size())):
-		for i in ROUND:
-			var a := TAU * i / ROUND
-			var out := Vector2(cos(a) / (HALF.x + 0.9), sin(a) / (HALF.y + 1.1)).normalized()
-			var wide := 2.5 + 0.65 * sin(a * 5.0 + 1.0) + 0.4 * sin(a * 11.0) + 0.25 * sin(a * 17.0 + 2.0)
-			var k: float = BANK[r][0]
-			var h: float = BANK[r][1]
-			var p := Vector2(MID.x + cos(a) * (HALF.x + 0.9), MID.y + sin(a) * (HALF.y + 1.1)) + out * wide * k
-			if h > 0.0:
-				# (Trodden down where you go on.)
-				h *= (1.0 + 0.26 * sin(a * 9.0 + k * 3.0) + 0.16 * sin(a * 21.0 + 1.0)) * (1.0 - 0.72 * smoothstep(2.6, 0.9, p.distance_to(ON_AT + Vector2(0, 0.6))))
-			# (Up over the foot of the hill, where that comes down to the ice.)
-			var lies := _on_hill(p.x, p.y).y if p.y < -128.5 else g(p.x, p.y).y
-			_bank.append(Vector3(p.x, maxf(lies, ice) + h, p.y))
+func _bank_ring(r: int) -> void:
+	for i in ROUND:
+		var a := TAU * i / ROUND
+		var out := Vector2(cos(a) / (HALF.x + 0.9), sin(a) / (HALF.y + 1.1)).normalized()
+		var wide := 2.5 + 0.65 * sin(a * 5.0 + 1.0) + 0.4 * sin(a * 11.0) + 0.25 * sin(a * 17.0 + 2.0) + 2.6 * exp(-pow(angle_difference(NE, a) / 0.42, 2.0))
+		var k: float = BANK[r][0]
+		var h: float = BANK[r][1]
+		var p := Vector2(MID.x + cos(a) * (HALF.x + 0.9), MID.y + sin(a) * (HALF.y + 1.1)) + out * wide * k
+		if h > 0.0:
+			# (Trodden down where you go on.)
+			h *= (1.0 + 0.26 * sin(a * 9.0 + k * 3.0) + 0.16 * sin(a * 21.0 + 1.0)) * (1.0 - 0.72 * smoothstep(2.6, 0.9, p.distance_to(ON_AT + Vector2(0, 0.6))))
+		# (Up over the foot of the hill, where that comes down to the ice.)
+		var lies := _on_hill(p.x, p.y).y if p.y < -128.5 else g(p.x, p.y).y
+		_bank.append(Vector3(p.x, maxf(lies, ice) + h, p.y))
 
 
 func _shore() -> void:
 	_snow(_bank, ROUND, BANK.size(), func(r: int, i: int) -> int:
-		if r == 0 or r == 5:
+		if r == 0 or r == BANK.size() - 2:
 			return 1
 		return 2 if sin(TAU * i / ROUND * 9.0 + float(BANK[r][0]) * 3.0 + 2.6) > 0.45 else 0)
 	_bank = PackedVector3Array()
@@ -136,6 +145,14 @@ func _shore() -> void:
 ## Rings of `n` corners, from the inside out: white, and `tone` (ring, corner) says where it is 1: blue, out of the sun, or 2: a
 ## fold, a little blue.
 func _snow(pts: PackedVector3Array, n: int, rings: int, tone: Callable) -> void:
+	var into := [PackedVector3Array(), PackedVector3Array(), [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]]
+	_heap(into, pts, n, rings, tone)
+	_white(into)
+
+
+## One more heap into [corners, which way each looks, the triangles of each of the three tones].
+static func _heap(into: Array, pts: PackedVector3Array, n: int, rings: int, tone: Callable) -> void:
+	var first: int = into[0].size()
 	var up := PackedVector3Array()
 	up.resize(pts.size())
 	for r in rings:
@@ -144,20 +161,25 @@ func _snow(pts: PackedVector3Array, n: int, rings: int, tone: Callable) -> void:
 			var out := pts[mini(r + 1, rings - 1) * n + i] - pts[maxi(r - 1, 0) * n + i]
 			var u := along.cross(out)
 			up[r * n + i] = (u if u.y >= 0.0 else -u).normalized() if u.length_squared() > 1e-9 else Vector3.UP
-	var ix: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	into[0].append_array(pts)
+	into[1].append_array(up)
 	for r in rings - 1:
 		for i in n:
-			var a := r * n + i
-			var b := r * n + (i + 1) % n
-			ix[tone.call(r, i)].append_array(PackedInt32Array([a, a + n, b + n, a, b + n, b]))
+			var a := first + r * n + i
+			var b := first + r * n + (i + 1) % n
+			into[2][tone.call(r, i)].append_array(PackedInt32Array([a, a + n, b + n, a, b + n, b]))
+
+
+func _white(from: Array) -> void:
+	var ix: Array = from[2]
 	var mesh := ArrayMesh.new()
 	for k in 3:
 		if ix[k].is_empty():
 			continue
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = pts
-		arr[Mesh.ARRAY_NORMAL] = up
+		arr[Mesh.ARRAY_VERTEX] = from[0]
+		arr[Mesh.ARRAY_NORMAL] = from[1]
 		arr[Mesh.ARRAY_INDEX] = ix[k]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, paint([Color(0.99, 0.99, 1.0), Color(0.60, 0.80, 0.97), Color(0.83, 0.91, 0.99)][k], ["valley_snow", "valley_snow_shade", "valley_snow_fold"][k]))
@@ -165,25 +187,6 @@ func _snow(pts: PackedVector3Array, n: int, rings: int, tone: Callable) -> void:
 	m.mesh = mesh
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
-
-
-## The hill as it is drawn (it is a thing that stands there, not the ground).
-func _on_hill(x: float, z: float) -> Vector3:
-	var p := g(x, z)
-	if world == null or not is_inside_tree():
-		return p
-	# (The hills round the valley are solid to the lens only: world/valley_frame.gd RimLensStop. Trees are, too: past them.)
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 40, 0), p, CollisionLayers.CANOPY)
-	var past: Array[RID] = []
-	for i in 6:
-		q.exclude = past
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if hit.is_empty():
-			break
-		if String((hit.collider as Node).name).begins_with("RimLensStop"):
-			return hit.position
-		past.append(hit.rid)
-	return p
 
 
 ## One lot the weather team has not got to: thick, and blue along its lower edge.
@@ -195,7 +198,7 @@ func _patch(d: Array) -> void:
 		for i in PATCH_ROUND:
 			var a := TAU * i / PATCH_ROUND
 			var k: float = r[0] * (1.0 + 0.13 * sin(a * 3.0 + d[0]) + 0.08 * sin(a * 7.0 + d[1]))
-			pts.append(_on_hill(d[0] + cos(a) * d[2] * k, d[1] + sin(a) * d[3] * k) + Vector3(0, r[1], 0))
+			pts.append(_on_hill(d[0] + cos(a) * d[2] * k, d[1] + sin(a) * d[3] * k) + Vector3(0, r[1] * (float(d[4]) if d.size() > 4 and r[1] > 0.0 else 1.0), 0))
 	_snow(pts, PATCH_ROUND, PATCH_AT.size(), func(r: int, i: int) -> int:
 		var low := sin(TAU * i / PATCH_ROUND)
 		return 1 if r == 3 and low > -0.2 else 2 if r == 2 and low > 0.25 else 0)
@@ -216,8 +219,8 @@ func _woods() -> void:
 	cyl.radius = 0.28
 	cyl.height = 3.4
 	for i in TREES.size():
-		# (Up on the snow that lies there, or only its crown looks out.)
-		var at := _on_hill(TREES[i][0], TREES[i][1]) + Vector3(0, 0.55, 0)
+		# (Its roots go 0.8 m down and the slope falls 2 m in one: half a meter up, as it was, they hung in the air.)
+		var at := _on_hill(TREES[i][0], TREES[i][1]) + Vector3(0, 0.1, 0)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 2.3).scaled(Vector3.ONE * float(TREES[i][2])), at))
 		var cs := CollisionShape3D.new()
 		cs.shape = cyl
@@ -229,6 +232,27 @@ func _woods() -> void:
 	m.material_override = mi.get_active_material(0)
 	add_child(m)
 	src.free()
+
+
+## Each of them has a heap of snow round its foot that lies on the slope as the slope is.
+const FOOT_AT := [[0.0, 0.62], [0.42, 0.56], [0.74, 0.34], [1.0, -0.30]]
+const FOOT_ROUND := 12
+var _heaps := [PackedVector3Array(), PackedVector3Array(), [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]]
+func _foot(k: int) -> void:
+	var t: Array = TREES[k]
+	var pts := PackedVector3Array()
+	for r: Array in FOOT_AT:
+		for i in FOOT_ROUND:
+			var a := TAU * i / FOOT_ROUND
+			var out: float = r[0] * float(t[2]) * (1.25 + 0.18 * sin(a * 3.0 + k))
+			pts.append(_on_hill(t[0] + cos(a) * out, t[1] + sin(a) * out) + Vector3(0, r[1], 0))
+	_heap(_heaps, pts, FOOT_ROUND, FOOT_AT.size(), func(r: int, i: int) -> int:
+		return 1 if r == 2 and sin(TAU * i / FOOT_ROUND) > -0.2 else 2 if r == 1 and sin(TAU * i / FOOT_ROUND) > 0.3 else 0)
+
+
+func _feet() -> void:
+	_white(_heaps)
+	_heaps = []
 
 
 func _scratch(a: Vector3, b: Vector3) -> void:

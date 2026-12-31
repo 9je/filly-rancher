@@ -124,6 +124,81 @@ func make_easier() -> void:
 	pass
 
 
+## WHICH OF TWO TURNS OF EVENTS THIS TIME: never the one there was last (`last`: the script's own static, -1 to begin with).
+## Asked for once more (world/rematch.gd) with nothing played since the game was opened, it is not the first one again.
+func next_visit(last: int) -> int:
+	if last < 0:
+		return 1 if pony != null and pony.has_meta(&"plays_again") else 0
+	return 1 - last
+
+
+## SOMETHING SHE WEARS FOR HER GAME, off again with it (world/gala_folk.gd WEAR has where each goes).
+const FOLK := preload("res://world/gala_folk.gd")
+var _worn: Array[StringName] = []
+
+
+func wears(id: StringName, color := Color.WHITE) -> Node3D:
+	var body := _her_body()
+	if body == null or FOLK.skeleton(body) == null:
+		return null
+	var n: Node3D = FOLK.put_on(body, id, color)
+	if n != null:
+		_worn.append(id)
+	return n
+
+
+func wears_no_more() -> void:
+	var body := _her_body()
+	for id in _worn:
+		if body != null:
+			FOLK.take_off(body, id)
+	_worn.clear()
+
+
+## HER BODY SO FAR OVER HER HOOVES: standing in a cart, falling past. (Her hooves stay on the grass, where her own legs and
+## the pull of the ground have them: lifted by them she fell a little farther every tick.) Down again with the game.
+var _upped := false
+
+
+func pony_up(y: float) -> void:
+	var v: Node3D = pony.get(&"visuals") as Node3D if is_instance_valid(pony) else null
+	if v != null:
+		v.position.y = y
+		_upped = y != 0.0
+
+
+## The same for you.
+var _you_worn: Array[StringName] = []
+
+
+func you_wear(id: StringName) -> void:
+	var body := _your_body()
+	if body != null and FOLK.skeleton(body) != null and FOLK.put_on(body, id) != null:
+		_you_worn.append(id)
+
+
+func you_wear_no_more() -> void:
+	var body := _your_body()
+	for id in _you_worn:
+		if body != null:
+			FOLK.take_off(body, id)
+	_you_worn.clear()
+
+
+func _your_body() -> Node3D:
+	var v: Node3D = player.get(&"visuals") as Node3D if is_instance_valid(player) else null
+	if v != null:
+		for n in v.get_children():
+			if n is Node3D and n.get_node_or_null(^"AnimationPlayer") != null:
+				return n
+	return null
+
+
+func _her_body() -> Node3D:
+	var v: Node3D = pony.get(&"visuals") as Node3D if is_instance_valid(pony) else null
+	return v.get_child(0) as Node3D if v != null and v.get_child_count() > 0 else null
+
+
 ## One of three by how hard this game is (tier 0, 1, 2): by_tier(3, 4, 5).
 func by_tier(easy: Variant, mid: Variant, hard: Variant) -> Variant:
 	return easy if tier <= 0 else (mid if tier == 1 else hard)
@@ -1588,6 +1663,10 @@ func _exit_tree() -> void:
 	if is_instance_valid(pony) and pony.has_meta(StageActor.AT_HER_GAME):
 		pony.remove_meta(StageActor.AT_HER_GAME)
 	worked_ahead()
+	wears_no_more()
+	you_wear_no_more()
+	if _upped:
+		pony_up(0.0)
 	_sky(false)
 	_stand_back(false)
 	_put_lens_away()

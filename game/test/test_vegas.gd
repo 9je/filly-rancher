@@ -77,6 +77,31 @@ func test_what_you_are_told_to_press() -> void:
 	assert_eq(Ride.key_for({"what": "star", "side": 0, "up": 1}), &"move_forward")
 
 
+## The last night: what he throws comes one at a time, with time to lean; and he meets every sign you duck, before he goes left.
+func test_the_last_night_can_be_played() -> void:
+	var last := 0.0
+	for r: Array in Ride.LAST:
+		assert_gt(float(r[0]) - last, 17.0, "%s has room" % [r])
+		last = r[0]
+	assert_lt(last + 8.0, Ride.LEFT_AT)
+	assert_eq(Ride.LAST.filter(func(r: Array) -> bool: return r[1] == "sign").size(), 3, "three for his hair")
+	assert_eq(Ride.key_for({"what": "shoe", "side": 1, "up": 0}), &"move_left", "away from it")
+	assert_eq(Ride.key_for({"what": "bag", "side": 1, "up": 0}), &"move_right", "it is money")
+	var main := Track.new(Place.rows(), true)
+	assert_lt(main.at(Ride.LEFT_AT).origin.distance_to(Ride.spur().at(0.0).origin), 1.0)
+	for r: Array in Tale.BACKWARDS:
+		assert_lt(String(r[3]).length(), 45)
+
+
+func test_the_hop_is_in_the_act_from_the_second_on() -> void:
+	for round_ in 3:
+		var f := Contest.with_the_hop(Contest.figure(Contest.LONG[round_], 5), round_)
+		assert_eq(f.count("hop"), int(round_ > 0))
+		assert_ne(f[0], "hop")
+		for id in f:
+			assert_true(Contest.KEYS.has(id) and Contest.PITCH.has(id))
+
+
 func test_the_figures_of_the_contest() -> void:
 	for n: int in Contest.LONG:
 		for seed_ in 20:

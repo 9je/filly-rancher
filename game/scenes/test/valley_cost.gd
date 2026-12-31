@@ -4,7 +4,7 @@ extends SceneTree
 ## Every piece's milliseconds as it went up, and at each place 240 frames with it drawn and running, and 240 without.
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Shot := preload("res://scenes/test/shot_image.gd")
-const SPOTS := {"river": [-8.0, 44.0], "leaves": [-103.0, 66.0], "temple": [-103.0, 109.5], "ice": [62.5, -122.0], "hearts": [-2.0, -113.0], "cloud": [96.0, 8.0], "star": [-65.0, -88.5], "tom": [103.0, -69.0]}
+const SPOTS := {"river": [-8.0, 44.0], "leaves": [-103.0, 66.0], "temple": [-103.0, 109.5], "ice": [62.5, -122.0], "hearts": [-2.0, -113.0], "cloud": [96.0, 8.0], "star": [-65.0, -88.5], "tom": [103.0, -69.0], "falls": [120.0, 78.0], "dogs": [-104.5, -99.0], "frogs": [-3.4, 98.0]}
 var out := ""
 
 
