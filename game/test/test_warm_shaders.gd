@@ -17,6 +17,31 @@ func test_none_is_left_for_the_middle_of_play() -> void:
 		assert_true(text.contains('"%s"' % id) or text.contains("/%s.gdshader" % id), "%s is made at load" % id)
 
 
+## Laid out is not drawn: the tour draws each one, by its pairs in the book or by itself (the falls stopped play 0.6 s).
+func test_every_one_of_them_is_drawn_on_the_tour() -> void:
+	const Std := preload("res://systems/std_looks.gd")
+	const Warm := preload("res://systems/shader_warmup.gd")
+	var pairs := Std.pairs()
+	var kept := []
+	for f in ResourceLoader.list_directory("res://shaders"):
+		if f.ends_with(".gdshader") and (load("res://shaders/" + f) as Shader).get_mode() == Shader.MODE_SPATIAL:
+			for twice in 2:
+				var m := ShaderMaterial.new()
+				m.shader = load("res://shaders/" + f)
+				kept.append(m)
+	kept.append(StandardMaterial3D.new())
+	var alone := Warm._alone(kept, pairs)
+	var drawn := pairs.map(func(p: Array) -> Shader: return p[0]) + alone.map(func(m: ShaderMaterial) -> Shader: return m.shader)
+	for m: Variant in kept:
+		if m is ShaderMaterial:
+			assert_true(drawn.has(m.shader), "%s is drawn" % m.shader.resource_path)
+	assert_gt(alone.size(), 5)
+	var once := {}
+	for m in alone:
+		assert_false(once.has(m.shader), "and once is enough")
+		once[m.shader] = true
+
+
 func test_the_plain_looks_book_can_be_read() -> void:
 	const Std := preload("res://systems/std_looks.gd")
 	var all := Std.all()

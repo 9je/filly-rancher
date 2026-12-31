@@ -369,6 +369,8 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	for m: Variant in _keep:
 		if m is BaseMaterial3D:
 			worn.append_array([[m, shape], [m, tile]])
+	for m in _alone(_keep, StdLooks.pairs()):
+		worn.append([m, shape])
 	worn.append_array(_worn_in(ranch, worn))
 	var flats := {}
 	for looks in StdLooks.flats():
@@ -455,6 +457,20 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	vp.disable_3d = was_off
 	tree.paused = was_paused
 	print("SHADER_TOUR %d ms, %d looks, %d pipelines built" % [Time.get_ticks_msec() - t0, worn.size(), _built() - before])
+
+
+## THE GAME'S OWN SHADERS THAT THE BOOK OF PAIRS HAS NO MESH FOR. _build() lays them out while the 3D picture is off, so they
+## were written and never drawn: nineteen of them, and the first to come into the lens in play was the falls across the
+## valley, one pipeline of 520 to 730 ms in the first minutes of everypony's first game (2026-12-31).
+static func _alone(kept: Array, pairs: Array) -> Array[ShaderMaterial]:
+	var had := pairs.map(func(p: Array) -> Shader: return p[0])
+	var out: Array[ShaderMaterial] = []
+	for m: Variant in kept:
+		var s := (m as ShaderMaterial).shader if m is ShaderMaterial else null
+		if s != null and s.get_mode() == Shader.MODE_SPATIAL and not had.has(s):
+			had.append(s)
+			out.append(m)
+	return out
 
 
 ## Every look there is in the valley as it stands, on the kind of mesh it is on, and no two alike: what is hidden as well,
