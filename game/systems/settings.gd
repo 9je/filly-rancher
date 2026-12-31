@@ -408,10 +408,10 @@ static func card_quality(type: int, card: String) -> int:
 		return Quality.LOWEST
 	if type == RENDERING_BUILT_IN:
 		return Quality.LOW if _is(n, "IRIS|ARC|APPLE|VANGOGH|[67][68]0M|740M|8[0-9]0M|80[56]0S") else Quality.LOWEST
-	if _is(n, "GT ?[1-9][0-9]{2,3}M?|GTX ?[4-7]50M?|MX ?[123][0-9]0|HD GRAPHICS( [0-9]+)?|HD ?[2-6][0-9]{3}M?|HD ?7[0-7][0-9]0M?|R5( M?[0-9]{3})?|R7 M?(2[45]0X?|3[45]0|M[0-9]+)"
+	if _is(n, "GT ?[1-9][0-9]{2,3}M?|GTX ?[4-7]50M?|GTX ?[45][0-9]{2}M?|GEFORCE ?[1-9][0-9]{2}(M|MX|A)?|RADEON ?(5[2-5]0X?|6[123]0)|MX ?[123][0-9]0|HD GRAPHICS( [0-9]+)?|HD ?[2-6][0-9]{3}M?|HD ?7[0-7][0-9]0M?|R5( M?[0-9]{3})?|R7 M?(2[45]0X?|3[45]0|M[0-9]+)"
 			+ "|RX ?550X?|RX ?640|QUADRO [KP][0-9]{3}"):
 		return Quality.LOWEST
-	if small_card(card) or _is(n, "GTX ?(1060|980M?(?! ?TI)|970M?)|HD ?7[89][0-9]0|R9 M?[23][0-9]0X?|RX ?[45][789]0X?|RX ?5[35]00M?|ARC A3[0-9]0M?"):
+	if small_card(card) or _is(n, "GTX ?(1060|980M?(?! ?TI)|970M?|8[0-9]{2}M|965M|[67][0-9]5M|[67]80M)|QUADRO [KMPT][0-9]{4}M?|NVIDIA T[1-9][0-9]{2,3}|HD ?7[89][0-9]0|R9 M?[23][0-9]0X?|RX ?[45][789]0X?|RX ?5[35]00M?|ARC A3[0-9]0M?"):
 		return Quality.MEDIUM
 	return Quality.HIGH
 

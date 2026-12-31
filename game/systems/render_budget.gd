@@ -129,7 +129,11 @@ func _apply(g: GeometryInstance3D) -> void:
 
 func _scale_of(g: GeometryInstance3D, reach: float) -> float:
 	var q := quality
-	if not _furniture(g):
+	if q >= FullDetail.Quality.HIGH:
+		return 1.0
+	if not g.has_meta(&"rb_furniture"):
+		g.set_meta(&"rb_furniture", _furniture(g))
+	if not bool(g.get_meta(&"rb_furniture")):
 		if float(g.get_meta(&"rb_size", 0.0)) < SMALL:
 			return 1.0
 		q = maxi(q, FullDetail.Quality.LOW)
@@ -142,6 +146,7 @@ const FURNITURE: Array[StringName] = [&"Rnl", &"Buildings", &"Plots", &"Regions"
 const FOUND: Array[StringName] = [&"small_thing", &"pen_gems"]
 
 
+## (It climbs the tree: _budget asks once and keeps it in a meta. Asked at every change of the preset it was 50 ms.)
 static func _furniture(g: Node) -> bool:
 	var n := g
 	while n != null:
@@ -397,6 +402,11 @@ func _budget(g: GeometryInstance3D) -> void:
 	if _skipped(g):
 		return
 	if g.is_in_group(GROUP):
+		# (Put somewhere else, or a copy of one that was.)
+		var is_so := _furniture(g)
+		if bool(g.get_meta(&"rb_furniture", is_so)) != is_so:
+			g.set_meta(&"rb_furniture", is_so)
+			_apply(g)
 		return
 	var mmi := g as MultiMeshInstance3D
 	if mmi != null and (mmi.multimesh == null or mmi.multimesh.mesh == null):
@@ -435,6 +445,7 @@ func _budget(g: GeometryInstance3D) -> void:
 	if reach > 0.0:
 		g.set_meta(&"rb_reach", reach)
 		g.set_meta(&"rb_spread", spread)
+		g.set_meta(&"rb_furniture", _furniture(g))
 		g.visibility_range_end_margin = 4.0
 		budgeted += 1
 	_apply(g)

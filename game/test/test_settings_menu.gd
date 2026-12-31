@@ -186,11 +186,16 @@ func test_taking_another_actions_key_says_which_action_moved() -> void:
 
 func test_the_log_folder_opens_from_a_row_of_its_own() -> void:
 	var opened := []
-	_menu.open_logs = func() -> void: opened.append(1)
+	_menu.open_logs = func() -> bool:
+		opened.append(1)
+		return opened.size() == 1
 	assert_not_null(_menu.row_for(&"log_folder"))
 	_menu._activate(&"log_folder")
 	assert_eq(opened.size(), 1)
 	assert_false(_menu.is_dirty(), "nothing to apply")
+	assert_false(_menu._info_body.text.contains("did not open"))
+	_menu._activate(&"log_folder")
+	assert_string_contains(_menu._info_body.text, "did not open")
 
 
 func test_every_preset_can_be_picked() -> void:

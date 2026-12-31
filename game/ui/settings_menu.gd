@@ -534,7 +534,8 @@ func _activate(key: StringName) -> void:
 			_refresh_all()
 		Kind.BUTTON:
 			MenuStyleScript.tick_confirm()
-			open_logs.call()
+			if not bool(open_logs.call()):
+				_info_body.text = "The folder did not open. It is here:\n" + ProjectSettings.globalize_path(preload("res://systems/friend_log.gd").folder)
 		_:
 			MenuStyleScript.tick_denied()
 

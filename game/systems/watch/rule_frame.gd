@@ -1,15 +1,19 @@
 extends "res://systems/watch/rule.gd"
-## NO FRAME OVER 33 MS (owner 2026-12-31: "Frame time over 33 ms logged with what was loading; watch day/night switch, casino exit,
-## first 5 minutes"; docs/REPEATS.md 4). Every one of them is a line of its own; the watch's own count goes by WHEN it was:
+## NO FRAME THAT MISSES TWO PICTURES, over 34 ms (owner 2026-12-31: "Frame time over 33 ms logged with what was loading; watch day/night switch, casino exit,
+## first 5 minutes"; docs/REPEATS.md 4). Every one of them counts; the watch's own count goes by WHEN it was. A line at most
+## once a second for each scene, or a night of a slow game is a file nobody opens: the first of that second, and of the rest how many:
 ##   WATCH_FRAME {json}   ms, when, at (what was going on), pipelines built, new nodes and files and what they were, the clock's
-##                        phase and seconds since it changed, seconds since the casino, minutes since the ranch stood
+##                        phase and seconds since it changed, seconds since the casino, minutes since the ranch stood;
+##                        more, worst: how many others within that second, and the longest of them
 ## AND THE PICTURE COMES BACK after the casino (owner: about 10 fps worse for good): the middle frame of the minute after
 ## leaving the tables against that of the minute before.
 ## Without a screen, or while a probe saves pictures, a slow frame says nothing about drawing: those lines are marked `quiet`,
 ## go to the file only, and count in `quiet` instead.
 
 const Notes := preload("res://systems/frame_notes.gd")
-const OVER := 1000.0 / 30.0
+## (Two pictures of a screen of 60 are 33.3, and the clock on the wall is not that exact.)
+const OVER := 34.0
+const APART := 1.0
 const SWITCH := 10.0
 const CASINO := 30.0
 const FIRST := 300.0
@@ -31,6 +35,11 @@ var _after := PackedFloat32Array()
 var _spent := 0.0
 var _was_in := false
 var _judging := false
+## Where it was -> [when it began, its line]: written when its second is over.
+var _open := {}
+var _bye := false
+## (A test listens here.)
+var wrote := Callable()
 
 
 static func no_picture() -> bool:
@@ -53,22 +62,48 @@ func look(_dt: float) -> void:
 func on_frame(ms: float, what: Dictionary) -> void:
 	if notes.t < SETTLE or notes.away:
 		return
+	flush(false)
 	_casino(ms)
 	if ms <= OVER:
 		return
 	var when := said_when()
 	slow[when] = int(slow.get(when, 0)) + 1
+	if is_quiet:
+		quiet += 1
+	if _open.has(notes.at):
+		var had: Dictionary = _open[notes.at][1]
+		had["more"] = int(had.get("more", 0)) + 1
+		had["worst"] = maxf(float(had.get("worst", 0.0)), snappedf(ms, 0.1))
+		if not is_quiet:
+			watch.call("bad", self, "a frame over 34 ms, " + when)
+		return
 	var line := {"ms": snappedf(ms, 0.1), "when": when, "at": notes.at, "why": why(what), "pipelines": what.get("pipelines", 0), "nodes": what.get("nodes", 0),
 		"resources": what.get("resources", 0), "new": most(what.get("new", {})), "did": what.get("did", ""),
 		"phase": PHASES[notes.phase] if notes.phase >= 0 and notes.phase < 4 else "?", "since_switch": snappedf(notes.since_switch, 0.1),
 		"since_casino": snappedf(notes.since_casino, 0.1), "minutes": snappedf(notes.t / 60.0, 0.1)}
+	if not _bye:
+		_bye = true
+		watch.tree_exiting.connect(flush)
+	_open[notes.at] = [notes.t, line]
 	if is_quiet:
-		quiet += 1
 		line["quiet"] = true
-		_file_only(line)
 		return
-	watch.call("_say", "WATCH_FRAME", line)
-	watch.call("bad", self, "a frame over 33 ms, " + when, Vector3.INF, line)
+	watch.call("bad", self, "a frame over 34 ms, " + when, Vector3.INF, line)
+
+
+## The lines whose second is over; `all`: at the end of the run.
+func flush(all := true) -> void:
+	for at: String in _open.keys():
+		if not all and notes.t - float(_open[at][0]) < APART:
+			continue
+		var line: Dictionary = _open[at][1]
+		_open.erase(at)
+		if wrote.is_valid():
+			wrote.call(line)
+		if is_quiet:
+			_file_only(line)
+		else:
+			watch.call("_say", "WATCH_FRAME", line)
 
 
 ## The owner's own list first, the rest is "later".

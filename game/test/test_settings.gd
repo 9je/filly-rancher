@@ -494,8 +494,9 @@ const CHIP := RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 const CARDS := {
 	# Lowest
 	"NVIDIA GeForce GT 710": -1, "NVIDIA GeForce GT 1030": -1, "NVIDIA GeForce GTX 750 Ti": -1, "NVIDIA GeForce GTX 650": -1, "NVIDIA GeForce MX150": -1,
-	"NVIDIA GeForce MX250": -1, "AMD Radeon RX 550": -1, "Radeon RX 550X": -1, "AMD Radeon HD 6450": -1, "AMD Radeon R5 M330": -1, "AMD Radeon R7 240": -1,
+	"NVIDIA GeForce MX250": -1, "NVIDIA GeForce 940MX": -1, "NVIDIA GeForce 830M": -1, "NVIDIA GeForce GTX 560 Ti": -1, "AMD Radeon 530": -1, "AMD Radeon(TM) 630": -1, "AMD Radeon RX 550": -1, "Radeon RX 550X": -1, "AMD Radeon HD 6450": -1, "AMD Radeon R5 M330": -1, "AMD Radeon R7 240": -1,
 	# Medium
+	"NVIDIA GeForce GTX 860M": 1, "NVIDIA GeForce GTX 850M": 1, "NVIDIA GeForce GTX 965M": 1, "NVIDIA GeForce GTX 765M": 1, "Quadro P1000": 1, "NVIDIA T600 Laptop GPU": 1,
 	"NVIDIA GeForce GTX 950": 1, "NVIDIA GeForce GTX 960": 1, "NVIDIA GeForce GTX 970": 1, "NVIDIA GeForce GTX 980": 1, "NVIDIA GeForce GTX 1050": 1,
 	"NVIDIA GeForce GTX 1050 Ti": 1, "NVIDIA GeForce GTX 1050Ti": 1, "NVIDIA GeForce GTX 1060 3GB": 1, "NVIDIA GeForce GTX 1060 6GB": 1, "NVIDIA GeForce GTX 1650": 1,
 	"NVIDIA GeForce GTX 1650 SUPER": 1, "NVIDIA GeForce RTX 2050": 1, "NVIDIA GeForce RTX 3050 Laptop GPU": 1, "NVIDIA GeForce MX450": 1, "AMD Radeon RX 460": 1,
@@ -565,12 +566,28 @@ func test_what_you_play_with_does_not_vanish_before_your_hooves() -> void:
 	house.name = "Buildings"
 	add_child_autofree(house)
 	ball.reparent(house)
+	rb._budget(ball)
 	rb.set_quality(-1)
 	assert_true(rb._furniture(ball))
 	assert_lt(ball.visibility_range_end, 32.0, "the map's furniture does come in")
 	ball.add_to_group(&"small_thing")
 	assert_false(rb._furniture(ball))
 	assert_false(rb._furniture(gems))
+	# Asked once a thing, not at every change of the preset: that was 50 ms.
+	var post := MeshInstance3D.new()
+	post.mesh = ball.mesh
+	house.add_child(post)
+	rb._budget(post)
+	assert_eq(post.get_meta(&"rb_furniture"), true)
+	post.set_meta(&"rb_furniture", false)
+	rb.set_quality(-1)
+	assert_eq(post.visibility_range_end, 32.0, "what it says is what counts")
+	# Carried off by somepony: asked again.
+	post.set_meta(&"rb_furniture", true)
+	post.reparent(self)
+	rb._budget(post)
+	assert_eq(post.get_meta(&"rb_furniture"), false)
+	post.free()
 
 
 func _batch(mesh: Mesh) -> MultiMeshInstance3D:

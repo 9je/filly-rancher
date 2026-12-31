@@ -1,5 +1,5 @@
 extends GutTest
-## The rule for slow frames (systems/watch/rule_frame.gd): each frame over 33 ms is a line with what came in it, counted by when it
+## The rule for slow frames (systems/watch/rule_frame.gd): a frame over 34 ms is a line with what came in it, counted by when it
 ## was; a good minute says nothing; a run without a screen counts and does not shout; slower for good after the casino is said.
 
 const Watch := preload("res://systems/watch/watch.gd")
@@ -37,9 +37,11 @@ class Farm:
 var _farm: Farm
 var _watch: Node
 var _rule: Rule
+var _said: Array = []
 
 
 func before_each() -> void:
+	_said = []
 	_farm = Farm.new()
 	add_child_autofree(_farm)
 	_watch = Watch.new()
@@ -79,11 +81,52 @@ func test_a_slow_frame_is_said_with_what_came_in_it() -> void:
 	assert_eq(_rule.slow, {"in the first 5 minutes": 1})
 	assert_eq(int(_watch.count.frame), 1)
 	_rule.notes.step(50.0, NOTHING)
-	assert_eq(_slow(), 2, "each of them has its line")
+	assert_eq(_slow(), 2, "each of them counts")
 	assert_eq(int(_watch.count.frame), 1, "and the watch says it once a spell")
 	_play(310.0)
 	_rule.notes.step(40.0, NOTHING)
 	assert_eq(int(_rule.slow.get("later", 0)), 1)
+
+
+func _lines() -> Array:
+	return _said.filter(func(l: Dictionary) -> bool: return l.has("ms"))
+
+
+## A slow night: 30 frames of 40 ms a second are one line a second, not thirty.
+func test_one_line_a_second() -> void:
+	_rule.is_quiet = true
+	_rule.wrote = func(l: Dictionary) -> void: _said.append(l)
+	_play(3.0)
+	_play(10.0, 40.0)
+	_rule.notes.step(90.0, NOTHING)
+	_play(3.0)
+	assert_eq(_rule.quiet, 251)
+	assert_between(_lines().size(), 9, 12)
+	var n := 0
+	var worst := 0.0
+	for l: Dictionary in _lines():
+		n += 1 + int(l.get("more", 0))
+		worst = maxf(worst, maxf(l.ms, l.get("worst", 0.0)))
+	assert_eq(n, 251, "none of them is lost")
+	assert_eq(worst, 90.0)
+
+
+func test_two_scenes_have_a_line_each_and_the_last_is_not_lost() -> void:
+	_rule.wrote = func(l: Dictionary) -> void: _said.append(l)
+	_play(10.0)
+	_rule.notes.step(50.0, NOTHING)
+	_rule.notes.at = "game applejack"
+	_rule.notes._look_in = 9.0
+	_rule.notes.step(60.0, NOTHING)
+	_rule.flush(true)
+	assert_eq(_lines().size(), 2)
+	assert_true(_watch.tree_exiting.is_connected(_rule.flush), "at the end of the run too")
+
+
+func test_33_is_two_pictures_at_60() -> void:
+	_play(10.0)
+	_rule.notes.step(33.6, NOTHING)
+	assert_eq(_slow(), 0)
 
 
 func test_why() -> void:

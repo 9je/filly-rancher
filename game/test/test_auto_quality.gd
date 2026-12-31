@@ -79,9 +79,9 @@ func test_a_slow_run_is_helped_but_not_saved() -> void:
 	assert_eq(aq.settings.quality, MEDIUM, "help within 40 s")
 	aq.settings.save_to()
 	assert_eq(_saved(), HIGH, "not while it is only being tried either")
-	_play(aq, 40.0, 22.0)
-	assert_eq(aq.settings.quality, LOW)
 	_play(aq, 45.0, 22.0)
+	assert_eq(aq.settings.quality, LOW)
+	_play(aq, 55.0, 22.0)
 	assert_eq(aq.settings.quality, LOWEST)
 	assert_eq(_saved(), HIGH, "the next launch opens at the full picture")
 	aq.settings.music_volume = 0.1
@@ -95,9 +95,9 @@ func test_a_slow_run_is_helped_but_not_saved() -> void:
 
 func test_three_slow_launches_in_a_row_are_saved() -> void:
 	for i in 2:
-		_play(_launch(), 130.0, 22.0)
+		_play(_launch(), 160.0, 22.0)
 		assert_eq(_saved(), HIGH)
-	_play(_launch(), 130.0, 22.0)
+	_play(_launch(), 160.0, 22.0)
 	assert_eq(_saved(), LOWEST, "a truly slow PC opens at what it settled on")
 
 
@@ -109,7 +109,7 @@ func test_a_very_slow_pc_goes_down_faster() -> void:
 	_play(aq, 50.0, 15.0)
 	assert_eq(aq.settings.quality, LOWEST, "within 90 s")
 	assert_eq(_saved(), HIGH)
-	_play(_launch(), 90.0, 15.0)
+	_play(_launch(), 110.0, 15.0)
 	assert_eq(_saved(), LOWEST)
 
 
@@ -129,7 +129,7 @@ func test_she_is_told_in_a_few_words() -> void:
 	aq.reparent(ranch)
 	_play(aq, 40.0, 30.0)
 	assert_eq(hud.said.size(), 0, "not before it has helped")
-	_play(aq, 20.0, 30.0)
+	_play(aq, 25.0, 30.0)
 	assert_eq(hud.said, ["Graphics set to Medium for a smoother game. Change it in Settings."] as Array[String])
 	assert_true(aq.settings.quality_told, "and not again at the next start")
 
@@ -194,19 +194,21 @@ func test_what_does_not_help_is_taken_back() -> void:
 	var aq := _launch()
 	_play(aq, 40.0, 30.0, false)
 	assert_eq(aq.settings.quality, MEDIUM, "tried")
-	_play(aq, 400.0, 30.0, false)
-	assert_eq(aq.settings.quality, HIGH, "and back, and not tried again this run")
+	_play(aq, 25.0, 30.0, false)
+	assert_eq(aq.settings.quality, HIGH, "and back")
+	_play(aq, 250.0, 30.0, false)
+	assert_eq(aq.settings.quality, HIGH, "and not tried again for a while")
 	assert_eq(aq.settings.quality_dip, 0)
 	assert_eq(aq.settings.slow_starts, 0, "it says nothing about the card")
 	for i in 4:
-		_play(_launch(), 200.0, 15.0, false)
+		_play(_launch(), 250.0, 15.0, false)
 	assert_eq(_saved(), HIGH, "however many runs")
 
 
 ## One bad spell (a download, a cold start) and then as fast as it goes.
 func test_a_bad_spell_is_not_for_good() -> void:
 	var aq := _launch()
-	_play(aq, 50.0, 30.0)
+	_play(aq, 60.0, 30.0)
 	assert_eq(aq.settings.quality, MEDIUM)
 	_play(aq, 170.0, 60.0)
 	assert_eq(aq.settings.quality, MEDIUM, "not at once")
@@ -222,7 +224,7 @@ func test_up_only_once_and_down_again_when_it_is_too_much() -> void:
 	var aq := _launch()
 	_play(aq, 205.0, 36.0)
 	assert_eq(aq.settings.quality, LOW, "one step is tried")
-	_play(aq, 15.0, 36.0)
+	_play(aq, 25.0, 36.0)
 	assert_eq(aq.settings.quality, LOWEST, "52 is not 60")
 	var most := LOWEST
 	for i in 60:
@@ -255,3 +257,99 @@ func test_her_own_pick_ends_a_try() -> void:
 	for i in 1200:
 		aq._process(1.0 / 60.0)
 	assert_eq(aq.settings.quality, LOW)
+
+
+## Seconds of play at whatever `fps_now` says for (preset, seconds so far).
+func _through(aq: Node, seconds: float, fps_now: Callable, seen := []) -> void:
+	var t := 0.0
+	while t < seconds:
+		var d: float = 1.0 / minf(float(fps_now.call(aq.settings.quality, t)), 60.0)
+		aq.sample(d, 40.0)
+		t += d
+		if seen.is_empty() or seen[-1] != aq.settings.quality:
+			seen.append(aq.settings.quality)
+
+
+## 1.6 times as fast with every step.
+func _real(q: int) -> float:
+	return pow(1.6, HIGH - q)
+
+
+## Just after the step she walks into a place that is two and a half times as heavy (2026-12-31: back to High at 48 s, for good).
+func test_a_heavy_place_does_not_take_the_help_away() -> void:
+	var aq := _launch()
+	var seen := []
+	_through(aq, 200.0, func(q: int, t: float) -> float: return 15.0 * _real(q) * (0.4 if t > 38.0 else 1.0), seen)
+	assert_eq(seen, [HIGH, LOW, LOWEST], "down, and never back up")
+	assert_gt(aq.settings.slow_starts, 0, "and it counts as a slow start")
+	assert_true(aq.settings.quality_told)
+
+
+func test_shaders_built_after_the_step_are_not_held_against_it() -> void:
+	var aq := _launch()
+	var since := [0.0, HIGH]
+	var seen := []
+	_through(aq, 200.0, func(q: int, t: float) -> float:
+		if q != since[1]:
+			since[0] = t
+			since[1] = q
+		return 12.0 if q != HIGH and t - float(since[0]) < 10.0 else 22.0 * _real(q), seen)
+	assert_eq(seen, [HIGH, MEDIUM, LOW])
+
+
+## Medium gives nothing here, Lowest twice as much.
+func test_only_lowest_helps() -> void:
+	var aq := _launch()
+	var seen := []
+	_through(aq, 250.0, func(q: int, _t: float) -> float: return 44.0 if q == LOWEST else 22.0, seen)
+	assert_eq(seen, [HIGH, MEDIUM, LOW, LOWEST])
+	assert_eq(aq.settings.quality_dip, HIGH - LOWEST, "all of it is for this run only")
+	assert_eq(_saved(), HIGH)
+
+
+## Really slow, and nothing helps: all the way down once, and all the way back. That holds for five minutes, or till another place.
+func test_nothing_helps_and_it_is_asked_again_later() -> void:
+	var aq := _launch()
+	aq.place = "meadow"
+	var same := func(_q: int, _t: float) -> float: return 18.0
+	var seen := []
+	_through(aq, 150.0, same, seen)
+	assert_eq(seen, [HIGH, LOW, LOWEST, HIGH])
+	assert_eq(aq.settings.quality_dip, 0)
+	seen.clear()
+	_through(aq, 200.0, same, seen)
+	assert_eq(seen, [HIGH], "not again at once")
+	_through(aq, 200.0, same, seen)
+	assert_eq(seen.slice(0, 2), [HIGH, LOW], "but after five minutes")
+	aq = _launch()
+	aq.place = "meadow"
+	_through(aq, 220.0, same)
+	assert_eq(aq.settings.quality, HIGH)
+	aq.place = "town"
+	seen.clear()
+	_through(aq, 40.0, same, seen)
+	assert_eq(seen, [HIGH, LOW], "or in another place")
+
+
+## Going up builds shaders: not in the middle of a game.
+func test_up_only_in_a_calm_moment() -> void:
+	var cfg := S.new()
+	cfg.quality = LOW
+	cfg.save_to()
+	var aq := _launch()
+	aq.calm = false
+	_play(aq, 260.0, 60.0)
+	assert_eq(aq.settings.quality, LOW)
+	aq.calm = true
+	_play(aq, 10.0, 60.0)
+	assert_eq(aq.settings.quality, MEDIUM)
+	# And so with what is given back.
+	aq = _launch()
+	aq.settings.quality = HIGH
+	_play(aq, 40.0, 30.0, false)
+	aq.calm = false
+	_play(aq, 60.0, 30.0, false)
+	assert_eq(aq.settings.quality, MEDIUM)
+	aq.calm = true
+	_play(aq, 1.0, 30.0, false)
+	assert_eq(aq.settings.quality, HIGH)

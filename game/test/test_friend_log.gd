@@ -167,6 +167,36 @@ func test_an_update_is_no_crash() -> void:
 	assert_true((load("res://systems/updater.gd") as GDScript).get_script_signal_list().any(func(d: Dictionary) -> bool: return d.name == "finished"))
 
 
+## The new copy did not come up and the old game went on: whatever ends it now is not the update any more.
+func test_a_crash_after_an_update_that_did_not_start() -> void:
+	var l := _log()
+	l.on_update(true)
+	l._process(Log.HANDOVER + 1.0)
+	assert_string_contains(_read(), "STILL RUNNING")
+	_crash(l)
+	assert_true(_log().ended_badly)
+
+
+## The title screen has settings too, before there is a ranch or a log.
+func test_the_folder_is_there_and_so_is_the_file() -> void:
+	var was: Callable = Log.shell
+	var asked := []
+	Log.shell = func(p: String) -> int:
+		asked.append(FileAccess.file_exists(p + "/" + Log.NAME))
+		return OK
+	assert_true(Log.open_folder())
+	Log.shell = func(_p: String) -> int: return ERR_CANT_OPEN
+	assert_false(Log.open_folder())
+	Log.shell = was
+	assert_eq(asked, [true], "the file is in it when it opens")
+	var l := get_tree().root.get_node_or_null(^"FriendLog")
+	assert_not_null(l, "and it goes on being written")
+	assert_string_contains(_read(), "FILLY RANCHER LOG")
+	if l != null:
+		l.close()
+		l.free()
+
+
 ## In a process of its own whose files may not grow past 64 KB: the write stops halfway, as it does on a full disk.
 func test_a_full_disk_leaves_the_last_good_one() -> void:
 	if OS.get_name() != "Linux":

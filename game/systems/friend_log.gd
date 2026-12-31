@@ -88,10 +88,15 @@ static func begin(ranch_: Node) -> Node:
 		return null
 	var l := tree.root.get_node_or_null(^"FriendLog")
 	if l == null:
-		l = (load("res://systems/friend_log.gd") as GDScript).new()
-		l.name = "FriendLog"
+		l = _new()
 		tree.root.add_child.call_deferred(l)
 	l.call(&"follow", ranch_)
+	return l
+
+
+static func _new() -> Node:
+	var l: Node = (load("res://systems/friend_log.gd") as GDScript).new()
+	l.name = "FriendLog"
 	return l
 
 
@@ -99,10 +104,19 @@ static func path() -> String:
 	return folder + "/" + NAME
 
 
-## The button in Settings.
+## (A test puts its own here: nothing opens on the screen.)
+static var shell: Callable = OS.shell_open
+
+
+## The button in Settings, on the title too: with no ranch yet the log begins here, so there is a file in the folder.
 static func open_folder() -> bool:
-	DirAccess.make_dir_recursive_absolute(folder)
-	return OS.shell_open(ProjectSettings.globalize_path(folder)) == OK
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var l := root.get_node_or_null(^"FriendLog")
+	if l == null:
+		root.add_child(_new())
+	else:
+		l.call(&"write")
+	return FileAccess.file_exists(path()) and int(shell.call(ProjectSettings.globalize_path(folder))) == OK
 
 
 func _ready() -> void:
@@ -132,7 +146,12 @@ func follow(ranch_: Node) -> void:
 
 
 func _process(delta: float) -> void:
-	_hands_off = maxf(_hands_off - delta, 0.0)
+	if _hands_off > 0.0:
+		_hands_off -= delta
+		# (Still here: the new copy did not come up, and what ends this one now is something else.)
+		if _hands_off <= 0.0:
+			_updating = false
+			write()
 	_in -= delta
 	if _in <= 0.0 or _dirty and _in < EVERY - SOON:
 		write()

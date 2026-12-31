@@ -28,6 +28,13 @@ const GOOD_PLAY := 120.0
 const SETTLE := 4.0
 ## A step down must give so much more, or it was not the graphics.
 const GAIN := 1.1
+## A step builds shaders of its own: so long after it nothing is held against it.
+const AFTER_STEP := 12.0
+## Under this she is really slow: nothing is given back before Lowest has been tried too. (Not 30: a cap at 30 is not that.)
+const REALLY_SLOW := 28.0
+## "It is not the graphics" holds so long, or till she is somewhere else (a minute at least, or it would go up and down on every walk).
+const VERDICT := 300.0
+const VERDICT_LEAST := 60.0
 ## As fast as it goes, for a screen of 60; and so long at that before one step up is tried.
 const FULL := 54.0
 const UP_AFTER := 180.0
@@ -45,10 +52,18 @@ var _slow_run := 0
 var _good := 0.0
 var _at_full := 0.0
 var _went_up := false
-## The last step down gave nothing: no more of them this run.
-var _gave_up := false
-## The step that is being looked at: {fps, from, dip, up, very}. Empty when there is none.
+## Nothing helped: seconds of judged play this still holds, and where it was found.
+var _verdict := 0.0
+var _verdict_at := ""
+## The step that is being looked at: {fps, from, dip, up, very}. Empty when there is none. `from` and `fps` are those before the
+## first of several.
 var _tried := {}
+## Going back up builds shaders: {q, dip}, for the next calm moment.
+var _owed := {}
+## No game and no story is on; where she is. (_process looks once a second.)
+var calm := true
+var place := ""
+var _look_in := 0.0
 ## Never tried above what the game would pick for this card.
 var ceiling := Settings.first_run_quality()
 
@@ -67,6 +82,7 @@ func _process(delta: float) -> void:
 		return
 	if not settings.quality_auto:
 		_tried = {}
+		_owed = {}
 		return
 	if _not_play():
 		_t = 0.0
@@ -76,8 +92,20 @@ func _process(delta: float) -> void:
 	if settings.quality < Settings.Quality.HIGH and not settings.quality_told and _warm <= 0.0 and _tried.is_empty():
 		tell(said(settings.quality))
 		settings.save_to()
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = 1.0
+		_look()
 	var refresh := DisplayServer.screen_get_refresh_rate()
 	sample(delta / maxf(Engine.time_scale, 0.01), slow_fps(refresh, Engine.max_fps), full_fps(refresh, Engine.max_fps))
+
+
+func _look() -> void:
+	var ranch := get_parent()
+	calm = ranch == null or not (ranch.has_method(&"at_a_game") and bool(ranch.call(&"at_a_game")) or ranch.has_method(&"mid_story") and bool(ranch.call(&"mid_story")))
+	var log := get_node_or_null(^"/root/SessionLog")
+	if ranch != null and log != null and log.has_method(&"area_of"):
+		place = String(log.call(&"area_of", ranch))
 
 
 func _on_resized() -> void:
@@ -92,6 +120,11 @@ func _not_play() -> bool:
 
 ## One frame of play, `delta` real seconds long, judged against `slow` frames a second; `full` is as fast as it goes here.
 func sample(delta: float, slow: float, full := FULL) -> void:
+	if not _owed.is_empty():
+		if calm:
+			_go(int(_owed.q), int(_owed.dip))
+			_owed = {}
+		return
 	if _warm > 0.0:
 		_warm -= delta
 		return
@@ -108,6 +141,10 @@ func sample(delta: float, slow: float, full := FULL) -> void:
 	if median <= 0.0:
 		return
 	var fps := 1.0 / median
+	if _verdict > 0.0:
+		_verdict -= span
+		if place != _verdict_at and _verdict < VERDICT - VERDICT_LEAST:
+			_verdict = 0.0
 	if not _tried.is_empty():
 		_judge(fps, full)
 		return
@@ -120,11 +157,11 @@ func sample(delta: float, slow: float, full := FULL) -> void:
 				settings.slow_starts = 0
 				settings.save_to()
 		_at_full = _at_full + span if fps >= full else 0.0
-		if _at_full >= UP_AFTER and not _went_up and settings.quality < ceiling:
+		if _at_full >= UP_AFTER and calm and not _went_up and settings.quality < ceiling:
 			_step_up(fps)
 		return
 	_at_full = 0.0
-	if _gave_up or settings.quality <= Settings.Quality.LOWEST:
+	if _verdict > 0.0 or settings.quality <= Settings.Quality.LOWEST:
 		return
 	_slow_run += 1
 	if _slow_run >= SLOW_WINDOWS:
@@ -167,11 +204,13 @@ func _go(q: int, dip: int) -> void:
 	settings.quality_dip = dip
 	if is_inside_tree():
 		settings.apply_graphics(get_viewport(), false)
-	_warm = SETTLE
+	_warm = AFTER_STEP
 
 
 ## DID IT HELP? (2026-12-31: held at 30 by the processor or by the card's own driver, she was taken to Lowest and it was not one
-## frame faster.) Down has to be worth GAIN, or it goes back up and nothing more is tried this run. Nothing is saved or said before.
+## frame faster.) Down has to be worth GAIN. ONE LOOK CAN BE WRONG, though: she walks into a place twice as heavy and the step looks
+## worth nothing. So while she is really slow it goes on down, and only when Lowest gives nothing either is all of it given back,
+## for VERDICT seconds. Nothing is saved or said before a step has helped.
 func _judge(fps: float, full: float) -> void:
 	var was := _tried
 	_tried = {}
@@ -181,15 +220,22 @@ func _judge(fps: float, full: float) -> void:
 	if bool(was.up):
 		if fps < minf(full, float(was.fps) * 0.95):
 			_go(int(was.from), int(was.dip))
+			_at_full = 0.0
 			print("AUTO_QUALITY median %.1f fps, back down to %s" % [fps, Settings.quality_name(settings.quality)])
 			return
 		settings.save_to()
 		print("AUTO_QUALITY %s it is" % Settings.quality_name(settings.quality))
 		return
 	if fps < float(was.fps) * GAIN:
-		_gave_up = true
-		_go(int(was.from), int(was.dip))
-		print("AUTO_QUALITY median %.1f fps and it was %.1f: no faster, back to %s" % [fps, was.fps, Settings.quality_name(settings.quality)])
+		if fps < REALLY_SLOW and settings.quality > Settings.Quality.LOWEST:
+			_tried = was
+			_go(settings.quality - 1, settings.quality_dip + 1)
+			print("AUTO_QUALITY median %.1f fps and it was %.1f: on down to %s, to see" % [fps, was.fps, Settings.quality_name(settings.quality)])
+			return
+		_verdict = VERDICT
+		_verdict_at = place
+		_owed = {"q": was.from, "dip": was.dip}
+		print("AUTO_QUALITY median %.1f fps and it was %.1f: no faster, back to %s" % [fps, was.fps, Settings.quality_name(int(was.from))])
 		return
 	if not _launch_counted:
 		_launch_counted = true
