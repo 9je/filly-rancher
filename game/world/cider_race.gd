@@ -401,7 +401,7 @@ func _lay_her() -> void:
 
 func _lay_brother(who: String) -> void:
 	# (The two have the same body; each is put together by a worker: 61 ms for both on the spot.)
-	if not PonyVisuals.at_hand(load("res://data/ponies/shiningarmor.tres") as PonyData):
+	if not GalaFolk.at_hand(who):
 		_steps.push_front(_lay_brother.bind(who))
 		return
 	var a := GalaFolk.actor(_root, who, at(Vector2(-10.0 if who == "flim" else -12.6, 2.6 if who == "flim" else 1.6)))

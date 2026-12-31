@@ -151,11 +151,34 @@ static func make(who: String, on: Node3D) -> Node3D:
 
 ## The two halves of make(), for whoever has a frame for each.
 static func bare(who: String, on: Node3D) -> Node3D:
-	var tourist := who.begins_with("tourist")
-	var look := PonyLook.from_stock(LOOKS[who] if LOOKS.has(who) else TOURISTS[int(who.trim_prefix("tourist"))][0] if tourist else GUESTS[int(who.trim_prefix("guest"))][0])
-	var body := build(look)
+	var body := PonyVisuals.build(_record(who))
 	on.add_child(body)
 	return body
+
+
+static func look_of(who: String) -> Dictionary:
+	return LOOKS[who] if LOOKS.has(who) else TOURISTS[int(who.trim_prefix("tourist"))][0] if who.begins_with("tourist") \
+		else GUESTS[int(who.trim_prefix("guest"))][0]
+
+
+## Her donor's record with her own look in it: so she can be ordered like anypony (PonyVisuals.order), her mane grafted
+## on a worker and her paint in a frame of its own.
+static var _records := {}
+
+
+static func _record(who: String) -> PonyData:
+	if not _records.has(who):
+		var r := (load("res://data/ponies/%s.tres" % look_of(who).donor) as PonyData).duplicate() as PonyData
+		r.look = look_of(who)
+		r.wears = []
+		r.set_meta(PonyVisuals.AS, who)
+		_records[who] = r
+	return _records[who]
+
+
+## Ordered, and is she ready? (Yes at once where there is no picture.)
+static func at_hand(who: String) -> bool:
+	return PonyVisuals.at_hand(_record(who))
 
 
 static func clothe(body: Node3D, who: String) -> void:
@@ -175,6 +198,7 @@ static func clothe_step(body: Node3D, who: String, k: int) -> void:
 			if who.begins_with("tourist") or who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
 				one_cloth(body)
 			_spare(body)
+			_sums_ahead(body)
 		2:
 			if ToonStyler.shading_enabled:
 				_lean(body)
@@ -389,10 +413,8 @@ static var _merged := {}
 const NO_SHADOW := ["teeth", "eyeball_r", "eyeball_l", "eyelashes", "tongue", "eyebrow"]
 
 
-static func _lean(body: Node3D) -> void:
-	var sk := skeleton(body)
-	if sk == null:
-		return
+## What goes into the one shadow and the one coat: [dark rows, coat rows, the shadow she has already].
+static func _rows(sk: Skeleton3D) -> Array:
 	var dark: Array = []
 	var coat: Array = []
 	# (Her own one shadow, actors/pony/pony_parts.gd, goes into the one with her clothes in it.)
@@ -410,6 +432,17 @@ static func _lean(body: Node3D) -> void:
 		if mi.mesh.get_surface_count() == 1 and mi.mesh.get_blend_shape_count() == 0 and ["_bodies_", "_ears_", "_hooves_"].any(func(k: String) -> bool: return what.contains(k)):
 			if coat.is_empty() or _same(coat[0][0].get_active_material(0), mi.get_active_material(0)):
 				coat.append([mi, 0])
+	return [dark, coat, bare]
+
+
+static func _lean(body: Node3D) -> void:
+	var sk := skeleton(body)
+	if sk == null:
+		return
+	var rows := _rows(sk)
+	var dark: Array = rows[0]
+	var coat: Array = rows[1]
+	var bare: MeshInstance3D = rows[2]
 	if dark.is_empty() or (bare != null and dark.size() == 1):
 		return
 	var shade := _as_one(dark, false)
@@ -446,77 +479,144 @@ static func _same(a: Material, b: Material) -> bool:
 
 ## [[mesh instance, surface], ...] as one skinned mesh of one surface. All of them hang from the same skeleton.
 static func _as_one(rows: Array, lit: bool) -> MeshInstance3D:
-	var key := "lit" if lit else "dark"
-	for r: Array in rows:
-		var m: Mesh = (r[0] as MeshInstance3D).mesh
-		key += " %s:%d" % [m.resource_path if m.resource_path != "" else str(m.get_instance_id()), r[1]]
+	var key := _key(rows, lit)
 	var kept: Array = _merged.get(key, [])
 	var mesh: ArrayMesh = kept[0].get_ref() if not kept.is_empty() else null
 	var skin: Skin = kept[1].get_ref() if not kept.is_empty() else null
 	if mesh == null or skin == null:
-		var at := PackedVector3Array()
-		var way := PackedVector3Array()
-		var uv := PackedVector2Array()
-		var bones := PackedInt32Array()
-		var weights := PackedFloat32Array()
-		var tris := PackedInt32Array()
-		skin = Skin.new()
-		var had: Array[Skin] = []
-		var first: Array[int] = []
-		for r: Array in rows:
-			var mi: MeshInstance3D = r[0]
-			var a := mi.mesh.surface_get_arrays(r[1])
-			var k := had.find(mi.skin)
-			if k < 0:
-				k = had.size()
-				had.append(mi.skin)
-				first.append(skin.get_bind_count())
-				for b in mi.skin.get_bind_count():
-					skin.add_bind(mi.skin.get_bind_bone(b), mi.skin.get_bind_pose(b))
-					skin.set_bind_name(first[k] + b, mi.skin.get_bind_name(b))
-			var from := at.size()
-			var n: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-			at.append_array(a[Mesh.ARRAY_VERTEX])
-			# (A shadow by itself has no normals.)
-			if a[Mesh.ARRAY_NORMAL] is PackedVector3Array:
-				way.append_array(a[Mesh.ARRAY_NORMAL])
-			else:
-				way.resize(from + n)
-			var u: Variant = a[Mesh.ARRAY_TEX_UV]
-			if u is PackedVector2Array and (u as PackedVector2Array).size() == n:
-				uv.append_array(u)
-			else:
-				uv.resize(from + n)
-			var bb: PackedInt32Array = a[Mesh.ARRAY_BONES]
-			var ww: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-			var per := bb.size() / n
-			if per == 4 and first[k] == 0:
-				bones.append_array(bb)
-				weights.append_array(ww)
-			else:
-				for v in n:
-					# (Eight bones to a point: the four that pull hardest come first.)
-					for j in 4:
-						bones.append(bb[v * per + j] + first[k])
-						weights.append(ww[v * per + j])
-			var idx: Variant = a[Mesh.ARRAY_INDEX]
-			for j: int in idx if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty() else range(n):
-				tris.append(from + j)
-		var all := []
-		all.resize(Mesh.ARRAY_MAX)
-		all[Mesh.ARRAY_VERTEX] = at
-		all[Mesh.ARRAY_NORMAL] = way
-		all[Mesh.ARRAY_TEX_UV] = uv
-		all[Mesh.ARRAY_BONES] = bones
-		all[Mesh.ARRAY_WEIGHTS] = weights
-		all[Mesh.ARRAY_INDEX] = tris
+		var job: Dictionary = _sums.get(key, {})
+		if job.is_empty():
+			job = _plan(rows)
+			_sum(job.parts, job.out)
+		else:
+			_sums.erase(key)
+			Reader.done(job.task)
+			WorkerThreadPool.wait_for_task_completion(job.task)
+		skin = job.skin
 		mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, job.out.all)
 		_merged[key] = [weakref(mesh), weakref(skin)]
 	var out := MeshInstance3D.new()
 	out.mesh = mesh
 	out.skin = skin
 	return out
+
+
+static func _key(rows: Array, lit: bool) -> String:
+	var key := "lit" if lit else "dark"
+	for r: Array in rows:
+		var m: Mesh = (r[0] as MeshInstance3D).mesh
+		key += " %s:%d" % [m.resource_path if m.resource_path != "" else str(m.get_instance_id()), r[1]]
+	return key
+
+
+## THE SUM OF THEM ON A WORKER (lag map, 2026-12-31): thirty thousand points gone through here were 20 to 65 ms of one
+## frame of the ride up. The points are read here and only counted together there: no node, no mesh, no file.
+const Reader := preload("res://systems/reader.gd")
+## key -> {task, skin, parts, out}
+static var _sums := {}
+
+
+static func _sums_ahead(body: Node3D) -> void:
+	var sk := skeleton(body)
+	if sk == null or Reader.no_picture or not ToonStyler.shading_enabled:
+		return
+	var rows := _rows(sk)
+	if (rows[0] as Array).is_empty() or (rows[2] != null and (rows[0] as Array).size() == 1):
+		return
+	for lit: bool in [false, true]:
+		var of: Array = rows[1] if lit else rows[0]
+		if lit and of.size() < 2 or not Reader.has_room():
+			continue
+		var key := _key(of, lit)
+		var kept: Array = _merged.get(key, [])
+		if _sums.has(key) or not kept.is_empty() and kept[0].get_ref() != null and kept[1].get_ref() != null:
+			continue
+		var job := _plan(of)
+		job.task = WorkerThreadPool.add_task(_sum.bind(job.parts, job.out), false, "Pony in one piece")
+		Reader.task(job.task)
+		_sums[key] = job
+
+
+static func sums_done() -> bool:
+	return _sums.values().all(func(job: Dictionary) -> bool: return WorkerThreadPool.is_task_completed(job.task))
+
+
+## On the way out (game_state.gd).
+static func drain() -> void:
+	for job: Dictionary in _sums.values():
+		Reader.done(job.task)
+		WorkerThreadPool.wait_for_task_completion(job.task)
+	_sums.clear()
+
+
+static func _plan(rows: Array) -> Dictionary:
+	var skin := Skin.new()
+	var had: Array[Skin] = []
+	var first: Array[int] = []
+	var parts := []
+	for r: Array in rows:
+		var mi: MeshInstance3D = r[0]
+		var k := had.find(mi.skin)
+		if k < 0:
+			k = had.size()
+			had.append(mi.skin)
+			first.append(skin.get_bind_count())
+			for b in mi.skin.get_bind_count():
+				skin.add_bind(mi.skin.get_bind_bone(b), mi.skin.get_bind_pose(b))
+				skin.set_bind_name(first[k] + b, mi.skin.get_bind_name(b))
+		parts.append([mi.mesh.surface_get_arrays(r[1]), first[k]])
+	return {"skin": skin, "parts": parts, "out": {}}
+
+
+## ON A WORKER, or here.
+static func _sum(parts: Array, out: Dictionary) -> void:
+	var at := PackedVector3Array()
+	var way := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var tris := PackedInt32Array()
+	for part: Array in parts:
+		var a: Array = part[0]
+		var first: int = part[1]
+		var from := at.size()
+		var n: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		at.append_array(a[Mesh.ARRAY_VERTEX])
+		# (A shadow by itself has no normals.)
+		if a[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+			way.append_array(a[Mesh.ARRAY_NORMAL])
+		else:
+			way.resize(from + n)
+		var u: Variant = a[Mesh.ARRAY_TEX_UV]
+		if u is PackedVector2Array and (u as PackedVector2Array).size() == n:
+			uv.append_array(u)
+		else:
+			uv.resize(from + n)
+		var bb: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var ww: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var per := bb.size() / n
+		if per == 4 and first == 0:
+			bones.append_array(bb)
+			weights.append_array(ww)
+		else:
+			for v in n:
+				# (Eight bones to a point: the four that pull hardest come first.)
+				for j in 4:
+					bones.append(bb[v * per + j] + first)
+					weights.append(ww[v * per + j])
+		var idx: Variant = a[Mesh.ARRAY_INDEX]
+		for j: int in idx if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty() else range(n):
+			tris.append(from + j)
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = at
+	all[Mesh.ARRAY_NORMAL] = way
+	all[Mesh.ARRAY_TEX_UV] = uv
+	all[Mesh.ARRAY_BONES] = bones
+	all[Mesh.ARRAY_WEIGHTS] = weights
+	all[Mesh.ARRAY_INDEX] = tris
+	out["all"] = all
 
 
 ## Nopony sees a tongue across a ballroom, nor an eyebrow's shadow.

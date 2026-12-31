@@ -429,25 +429,50 @@ func pieces() -> Array[Callable]:
 	add_child(sights)
 	sights.setup(self, player)
 	var out: Array[Callable] = crowd.call("pieces")
-	out.append(func() -> void: prince = _stand_in("blueblood"))
-	out.append(func() -> void: dame = _stand_in("dame"))
-	out.append(func() -> void: celestia = _stand_in("celestia"))
-	out.append(func() -> void: luna = _stand_in("luna"))
-	out.append(func() -> void: her = _stand_in("moondancer"))
-	for i in 2:
-		out.append(func() -> void: guards.append(_stand_in("guard")))
+	for who: String in ["blueblood", "dame", "celestia", "luna", "moondancer", "guard", "guard"]:
+		out.append(_cast.bind(who))
+		for k in Folk.CLOTHE_IN:
+			out.append(_clothe_one.bind(who, k))
 	out.append(_dull)
 	return out
 
 
-func may_step(_next: Callable) -> bool:
-	return not Cinematic.is_playing() or mode == "ride"
+## (A body is put together on a worker first, as in world/vegas_story.gd: made on the spot, dressed and all, each of the
+## seven was 30 to 95 ms of the ride up.)
+func may_step(next: Callable) -> bool:
+	if Cinematic.is_playing() and mode != "ride":
+		return false
+	match next.get_method():
+		&"_make":
+			return Folk.at_hand("%s%d" % [crowd.get("cast"), next.get_bound_arguments()[0]])
+		&"_cast":
+			return Folk.at_hand(next.get_bound_arguments()[0])
+		&"_clothe", &"_clothe_one":
+			return int(next.get_bound_arguments()[1]) != 2 or Folk.sums_done()
+	return true
 
 
-func _stand_in(who: String) -> StageActor:
-	var a: StageActor = Folk.actor(self, who, Vector3(0, -200, 0))
+func _cast(who: String) -> void:
+	var a: StageActor = Folk.actor(self, who, Vector3(0, -200, 0), 0.0, false)
 	a.visible = false
-	return a
+	match who:
+		"blueblood":
+			prince = a
+		"dame":
+			dame = a
+		"celestia":
+			celestia = a
+		"luna":
+			luna = a
+		"moondancer":
+			her = a
+		"guard":
+			guards.append(a)
+
+
+func _clothe_one(who: String, k: int) -> void:
+	var of := {"blueblood": prince, "dame": dame, "celestia": celestia, "luna": luna, "moondancer": her}
+	Folk.clothe_step((of[who] if of.has(who) else guards.back()).body, who, k)
 
 
 ## After the heist: the same evening with the color gone out of it.

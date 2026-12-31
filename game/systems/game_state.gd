@@ -252,6 +252,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		PonyLod.drain()
 		PonyVisuals.drain()
+		# (Only if anypony was dressed: nothing is read on the way out.)
+		if ResourceLoader.has_cached("res://world/gala_folk.gd"):
+			(load("res://world/gala_folk.gd") as Script).call("drain")
 		StyleIconTint.drain()
 		save_on_quit()
 

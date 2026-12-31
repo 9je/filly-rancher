@@ -318,19 +318,16 @@ func may_step(next: Callable) -> bool:
 		return false
 	match next.get_method():
 		&"_make":
-			return _body_ready(Folk.TOURISTS[next.get_bound_arguments()[0]][0].donor)
+			return Folk.at_hand("tourist%d" % next.get_bound_arguments()[0])
+		&"_clothe":
+			return int(next.get_bound_arguments()[1]) != 2 or Folk.sums_done()
 		&"_cast":
-			return _body_ready(Folk.LOOKS[next.get_bound_arguments()[0]].donor)
+			return Folk.at_hand(next.get_bound_arguments()[0])
 		&"_statue":
-			return _body_ready(Folk.LOOKS.gladmane.donor)
+			return Folk.at_hand("gladmane")
 		&"_star":
 			return is_sent(STAR) or is_yours(STAR) or StageActor.may_stand(STAR)
 	return true
-
-
-## Read, and put together on a worker (PonyVisuals.order).
-static func _body_ready(donor: String) -> bool:
-	return PonyVisuals.at_hand(load("res://data/ponies/%s.tres" % donor) as PonyData)
 
 
 func _cast(who: String) -> void:
