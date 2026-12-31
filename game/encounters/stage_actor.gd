@@ -31,7 +31,7 @@ var _move: Tween
 static func at_hand(pony_id: StringName) -> bool:
 	var data := load("res://data/ponies/%s.tres" % pony_id) as PonyData
 	PonyVisuals.order(data)
-	return PonyVisuals.ordered_ready(data)
+	return PonyVisuals.ordered_ready(data) and PonyVisuals.ordered_painted(data)
 
 
 ## The same, for a scene that is called by the clock: with no picture there is no stop to save her from.
@@ -74,7 +74,7 @@ func wear(body_path := "") -> void:
 		a.remove_child(a.body)
 		a.body.queue_free()
 	var pony_id := id
-	a.body = PonyVisuals.build(load("res://data/ponies/%s.tres" % pony_id), body_path)
+	a.body = PonyVisuals.build(load("res://data/ponies/%s.tres" % pony_id), body_path, {}, true)
 	a.add_child(a.body)
 	ToonStyler.style(a.body, &"pony", {})
 	ToonStyler.cross_eyes(a.body, pony_id)

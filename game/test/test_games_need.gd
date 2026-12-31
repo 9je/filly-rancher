@@ -32,3 +32,31 @@ func test_what_is_on_the_list_is_there() -> void:
 	for me: StringName in Need.CUES:
 		for id: StringName in Need.CUES[me]:
 			assert_true(SceneSound.has(id), id)
+
+
+## Dozens tinted alike wear the same paint; one tinted again gets its own, and the others keep theirs.
+func test_alike_wear_the_same_paint_till_one_changes() -> void:
+	var was := ToonStyler.shading_enabled
+	ToonStyler.shading_enabled = true
+	var all: Array[Node3D] = []
+	for i in 3:
+		all.append(GameProps.make(&"drop"))
+		add_child_autofree(all[i])
+		GameProps.tint_alike(all[i], Color.RED, 0.2)
+	GameProps.tint_alike(all[2], Color.BLUE, 0.2)
+	var worn := all.map(func(n: Node3D) -> ShaderMaterial:
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var w := m.get_surface_override_material(i) as ShaderMaterial
+				if w != null and w.resource_name == "m_tint":
+					return w
+		return null)
+	assert_not_null(worn[0])
+	assert_same(worn[0], worn[1])
+	assert_ne(worn[2], worn[0])
+	assert_eq(worn[0].get_shader_parameter(&"albedo"), Color.RED)
+	assert_eq(worn[2].get_shader_parameter(&"albedo"), Color.BLUE)
+	GameProps.tint_alike(all[2], Color.GREEN, 0.0)
+	ToonStyler.shading_enabled = was
+	assert_eq(worn[2].get_shader_parameter(&"albedo"), Color.GREEN, "its own, colored again")
+	assert_eq(worn[0].get_shader_parameter(&"albedo"), Color.RED)

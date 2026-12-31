@@ -295,7 +295,14 @@ static func _say_it(over: Node3D, text: String, who: StringName) -> void:
 	v.play()
 	take_over(id, v)
 	talks(over.get_tree(), id, v.stream.get_length())
-	var env := PonyActing.envelope_of(path)
+	_mouth(over, path)
+
+
+## (Her take is read through on a worker, 3 to 8 ms of every line: her mouth begins a frame or two after her voice.)
+static func _mouth(over: Node3D, path: String) -> void:
+	var env: PackedFloat32Array = await PonyActing.envelope_soon(path, over.get_tree())
+	if not is_instance_valid(over):
+		return
 	if over.has_method("talk"):
 		over.call("talk", env)
 	elif over.get("acting") != null:

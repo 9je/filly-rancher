@@ -36,10 +36,20 @@ class Kind:
 func setup(ground_: Callable) -> void:
 	ground = ground_
 	_rng.seed = 7
-	for i in 3:
-		var p := _cloud()
-		add_child(p)
-		_dust.append(p)
+	_a_cloud()
+	# (The other two a frame apart: 3 ms each.)
+	if is_inside_tree() and not preload("res://systems/reader.gd").no_picture:
+		for i in 2:
+			get_tree().create_timer(0.05 * (i + 1)).timeout.connect(_a_cloud)
+	else:
+		for i in 2:
+			_a_cloud()
+
+
+func _a_cloud() -> void:
+	var p := _cloud()
+	add_child(p)
+	_dust.append(p)
 
 
 ## Made ahead of time, so nothing is made while things break.
@@ -231,12 +241,15 @@ func _cloud() -> GPUParticles3D:
 	m.angle_max = 180.0
 	m.scale_min = 0.7
 	m.scale_max = 1.7
-	var c := Curve.new()
-	for q: Vector2 in [Vector2(0, 0.35), Vector2(0.18, 1.0), Vector2(0.55, 0.85), Vector2(1, 0.0)]:
-		c.add_point(q)
-	var ct := CurveTexture.new()
-	ct.curve = c
-	m.scale_curve = ct
+	if not _dust.is_empty():
+		m.scale_curve = (_dust[0].process_material as ParticleProcessMaterial).scale_curve
+	else:
+		var c := Curve.new()
+		for q: Vector2 in [Vector2(0, 0.35), Vector2(0.18, 1.0), Vector2(0.55, 0.85), Vector2(1, 0.0)]:
+			c.add_point(q)
+		var ct := CurveTexture.new()
+		ct.curve = c
+		m.scale_curve = ct
 	p.process_material = m
 	p.draw_pass_1 = lump()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
