@@ -657,6 +657,11 @@ func _known() -> void:
 	_i = 0
 	_press = -3.2
 	state = HERS
+	# The organ, the keys and whoever is at it, from a little further back; till you take the view yourself.
+	var r_: Object = ranch.get("_rig")
+	if r_ != null:
+		r_.call("stand_back", 6.0)
+		r_.call("glance", _r(0, 2.0, ORGAN_Z), 1.6)
 	if _here():
 		(func() -> void:
 			await get_tree().create_timer(3.0).timeout
@@ -801,6 +806,8 @@ func _climb_out() -> void:
 
 func _shut() -> void:
 	state = OFF
+	if ranch.get("_rig") != null:
+		(ranch.get("_rig") as Object).call("stand_back", 0.0)
 	_t = 0.0
 	_away = false
 	top_line("")

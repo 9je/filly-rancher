@@ -93,3 +93,36 @@ func test_who_you_meet_stands_clear_of_the_way_and_in_reach_of_it() -> void:
 	assert_gt(w.x, 2.8, "the pool is in the way")
 	assert_lt(w.x - w.y, 2.6, "nopony can knock")
 
+
+
+# --- the lens in a room under the ground ----------------------------------------------------------------------------
+
+class Ground extends Node:
+	func surface_height_at(_x: float, z: float) -> float:
+		return 5.0 if z > 1.0 else 0.0
+
+
+func _lens_for(y: float) -> Vector3:
+	var g := Ground.new()
+	g.add_to_group(&"terrain")
+	add_child_autofree(g)
+	var body := CharacterBody3D.new()
+	add_child_autofree(body)
+	body.global_position = Vector3(0, y, 0)
+	var rig := (load("res://actors/player/camera_rig.tscn") as PackedScene).instantiate() as Node3D
+	body.add_child(rig)
+	rig.position = Vector3(0, 1.45, 0)
+	for i in 20:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	return (rig.call("get_camera") as Camera3D).global_position
+
+
+func test_the_lens_is_with_her_in_a_room_under_the_ground() -> void:
+	for y: float in [-46.0, -160.0]:
+		var at := await _lens_for(y)
+		assert_lt(absf(at.y - y), 5.0, "%s, she is at %s" % [at, y])
+
+
+func test_on_the_ground_it_is_still_held_over_the_hill_behind_her() -> void:
+	assert_gt((await _lens_for(0.0)).y, 5.0)
