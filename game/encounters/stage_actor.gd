@@ -12,8 +12,46 @@ const CAST := &"scene_cast"
 const PlacedScript := preload("res://systems/placed.gd")
 
 
+const SolidScript := preload("res://encounters/actor_solid.gd")
+## Off the ground by this much she takes no room on it.
+const UP_THERE := 1.2
+
+
 func _enter_tree() -> void:
 	add_to_group(CAST)
+	BodySpace.join(self)
+	if _solid == null:
+		_solid = SolidScript.new()
+		add_child(_solid, false, INTERNAL_MODE_BACK)
+
+
+func _exit_tree() -> void:
+	BodySpace.leave(self)
+
+
+var _solid: Node3D = null
+
+
+## The room she takes: the herd goes round her, and she is never slid off her mark (weight 0). None while she is out of
+## the picture, up in the air, or with somepony she is meant to touch.
+func body_footprint() -> Dictionary:
+	if body == null or not is_instance_valid(body) or not body.is_visible_in_tree() or has_meta(&"meant_to_touch"):
+		return {}
+	var at := global_position
+	if Pony.ground_height.is_valid():
+		if at.distance_squared_to(_floor_at) > 0.04:
+			_floor_at = at
+			_floor_y = float(Pony.ground_height.call(at.x, at.z))
+		if at.y - _floor_y > UP_THERE:
+			return {}
+	var s := absf(global_basis.get_scale().x)
+	var on := global_basis.z * Vector3(1, 0, 1)
+	return {"at": Vector3(at.x, 0.0, at.z), "y": at.y, "heading": on.normalized() if on.length_squared() > 1e-6 else Vector3.FORWARD,
+		"half": BodySpace.HALF * s, "radius": BodySpace.RADIUS * s, "weight": 0.0, "id": get_instance_id()}
+
+
+var _floor_at := Vector3.INF
+var _floor_y := 0.0
 
 var id: StringName
 var body: Node3D
