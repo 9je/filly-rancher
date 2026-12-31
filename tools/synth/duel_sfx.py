@@ -258,5 +258,5 @@ ogg("duel", duel, -3)
 ogg("haul", haul, -3)
 ogg("sneak", sneak, -3)
 ogg("drag", drag, -9)
-for n_, fn_, db_ in (("zap", zap, -3), ("bat", bat, -2), ("small", small, -5), ("dome", dome, -1), ("ring", ring, -3), ("break", break_, -2), ("poof", poof, -3), ("hum", hum, -9), ("tickle", tickle, -5), ("hm", hm, -5)):
+for n_, fn_, db_ in (("zap", zap, -3), ("bat", bat, -2), ("small", small, -7), ("dome", dome, -1), ("ring", ring, -3), ("break", break_, -2), ("poof", poof, -3), ("hum", hum, -9), ("tickle", tickle, -6), ("hm", hm, -5)):
     wav(n_, fn_, db_)
