@@ -524,7 +524,20 @@ static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
 static func _rank(n: Node3D) -> int:
 	if n is Pony:
 		return 3 if (n as Pony).at_your_heels() or at_her_game(n) else 1 if (n as Pony).scene_hold else 0
-	return 2 if n.is_in_group(THE_ONE) else 1
+	return 2 if n.is_in_group(THE_ONE) or _in_her_story(n) else 1
+
+
+## You are at her own story, and it is hers you see. (Dash on her rope at the kite lost her body to the Dash who minds the cloud lift 12 m on,
+## as soon as the camera was nearer to that one: the watch, 2026-12-31.) Every story has its `her`, and a `state` past 1, waiting.
+static func _in_her_story(a: Node3D) -> bool:
+	var n := a.get_parent()
+	for i in 3:
+		if n == null:
+			return false
+		if "her" in n and "state" in n:
+			return n.get("her") is Node3D and is_same(n.get("her"), a) and n.get("state") is int and int(n.get("state")) > 1
+		n = n.get_parent()
+	return false
 
 
 static func _is_away(who: Node3D) -> bool:

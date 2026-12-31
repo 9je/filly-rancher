@@ -144,7 +144,8 @@ func _plays(c: Cinematic) -> void:
 			continue
 		var id := String(a.get("id")) if "id" in a else String(a.name)
 		var body: Variant = a.get("body") if "body" in a else null
-		if "body" in a and (not is_instance_valid(body) or not c._you_hidden.has(body) and not _drawn(body)):
+		# (Another of her is the one you see: StageActor.one_each.)
+		if "body" in a and not StageActor._is_away(a) and (not is_instance_valid(body) or not c._you_hidden.has(body) and not _drawn(body)):
 			watch.bad(self, "%s without a body in %s" % [id, _by], a.global_position, {"shot": _cuts}, 0.3)
 		elif home and c._look_now.is_finite() and a.global_position.distance_to(c._look_now) < 6.0:
 			# (Only whom it is of: the town's own stand about in it, one in her balloon.)
@@ -172,7 +173,7 @@ func _plays(c: Cinematic) -> void:
 				watch.bad(self, "%s speaks in %s and is not there" % [c.said_by, _by], cam, {"line": _said.left(40), "shot": _cuts})
 
 
-## In the hill, or in a wall.
+## In the hill, or in a wall. (Derpy is stuck in that hole: it is what the scene is about.)
 func _stands(a: Node3D, id: String) -> void:
 	var p := a.global_position
 	if Pony.ground_height.is_valid():
@@ -189,7 +190,7 @@ func _stands(a: Node3D, id: String) -> void:
 		# (Under an arch or a roof made of a mesh the engine counts one face over her, and calls that inside.)
 		if what != null and what.shape_owner_get_shape(what.shape_find_owner(hit.shape), 0) is ConcavePolygonShape3D:
 			continue
-		if what != null and not a.is_ancestor_of(what) and what != a:
+		if what != null and not a.is_ancestor_of(what) and what != a and not (id == "derpyhooves" and _file(_by) == "sight_broke_in"):
 			watch.bad(self, "%s is inside something in %s" % [id, _by], p, {"what": "%s of %s" % [what.name, what.get_parent().name], "shot": _cuts}, 0.5)
 			return
 
