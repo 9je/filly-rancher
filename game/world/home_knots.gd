@@ -6,7 +6,7 @@ extends Node3D
 ## AFTER ONE IS SENT her strips stay where they are. Nopony ties one next to them, so there is a gap on either side. By day they blow about
 ## like the others. When it is dark the wind drops and all of them hang; hers stand out straight, toward Sunny Acres. Nopony says a word of it.
 ##
-## One mesh a pen (MultiMesh), written only when a strip comes or the pen changes. Kept in the save: VAR, slot -> [[color, id, place], ...].
+## One mesh a pen (MultiMesh), written only when a strip comes or the pen changes. Kept in the save: VAR, slot -> [[color, uid, place, weave], ...].
 
 const RecitalScript := preload("res://world/recital.gd")
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
@@ -113,10 +113,9 @@ func _ground(pen: Node3D, at: Vector3) -> float:
 ## Where the next one goes: beside one of a pony who still lives here if there is room, never beside one who does not. -1 for nowhere.
 func free_place(pen: Node3D, rng_at := -1) -> int:
 	var all := ON_SIDE * 4
-	var home: Array = (pen.call("ponies") as Array).map(func(i: Variant) -> String: return String(i.data_id))
 	var taken := {}
 	for row: Array in strips(pen):
-		taken[int(row[2])] = home.has(String(row[1]))
+		taken[int(row[2])] = lives_here(pen, row)
 	var good: Array[int] = []
 	var beside: Array[int] = []
 	for k in all:
@@ -144,7 +143,7 @@ func tie(pen: Node3D, inst: Variant, k: int) -> void:
 		return
 	var all: Dictionary = (s.call("get_var", VAR, {}) as Dictionary).duplicate(true)
 	var row: Array = all.get(slot_of(pen), [])
-	row.append([color_of(inst).to_html(false), String(inst.data_id), k, {&"earth": 0.0, &"unicorn": 0.5, &"pegasus": 1.0}.get(StringName(PonyTraitsScript.race_of(inst)), 0.0)])
+	row.append([color_of(inst).to_html(false), String(inst.uid), k, {&"earth": 0.0, &"unicorn": 0.5, &"pegasus": 1.0}.get(StringName(PonyTraitsScript.race_of(inst)), 0.0)])
 	all[slot_of(pen)] = row
 	s.call("set_var", VAR, all)
 
@@ -207,7 +206,7 @@ func _show_one(pen: Node3D, todo: Array) -> bool:
 ## This pen's strips as they are now; true if anything had to be written.
 func _draw(pen: Node3D) -> bool:
 	var rows := strips(pen)
-	var home: Array = (pen.call("ponies") as Array).map(func(i: Variant) -> String: return String(i.data_id))
+	var home: Array = (pen.call("ponies") as Array).map(func(i: Variant) -> String: return String(i.uid))
 	var id := pen.get_instance_id()
 	var sig := "%d %s" % [rows.size(), home]
 	if String((_drawn.get(id, {}) as Dictionary).get("sig", "")) == sig or rows.is_empty() and not _drawn.has(id):
@@ -253,7 +252,14 @@ static func weave_of(row: Array) -> float:
 
 ## 1 for the strip of one who does not live here any more.
 func stands_out(pen: Node3D, row: Array) -> float:
-	return 0.0 if (pen.call("ponies") as Array).any(func(i: Variant) -> bool: return String(i.data_id) == String(row[1])) else 1.0
+	return 0.0 if lives_here(pen, row) else 1.0
+
+
+## By who she is, not by what she is: every pony out of the generator is a "stock_shy" or the like, and with one of them gone and another at
+## home nothing stood out. (Rows of three are from before that, with the id.)
+static func lives_here(pen: Node3D, row: Array) -> bool:
+	return (pen.call("ponies") as Array).any(func(i: Variant) -> bool:
+		return String(i.uid) == String(row[1]) or row.size() < 4 and String(i.data_id) == String(row[1]))
 
 
 ## The strip: a knot round the rail, and two tails of cloth that are cut on a slant. Its outside is +X.

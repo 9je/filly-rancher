@@ -121,6 +121,7 @@ func _process(delta: float) -> void:
 			continue
 		l.k = move_toward(float(l.k), 1.0 if l.lit else 0.0, delta * 3.2)
 		(l.halo as Node3D).visible = float(l.k) > 0.02
+		_glass(l, float(l.k) > 0.4)
 		(l.halo as Node3D).scale = Vector3.ONE * maxf(0.05, float(l.k))
 		if _here(l):
 			_sleep_on(l, delta)
@@ -138,6 +139,28 @@ func _process(delta: float) -> void:
 				_light.global_position = at
 		else:
 			_light.light_energy = move_toward(_light.light_energy, 1.2 * float(best.k), delta * 5.0)
+
+
+## Down is dark: the glass shone on over a pen that was asleep.
+static var _out: StandardMaterial3D
+
+
+func _glass(l: Dictionary, shines: bool) -> void:
+	if bool(l.get("shines", true)) == shines:
+		return
+	l["shines"] = shines
+	if _out == null:
+		_out = StandardMaterial3D.new()
+		_out.albedo_color = Color(0.20, 0.17, 0.15)
+		_out.roughness = 0.4
+	for mi: MeshInstance3D in (l.root.get_child(0) as Node).find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var own := mi.mesh.surface_get_material(i)
+			if own == null or not own.resource_name.begins_with("m_lamp"):
+				continue
+			if not mi.has_meta(&"lit_glass"):
+				mi.set_meta(&"lit_glass", mi.get_surface_override_material(i))
+			mi.set_surface_override_material(i, mi.get_meta(&"lit_glass") if shines else _out)
 
 
 ## One lamp at most is hung in a turn, and none before its file has been read.

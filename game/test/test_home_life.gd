@@ -251,3 +251,27 @@ func test_a_full_pen_says_so() -> void:
 	const I := preload("res://world/interaction.gd")
 	assert_string_starts_with(I.prompt_for(I.priced(I.Kind.PEN_UPGRADE, 1.0, "Slot1", 175, true, "Big Pen", true), "E"), "Pen full.")
 	assert_string_starts_with(I.prompt_for(I.priced(I.Kind.PEN_UPGRADE, 1.0, "Slot1", 175, true, "Big Pen", false), "E"), "E: Big Pen")
+
+
+func test_one_of_two_shy_ones_gone_and_hers_stand_out() -> void:
+	_put([&"stock_shy", &"stock_shy"])
+	var two: Array = pen.ponies().duplicate()
+	knots.call("tie", pen, two[0], 4)
+	knots.call("tie", pen, two[1], 14)
+	pen.remove_pony(two[0].uid)
+	var rows: Array = knots.call("strips", pen)
+	assert_eq(knots.call("stands_out", pen, rows[0]), 1.0, "hers")
+	assert_eq(knots.call("stands_out", pen, rows[1]), 0.0, "her friend's does not")
+	assert_false(int(knots.call("free_place", pen)) in [3, 5], "a gap beside it")
+
+
+func test_a_lamp_that_is_down_is_dark() -> void:
+	_put([&"applejack", &"berrypunch"])
+	_tick(2, 3)
+	_run(3.0)
+	you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
+	assert_true(lamps.call("use"))
+	_run(1.0)
+	var l: Dictionary = (lamps.get("lamps") as Dictionary).values()[0]
+	assert_false(l.lit)
+	assert_false(l.shines)

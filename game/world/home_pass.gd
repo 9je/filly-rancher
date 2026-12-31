@@ -14,7 +14,7 @@ const Bark := preload("res://ui/bark.gd")
 const CardsScript := preload("res://ui/tale_cards.gd")
 const Yard := preload("res://world/home_yard.gd")
 const Crusaders := preload("res://world/crusaders.gd")
-const CUSHION := "res://assets/models/games/ga_cushion.glb"
+const CUSHION := "res://assets/models/games/maud_cushion.glb"
 const VAR := "home_pass"
 const ROUNDS := 3
 const REACH := 1.9
@@ -134,7 +134,7 @@ func _process(delta: float) -> void:
 			ReaderScript.ask(CUSHION)
 			if ReaderScript.status(CUSHION) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return
-		_seat = GameProps.make(&"ga_cushion")
+		_seat = GameProps.make(&"maud_cushion")
 		add_child(_seat)
 		_seat.global_position = seat_at(p)
 		_seat_pen = p

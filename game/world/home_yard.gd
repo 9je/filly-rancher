@@ -23,6 +23,7 @@ var player: Node3D
 ## Pen (instance id) -> {pen, gems: [[node, rarity]], ask}
 var _pens := {}
 var _look := 0.0
+var _asked := false
 ## Eating now: [{p, n, t, size, pen, uid, food}]; and those whose turn is next (a whole pen is fed in a tenth of a second).
 var _meals: Array[Dictionary] = []
 var _next: Array[Dictionary] = []
@@ -85,6 +86,11 @@ func _process(delta: float) -> void:
 		row.ask = maxf(0.0, float(row.ask) - 0.12)
 		if _flat(pen.global_position, player.global_position) > NEAR:
 			continue
+		# (Read as she comes home, not when the first of them eats: the bale lay there 4 s after it was gone from the pantry.)
+		if not _asked:
+			_asked = true
+			for food: String in ["bf_bale", "apple"]:
+				ReaderScript.ask("res://assets/models/games/%s.glb" % food)
 		var all := int(pen.call("gems"))
 		if all > 0 and _flat(heap(pen), player.global_position) < PICK and not Cinematic.is_playing():
 			_pick_up(row)

@@ -172,9 +172,10 @@ func _pass(gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	for with_gap: bool in [false, true]:
 		var day := 4 if with_gap else 3
 		_time(2, day)
-		if with_gap:
-			(ranch.call("get_story") as Object).call("set_var", "pen_sent", {String(pen.get("slot_id")): {"day": day, "id": "stock_shy", "uid": "x"}})
 		await _wait(4.0)
+		# (By the ranch's own count of days, which has ticked by now.)
+		if with_gap:
+			(ranch.call("get_story") as Object).call("set_var", "pen_sent", {String(pen.get("slot_id")): {"day": int(g.get("_day")), "id": "stock_shy", "uid": "x"}})
 		var seat: Vector3 = g.call("seat_at", pen)
 		_from(seat + outw * 4.0 + side * 1.0 + Vector3(0, 2.0, 0), seat - outw * 2.0 + Vector3(0, 0.8, 0))
 		await _snap("the cushion")
