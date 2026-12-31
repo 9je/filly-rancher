@@ -247,6 +247,7 @@ func _body_ahead(pony: Node3D, dist: float) -> void:
 	var data := pony.call("get_data") as PonyData
 	var now := Engine.get_physics_frames()
 	if data == _ahead_of:
+		CanonSpots.read_ahead(StringName(pony.get_meta(&"canon_id")))
 		_ahead_dist = dist
 		_ahead_at = now
 		if dist > CanonSpots.TRIGGER_RADIUS + AHEAD + 4.0:

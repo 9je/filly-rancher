@@ -406,7 +406,9 @@ func open() -> bool:
 	_shown_owed = _provided_owed()
 	visible = true
 	_entrance.restart()
+	_opening = not preload("res://systems/reader.gd").no_picture
 	refresh()
+	_opening = false
 	opened.emit()
 	MenuStyleScript.tick_open()
 	MenuStyleScript.pop_in(get_node_or_null(^"Centre/Panel") as Control)
@@ -650,6 +652,7 @@ func refresh() -> void:
 		point_at_tab, take_tab)
 	_title.text = SunnyAcresScript.NAME if sunny() else TITLE
 	var drawn: Array[Rect2] = []
+	_later.clear()
 	for child in _rows.get_children():
 		var was := child as Control
 		drawn.append(was.get_global_rect() if was != null and was.is_inside_tree() else Rect2())
@@ -698,7 +701,11 @@ func refresh() -> void:
 		var holder := MouseRowsScript.row(row, picked, row == _hovered, point_at_row, take_row)
 		TileStyleScript.dress(holder, picked, row == _hovered)
 		if not ponies.is_empty():
-			_pony_tile(holder, ponies[row])
+			if _opening and row >= at_once:
+				holder.custom_minimum_size = PONY_TILE
+				_later.append([holder, ponies[row]])
+			else:
+				_pony_tile(holder, ponies[row])
 		else:
 			_word_tile(holder, lines[i], _tab == Tab.PAY)
 			if asking:
@@ -706,6 +713,25 @@ func refresh() -> void:
 		_rows.add_child(holder)
 	_entrance.apply(_rows.get_children())
 	_fit_scroll.call_deferred()
+	if not _later.is_empty() and not get_tree().process_frame.is_connected(_fill_later):
+		get_tree().process_frame.connect(_fill_later)
+
+
+## A FULL RANCH ON ONE COUNTER was 30 to 60 ms of the frame it opened in (lag map, 2026-12-31). As it opens, the tiles you
+## see are filled at once; those further down, already in their places, a couple a frame while the panel comes in.
+static var at_once := 6
+var _opening := false
+var _later: Array = []
+
+
+func _fill_later() -> void:
+	for i in 2:
+		if not _later.is_empty():
+			var next: Array = _later.pop_front()
+			if is_instance_valid(next[0]):
+				_pony_tile(next[0], next[1])
+	if _later.is_empty():
+		get_tree().process_frame.disconnect(_fill_later)
 
 
 ## WHO YOU ARE ANSWERING FOR (2026-12-22): the biggest choice in the game was two lines of words.

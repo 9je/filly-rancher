@@ -137,7 +137,11 @@ static func _model_of(data: PonyData, model_path_override: String) -> String:
 
 
 static func _order_key(data: PonyData, model_path_override: String) -> String:
-	return "%s|%s" % [data.id, _model_of(data, model_path_override)]
+	# (AS: a guest in a townspony's body, world/gala_folk.gd. Two of them may wait in the same one.)
+	return "%s|%s%s" % [data.id, _model_of(data, model_path_override), data.get_meta(AS, "")]
+
+
+const AS := &"stands_for"
 
 
 static func order(data: PonyData, model_path_override: String = "") -> void:

@@ -1387,7 +1387,7 @@ func _ready() -> void:
 	_setup_pony_nav()
 	c = BootClock.lap("end pony nav", c)
 	if _interactive and player != null:
-		if pause_menu != null and pause_menu.has_method("prepare_settings") and DisplayServer.get_name() != "headless":
+		if pause_menu != null and pause_menu.has_method("prepare_settings") and not preload("res://systems/reader.gd").no_picture:
 			await pause_menu.call("prepare_settings")
 		if not preload("res://systems/reader.gd").no_picture:
 			(preload("res://char_games/registry.gd")).keep_all()
@@ -3112,8 +3112,10 @@ var _kept_stories: Array[Node3D] = []
 
 
 func kept_stories() -> Array[Node3D]:
-	if _kept_stories.any(func(k: Variant) -> bool: return not is_instance_valid(k)):
-		_kept_stories.clear()
+	for i in _kept_stories.size():
+		if not is_instance_valid(_kept_stories[i]):
+			_kept_stories.clear()
+			break
 	if _kept_stories.is_empty() and player != null and _game_state != null:
 		for f in KEPT_STORIES:
 			var k: Node3D = f.new()
@@ -8561,6 +8563,11 @@ func _nearest_occupied_slot() -> PlotSlot:
 	return best
 
 
+var offer_every := 3  # physics frames (a probe may change it)
+var _offer_age := 3
+var _on_offer := {}
+
+
 ## THE WHOLE INTERACT VERB, ONCE A FRAME. Ask the world what is on offer, ask the resolver
 ## which one wins, say so on the HUD, and act on exactly that one if the key went down.
 ##
@@ -8570,7 +8577,12 @@ func _nearest_occupied_slot() -> PlotSlot:
 ## label now, so there is nothing to fire once and nothing to go stale.
 func _update_interaction() -> void:
 	var fresh := _fresh_interact()
-	var action: Dictionary = current_interaction()
+	# (Forty places are asked what they offer, a millisecond in all: twenty times a second, and at once when E goes down.)
+	_offer_age += 1
+	if fresh or _offer_age >= offer_every or _in_palace or _palace_moving or not _no_other_menu_open():
+		_offer_age = 0
+		_on_offer = current_interaction()
+	var action := _on_offer
 	_paint_plots(action)
 	var hud := get_node_or_null(^"HUD")
 	# The Scoop Launcher (world/ranch_tools.gd) speaks only when the ranch has nothing to say.

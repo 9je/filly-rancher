@@ -1385,7 +1385,7 @@ static func red_eyes(a: StageActor, on := true) -> void:
 				if m == null or m.shader != PonyFace.EYE_SHADER:
 					continue
 				mi.set_meta(key_, mi.get_surface_override_material(i))
-				var h := m.duplicate() as ShaderMaterial
+				var h := (preload("res://systems/same_paint.gd")).of(m)
 				h.set_shader_parameter(&"iris", Color(1.0, 0.04, 0.10))
 				h.set_shader_parameter(&"recolor", true)
 				h.set_shader_parameter(&"highlight_boost", 0.7)

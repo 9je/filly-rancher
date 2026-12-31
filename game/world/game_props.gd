@@ -9,6 +9,7 @@ extends RefCounted
 ## its shader.
 
 const DIR := "res://assets/models/games/"
+const SamePaint := preload("res://systems/same_paint.gd")
 
 static var _shared: Dictionary = {}
 static var _glass: StandardMaterial3D = null
@@ -45,10 +46,10 @@ static func bright(n: Node3D, made := _bright) -> Node3D:
 			if was == null or was in made.values():
 				continue
 			if not made.has(was):
-				var own := was.duplicate() as ShaderMaterial
+				var own := SamePaint.of(was)
 				own.set_shader_parameter(&"keeps_color", true)
 				if was.next_pass is ShaderMaterial:
-					own.next_pass = was.next_pass.duplicate()
+					own.next_pass = SamePaint.of(was.next_pass)
 					(own.next_pass as ShaderMaterial).set_shader_parameter(&"keeps_color", true)
 				if is_same(made, _layers):
 					own.set_shader_parameter(&"ahead_swatches", Vector2.ZERO)
@@ -266,12 +267,12 @@ static func tint_alike(root: Node3D, color: Color, glow := 0.0) -> void:
 
 
 static func _own(m: ShaderMaterial) -> ShaderMaterial:
-	var own := m.duplicate() as ShaderMaterial
+	var own := SamePaint.of(m)
 	if m.next_pass != null:
-		own.next_pass = m.next_pass.duplicate()
+		own.next_pass = SamePaint.of(m.next_pass as ShaderMaterial)
 	# And its far-off twin (ToonStyler.BARE_META): a shirt went black where its pony lost its lines.
 	if m.has_meta(ToonStyler.BARE_META):
-		own.set_meta(ToonStyler.BARE_META, (m.get_meta(ToonStyler.BARE_META) as Material).duplicate())
+		own.set_meta(ToonStyler.BARE_META, SamePaint.of(m.get_meta(ToonStyler.BARE_META) as ShaderMaterial))
 	return own
 
 

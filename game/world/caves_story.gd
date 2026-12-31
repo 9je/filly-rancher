@@ -668,7 +668,7 @@ static func _in_color(a: StageActor, c: Color) -> void:
 			var n := (String(src.resource_name) if src != null else "").to_lower()
 			if m == null or m.get_shader_parameter(&"albedo") == null or n.contains("eye") or n.contains("pupil") or n.contains("iris") or n.contains("teeth") or n.contains("white"):
 				continue
-			var own := m.duplicate() as ShaderMaterial
+			var own := (preload("res://systems/same_paint.gd")).of(m)
 			var was: Color = own.get_shader_parameter(&"albedo")
 			own.set_shader_parameter(&"albedo", Color(was.r * c.r * 1.25, was.g * c.g * 1.25, was.b * c.b * 1.25, was.a))
 			mi.set_surface_override_material(i, own)

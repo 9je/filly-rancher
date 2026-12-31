@@ -61,6 +61,40 @@ func _run() -> void:
 			await _at(row[1])
 			await _hold("settling", 8.0)
 			await _unseen(row[0])
+	if "offer" in only:
+		await _at(Vector3(2, 0, -4))
+		await _hold("settling", 8.0)
+		for k in 3:
+			for every: int in [1, 3]:
+				ranch.set("offer_every", every)
+				print("LAG_OFFER every %d: %.2f ms a frame" % [every, await _work(5.0)])
+	if "depot" in only:
+		var depot: Object = ranch.get("depot_menu")
+		for k in 3:
+			for first: int in [999, 6]:
+				depot.get_script().set("at_once", first)
+				await _hold("between", 1.0)
+				Book.part = "depot, %d tiles at once" % first
+				var worst := 0.0
+				var from := Time.get_ticks_usec()
+				depot.call("open")
+				var opened := (Time.get_ticks_usec() - from) / 1000.0
+				for i in 30:
+					from = Time.get_ticks_usec()
+					await process_frame
+					worst = maxf(worst, (Time.get_ticks_usec() - from) / 1000.0)
+				print("LAG_DEPOT first %d: open() %.1f ms, longest frame after %.1f ms" % [first, opened, worst])
+				depot.call("close")
+				paused = false
+	if "gala" in only:
+		Book.part = "the palace goes up"
+		var palace: Object = ranch.call("canterlot")
+		palace.call("begin")
+		for i in 7200:
+			await process_frame
+			if bool(palace.get("_built")):
+				break
+		print("LAG_GALA built %s after %.1f s" % [palace.get("_built"), i_secs()])
 	if "pens" in only:
 		await _hold("still by the pens", secs)
 	if "cast" in only:
@@ -110,6 +144,10 @@ func _run() -> void:
 	_count_all("end")
 	print("LAG_MAP_DONE")
 	quit()
+
+
+func i_secs() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 func _at(p: Vector3) -> void:

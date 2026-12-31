@@ -5,12 +5,18 @@ extends RefCounted
 
 static var none := DisplayServer.get_name() == "headless"
 const KEY := &"placed"
+## A probe that times the game without a screen (--as-seen, systems/reader.gd) is told of nothing drawn: with a picture the
+## engine's own list answers in no time, and the look through every copy in the valley that stands in for it here was
+## 100 to 580 ms of a film's first frame that no player ever had (2026-12-31).
+static var timed := none and not preload("res://systems/reader.gd").no_picture
 
 
 ## Everything drawn whose box meets `box`, below `root`. The engine keeps what is drawn sorted by place and is asked for
 ## it: the whole tree gone through for it, some ten thousand nodes, was 20 to 100 ms at every cut to another place. (With
 ## no picture it knows no sizes, so there the tree it is.)
 static func drawn_in(root: Node, box: AABB) -> Array:
+	if timed:
+		return []
 	var vp := root.get_viewport() if root.is_inside_tree() else null
 	var world := vp.find_world_3d() if vp != null else null
 	if none or world == null:

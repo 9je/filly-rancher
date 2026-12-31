@@ -871,7 +871,7 @@ static func pink_lock(who_: Node3D) -> bool:
 			var m := mi.get_active_material(i) as ShaderMaterial
 			if m == null or m.get_shader_parameter(&"albedo") == null:
 				continue
-			var own := m.duplicate() as ShaderMaterial
+			var own := (preload("res://systems/same_paint.gd")).of(m)
 			var was: Color = own.get_shader_parameter(&"albedo")
 			own.set_shader_parameter(&"albedo", Color(was.r * 1.45, was.g * 0.78, was.b * 1.12, was.a))
 			mi.set_surface_override_material(i, own)
