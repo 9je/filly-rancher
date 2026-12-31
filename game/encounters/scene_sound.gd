@@ -150,6 +150,11 @@ const CUES := {
 	&"lb_cork": {"path": "fun/lb_cork.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
 	&"lb_groan": {"path": "fun/lb_groan.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
 	&"lb_burst": {"path": "fun/lb_burst.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
+	&"g3_tweet": {"path": "fun/g3_tweet.wav", "bus": BUS_EFFECTS, "db": -7.0, "loop": false},
+	&"g3_rocket": {"path": "fun/g3_rocket.wav", "bus": BUS_EFFECTS, "db": -5.0, "loop": false},
+	&"g3_raspberry": {"path": "fun/g3_raspberry.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
+	&"g3_crack": {"path": "fun/g3_crack.wav", "bus": BUS_EFFECTS, "db": -5.0, "loop": false},
+	&"g3_bless": {"path": "fun/g3_bless.wav", "bus": BUS_EFFECTS, "db": -5.0, "loop": false},
 	&"lb_ding": {"path": "fun/lb_ding.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 }
 
