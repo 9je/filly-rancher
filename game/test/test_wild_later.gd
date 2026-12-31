@@ -82,11 +82,13 @@ func test_the_trees_with_faces_stand_beside_the_way_and_can_be_walked_up_to() ->
 
 func test_who_you_meet_stands_clear_of_the_way_and_in_reach_of_it() -> void:
 	var Meets: GDScript = load("res://world/everfree_meets.gd")
-	var m: Vector2 = Meets.place(Deep, Meets.MANTI_Z, -1.0, -0.6)
+	var m: Vector2 = Meets.MANTI
 	var w := Deep.way_at(m.x, m.y)
 	assert_gt(w.x, 2.4, "the manticore fills the way")
 	assert_lt(w.x - w.y, Meets.NEAR - 0.8, "nopony gets near the manticore")
-	var p: Vector2 = Meets.place(Deep, Meets.POOL_Z, -1.0, 0.4)
+	var p: Vector2 = Meets.POOL
+	assert_eq(Vector2(Deep.CLEARINGS[0].x, Deep.CLEARINGS[0].y), m)
+	assert_eq(Vector2(Deep.CLEARINGS[1].x, Deep.CLEARINGS[1].y), p)
 	w = Deep.way_at(p.x, p.y)
 	assert_gt(w.x, 2.8, "the pool is in the way")
 	assert_lt(w.x - w.y, 2.6, "nopony can knock")

@@ -50,6 +50,9 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	l.position = Vector3(0, 2.3, 0)
 	over.add_child(l)
 	l.horizontal_alignment = _side(over)
+	var keep := l.create_tween().set_loops()
+	keep.tween_interval(0.016)
+	keep.tween_callback(_kept_in.bind(l))
 	var tw := l.create_tween()
 	if wait > 0.0:
 		l.visible = false
@@ -93,6 +96,43 @@ static func _sized(l: Label3D) -> void:
 static func size_for(l: Label3D, cam: Camera3D) -> void:
 	if cam != null:
 		l.pixel_size = maxf(0.00046, LEAST * 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / l.font_size)
+
+
+## NO LINE RUNS OUT OF THE PICTURE ("Straight line. There and b", and a frog's own thanks half over the top edge: films of
+## 2026-12-31). While she who says it is in the picture, or only just out of it, the words are pushed in from the edge.
+const EDGE := Vector2(0.015, 0.07)
+const JUST_OUT := 0.14
+
+
+static func _kept_in(l: Label3D) -> void:
+	if not l.is_inside_tree() or not l.visible:
+		return
+	var cam := l.get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(l.global_position):
+		return
+	if not l.has_meta(&"size"):
+		l.set_meta(&"size", l.font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size))
+	var view := l.get_viewport().get_visible_rect().size
+	# Letters drawn at `font_size` to picture pixels, for a label of a fixed size.
+	var k := l.pixel_size * view.y / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	l.offset = push_in(cam.unproject_position(l.global_position), (l.get_meta(&"size") as Vector2) * k, l.horizontal_alignment, view) / k
+
+
+## How far words of `size` said at `at` must move to be in the picture. In pixels, y up as a label's offset is.
+static func push_in(at: Vector2, size: Vector2, side: int, view: Vector2) -> Vector2:
+	var out := view * JUST_OUT
+	if at.x < -out.x or at.y < -out.y or at.x > view.x + out.x or at.y > view.y + out.y:
+		return Vector2.ZERO
+	var left := at.x - size.x * 0.5
+	if side == HORIZONTAL_ALIGNMENT_LEFT:
+		left = at.x
+	elif side == HORIZONTAL_ALIGNMENT_RIGHT:
+		left = at.x - size.x
+	var top := at.y - size.y * 0.5
+	var m := view * EDGE
+	var x := clampf(left, m.x, maxf(m.x, view.x - m.x - size.x)) - left
+	var y := clampf(top, m.y, maxf(m.y, view.y - m.y - size.y)) - top
+	return Vector2(x, -y)
 
 
 ## The line over her head now, or null.

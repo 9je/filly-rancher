@@ -157,7 +157,7 @@ func _run() -> void:
 			at = Vector2(5, 58) if what == "hydra" else Vector2(-2, 148)
 	if what == "meets":
 		it = tale.get("meets")
-		at = Vector2(0, 28)
+		at = Vector2(0, 12)
 	tale.call("tick", 1, today)
 	place.call("_build")
 	if place.has_method("step_in"):
@@ -333,7 +333,10 @@ func _hydra(how: String) -> void:
 	ev.release(&"jump")
 	_check(_here().y > 129.0, "over the gorge in %.1f s, hits %d" % [it.get("t_run"), it.get("hits")])
 	hold(&"move_forward", false)
-	await _wait(8.0)
+	for i in 4:
+		await _wait(0.9)
+		print("WILD   the lens is %.1f m off, looking %.0f deg down" % [rig.call("get_camera_distance"), -rad_to_deg(asin(clampf(-root.get_camera_3d().global_basis.z.y, -1.0, 1.0)))])
+	await _wait(5.0)
 
 
 func _roll(how: String) -> void:
@@ -463,34 +466,66 @@ func _goes(secs: float) -> void:
 	ranch.call("_place_player", Vector3(0, float(ranch.get("rnl_world").call("surface_at", 0.0, 0.0)) + 0.2, 0), 0.0)
 
 
+## Is `p` in the picture, and nothing solid before it?
+func _seen(p: Vector3, not_: Array[RID] = []) -> String:
+	var cam := root.get_camera_3d()
+	if not cam.is_position_in_frustum(p):
+		return "out of the picture"
+	var ask := PhysicsRayQueryParameters3D.create(cam.global_position, p, 3, not_)
+	var hit := cam.get_world_3d().direct_space_state.intersect_ray(ask)
+	return "" if hit.is_empty() else "behind %s" % (hit.collider as Node).get_path()
+
+
+## Every tenth of a second of the film that is on: what of `see` is not to be seen.
+func _watch(what: String, see: Callable, not_: Array[RID]) -> void:
+	var looks := 0
+	var bad := {}
+	while Cinematic.is_playing():
+		looks += 1
+		var pts: Dictionary = see.call()
+		for k: String in pts:
+			var why := _seen(pts[k], not_)
+			if why != "":
+				bad[k + " " + why] = int(bad.get(k + " " + why, 0)) + 1
+		await _wait(0.1)
+	_check(looks > 0 and bad.is_empty(), "%s: %d looks, not seen: %s" % [what, looks, bad])
+
+
 func _meets(today: int) -> void:
 	_check(it.get("manti") != null and it.get("pool") != null, "both are there, the pool at %s; she is at %s" % [(it.get("pool").global_position - (place.get("o") as Vector3)).round(), _here().round()])
 	for day in 2:
 		var manti: Node3D = it.get("manti")
+		var not_: Array[RID] = [player.get_rid()]
+		for b in manti.find_children("*", "CollisionObject3D", true, false) + it.get("pool").find_children("*", "CollisionObject3D", true, false):
+			not_.append((b as CollisionObject3D).get_rid())
+		var face := func() -> Vector3: return (manti.find_child("Head*", true, false) as Node3D).to_global(Vector3(0, 0.3, 1.0))
+		if day == 0:
+			await _knocks(day, not_)
+		for w: Variant in place.WAY:
+			if w.y > 28.0 and w.y < 57.0:
+				await _go(place.call("at", w.x, w.y), 1.8, 14.0)
+		# (Round the frogs' box.)
+		await _go(place.call("at", 6.6, 62.5), 0.8, 14.0)
+		await _go(place.call("at", 6.2, 67.6), 0.8, 14.0)
+		await _go(place.call("at", 3.2, 72.0), 1.0, 14.0)
+		_look(manti.global_position, 1.0)
+		await _wait(1.0)
+		_check(_seen(face.call(), not_) == "", "his face from %.0f m before him: %s" % [_flat(manti.global_position), _seen(face.call(), not_)])
 		await _go(manti.global_position + manti.global_basis.z.normalized() * 3.6, 0.9, 20.0)
+		_look(manti.global_position, 1.0)
 		await _wait(4.0)
+		_check(_seen(face.call(), not_) == "", "his face from the prompt: %s" % _seen(face.call(), not_))
 		var word := String(tale.call("offer", player.global_position))
 		_check(word == ("look at his paw" if day == 0 else "scratch his ear"), "day %d, E says '%s', %.1f m off" % [day, word, _flat(manti.global_position)])
 		if "--skip" in OS.get_cmdline_user_args() and day == 0:
 			_skips()
 		await _press(&"interact")
-		await _wait(0.5)
-		while Cinematic.is_playing():
-			await process_frame
+		await _wait(0.4)
+		if day == 0:
+			await _watch("his face in the film", func() -> Dictionary: return {"face": face.call()}, not_)
 		await _wait(3.5)
 		_check(bool(story.call("has_flag", "wood_thorn")) and is_equal_approx(manti.rotation.x, 0.0), "the thorn is out, he sits straight")
 		_check(player.is_physics_processing(), "she is her own again, at %s" % _here().round())
-		for w: Variant in place.WAY:
-			if w.y > 46.0 and w.y < 94.0:
-				await _go(place.call("at", w.x, w.y), 1.8, 14.0)
-		var pool: Node3D = it.get("pool")
-		await _go(pool.global_position + Vector3(5.0, 0, 0), 1.0, 14.0)
-		await _go(pool.global_position, 3.2, 20.0)
-		word = String(tale.call("offer", player.global_position))
-		_check(word == "knock", "E says '%s', %.1f m off" % [word, _flat(pool.global_position)])
-		await _press(&"interact")
-		_check((it.get("_knocks") as Array).size() == day + 1, "%d knocks to come back" % (it.get("_knocks") as Array).size())
-		await _wait(3.5)
 		await _go(place.call("at", 0.0, 104.0), 2.0, 14.0)
 		await _wait(6.0)
 		_check(&"mist" in it.get("met"), "met: %s" % [it.get("met")])
@@ -500,6 +535,23 @@ func _meets(today: int) -> void:
 			place.set("inside", false)
 			await _wait(0.4)
 			place.set("inside", true)
-			ranch.call("_place_player", place.call("at", 0.0, 28.0, 0.2), PI)
+			ranch.call("_place_player", place.call("at", 0.0, 12.0, 0.2), PI)
 			await _wait(3.0)
+			await _knocks(1, [player.get_rid()] as Array[RID])
 	print("WILD worst frame of ours %.1f ms; fails=%d" % [worst, fails])
+
+
+func _knocks(day: int, not_: Array[RID]) -> void:
+	var pool: Node3D = it.get("pool")
+	for b in pool.find_children("*", "CollisionObject3D", true, false):
+		not_.append((b as CollisionObject3D).get_rid())
+	await _go(pool.global_position + Vector3(-5.0, 0, 1.0), 1.0, 14.0)
+	await _go(pool.global_position, 3.2, 20.0)
+	await _wait(0.5)
+	var word := String(tale.call("offer", player.global_position))
+	_check(word == "knock", "E says '%s', %.1f m off" % [word, _flat(pool.global_position)])
+	await _press(&"interact")
+	_check((it.get("_knocks") as Array).size() == day + 1, "%d knocks to come back" % (it.get("_knocks") as Array).size())
+	await _wait(0.4)
+	await _watch("the rock in the film", func() -> Dictionary: return {"rock": pool.global_position + Vector3(0, 1.2, 0), "you": player.global_position + Vector3(0, 1.3, 0)}, not_)
+	await _wait(1.0)

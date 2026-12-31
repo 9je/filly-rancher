@@ -153,3 +153,17 @@ func test_her_scarf_goes_with_her_when_she_is_won() -> void:
 	var at := src.find("func outro_step")
 	assert_gt(src.find("_wrap_neck()", at), at)
 	assert_gt(src.find("_tower()", at), at)
+
+
+func test_no_line_runs_out_of_the_picture() -> void:
+	var view := Vector2(1920, 1080)
+	var size := Vector2(500, 60)
+	var mid := HORIZONTAL_ALIGNMENT_CENTER
+	assert_eq(Bark.push_in(Vector2(900, 500), size, mid, view), Vector2.ZERO, "in the middle it stays over her head")
+	for at: Vector2 in [Vector2(1850, 500), Vector2(20, 500), Vector2(900, -40), Vector2(1900, 1070)]:
+		for side: int in [mid, HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT]:
+			var by := Bark.push_in(at, size, side, view)
+			var left := at.x + by.x - (size.x * 0.5 if side == mid else (size.x if side == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
+			assert_between(left, 0.0, view.x - size.x)
+			assert_between(at.y - by.y - size.y * 0.5, 0.0, view.y - size.y)
+	assert_eq(Bark.push_in(Vector2(3000, 500), size, mid, view), Vector2.ZERO, "she is nowhere near the picture")

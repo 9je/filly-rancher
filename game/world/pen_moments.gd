@@ -62,7 +62,7 @@ const ANY := {
 	&"side": [[], 1.1, 17.0, [Vector2(0.46, 0.0), Vector2(-0.46, 0.0)], []],
 	&"trough": [[], 1.5, 13.0, [Vector2(0.0, 1.12), Vector2(0.0, -1.12)], [&"ap_trough"]],
 }
-const YOU := {&"hello": 4.6, &"meet": 5.5, &"race": 5.0, &"sit_by": 9.0, &"lie_by": 12.0, &"two_look": 7.0, &"look_road": 7.5, &"half": 45.0, &"knot": 9.0, &"pass": 600.0}
+const YOU := {&"hello": 4.6, &"meet": 5.5, &"race": 5.0, &"sit_by": 9.0, &"lie_by": 12.0, &"two_look": 7.0, &"look_road": 7.5, &"half": 45.0, &"knot": 9.0, &"pass": 600.0, &"party": 900.0}
 const PASSING: Array[StringName] = [&"race", &"heads"]
 const STANDING: Array[StringName] = [&"sit_by", &"two_look", &"lie_by"]
 const VAR := "pen_sent"
@@ -1212,6 +1212,11 @@ func _do_knot(_t: float, _delta: float) -> void:
 
 ## PASS IT ON (world/home_pass.gd says what they do; here they are only held).
 func _do_pass(_t: float, _delta: float) -> void:
+	pass
+
+
+## Twilight's slumber party (world/home_slumber.gd): the same.
+func _do_party(_t: float, _delta: float) -> void:
 	pass
 
 

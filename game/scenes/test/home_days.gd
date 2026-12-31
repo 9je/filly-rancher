@@ -10,6 +10,7 @@ var _h_last := 0.0
 var _h_on := {}
 var _h_gaps: Array[float] = []
 var _h_n := {}
+var _h_said := false
 var _h_e := 0
 var _h_e_ok := 0
 var _h_worst: Array = []
@@ -23,7 +24,7 @@ func _history() -> void:
 	if args.has("before"):
 		ranch.set_meta(&"no_home_life", true)
 		# (The ranch has made them by now.)
-		for v: String in ["_home_knots", "_home_lamps", "_home_yard", "_home_pass"]:
+		for v: String in ["_home_knots", "_home_lamps", "_home_yard", "_home_pass", "_home_slumber", "_home_evening"]:
 			var made: Variant = ranch.get(v)
 			ranch.set(v, null)
 			if made is Node:
@@ -51,7 +52,19 @@ func _next() -> void:
 		plan = {"k": &"bed", "to": _door_of(^"Buildings/Farmhouse"), "until": t + 70.0}
 		return
 	var pens := _pens()
-	# (The cushion by the gate of an evening: she goes and sees.)
+	# (Twilight and her book, and in the middle of it she stays; the cushion by the gate: she goes and sees.)
+	var party: Node3D = ranch.get("_home_slumber")
+	if party != null and not _h_said:
+		_h_said = true
+		print("HOME party: evening %s where %s homes_real %s somepony %s day %s ponies %s" % [party.call("evening", party.get("_day")), party.call("_where"), ranch.call("homes_real"),
+			(ranch.call("crusader_camp") as Object).call("somepony", party.get("_day"), 3), party.get("_day"), pens.map(func(p: Node3D) -> int: return (p.call("ponies") as Array).size())])
+	if party != null and party.get("pen") != null and not bool(party.call("alone")):
+		if bool(party.get("busy")):
+			plan = {"k": &"look", "until": t + 4.0}
+			return
+		if int(party.get("state")) == 1 and int(party.get("_done_day")) != int(party.get("_day")) and rng.randf() < 0.5:
+			plan = {"k": &"pens", "to": party.call("at", Vector2(-3.4, 4.2)), "until": t + 20.0}
+			return
 	var pi: Node3D = ranch.get("_home_pass")
 	if pi != null and is_instance_valid(pi.get("_seat")) and not bool(pi.get("busy")) and rng.randf() < 0.4:
 		plan = {"k": &"pens", "to": (pi.get("_seat") as Node3D).global_position, "until": t + 20.0}
@@ -117,7 +130,8 @@ var _card_t := 0.0
 
 func _watch() -> void:
 	var pi: Node = ranch.get("_home_pass")
-	if pi != null and int(pi.get("state")) == 2:
+	var pa: Node = ranch.get("_home_slumber")
+	if pi != null and int(pi.get("state")) == 2 or pa != null and bool(pa.get("busy")) and String(pa.call("offer", player.global_position)) != "":
 		_card_t += 1.0 / 60.0
 		if _card_t > 1.6:
 			_card_t = 0.0

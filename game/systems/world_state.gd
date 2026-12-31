@@ -73,6 +73,8 @@ static func weather_for(seed: int, cycle: int, phase: int) -> int:
 var _ordered_cycle := -1
 var _ordered := 0
 var _ordered_snow := false
+## The cycle whose dusk and night are a storm (Twilight's slumber party, world/home_slumber.gd). A day made to order goes before it.
+var evening_storm := -1
 
 
 func order(what: Array) -> void:
@@ -110,6 +112,8 @@ func set_elapsed(seconds: float) -> void:
 	_elapsed = maxf(0.0, seconds)
 	var new_phase := phase_at(_elapsed)
 	var new_weather := _ordered if cycle_index() == _ordered_cycle else weather_for(_seed, cycle_index(), new_phase)
+	if evening_storm == cycle_index() and evening_storm != _ordered_cycle and new_phase >= Phase.DUSK:
+		new_weather = Weather.STORM
 	if new_phase != _phase:
 		_phase = new_phase
 		phase_changed.emit(_phase)
