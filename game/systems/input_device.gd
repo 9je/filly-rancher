@@ -140,7 +140,8 @@ static func binding_name(action: StringName, pad: bool) -> String:
 				return String(MOUSE_NAMES.get((e as InputEventMouseButton).button_index, "Mouse"))
 			if e is InputEventKey:
 				var k := e as InputEventKey
-				var code := k.keycode if k.keycode != KEY_NONE \
+				# (With no screen there is no keyboard to ask: an engine error at every step filled the soak bots' logs.)
+				var code := k.keycode if k.keycode != KEY_NONE else k.physical_keycode if DisplayServer.get_name() == "headless" \
 					else DisplayServer.keyboard_get_keycode_from_physical(k.physical_keycode)
 				return OS.get_keycode_string(code)
 	return ""
