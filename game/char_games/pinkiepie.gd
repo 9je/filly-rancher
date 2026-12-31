@@ -142,6 +142,9 @@ func _setup() -> void:
 		sizes.append(n.scale.x)
 		spots.append(p)
 		rims.append([1.16, 1.12, 1.08][k])
+		solid(n, 0.75)  # (You stood inside the present. Only while they stand still: see step().)
+		_peek_boxes.append(get_child(-1))
+		LookHere.give_way(self, get_child(-1))
 	# And the one she cannot be in.
 	var t0: Array = TINY[turn % TINY.size()]
 	var tp := open_spot(base + Vector3(1.6, 0, 0).rotated(Vector3.UP, turn * 1.9), 0.8, 3.0)
@@ -358,7 +361,14 @@ func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 		tw.tween_callback(bit.queue_free)
 
 
+var _peek_boxes: Array[Node] = []
+
+
 func step(delta: float, _dist: float) -> void:
+	if stage != &"peek" and not _peek_boxes.is_empty():
+		for b in _peek_boxes.filter(is_instance_valid):
+			b.queue_free()
+		_peek_boxes.clear()
 	match stage:
 		&"peek":
 			if is_instance_valid(_here):

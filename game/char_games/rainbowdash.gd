@@ -21,6 +21,7 @@ extends "res://char_games/char_game.gd"
 ## Twilight, who walked, with a medal on a ribbon.
 ## (Until 2026-12-25 it was the race alone, three or four times round.)
 
+const Pose := preload("res://encounters/smash_pose.gd")
 const LookHere := preload("res://world/look_here.gd")
 const Kit := preload("res://systems/game_kit.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
@@ -385,6 +386,7 @@ func _put_board() -> void:
 func solid_model(id: StringName, at: Vector3, size: float, front: Vector3) -> Node3D:
 	var n := model(id, at, size, front)
 	solid(n)
+	LookHere.give_way(self, get_child(-1))
 	return n
 
 
@@ -1007,11 +1009,13 @@ func _ring_it(delta: float) -> void:
 			_spot.scale = Vector3.ONE * (1.0 + 0.12 * sin(t * 6.0))
 			if not pony.call("is_dashing"):
 				pony_face(player.global_position)
+		&"wind":
+			# (Your hooves on their way to it: it gives when they land.)
+			if sub_t >= Pose.HIT:
+				_go(&"hit")
+				_kicked(_blow)
 		&"hit":
-			ride(_from, true)
-			ride_facing(atan2(-_front.x, -_front.z), 0.0)
 			if sub_t > 0.5:
-				ride_end()
 				if _puck_to >= 1.0:
 					_ding()
 					_go(&"off")
@@ -1083,6 +1087,10 @@ func _tick(at: float, delta: float) -> bool:
 	return sub_t >= at and sub_t - delta < at
 
 
+## How hard your kick will land.
+var _blow := 0.0
+
+
 func _kicked(k: float) -> void:
 	_puck_to = k
 	var at := tower.global_position + _front * 0.35 + Vector3(0, 0.75, 0)
@@ -1126,12 +1134,11 @@ func act() -> void:
 	# (It is the run that counts: where along the last step you press costs next to nothing.)
 	var near := clampf(1.0 - (flat(player.global_position, _kick_at()) - 1.2) * 0.12, 0.85, 1.0)
 	var k := clampf(_fast / 5.0, 0.3, 1.0) * near
-	_from = on_ground(tower.global_position + _front * 1.2)
+	_blow = 1.0 if k >= need else k / need * 0.9
 	_spot.visible = false
-	if player.has_method("play_once"):
-		player.call("play_once", &"buck")
-	_go(&"hit")
-	_kicked(1.0 if k >= need else k / need * 0.9)
+	if player.has_method("get_animation_player"):
+		Pose.kick_at(player, tower.global_position, 1.2)  # (Not the harness's stand-in: it has no body to pose.)
+	_go(&"wind")
 
 
 # --- the rope -----------------------------------------------------------------------------
@@ -1567,7 +1574,7 @@ func play_shot() -> Array:
 			if sub == &"hers" or sub == &"up" and sub_t > 0.5:
 				var side := _front.cross(up)
 				return [tower.global_position + _front * 5.6 + side * -2.6 + up * 2.2, tower.global_position + _front * 0.5 + up * 2.2]
-			if sub == &"hit":
+			if sub in [&"wind", &"hit"]:
 				return [tower.global_position + _front * 6.2 + _front.cross(up) * -2.2 + up * 1.7, tower.global_position + up * 2.5]
 			if sub in [&"off", &"hat", &"shakes"]:
 				var her := pony.global_position

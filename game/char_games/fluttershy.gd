@@ -840,7 +840,8 @@ func _hop_off(b: Dictionary, how_far: float) -> void:
 		if not in_it:
 			p = _arena_c + ((p - _arena_c) * Vector3(1, 0, 1)).normalized() * 7.0
 		# (And not back past you: turned round at the edge, it hopped into the arms of whoever had frightened it.)
-		var far := flat(p, player.global_position)
+		# (Nor behind a rock, where the next thing you knew of it was two ears.)
+		var far := flat(p, player.global_position) - (0.0 if open_line(player.global_position, p) else 3.0)
 		if far > best + 0.3:
 			best = far
 			to = p
@@ -855,8 +856,7 @@ func _hop_off(b: Dictionary, how_far: float) -> void:
 	var way := (b.to as Vector3) - n.global_position
 	n.rotation.y = atan2(-way.x, -way.z)
 	_light(b, CALM, 1.0)
-	# (Its light goes with it, yellow: a bunny off with none was one you had lost.)
-	GroundCueScript.set_color(b.cue as Decal, WARY)
+	# (Its light goes with it: a bunny off with none was one you had lost. Not yellow, that is for stopping.)
 	scene_cue(&"pinkie_squeak", -6.0, 1.7)
 	puff(n.global_position + Vector3(0, 0.2, 0), 0.9, Color(0.85, 0.95, 0.7, 0.7))
 
@@ -1534,12 +1534,12 @@ func task() -> String:
 	if sub != &"" or safe >= NEED:
 		return "Watch the bush"
 	if phase == &"show":
-		return "Creep to bunny, freeze on yellow"
+		return "Creep to bunny, stop if yellow"
 	if got > safe:
 		return "Carry the bunny to her"
 	if _nearest().is_empty():
 		return "Give the bunny his treat" if _has_treat else "Fetch what the bunny wants"
-	return "Creep to bunny, freeze on yellow"
+	return "Creep to bunny, stop if yellow"
 
 
 func bot(want_win: bool) -> Dictionary:

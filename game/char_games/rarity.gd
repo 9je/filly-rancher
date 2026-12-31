@@ -570,10 +570,15 @@ func _spike_spot() -> Vector3:
 
 # --- play ------------------------------------------------------------------------------------
 
+## In the cart before you began: she showed you with it.
+var _hers := 0
+
+
 func start_play() -> void:
 	if holes.is_empty():
 		_hole(_demo_at())
 	got = maxi(got, 1)
+	_hers = got
 	_heap_up()
 	for s in spots:
 		_light(s)
@@ -1439,7 +1444,7 @@ func act_word() -> String:
 func count() -> String:
 	if phase != &"play" or st in [&"heist", &"home", &"bush", &"run"]:
 		return ""
-	return "%d/%d" % [mini(given, give_need), give_need] if st == &"whine" else "%d/%d" % [mini(got + mine.size(), need), need]
+	return "%d/%d" % [mini(given, give_need), give_need] if st == &"whine" else "%d/%d" % [clampi(got + mine.size() - _hers, 0, need - _hers), need - _hers]
 
 
 func task() -> String:

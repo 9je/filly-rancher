@@ -166,9 +166,12 @@ func start_play() -> void:
 	# (From between it and the ring, a push goes the wrong way: from behind it, then, with both before you. 2026-12-31)
 	var push := _flat_dir(target - crate.global_position)
 	if part_now == &"bow" and _flat_dir(player.global_position - crate.global_position).dot(push) > -0.6:
-		var behind := on_ground(crate.global_position - push * 2.0)
-		if is_open(behind, 0.4):
-			LookHere.stand(self, behind, target)
+		# (The first of these with room: one bush behind it, and you were left on the wrong side.)
+		for way: Vector2 in [Vector2(2.0, 0.0), Vector2(1.6, 0.0), Vector2(1.8, 0.45), Vector2(1.8, -0.45), Vector2(1.4, 0.0), Vector2(1.6, 0.8), Vector2(1.6, -0.8)]:
+			var behind := on_ground(crate.global_position - push.rotated(Vector3.UP, way.y) * way.x)
+			if is_open(behind, 0.4):
+				LookHere.stand(self, behind, target)
+				break
 	LookHere.at(self, crate.global_position.lerp(target, 0.5))
 
 
