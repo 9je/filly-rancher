@@ -94,6 +94,10 @@ func _process_game(delta: float, dist: float) -> void:
 	super(delta, dist)
 
 
+func her_place() -> Vector3:
+	return on_ground(c) if _built else Vector3.INF
+
+
 func _build() -> void:
 	c = arena(arena_size())
 	var to := player.global_position - c
@@ -112,7 +116,6 @@ func _build() -> void:
 	beast.visible = false
 	if pony != null:
 		pony.set(&"scene_hold", true)
-		pony.global_position = on_ground(c)
 		pony_face(player.global_position)
 
 

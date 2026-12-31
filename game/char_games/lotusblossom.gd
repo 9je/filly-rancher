@@ -96,8 +96,13 @@ func begin() -> void:
 		StageActor.may_stand(RARITY)
 
 
+## (Her pipe lies 1 m off to the back of `home`: round its own middle it takes 8, not 9, and three times as many places
+## in the valley have that. 2026-12-31.)
+const OFF_MIDDLE := 1.0
+
+
 func arena_size() -> float:
-	return 9.0
+	return 8.0
 
 
 func stands_back() -> float:
@@ -151,6 +156,7 @@ func _lay() -> void:
 	var to_p := (player.global_position - home) * Vector3(1, 0, 1)
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	right = Vector3(-dir.z, 0, dir.x)
+	home = on_ground(home + dir * OFF_MIDDLE)
 	for q: Vector2 in [Vector2(5.9, -4.4), Vector2(4.7, 2.6), Vector2(-0.2, 3.3), Vector2(-0.7, -1.5), Vector2(-6.4, -0.8), Vector2(-6.2, -5.2)]:
 		bends.append(_g(q.x, q.y))
 	for i in bends.size():
@@ -453,6 +459,10 @@ func ride_lost() -> void:
 
 
 # --- her show ----------------------------------------------------------------------------
+
+func her_place() -> Vector3:
+	return on_ground(holes[0].at - dir * 2.4 + right * 0.6) if _built and holes.size() > 0 else Vector3.INF
+
 
 func demo_focus() -> Vector3:
 	return holes[0].at + Vector3(0, 0.8, 0) - dir * 1.0 if holes.size() > 0 else home

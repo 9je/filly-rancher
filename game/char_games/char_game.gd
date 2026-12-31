@@ -1573,7 +1573,14 @@ func _process_game(delta: float, dist: float) -> void:
 		if dist <= SHOW_RADIUS and _unseen_t < UNSEEN_MAX and pony != null:
 			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
-		if dist > SHOW_RADIUS or hidden:
+		var off := far_from_it()
+		# (Where she begins from she walks to herself, while it waits; from far off too, if you are the one who is there.)
+		var place := her_place()
+		var there := place == Vector3.INF or dist > 30.0 and flat(player.global_position, place) > 30.0 or goes_to(place, delta)
+		_ring_ahead(off or flat(player.global_position, _arena_c) > SEE_ARENA if _arena_c != Vector3.INF and pony != null else false)
+		if dist > SHOW_RADIUS or hidden or off or not there:
+			if not there:
+				return
 			# You came to her and her ground is farther on: she goes ahead to it. (She waited by you for good, and it for
 			# you: Flitter, 135 s, 2026-12-27.)
 			if pony != null and _arena_c != Vector3.INF and flat(player.global_position, pony.global_position) < SHOW_RADIUS \
@@ -1588,6 +1595,7 @@ func _process_game(delta: float, dist: float) -> void:
 				pony_face(player.global_position)
 				pony_act(&"rear")
 			return
+		_ring_ahead(false)
 		_show_live = true
 		_show_from = t
 		if pony != null:
@@ -1607,7 +1615,14 @@ func _process_game(delta: float, dist: float) -> void:
 	if _find_rig() != null:
 		_show_shot(delta)
 	if phase == &"show":
+		# (You walked off in the middle of it: it goes no further till you are back.)
+		if far_from_it():
+			t -= delta
+			return
 		demo(delta, t - _show_from)
+		# (Off the ground by the time it is played on: up against a bush she waited there till play began.)
+		if _tumble != null:
+			_tumble.in_show(delta)
 		if t - _show_from >= show_seconds:
 			phase = &"play"
 			start_play()
@@ -1621,6 +1636,58 @@ func _process_game(delta: float, dist: float) -> void:
 	step(delta, dist)
 	if _tumble != null:
 		_tumble.step(delta)
+
+
+## You are nowhere near where it is played. Neither show nor play begins then, whoever you stand by (2026-12-31).
+func far_from_it() -> bool:
+	return _arena_c != Vector3.INF and is_instance_valid(player) and flat(player.global_position, _arena_c) > maxf(_look_r, arena_size()) + FAR_FROM_IT
+
+
+const FAR_FROM_IT := 7.0
+var _way_ring: Decal
+
+
+## SHE SHOWS THE WAY: while her game waits for you and its ground is farther on, there is a ring of light on it.
+func _ring_ahead(on: bool) -> void:
+	if on and not is_instance_valid(_way_ring):
+		_way_ring = ground_cue(on_ground(_arena_c), Color(1.0, 0.85, 0.3), 1.6)
+	elif not on and is_instance_valid(_way_ring):
+		_way_ring.queue_free()
+		_way_ring = null
+
+
+## Where she has to be when her show begins, once it is laid out; INF: anywhere. Override.
+func her_place() -> Vector3:
+	return Vector3.INF
+
+
+## To the middle of her ground on her own feet, or put there while nobody looks: true once she is there. (Bon Bon, Mane
+## Allgood, Lyra, Pokey Pierce, Scootaloo and three more were set down on it before your eyes, 2026-12-31.)
+const THERE_BY := 9.0
+const THERE_ANYHOW := 25.0
+var _there_t := 0.0
+
+
+func goes_to(at: Vector3, delta: float) -> bool:
+	if pony == null or flat(pony.global_position, at) < 0.65:
+		return true
+	_there_t += delta
+	# (After THERE_ANYHOW there is no way there: a game that never begins is worse.)
+	if not pony.has_method("dash_to") or _there_t > THERE_ANYHOW or not _in_picture(pony.global_position) and not _in_picture(at):
+		pony.global_position = on_ground(at) + Vector3(0, 0.05, 0)
+		return true
+	if not pony.call("is_dashing"):
+		# (She cannot get there: it is played from where she got to, if that is on it.)
+		if _there_t > THERE_BY and flat(pony.global_position, at) < 1.5:
+			return true
+		_road_next = 0.0
+		pony_to(at, 5.0)
+	return false
+
+
+func _in_picture(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam != null and (cam.is_position_in_frustum(at + Vector3.UP * 0.2) or cam.is_position_in_frustum(at + Vector3.UP * 1.6))
 
 
 ## You stand by what she has set out, and she is on its far side: that is near her. (Owner 2026-12-26: "Seeing a catchable
@@ -2146,21 +2213,13 @@ func clear_view(a: Vector3, b: Vector3) -> bool:
 	return not walled_off(a, b)
 
 
-## A region's fence between a and b. Its rails are knee-high and a ray goes between them; the wall
-## over them is one only bodies feel, on the ponies' layer (Soarin's pie stand was put across it).
+## A region's shut fence between a and b, as the map has it (ranch.gd _shut_between, handed on by encounters.gd). It was looked
+## for with a ray at the wall over the rails, and that wall is built only while a pony leaps it: the answer was always no.
+var shut_between := Callable()
+
+
 func walled_off(a: Vector3, b: Vector3) -> bool:
-	var space := _space()
-	if space == null:
-		return false
-	var w := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, 1.4, 0), on_ground(b) + Vector3(0, 1.4, 0), CollisionLayers.PONY)
-	for i in 6:
-		var hit := space.intersect_ray(w)
-		if hit.is_empty():
-			return false
-		if (hit["collider"] as Node).is_in_group(&"region_wall"):
-			return true
-		w.exclude = w.exclude + [hit["rid"]]
-	return false
+	return shut_between.is_valid() and bool(shut_between.call(a, b))
 
 
 ## The middle of the game: the most open ground near her, a clear circle of `radius` metres if
@@ -2247,6 +2306,32 @@ func _hers_read() -> bool:
 	return _hers_due.is_empty() and _hers_unasked.is_empty() or _hers_ticks > HERS_WAIT
 
 
+## So far in from its edge a game's ground has to be clear (systems/watch/rule_spawn.gd says the same).
+const LOOK_RIM := 0.5
+static var _drum: PhysicsShapeQueryParameters3D
+
+
+## How many things stand on the ground `r` metres round `c`, or hang over it at head height: all of it, not some points of it.
+func solids_on(c: Vector3, r: float) -> int:
+	var space := _space()
+	if space == null or r <= 0.0:
+		return 0
+	if _drum == null:
+		_drum = PhysicsShapeQueryParameters3D.new()
+		_drum.shape = CylinderShape3D.new()
+		(_drum.shape as CylinderShape3D).height = 2.0
+		# (Not the ground's layer: the valley's own hills reach into it anywhere, and the flattest place lost to a wood by them.)
+		_drum.collision_mask = PROPS_MASK
+	(_drum.shape as CylinderShape3D).radius = r
+	_drum.transform.origin = on_ground(c) + Vector3(0, 1.4, 0)
+	var n := 0
+	for h: Dictionary in space.intersect_shape(_drum, 16):
+		var b := h.collider as Node
+		if not (b is CharacterBody3D or is_ancestor_of(b)):
+			n += 1
+	return n
+
+
 ## Her surroundings, looked at in rings: which middle, how much of its ground so far, the best yet.
 var _look_r := 0.0
 var _look_done := false
@@ -2254,10 +2339,17 @@ var _look_from := Vector3.ZERO
 var _look_i := 0
 var _look_j := -1
 var _look_n := 0
+## Is all of this one clear?
+var _look_ok := false
 var _look_c := Vector3.ZERO
 var _look_best := Vector3.ZERO
 var _look_best_n := -100
-const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
+## Never a game far away: a walk of so much from where she stands, and no more. Where that has no room for it she has no game
+## (encounters.gd fits()). It was 34 m for a morning, 2026-12-31: play began with you up to 37 m from it.
+const LOOK_REACH := 16.0
+const SHORT_COSTS := 6.0
+const STEEP_COSTS := 2
+const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 16.0]
 ## The middles to look at: the roomiest on the map of the valley, else rings round her.
 var _look_at: Array[Vector3] = []
 ## Who stands about in stories of their own, and will not make way.
@@ -2268,7 +2360,7 @@ func _look_start(radius: float) -> void:
 	_look_r = radius
 	_look_done = false
 	_look_from = pony.global_position
-	_look_at = OpenGround.middles(_look_from, radius)
+	_look_at = OpenGround.middles(_look_from, radius, LOOK_REACH)
 	if _look_at.is_empty():
 		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
 			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
@@ -2278,7 +2370,7 @@ func _look_start(radius: float) -> void:
 		for n: Node in get_tree().get_nodes_in_group(StageActor.CAST) + get_tree().get_nodes_in_group(&"pony_body"):
 			var who := n as Node3D
 			if who != null and who != pony and who.is_visible_in_tree() and (who is StageActor or who.has_meta(&"pinned")) \
-					and flat(who.global_position, _look_from) < 32.0:
+					and flat(who.global_position, _look_from) < LOOK_REACH + radius + 2.0:
 				_look_folk.append(who.global_position)
 	_look_i = 0
 	_look_j = -1
@@ -2289,7 +2381,9 @@ func _look_start(radius: float) -> void:
 ## On with it for `usec` (0: to the end). True when there is an answer.
 func _look_on(usec: int) -> bool:
 	var stop := Time.get_ticks_usec() + usec
-	while _look_i < _look_at.size():
+	while true:
+		if _look_i >= _look_at.size():
+			break
 		if _look_j < 0:
 			_look_c = _look_at[_look_i]
 			if not is_open(_look_c, 1.2) or walled_off(_look_from, _look_c):
@@ -2306,10 +2400,17 @@ func _look_on(usec: int) -> bool:
 				for at in _look_folk:
 					if flat(at, _look_c) < _look_r + 1.0:
 						_look_n -= 12
+				# (Twice as much as they did: Fluttershy laid her game against the Market's wall, 2.2 m short, with a whole
+				# square 23 m off on its other side. A walk, or a house to go round on the way, is less than that. 2026-12-31.)
+				_look_n -= ceili(SHORT_COSTS * clampf(_look_r - LOOK_RIM - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
+				# (And what is solid and not on the map: eaves over its edge, a sign, what you built. The 24 points went by
+				# them: a quarter of all grounds had something on them, spawn_sweep.gd, 2026-12-31.)
+				var things := solids_on(_look_c, _look_r - LOOK_RIM)
+				_look_n -= 4 * mini(things, 5)
+				_look_ok = things == 0 and OpenGround.room(_look_c.x, _look_c.z) >= _look_r - LOOK_RIM
 				# (And near her, where two are about as good: Flitter stood in the middle of an open field and laid her pool
-				# 15 m off, 2026-12-27.)
-				_look_n -= int(maxf(0.0, flat(_look_from, _look_c) - 5.0) * 0.5)
-				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
+				# 15 m off, 2026-12-27. But all of the room is worth a walk.)
+				_look_n -= int(clampf((flat(_look_from, _look_c) - 5.0) * 0.5, 0.0, 7.0 if _look_ok else 20.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:
@@ -2317,7 +2418,11 @@ func _look_on(usec: int) -> bool:
 			var out: float = [1.0, 0.7, 0.4][0 if j < 12 else (1 if j < 19 else 2)] * _look_r
 			var b := TAU * j / (12.0 if j < 12 else (7.0 if j < 19 else 5.0))
 			var rim := _look_c + Vector3(cos(b), 0, sin(b)) * out
-			if absf(ground(rim.x, rim.z) - ground(_look_c.x, _look_c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
+			# (A hillside under its rim is worse than a bush there: Trixie's hats stood in one with level ground 8 m off that the
+			# map called a hand's breadth too small, 2026-12-31.)
+			if absf(ground(rim.x, rim.z) - ground(_look_c.x, _look_c.z)) > 0.12 * out + 0.1:
+				_look_n -= STEEP_COSTS
+			elif is_open(rim, 0.8):
 				# (Ground under leaves is half as good: the camera has to see it.)
 				_look_n += 1 if under_tree(rim) else 2
 			_look_j += 1
@@ -2341,13 +2446,26 @@ func _look_on(usec: int) -> bool:
 ## and round from there at the arena, then beside it, farther and farther out; the first clean
 ## one wins, else the least bad. Returns [middle, heading].
 func clear_lane(first: Vector3, back: float, ahead: float) -> Array:
+	var lane := _clearest_lane(first, back, ahead)
+	# (That is where her game is, for whoever keeps off it or looks it over.)
+	_arena_c = lane[0]
+	_lane_is = [lane[0], lane[1], back, ahead]
+	return lane
+
+
+## [middle, heading, metres behind, metres ahead] of a straight game, or [].
+var _lane_is: Array = []
+
+
+func _clearest_lane(first: Vector3, back: float, ahead: float) -> Array:
 	var c := arena(8.0)
 	var best := [c, first]
 	var least := INF
-	for ring: float in [0.0, 4.0, 8.0, 13.0, 18.0]:
+	for ring: float in [0.0, 4.0, 8.0, 12.0, 16.0]:
 		for j in (1 if ring == 0.0 else 8):
 			var m := c + Vector3(cos(TAU * j / 8.0), 0, sin(TAU * j / 8.0)) * ring
-			if ring > 0.0 and not is_open(m, 1.0):
+			# (No farther from her than any game, and by the same rules: not on kept ground, nor over a shut fence.)
+			if ring > 0.0 and (flat(m, _look_from) > LOOK_REACH or OpenGround.kept(m.x, m.z, 2.0) or not is_open(m, 1.0) or walled_off(_look_from, m)):
 				continue
 			for k in 8:
 				var d := first.rotated(Vector3.UP, 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
@@ -2371,6 +2489,16 @@ func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float, most := INF)
 		n += 0.0 if open_line(a + s * off, b + s * off) else 1.0
 		if n >= most:
 			return n
+	# (A line is open between its ends: they are looked at here. Pokey's last balloon was in a bush.)
+	for end: Vector3 in [a, b]:
+		for off: float in [0.0, 1.0, -1.0]:
+			if OpenGround.room(end.x + s.x * off, end.z + s.z * off) < 0.5:
+				n += 1.0
+				break
+		if OpenGround.kept(end.x, end.z) or walled_off(c, end):
+			n += 2.0
+	if n >= most:
+		return n
 	# And room to walk back beside it, on one side at least.
 	for off: float in [2.1, -2.1]:
 		n += 0.0 if open_line(a + s * off, b + s * off) else 0.45
@@ -2381,7 +2509,17 @@ func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float, most := INF)
 	for i in 6:
 		var p := a.lerp(b, i / 5.0)
 		n += 0.0 if absf(ground(p.x, p.z) - ground(c.x, c.z)) < 1.1 else 1.0
+		# (And nothing hangs over it: balloons climb and a swing goes up. Night Light's went up into a tree, 2026-12-31.)
+		n += 0.0 if _sky_over(p) else 0.5
 	return n
+
+
+func _sky_over(p: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return true
+	var g := on_ground(p) + Vector3(0, 0.5, 0)
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(g, g + Vector3(0, 9.0, 0), PROPS_MASK)).is_empty()
 
 
 ## For a game laid out at its arena(), which can be 17 m from where you met her (round a house):
@@ -2683,7 +2821,12 @@ func lens_wall(n: Node3D) -> StaticBody3D:
 
 ## A solid thing a game made by itself, not by solid(): it too waits till you are out of it (once it stands where it belongs).
 func gives_way(body: StaticBody3D) -> void:
-	preload("res://world/look_here.gd").give_way.call_deferred(self, body)
+	# (Its own method: put off with the game as a word in it, it was an error when she was gone in the same frame.)
+	_let_out.call_deferred(body)
+
+
+func _let_out(made: StaticBody3D) -> void:
+	preload("res://world/look_here.gd").give_way(self, made)
 
 
 func lens_wall_on(body: StaticBody3D, on: bool) -> void:

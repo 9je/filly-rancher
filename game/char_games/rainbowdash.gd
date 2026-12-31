@@ -133,8 +133,13 @@ func begin() -> void:
 		stages = [&"race", &"rope", &"bell", &"last"]
 
 
+## (The least of her laps and room beside it: a bigger one is run where it fits. She asked for 8.5 all round and then laid a
+## smaller lap somewhere else, so nobody else knew where her ground was. 2026-12-31.)
+const LEAST := 7.1
+
+
 func arena_size() -> float:
-	return R
+	return LEAST if not _set else flat(gates[0], c) + LANE
 
 
 ## Back a little: the next flag is off to the side as often as not.
@@ -147,6 +152,7 @@ func _process_game(delta: float, dist: float) -> void:
 		if not _find_course():
 			return
 		_set = true
+		_arena_c = c
 		_jobs = _things()
 		for id in HER_SOUNDS:
 			_jobs.append(SceneSound.stream.bind(id))
@@ -199,8 +205,7 @@ const LANE := 1.3
 const TURNS: Array[float] = [0.45, 0.28, 0.62]
 const SIZES: Array[float] = [8.5, 7.0, 5.8]
 const MIDDLES := 41
-## On the valley's map of open ground: its roomiest places, this far out.
-const FAR := 32.0
+## On the valley's map of open ground: its roomiest places, LOOK_REACH out like any game's (it was 32 m, 2026-12-31).
 var _mids: Array[Vector3] = []
 const COURSE_USEC := 2000
 var _tried := 0
@@ -211,7 +216,7 @@ var _base := Vector3.INF
 func _find_course() -> bool:
 	if _base == Vector3.INF:
 		_base = arena(arena_size())
-		_mids = OpenGround.middles(pony.global_position, 10.0, FAR, MIDDLES - 1)
+		_mids = OpenGround.middles(pony.global_position, 10.0, LOOK_REACH, MIDDLES - 1)
 	var from := Time.get_ticks_usec()
 	var all := MIDDLES * TURNS.size() * SIZES.size()
 	while _tried < all and _least > 0.0 and Time.get_ticks_usec() - from < COURSE_USEC:
@@ -225,7 +230,7 @@ func _find_course() -> bool:
 				_tried = all
 				break
 			mid = on_ground(_mids[m - 1])
-		if k == 0 and m > 0 and (not is_open(mid, 1.2) or not open_line(_base, mid)):
+		if k == 0 and m > 0 and (flat(mid, _look_from) > LOOK_REACH or walled_off(_look_from, mid) or not is_open(mid, 1.2) or not open_line(_base, mid)):
 			_tried += TURNS.size() * SIZES.size() - 1
 			continue
 		var lap := _lap(mid, TURNS[k % TURNS.size()], SIZES[k / TURNS.size()])

@@ -103,8 +103,11 @@ func _build() -> void:
 		guests.append({"node": g, "seat": at + Vector3(0, SEAT_Y, 0), "way": way, "st": &"sit", "un": 0.0, "hop": 0.0})
 	if pony != null:
 		pony.set(&"scene_hold", true)
-		pony.global_position = _her_place()
 		pony_face(c)
+
+
+func her_place() -> Vector3:
+	return _her_place() if _built else Vector3.INF
 
 
 func _her_place() -> Vector3:

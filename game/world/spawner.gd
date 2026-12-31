@@ -1636,11 +1636,14 @@ func _reach_of(marker: ZoneMarker) -> float:
 	return reach_of(marker)
 
 
+## All that the biggest of them ask for. (At GAME_ROOM, 6.8, eleven that need 7 to 8 m were put where there was no room for
+## their game a short walk off: spawn_sweep.gd, 2026-12-31.)
+static var NEED_MOST := 7.2
 ## The room her own game wants (a little under its rim, as ever), and what anypony without one needs to stand.
 func _need_of(data: PonyData) -> float:
 	var r := CharGamesRegistry.size_of(data.id) if data != null else 0.0
 	# (0: hers goes about the town, or lays out no ground: a roomy place, as before.)
-	return clampf(r - 0.4, 2.5, GAME_ROOM) if r > 0.0 else GAME_ROOM
+	return clampf(r - 0.4, 2.5, NEED_MOST) if r > 0.0 else GAME_ROOM
 
 
 ## And neither strolls over to the other: each keeps to her half of the way between them.
