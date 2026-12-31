@@ -200,7 +200,10 @@ func _tend(delta: float) -> void:
 		n.rotation.z = 0.3 + sin(t * 3.0) * 0.06 + sin(t * 36.0) * 0.07 * bad
 		var icon: Node3D = p.icon
 		# Turned to you, and swaying: a thing it asks for, not a prize going round.
-		icon.rotation.y = atan2(player.global_position.x - icon.global_position.x, player.global_position.z - icon.global_position.z) + 0.3 * sin(t * 2.2)
+		# (To the lens, not to you: in her show it was a plate seen on its edge.)
+		var cam := get_viewport().get_camera_3d()
+		var eye := cam.global_position if cam != null else player.global_position
+		icon.rotation.y = atan2(eye.x - icon.global_position.x, eye.z - icon.global_position.z) + 0.3 * sin(t * 2.2)
 		icon.global_position = (p.at as Vector3) + Vector3(sin(t * 38.0) * 0.09 * bad, 1.9 + 0.08 * sin(t * 3.0), 0)
 		if (bad > 0.0) != bool(p.hot):
 			p.hot = bad > 0.0

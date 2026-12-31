@@ -93,6 +93,10 @@ static func _pick_eye(game: Node3D, here: Vector3, thing: Vector3, way: Vector3)
 					good -= 1.0 if on.distance_to(Vector2(her.x, her.z)) < 0.9 and flat_far(her, thing) > 1.0 else 0.0
 			for p: Vector3 in [here.lerp(thing, 0.55) + Vector3(0, 0.5, 0), here + Vector3(0, 1.0, 0), thing + Vector3(0, 0.8, 0)]:
 				good -= 0.0 if bool(game.call("_sees", eye, p)) else 2.0
+			# (And your own pony, if you are not one of the two: Caramel's hens were in the picture and you were up a tree.)
+			var you: Node3D = game.get(&"player")
+			if you != null and flat_far(you.global_position, here) > 1.5:
+				good -= 0.0 if bool(game.call("_sees", eye, you.global_position + Vector3(0, 0.8, 0))) else 1.0
 			if good > most:
 				most = good
 				game.set_meta(&"look_eye", Vector2(side, up))

@@ -243,8 +243,9 @@ func _fall(delta: float, under: Node3D) -> void:
 		drop_fill(d.cue, u)
 		if letter:
 			n.global_position = (d.from as Vector3).lerp(land + Vector3(0, 1.3, 0), u) + Vector3(sin(u * 11.0) * 0.8 * (1.0 - u), 0, 0)
-			var to := player.global_position - n.global_position
-			# (Its mark to you, always, flapping.)
+			# (Its mark to the lens, always, flapping. Turned to you, it was a thin line in any picture not taken from where you stand.)
+			var cam := get_viewport().get_camera_3d()
+			var to := (cam.global_position if cam != null else player.global_position) - n.global_position
 			n.rotation = Vector3(sin(d.t * 5.0) * 0.3, atan2(to.x, to.z) + sin(d.t * 3.1) * 0.35, sin(d.t * 8.0) * 0.4)
 			var near := flat(under.global_position, land) <= _reach()
 			# In the rain what is over your head is yours a little early.
