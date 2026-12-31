@@ -340,6 +340,9 @@ func _roll(delta: float) -> bool:
 		elif flat(s["at"], ball_at) < BALL + STACK and vel.length() > 0.9:
 			_smash(s, vel)
 			vel *= 0.9
+			# (It has done what you sent it for. The one stack that stands straight before Holder's Boulder could not be hit at all
+			# without rolling on into it: 33 times in one game, never won, 2026-12-30.)
+			_sent = false
 	return hit
 
 
