@@ -17,6 +17,8 @@ const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic
 const AGAIN: Array[String] = ["send_off", "bloom_ceremony", "race_cinematic", "balloon_ride"]
 ## Said by nopony who stands there.
 const VOICES: Array[StringName] = [&"", &"narrator", &"you", &"player", &"crowd"]
+## A crowd of her, drawn as one mesh.
+const A_CROWD: Array[String] = ["pinkie_day"]
 
 ## Told before: signature -> the game's clock then. In this process only, and forgotten when an older save is loaded.
 static var told := {}
@@ -156,7 +158,7 @@ func _plays(c: Cinematic) -> void:
 			_looks = 0
 		_said_t += 0.1
 		# (Twice a line, no more: the whole valley is looked through for her.)
-		if _said_t > 0.45 + 0.35 * _looks and _looks < 2 and not c.said_by in VOICES:
+		if _said_t > 0.45 + 0.35 * _looks and _looks < 2 and not c.said_by in VOICES and not _file(_by) in A_CROWD:
 			_looks = 9 if _is_there(c, c.said_by, cam) else _looks + 1
 			if _looks == 2:
 				watch.bad(self, "%s speaks in %s and is not there" % [c.said_by, _by], cam, {"line": _said.left(40), "shot": _cuts})
