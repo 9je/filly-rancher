@@ -28,7 +28,8 @@ const FALLS := 7.6
 const TURNS := 2.5
 const WIDE := 8.0
 const KEYS_Z := 17.4
-const KEY_X: Array[float] = [-5.0, -2.5, 0.0, 2.5, 5.0]
+## (Close enough to the middle that the lens has room between the end ones and the wall, whichever way you look.)
+const KEY_X: Array[float] = [-4.4, -2.2, 0.0, 2.2, 4.4]
 const KEY_HUE: Array[Color] = [Color("e8433a"), Color("ffb02e"), Color("5cc65a"), Color("4aa0ee"), Color("a56be0")]
 const ORGAN_Z := 26.4
 const TURNS_AT := 11.0
@@ -660,7 +661,7 @@ func _known() -> void:
 	# The organ, the keys and whoever is at it, from a little further back; till you take the view yourself.
 	var r_: Object = ranch.get("_rig")
 	if r_ != null:
-		r_.call("stand_back", 6.0)
+		r_.call("stand_back", 5.6)
 		r_.call("glance", _r(0, 2.0, ORGAN_Z), 1.6)
 	if _here():
 		(func() -> void:

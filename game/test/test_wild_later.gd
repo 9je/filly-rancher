@@ -47,9 +47,9 @@ func test_the_trapdoor_is_in_the_castles_floor() -> void:
 
 func test_the_keys_lie_apart_and_between_the_walls() -> void:
 	for i in Organ.KEY_X.size():
-		assert_lt(absf(Organ.KEY_X[i]), 5.6)
+		assert_lt(absf(Organ.KEY_X[i]), 4.6, "room for the lens between it and the wall")
 		if i > 0:
-			assert_gt(Organ.KEY_X[i] - Organ.KEY_X[i - 1], 2.2, "two at once")
+			assert_gt(Organ.KEY_X[i] - Organ.KEY_X[i - 1], 2.0, "two at once: a key is 2 m wide and sounds within 1 m of its middle")
 
 
 func test_every_line_is_short_and_plain() -> void:

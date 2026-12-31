@@ -440,7 +440,7 @@ func _turtles(how: String) -> void:
 
 func _organ(_how: String) -> void:
 	var lens := 0.0
-	var seen := {"n": 0, "room": 0, "organ": 0, "keys": 0, "you": 0}
+	var seen := {"n": 0, "room": 0, "organ": 0, "keys": 0, "you": 0, "down": 0.0}
 	var since := 0.0
 	var t := 0.0
 	var said := 0.0
@@ -460,9 +460,9 @@ func _organ(_how: String) -> void:
 			if to != Vector3.INF:
 				_look(to, 0.3)
 		else:
-			# At the keys whoever plays looks at the organ and goes to and fro.
+			# At the keys whoever plays has been shown the organ, looks straight up the hall and goes to and fro.
 			var r_: Vector3 = it.get("room_at")
-			_look(r_ + Vector3(0, 1.45, 26.4), 0.1)
+			_look(player.global_position + Vector3(0, 0, 10.0) if _how != "bad" else r_ + Vector3(0, 1.45, 26.4), 0.1)
 			var d := to - player.global_position if to != Vector3.INF else Vector3.ZERO
 			var far_ := Vector2(d.x, d.z).length() > 0.5
 			hold(&"move_forward", far_ and d.z > 0.3)
@@ -473,10 +473,11 @@ func _organ(_how: String) -> void:
 			if since > 0.3:
 				var c := cam.global_position - r_
 				seen.n += 1
+				seen.down = maxf(seen.down, rad_to_deg(asin(clampf(cam.global_basis.z.y, -1.0, 1.0))))
 				seen.room += int(absf(c.x) < 7.0 and c.y > 0.2 and c.y < 9.6 and c.z > 0.0 and c.z < 31.0)
 				seen.organ += int(cam.is_position_in_frustum(r_ + Vector3(0, 2.5, 26.0)))
 				var keys := 0
-				for x: float in [-5.0, -2.5, 0.0, 2.5, 5.0]:
+				for x: float in [-4.4, -2.2, 0.0, 2.2, 4.4]:
 					keys += int(cam.is_position_in_frustum(r_ + Vector3(x, 0.1, 17.4)))
 				seen.keys += int(keys >= 4)
 				seen.you += int(cam.is_position_in_frustum(player.global_position + Vector3(0, 0.8, 0)))
@@ -489,7 +490,7 @@ func _organ(_how: String) -> void:
 	_check(lens < 6.0, "the lens is with her down there: at most %.1f m over or under her" % lens)
 	for k: String in ["move_forward", "move_back", "move_left", "move_right"]:
 		hold(StringName(k), false)
-	_check(int(seen.n) > 0 and int(seen.room) == int(seen.n) and int(seen.organ) == int(seen.n) and int(seen.you) == int(seen.n) and int(seen.keys) > 0.9 * int(seen.n), "in the hall, with organ, keys and her in view, of so many frames: %s" % seen)
+	_check(int(seen.n) > 0 and int(seen.room) == int(seen.n) and int(seen.organ) == int(seen.n) and int(seen.you) == int(seen.n) and int(seen.keys) > 0.9 * int(seen.n) and float(seen.down) < 32.0, "in the hall, with organ, keys and her in view, of so many frames: %s" % seen)
 
 
 func _skips() -> void:
