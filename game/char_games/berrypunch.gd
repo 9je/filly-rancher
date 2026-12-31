@@ -16,6 +16,7 @@ extends "res://char_games/char_game.gd"
 ## SHOW: she hops in and stomps four beats, her jug filling.
 ## (2026-12-22: it was five stomps to one steady beat and no more. 2026-12-30: and the same hiccups in the same places.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SOBER := 5
 const TIPSY := 6
 const BEATS: Array[StringName] = [&"stomp", &"hic", &"stomp", &"stomp", &"hic", &"stomp", &"hic", &"stomp", &"stomp", &"hic"]
@@ -103,7 +104,8 @@ func _setup() -> void:
 	for at in [her_tub, my_tub]:
 		_tub(at)
 	her_jug = _jug(open_spot(her_tub - toward * 1.4, 0.4))
-	my_jug = _jug(open_spot(my_tub - toward * 1.4, 0.4))
+	# (Beside your tub: straight behind it you stood in front of it yourself.)
+	my_jug = _jug(open_spot(my_tub + across * 1.45 - toward * 0.5, 0.4))
 	ring = marker(my_tub, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(1.0, 1.0, 1.0)
 	# The beat cue: a purple ring that shrinks onto your tub's rim right on her stomp.
@@ -143,6 +145,7 @@ func demo(delta: float, st: float) -> void:
 
 func start_play() -> void:
 	cue.visible = true
+	LookHere.at(self, my_tub)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -231,6 +234,20 @@ func reset_round() -> void:
 func make_easier() -> void:
 	beat = 1.15
 	window = 0.32
+
+
+func act_word() -> String:
+	return "Stomp"
+
+
+func task() -> String:
+	if phase == &"show" or player == null or not _in_tub() and geyser < 0.0:
+		return "Climb into the glowing tub"
+	if echoing:
+		return "Stomp it back with E" if e_state == &"answer" else "Watch which beats she stomps"
+	if kind == &"big" or geyser >= 0.0:
+		return "Press E when gold ring closes"
+	return "E on rings, not green bubbles" if tipsy else "Press E when the rings meet"
 
 
 func bot(want_win: bool) -> Dictionary:

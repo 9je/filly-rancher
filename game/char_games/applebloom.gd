@@ -18,6 +18,7 @@ extends "res://char_games/char_game.gd"
 ## with a pop; Zecora's seeds of truth, which only come up when somepony tells it: it was Heart's Desire in the potion.
 ## (2026-12-22: it was the one crate and no more. 2026-12-30: the crate and the tower, and nothing after them.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CRATE_H := 0.8
 ## How far over it can lean, and how far is steady enough for her to go on up.
 const OVER := 0.6
@@ -161,6 +162,7 @@ func demo(_d: float, st: float) -> void:
 func start_play() -> void:
 	if pony != null:
 		pony_to(target + (tree - target).normalized().rotated(Vector3.UP, 1.2) * 2.0, 3.0)
+	LookHere.at(self, crate.global_position.lerp(target, 0.5))
 
 
 func step(delta: float, _dist: float) -> void:
@@ -218,6 +220,18 @@ func make_easier() -> void:
 	shove = 1.6
 	ring.scale = Vector3(1.5, 1.0, 1.5)
 	unruly *= 0.6
+
+
+func act_word() -> String:
+	return "Spin" if part_now == &"pox" else "Push"
+
+
+func task() -> String:
+	if part_now == &"pox":
+		return "Listen to her" if st == &"truth" else "Spin every plate with E"
+	if part_now == &"bounce":
+		return "Run under her as she falls"
+	return "Push crate into the ring: E" if stand == &"" else "Stand under the leaning side"
 
 
 func bot(want_win: bool) -> Dictionary:

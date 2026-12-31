@@ -236,6 +236,16 @@ func make_easier() -> void:
 	turn_speed *= 0.6
 
 
+func act_word() -> String:
+	return "Lift"
+
+
+func task() -> String:
+	if big:
+		return "Press E at the hiding tail"
+	return "Lift the ball's hat with E" if state == &"pick" and phase == &"play" else "Watch the hat with the ball"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}

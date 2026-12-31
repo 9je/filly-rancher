@@ -16,6 +16,7 @@ extends "res://char_games/char_game.gd"
 ## SHOW: she tugs the first one, waits for the gold flash, pop, into the basket.
 ## (2026-12-22: it was the row and no more. 2026-12-30: and the same four bunnies on the same vine every time.)
 
+const LookHere := preload("res://world/look_here.gd")
 const Critters := preload("res://encounters/critters.gd")
 const NEED := 2
 const ORANGE := Color(1.0, 0.5, 0.1)
@@ -170,7 +171,7 @@ var _lens_spot := Vector3.INF
 
 
 func start_play() -> void:
-	pass
+	LookHere.at(self, spots[mini(1, spots.size() - 1)])
 
 
 func step(delta: float, _dist: float) -> void:
@@ -256,6 +257,18 @@ func make_easier() -> void:
 	sweet_len = 1.2
 	haul = 0.45
 	grace = 0.7
+
+
+func act_word() -> String:
+	return "Pull" if cur >= 0 and big == &"" else "Grab"
+
+
+func task() -> String:
+	if big == &"":
+		return "Grab a carrot with E" if cur < 0 or phase == &"show" else "Press E when it turns gold"
+	if turn_kind == &"under":
+		return "Grab shivering carrots with E"
+	return "Grab the giant carrot with E" if big in [&"rise", &"free"] else "Back up, stop when bunnies look"
 
 
 func bot(want_win: bool) -> Dictionary:

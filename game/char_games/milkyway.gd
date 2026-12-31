@@ -8,6 +8,7 @@ extends "res://char_games/char_game.gd"
 ## and threw you off. Now it is only the berries that are hard to get: more of them run, and faster.
 ## SHOW: she rolls it over the first two. No button: get on, and lean.
 
+const LookHere := preload("res://world/look_here.gd")
 const PicturesScript := preload("res://systems/pictures.gd")
 const FIELD := 6.9
 const BR := 0.95
@@ -128,7 +129,8 @@ func _build() -> void:
 	axle = right
 	home = open_spot(_at(0.0, 5.9), 1.1, 2.0)
 	bottle = model(&"milk_bottle", home, SIZE)
-	cue = ground_cue(home, Color(1.0, 0.8, 0.35), 1.6, 1.4)
+	# (Wide enough to be seen round the bottle from any side: at 1.6 m it lay under it.)
+	cue = ground_cue(home, Color(1.0, 0.8, 0.35), 2.5, 2.2)
 	_put(home)
 	_stain()
 	var n: int = by_tier(10, 11, 12)
@@ -311,6 +313,7 @@ func start_play() -> void:
 	if hers != null:
 		hers.position.y = 0.0
 	pony_to(seat, 5.0)
+	LookHere.at(self, home)
 
 
 # --- play -----------------------------------------------------------------------------
@@ -502,6 +505,11 @@ func _blow(delta: float) -> void:
 	if _burst > 1.6 and landed() or _burst > 6.0:
 		set_flip(0.0)
 		win()
+
+
+func task() -> String:
+	var up := phase == &"play" and riding or _burst >= 0.0
+	return "Roll over the strawberries" if up else "Run onto the big milk bottle"
 
 
 func bot(want_win: bool) -> Dictionary:

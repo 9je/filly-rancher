@@ -96,7 +96,9 @@ void fragment() {
 		vec4 mb = textureLod(band, vec2(u, v), 0.0);
 		// Half the light's color and all of its strength: in the whole of it the snow was sand at dusk (2026-12-31).
 		vec3 far_light = mix(light, vec3(dot(light, vec3(0.30, 0.59, 0.11))), 0.6);
+		vec3 moonlit = mb.rgb * vec3(0.07, 0.08, 0.15) * stars;  // (or Canterlot hangs on nothing at night)
 		mb.rgb = mix(mb.rgb * far_light, horizon, haze);
+		mb.rgb += moonlit;
 		// CANTERLOT AT NIGHT stands lit, every window ("Canterlot bathed in the sunset", wiki): it was one more dark rock. The city's
 		// own patch of the strip (tools/paint_skyband.py canterlot), told from the mountain behind it by its color.
 		if (stars > 0.0 && u > 0.3903 && u < 0.4205 && v > 0.27 && v < 0.655) {

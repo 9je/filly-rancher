@@ -28,7 +28,14 @@ func test_both_tunes_are_there() -> void:
 		assert_true(ResourceLoader.exists(SceneSound.ROOT + String(SceneSound.CUES[cue].path)), cue)
 
 
+class Clock extends RefCounted:
+	var day := 0
+	func cycle_index() -> int:
+		return day
+
+
 class Away extends Node3D:
+	var _world: Object = null
 	var vars := {}
 	var said: Array = []
 	func get_story() -> Object:
@@ -81,3 +88,17 @@ func test_the_strip_starts_with_their_own_door() -> void:
 	assert_eq((strip.call("pictures", ["train", "wreck", "pipe", "vat", "back", "cart"]) as Array).size(), 6, "the door and the five latest")
 	for place: String in ["house", "train", "wreck", "pipe", "vat", "back", "cart"]:
 		assert_true(ResourceLoader.exists("res://assets/ui/suns/%s.png" % place), place)
+
+
+func test_not_on_the_first_day() -> void:
+	var ranch := Away.new()
+	add_child_autofree(ranch)
+	ranch._world = Clock.new()
+	var signs: Node = load("res://world/sun_signs.gd").new()
+	signs.set("ranch", ranch)
+	ranch.add_child(signs)
+	signs.call("notice", "barn")
+	assert_eq(ranch.said, [], "Day 1: nopony has looked at a sun yet")
+	ranch._world.day = 1
+	signs.call("notice", "barn")
+	assert_eq(ranch.said, ["That sun again."])

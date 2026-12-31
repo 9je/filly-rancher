@@ -10,6 +10,7 @@ extends "res://char_games/char_game.gd"
 ## (Rewritten 2026-12-24, owner: "still not working not clear". You had to keep out of a wedge of light that
 ## folded up in front of her and opened behind her.)
 
+const LookHere := preload("res://world/look_here.gd")
 const R := 6.0
 const Critters := preload("res://encounters/critters.gd")
 const HALF := deg_to_rad(30.0)
@@ -268,6 +269,7 @@ func start_play() -> void:
 	st = &"back"
 	st_t = 0.0
 	say("Bushes stand still.")
+	LookHere.at(self, pony.global_position)
 
 
 ## Up on your back while you walk, legs and all; down over you to the grass when you stand.
@@ -505,6 +507,10 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	hold_len = 1.1
+
+
+func task() -> String:
+	return "Stand still!" if phase == &"play" and st in [&"wind", &"turn", &"hold", &"wary", &"count"] else "Follow her, freeze when she turns"
 
 
 func bot(want_win: bool) -> Dictionary:

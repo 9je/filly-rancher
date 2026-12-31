@@ -15,6 +15,7 @@ extends "res://char_games/char_game.gd"
 ## of white light with papers flying: black eyepatch, white bandage, a torn black suit, mane on end; she never gets to the
 ## warning, and leaves a black star burnt on the floor. Ours: you have no black suit on, and the roses open one by one.
 
+const LookHere := preload("res://world/look_here.gd")
 const SAND := Color(0.98, 0.78, 0.35)
 const DULL := Color(0.62, 0.52, 0.46)
 const PAST := Color(0.35, 0.75, 1.0)
@@ -578,6 +579,7 @@ func start_play() -> void:
 	_new_rec()
 	pony_to(on_ground(c + dir * 1.9 - right * 1.3), 6.0)
 	_go()
+	LookHere.at(self, c)
 
 
 func _go() -> void:
@@ -906,6 +908,18 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	pass
+
+
+func act_word() -> String:
+	return "Turn it"
+
+
+func task() -> String:
+	if st == &"done":
+		return "Watch the fireworks"
+	if stage > 0:
+		return "Stand on a glowing clock" if loops == 0 else "Stand on the other clock"
+	return "Turn every hourglass with E" if loops == 0 or phase == &"show" else "Turn the other hourglasses: E"
 
 
 func bot(want_win: bool) -> Dictionary:

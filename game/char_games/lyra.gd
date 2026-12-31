@@ -14,6 +14,7 @@ extends "res://char_games/char_game.gd"
 ## iron bench with hearts in its back, hooves folded, not speaking; "You know those expensive imported oats you were saving?" "I cooked them up and I ate them!"
 ## And that ponies have no hands, which she is not over.
 
+const LookHere := preload("res://world/look_here.gd")
 const BON := &"bonbon"
 const BarkScript := preload("res://ui/bark.gd")
 const HandScript := preload("res://world/lyra_hand.gd")
@@ -385,6 +386,10 @@ func demo(delta: float, s: float) -> void:
 				pony.call("show_face", &"grin", 2.0)
 
 
+## Which one first: a light on the grass before it, gone with the first note.
+var _first_cue: Node3D
+
+
 func start_play() -> void:
 	_seated = true
 	if bon != null:
@@ -393,6 +398,12 @@ func start_play() -> void:
 		puff(_seat_at(1.0) + Vector3(0, 0.6, 0), 1.2, Color(1.0, 0.9, 0.75, 0.7))
 	_way = -1.0 if _z(player.global_position) > 0.0 else 1.0
 	_deal()
+	var z: float = strings[0 if _way < 0.0 else 4].z
+	for s in strings:
+		if absf(float(s.z) - _z(player.global_position)) < absf(z - _z(player.global_position)):
+			z = s.z
+	_first_cue = marker(_at(0.0, z))
+	LookHere.at(self, _at(0.0, z))
 
 
 # --- the round ---------------------------------------------------------------------------
@@ -502,6 +513,8 @@ func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	if not riding:
 		_cross(delta)
+	if is_instance_valid(_first_cue) and (st != &"play" or _count(&"lit") < 5):
+		_first_cue.queue_free()
 	match st:
 		&"play":
 			if _count(&"lit") == 0:
@@ -854,6 +867,25 @@ func _exit_tree() -> void:
 
 
 # --- the bot -----------------------------------------------------------------------------
+
+func task() -> String:
+	match st:
+		&"gap":
+			return "Run to the glowing ring" if fill != null and fill.visible else _strings_task()
+		&"follow":
+			return "Do what the big hand does"
+		&"five":
+			return "Jump and slap the hand"
+		&"there":
+			return "Jump red strings, get the case"
+		&"back", &"end":
+			return "Carry it back over the strings" if turn_kind == &"secret" else "Watch her"
+	return _strings_task()
+
+
+func _strings_task() -> String:
+	return "Run through every glowing string" if phrase == 0 or phase == &"show" else "Run glowing ones, jump gray ones"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if not _built or strings.size() < 5:

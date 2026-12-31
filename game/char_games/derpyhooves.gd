@@ -20,6 +20,7 @@ extends "res://char_games/char_game.gd"
 ## avalanche of packages at the post office. And the muffin.
 ## (Before 2026-12-25: letters under gold rings and barrels under red ones till she had eight. That is part 1 and stays.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SmashScript := preload("res://world/smash.gd")
 const FlightScript := preload("res://actors/pony/pony_flight.gd")
 const HIGH := 11.0
@@ -528,6 +529,7 @@ func start_play() -> void:
 	if wearer == pony:
 		_toss()
 	pony_to(stand, 3.0)
+	LookHere.at(self, c)
 
 
 func _go(to: StringName) -> void:
@@ -1241,6 +1243,19 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	pass  # `eased`: slower letters, a wider catch, nothing aimed at you.
+
+
+func task() -> String:
+	match st:
+		&"cloud", &"parcel":
+			return "Dodge her, catch the letters"
+		&"proud":
+			return "Watch the mailboxes"
+		&"rain":
+			return "Catch letters, dodge red rings"
+		&"muffin":
+			return "Get out of the big shadow"
+	return "Catch letters, dodge red rings" if mine.is_empty() or phase == &"show" else "Bring letters to matching boxes"
 
 
 func bot(want_win: bool) -> Dictionary:
