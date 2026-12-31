@@ -341,7 +341,6 @@ func _process(delta: float) -> void:
 	_fade_tip(delta)
 	if _prompt_card != null and _prompt_card.visible:
 		_place_prompt_card()
-	_clear_of_prompt(delta)
 
 	# See the class comment: sibling ready order is not something to depend on.
 	if _storage == null:
@@ -759,7 +758,8 @@ func corner_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if not visible:
 		return out
-	for c: Control in [get_node_or_null(^"BagCard"), get_node_or_null(^"TasksCard"), _chip, _hints, _toast]:
+	# (The prompt card too: "CUTIE MARK CRUSADER PIG FEEDERS!" ran under "Talk to Old Fennel".)
+	for c: Control in [get_node_or_null(^"BagCard"), get_node_or_null(^"TasksCard"), _chip, _hints, _toast, _prompt_card]:
 		if c == null or not c.is_visible_in_tree() or c.modulate.a < 0.05 or c == _toast and _toast.text.is_empty():
 			continue
 		out.append(c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size))
@@ -2186,32 +2186,6 @@ func set_prompt(text: String) -> void:
 ## So: spots round the reticle (under, right, left, above, then lower down), and the first that
 ## covers no face on screen (ui/face_guard.gd) wins; it stays put while it still covers none.
 var _prompt_spot := -1
-
-
-## WHAT SOMEPONY SAYS IS NOT READ THROUGH THE CARD ("CUTIE MARK CRUSADER PIG FEEDERS!" ran under "Talk to Old Fennel"): the words
-## go up over it, and come down when it is gone.
-func _clear_of_prompt(delta: float) -> void:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam == null:
-		return
-	var card := Rect2(_prompt_card.position, _prompt_card.size).grow(8.0) if _prompt_card != null and _prompt_card.visible else Rect2()
-	for n: Node in get_tree().get_nodes_in_group(&"barks"):
-		var l := n as Label3D
-		if l == null or not l.visible or cam.is_position_behind(l.global_position):
-			continue
-		# (A label of fixed size: so many pixels on the screen to one of its own.)
-		var px := l.pixel_size * _canvas_size().y * 0.5 / tan(deg_to_rad(cam.fov) * 0.5)
-		# (By its letters: get_aabb() of a label that turns to you is a cube as high as the line is long.)
-		if l.font == null:
-			continue
-		var size := l.font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size) * px
-		var c := cam.unproject_position(l.global_position)
-		var left := c.x - size.x * (0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else (0.0 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT else 1.0))
-		var up := 0.0
-		if card.has_area() and card.intersects(Rect2(left, c.y - size.y * 0.5, size.x, size.y)):
-			up = (c.y + size.y * 0.5 - card.position.y) / px
-		l.offset.y = up if l.offset.y == 0.0 and up > 0.0 and l.modulate.a > 0.99 and l.get_meta(&"new_bark", true) else move_toward(l.offset.y, up, delta * 900.0)
-		l.set_meta(&"new_bark", false)
 
 
 func _place_prompt_card() -> void:

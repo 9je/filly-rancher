@@ -108,6 +108,8 @@ const JUST_OUT := 0.14
 ## Nor under the pouch, the list or the help key ("Uh oh. It's all shaken up!" began beneath the pouch, film of 2026-12-31).
 const HUD_GROUP := &"hud_corners"
 const OFF_BY := 10.0
+## Pixels in a tick (0.016 s).
+const SLIDE := 14.0
 
 
 static func _kept_in(l: Label3D) -> void:
@@ -125,7 +127,16 @@ static func _kept_in(l: Label3D) -> void:
 	for hud in l.get_tree().get_nodes_in_group(HUD_GROUP):
 		if hud.get_viewport() == l.get_viewport():
 			off.append_array(hud.call(&"corner_rects"))
-	l.offset = push_in(cam.unproject_position(l.global_position), (l.get_meta(&"size") as Vector2) * k, l.horizontal_alignment, view, off) / k
+	var at := cam.unproject_position(l.global_position)
+	var size := (l.get_meta(&"size") as Vector2) * k
+	var edge := push_in(at, size, l.horizontal_alignment, view)
+	# In from the edge at once; off a card that comes or goes, it slides. This is the ONE place that moves a spoken line: the HUD
+	# had its own for the prompt card, the two undid each other each frame, and the words shook (found 2026-12-31).
+	var more := push_in(at, size, l.horizontal_alignment, view, off) - edge
+	if l.has_meta(&"more"):
+		more = (l.get_meta(&"more") as Vector2).move_toward(more, SLIDE)
+	l.set_meta(&"more", more)
+	l.offset = (edge + more) / k
 
 
 ## How far words of `size` said at `at` must move to be in the picture. In pixels, y up as a label's offset is.

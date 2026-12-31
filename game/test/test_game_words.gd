@@ -203,13 +203,29 @@ func test_the_hud_says_where_it_is() -> void:
 	cam.current = true
 	var her: Node3D = add_child_autofree(Her.new())
 	her.global_position = cam.project_position(pouch.get_center(), 8.0) - Vector3(0, 2.55, 0)
-	var l := Bark.game_line(her, "Uh oh. It's all shaken up!", 4.0)
+	var l := Bark.game_line(her, "Uh oh. It's all shaken up!", 12.0)
 	await wait_seconds(0.6)
 	assert_ne(l.offset, Vector2.ZERO, "off the pouch")
 	hud.visible = false
 	assert_eq((hud.call("corner_rects") as Array).size(), 0)
 	await wait_seconds(0.5)
-	var shut := l.offset
 	hud.visible = true
 	await wait_seconds(0.5)
-	assert_ne(l.offset, shut)
+	var words := func() -> Rect2:
+		var size: Vector2 = l.get_meta(&"size")  # (this lens draws a letter's pixel as one)
+		return Rect2(cam.unproject_position(l.global_position) + Vector2(l.offset.x, -l.offset.y) - Vector2(size.x * [0.0, 0.5, 1.0][l.horizontal_alignment], size.y * 0.5), size)
+	assert_false((words.call() as Rect2).intersects(pouch), "off the pouch")
+	# Nothing moves: nor do the words. The HUD's own mover for the prompt card undid this one each frame, and they shook.
+	var still := l.offset
+	for n in 30:
+		await wait_process_frames(1)
+		assert_eq(l.offset, still)
+	# The prompt card comes up right where they are: they go off it, and stay off.
+	her.global_position = cam.project_position(view * Vector2(0.5, 0.5), 8.0) - Vector3(0, 2.55, 0)
+	hud.call("set_prompt", "[E] Talk to Old Fennel")
+	await wait_process_frames(3)
+	var card: Control = hud.get("_prompt_card")
+	her.global_position = cam.project_position(card.get_global_rect().get_center(), 8.0) - Vector3(0, 2.55, 0)
+	await wait_seconds(0.8)
+	assert_true(card.visible)
+	assert_false((words.call() as Rect2).intersects(card.get_global_rect()), "off the prompt: %s %s" % [words.call(), card.get_global_rect()])
