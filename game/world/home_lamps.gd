@@ -214,14 +214,52 @@ func _at(at: Vector3) -> Dictionary:
 	return {}
 
 
+## THE LAST THING OF AN EVENING, not the first: whoever did at dusk what the lamp offered had put the pen to bed, and nothing more came of the
+## evening (home_days.gd, 2026-12-31). It is hers to turn down once something has been on at that pen (stirred), or from LATE s into the night on.
+const LATE := 60.0
+## Pen (instance id) -> the day something was last on there that she sat in.
+var _stirred := {}
+
+
+func stirred(pen: Node3D) -> void:
+	_stirred[pen.get_instance_id()] = _day
+
+
+func _was_on(pen: Node3D) -> bool:
+	return int(_stirred.get(pen.get_instance_id(), -1)) == _day
+
+
+func _bedtime(l: Dictionary) -> bool:
+	if int(l.downs) > 0 or _was_on(l.pen):
+		return true
+	var party: Node = ranch.call("home_slumber") if ranch.has_method("home_slumber") else null
+	if _phase < 3 or party != null and bool(party.call("has", l.pen)):
+		return false
+	var w: Variant = ranch.get("_world")
+	return w == null or float((w as Object).call("phase_progress")) * 420.0 >= LATE
+
+
 func offer(at: Vector3) -> String:
-	return "turn it down" if evening() and not _at(at).is_empty() else ""
+	if not evening():
+		return ""
+	var l := _at(at)
+	return "turn it down" if not l.is_empty() and _bedtime(l) else ""
 
 
 func use() -> bool:
 	var l := _at(player.global_position)
-	if not evening() or l.is_empty():
+	if not evening() or l.is_empty() or not _bedtime(l):
 		return false
+	# (She never came to sit with them: they ask once.)
+	if int(l.downs) == 0 and not _was_on(l.pen) and not l.get("begged", false) and (l.pen.call("ponies") as Array).size() > 1:
+		l["begged"] = true
+		l.k = 0.25
+		var near: Variant = l.pen.call("nearest_resident", player.global_position)
+		var p: Variant = l.pen.call("body_for", near.uid) if near != null else null
+		if is_instance_valid(p):
+			Bark.pop(p, ["One more! Just ONE more!", "Not YET. One more.", "Five minutes? Four?"][posmod(_day, 3)], 2.0)
+			p.call("play_action", &"hop")
+			return true
 	l.lit = false
 	l.t = 0.0
 	l.step = 0

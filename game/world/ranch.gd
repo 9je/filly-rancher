@@ -3069,6 +3069,32 @@ func home_pass() -> Node3D:
 	return _home_pass
 
 
+## TWILIGHT'S SLUMBER PARTY (world/home_slumber.gd), and what goes on at home of an evening when nothing else does (world/home_evening.gd).
+var _home_slumber: Node3D = null
+var _home_evening: Node3D = null
+
+
+func home_slumber() -> Node3D:
+	if _home_slumber == null and player != null and _game_state != null and not has_meta(&"no_home_life"):
+		_home_slumber = preload("res://world/home_slumber.gd").new()
+		add_child(_home_slumber)
+		_home_slumber.call("setup", self, player)
+	return _home_slumber
+
+
+func home_evening() -> Node3D:
+	if _home_evening == null and player != null and _game_state != null and not has_meta(&"no_home_life"):
+		_home_evening = preload("res://world/home_evening.gd").new()
+		add_child(_home_evening)
+		_home_evening.call("setup", self, player)
+	return _home_evening
+
+
+## You are in the middle of something at a pen's gate: E is that, and nothing else.
+func _sits_at_home() -> bool:
+	return _home_pass != null and bool(_home_pass.get("busy")) or _home_slumber != null and bool(_home_slumber.get("busy"))
+
+
 func in_the_balloon() -> bool:
 	return _balloon != null and bool(_balloon.call("riding"))
 
@@ -8151,11 +8177,13 @@ func interaction_candidates() -> Array[Dictionary]:
 	# (Not with somepony behind you: at a gate she comes first.)
 	# (And what hangs or lies at a gate goes before the pen itself, which holds E for four meters round.)
 	var at_gate := ""
-	if _home_pass != null and player != null and (bool(_home_pass.get("busy")) or _next_in_the_bag() == ""):
+	if _home_slumber != null and player != null and (bool(_home_slumber.get("busy")) or _next_in_the_bag() == ""):
+		at_gate = _home_slumber.call("offer", player.global_position)
+	if at_gate == "" and _home_pass != null and player != null and (bool(_home_pass.get("busy")) or _next_in_the_bag() == ""):
 		at_gate = _home_pass.call("offer", player.global_position)
 	if at_gate == "" and _home_lamps != null and player != null and _next_in_the_bag() == "":
 		at_gate = _home_lamps.call("offer", player.global_position)
-	if at_gate != "" and (door == "" or _home_pass != null and bool(_home_pass.get("busy"))):
+	if at_gate != "" and (door == "" or _sits_at_home()):
 		door = at_gate
 		out = out.filter(func(c: Dictionary) -> bool: return not int(c["kind"]) in [InteractionScript.Kind.PEN_HELLO, InteractionScript.Kind.PEN_PLAY,
 			InteractionScript.Kind.PEN_UPGRADE, InteractionScript.Kind.PEN_MOVE_IN, InteractionScript.Kind.PLOT_BUILD, InteractionScript.Kind.PLOT_CLEAR])
@@ -8195,7 +8223,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		if game and hunt.encounters.any_live():
 			talk = []
 		# (On the cushion at a pen's gate E is the cushion's: Old Fennel, who stands by, took it.)
-		if at_gate != "" and _home_pass != null and bool(_home_pass.call("on_it", player.global_position)):
+		if at_gate != "" and (_home_pass != null and bool(_home_pass.call("on_it", player.global_position)) \
+				or _home_slumber != null and bool(_home_slumber.call("on_it", player.global_position))):
 			talk = []
 		for c in talk:
 			if bool(c.get("companion", false)) and other:
@@ -8204,7 +8233,7 @@ func interaction_candidates() -> Array[Dictionary]:
 	# UNDER SUNNY ACRES ONLY WHAT IS THERE: the rest of the map is measured flat, and Marigold, a hundred
 	# and sixty metres up, offered a talk to a pony in the pens.
 	# (And in the middle of a Crusaders' job E is the job's: Bramble took it, two steps off.)
-	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")) or _home_pass != null and bool(_home_pass.get("busy")):
+	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")) or _sits_at_home():
 		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
 	# Up in the balloon E sets it down, whatever is under it (all of the above is measured flat).
 	if in_the_balloon():
@@ -8412,6 +8441,7 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
 			return in_the_balloon() and bool(_balloon.call("use")) \
+				or _home_slumber != null and bool(_home_slumber.get("busy")) and bool(_home_slumber.call("use")) \
 				or _home_pass != null and bool(_home_pass.get("busy")) and bool(_home_pass.call("use")) \
 				or _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
 				or _late != null and bool(_late.get("busy")) and bool(_late.call("use")) \
@@ -8453,6 +8483,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use")) \
+				or _home_slumber != null and bool(_home_slumber.call("use")) \
 				or _home_pass != null and bool(_home_pass.call("use")) \
 				or _home_lamps != null and bool(_home_lamps.call("use")) \
 				or _balloon != null and bool(_balloon.call("use")) \
@@ -13191,7 +13222,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_pass", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"home_yard", &"home_slumber", &"home_pass", &"home_evening", &"rematch", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

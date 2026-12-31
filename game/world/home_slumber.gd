@@ -1,0 +1,1251 @@
+extends Node3D
+## TWILIGHT'S SLUMBER PARTY ("Look Before You Sleep", S1E8). Read and looked at on the show's wiki (page and gallery, 2026-12-31):
+##   73, 74, 92   "Slumber 101: Everything You Ever Wanted to Know About Slumber Parties But Were Afraid to Ask": brown boards, gold bands, a
+##                pillow on a sky-blue badge. 118, 147: a red quill ticks things off in it by magic. "Check."
+##   86 to 114    mint green mud on their faces, laid on with a hoof; Applejack gets two slices of cucumber on her eyes, and eats them (104)
+##   120 to 146   ghost stories: lights out, lightning, "...was the HEADLESS HORSE!", and two of them in each other's hooves
+##   161 to 186   truth or dare, which comes to nothing but dares
+##   188 to 211   a pillow fight nopony wanted: pale blue pillows, feathers everywhere, Twilight in the middle of it with one on her head
+##   244 to 283   the tree struck by lightning comes in at the window, and the book has nothing on that. Twilight looks and looks.
+##
+## HERE: an evening of storm at home, at the gate of a pen: the book on its stand under somepony's sheet, Twilight beside it, and whoever lives in
+## that pen. E on the book, and there are two or three things of the list tonight (PARTIES), others the next time. You do them:
+##   MUD     you lay it on, and the cucumber. One eats hers. Then it is your turn.
+##   PILLOWS over the rail, both ways. They wind up before they throw, and duck; a ring shows where it comes down. Three hits and you are under them.
+##   STORY   Twilight tells it, you say who stood behind her. For as long as the lightning is there, so does he.
+##   DARE    truth (three to pick from) or a dare: stand still, hop, fetch one in the dark.
+##   BRANCH  heave, on the word.
+## WHEN   first on the second evening from FIRST_DAY on that is nopony's story, then every GAP days; it brings its own weather unless the day's was
+##        made to order in Cloudsdale. PAY once, that evening.
+## TWILIGHT SENT: the book lies there in the storm by itself, one box ticked. Nothing can be done with it.
+## In the story: slumber_day (the last one), slumber_n (how many).
+
+const GameProps := preload("res://world/game_props.gd")
+const ReaderScript := preload("res://systems/reader.gd")
+const Bark := preload("res://ui/bark.gd")
+const CardsScript := preload("res://ui/tale_cards.gd")
+const Tales := preload("res://world/camp_tales.gd")
+const Yard := preload("res://world/home_yard.gd")
+const Mask := preload("res://world/mud_mask.gd")
+const Crusaders := preload("res://world/crusaders.gd")
+const GroundCue := preload("res://world/ground_cue.gd")
+const WorldStateScript := preload("res://systems/world_state.gd")
+const SHEET := preload("res://assets/textures/tale_shadows.png")
+const HER := &"twilight"
+const SND := "res://assets/audio/scenes/"
+const SOUNDS: Array[String] = ["cloud/thunder_big.wav", "cloud/thunder.wav", "cloud/poof.wav", "cloud/whoosh.wav", "apple/splat.wav", "visits/apple_crunch.wav",
+	"improve/crack_2.wav", "spike/creak.wav", "improve/ding.wav"]
+const PROPS: Array[StringName] = [&"sl_book", &"sl_quill", &"camp_awning", &"tw_pillow", &"sl_bowl", &"sl_slice", &"sl_feather", &"sl_branch"]
+const FIRST_DAY := 1
+const GAP := 4
+const PAY := 25
+const NEAR := 40.0
+const FAR := 62.0
+const PALE := Color(0.76, 0.90, 0.95)
+const PARTIES: Array[Array] = [[&"mud", &"pillows"], [&"story", &"dare", &"branch"], [&"pillows", &"story"], [&"mud", &"dare"], [&"story", &"pillows", &"branch"], [&"dare", &"mud"]]
+## Along the fence from the gate's middle, and out from it.
+const BOOK := Vector2(-3.7, 2.7)
+const HOST := Vector2(-4.9, 2.3)
+const PILES: Array[Vector2] = [Vector2(-1.7, 3.7), Vector2(2.6, 3.4), Vector2(0.9, 5.2)]
+const ROW: Array[float] = [-2.3, 0.0, 2.3, 3.3]
+const INSIDE := -1.05
+## What stood behind her: [picture, on the card, what they say to it, what comes of it].
+const ENDS: Array[Array] = [
+	["headless", "The Headless Horse", "AAAAAH!", "drop"], ["duck", "A duck", "...Is that it?", "flat"], ["you", "You", "It's YOU?!", "back"],
+	["kettle", "The dishes", "NOT THE DISHES!", "drop"], ["owl", "Who?", "Who? WHO?!", "hop"], ["claw", "The rent", "...That's not funny.", "back"]]
+const TELLS: Array[Array] = [["Three ponies. One pen. Rain.", "Then there were TWO.", "And right behind her stood..."],
+	["It was a night like this one.", "It WAS this one.", "She turned around. And there..."],
+	["Somepony left the gate open.", "It wasn't open to get OUT.", "It was open for..."]]
+const DARES: Array[StringName] = [&"still", &"hop", &"fetch"]
+const BAIT: Array[String] = ["Your tail's on fire.", "Free cake!", "Is that a spider?", "Mayor's behind you.", "You've got mud there."]
+const FIGHT := 55.0
+const YOURS := 3
+
+enum { OFF, LAID, BUSY }
+var ranch: Node3D
+var player: CharacterBody3D
+var state := OFF
+var busy: bool:
+	get: return state == BUSY
+var pen: Node3D
+var her: StageActor
+var step := &""
+var cards: Control
+var cast: Array = []
+## Tonight's things, and which of them is on.
+var list: Array = []
+var at_step := -1
+var masks := {}
+var _phase := 0
+var _day := -1
+var _done_day := -9
+var _asked_day := -9
+var _root: Node3D
+var _book: Node3D
+var _quill: Node3D
+var _ticks: Array = []
+var _made := 0
+var _kept := {}
+var _then: Array = []
+var _look := 0.0
+var _call_t := 3.0
+var _calls := 0
+var _t := 0.0
+var _hold := Vector3.INF
+var _bolt := 0.0
+var _flash: OmniLight3D
+var _shadow: MeshInstance3D
+var _down: Array[Node3D] = []
+var _n := 0
+var _s := {}
+
+
+func setup(ranch_: Node3D, player_: Node3D) -> void:
+	name = "HomeSlumber"
+	ranch = ranch_
+	player = player_ as CharacterBody3D
+	add_to_group(&"home_life")
+
+
+func on() -> String:
+	return "slumber " + String(step) if busy else ""
+
+
+func tick(phase: int, day: int) -> void:
+	_phase = phase
+	_day = day
+	if _asked_day != day:
+		_asked_day = day
+		_order(day)
+
+
+func _story() -> Object:
+	return ranch.call("get_story")
+
+
+func _moments() -> Node3D:
+	return ranch.call("pen_moments")
+
+
+## Is this one of its evenings?
+func evening(day: int) -> bool:
+	var s := _story()
+	if s == null or day < FIRST_DAY or bool(ranch.call("homes_real")) or bool(s.call("has_flag", "gray_whole")):
+		return false
+	var last := int(s.call("get_var", "slumber_day", -9))
+	if last == day:
+		return true
+	if last >= 0 and day - last < GAP:
+		return false
+	return not bool((ranch.call("crusader_camp") as Object).call("somepony", day, 3))
+
+
+## Its own weather, asked for in the morning, if nopony has ordered the day's already.
+func _order(day: int) -> void:
+	var w: Object = ranch.get("_world")
+	if w == null or not evening(day) or int(w.get("_ordered_cycle")) == day or bool(w.call("is_pinned")):
+		return
+	w.set("evening_storm", day)
+	w.call("set_elapsed", w.call("elapsed"))
+
+
+## The pen it is at: the first with two at home. Null for none.
+func _where() -> Node3D:
+	var best: Node3D = null
+	for slot: Node in ranch.call("_plot_slots"):
+		var p := slot.call("get_built") as Node3D
+		if p == null or not p.has_method("gate_point") or _guests(p).size() < 2:
+			continue
+		if best == null or (p.call("ponies") as Array).size() > (best.call("ponies") as Array).size():
+			best = p
+	return best
+
+
+func _guests(p: Node3D) -> Array:
+	return (p.call("ponies") as Array).filter(func(i: Variant) -> bool: return StringName(i.data_id) != HER)
+
+
+## The others leave this pen's evening alone till it is over (home_pass.gd, home_lamps.gd).
+func has(p: Node3D) -> bool:
+	return state != OFF and pen == p and _done_day != _day and not alone()
+
+
+func alone() -> bool:
+	return StageActor.is_gone(ranch, HER)
+
+
+func at(v: Vector2) -> Vector3:
+	return Yard.by_gate(pen, v.x, v.y)
+
+
+func _fine() -> bool:
+	return bool(_moments().call("_quiet"))
+
+
+func _want(path: String) -> bool:
+	if _kept.has(path):
+		return true
+	if not _kept.has("?" + path):
+		_kept["?" + path] = true
+		ReaderScript.ask(path)
+	match ReaderScript.status(path):
+		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		ResourceLoader.THREAD_LOAD_LOADED:
+			_kept[path] = ReaderScript.take(path)
+		_:
+			_kept[path] = null
+	return true
+
+
+func _process(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	_lightning(delta)
+	if busy:
+		Crusaders.quiet(ranch)
+		return
+	_look -= delta
+	if _look > 0.0:
+		return
+	_look = 0.1
+	var on_now := _phase >= 2 and evening(_day)
+	if state != OFF and (not on_now or not is_instance_valid(pen) or Yard._flat(pen.global_position, player.global_position) > FAR):
+		_put_away()
+		return
+	if not on_now or _made < 0:
+		return
+	if state == OFF:
+		if pen == null or not is_instance_valid(pen):
+			pen = _where()
+		if pen == null or Yard._flat(pen.global_position, player.global_position) > NEAR:
+			pen = null
+			return
+		_lay()
+		return
+	_wait_for_you()
+
+
+## A piece in a turn, each when its file has been read.
+func _lay() -> void:
+	for p in PROPS:
+		if not _want(GameProps.DIR + String(p) + ".glb"):
+			return
+	for w in SOUNDS:
+		if not _want(SND + w):
+			return
+	if not alone() and not StageActor.may_stand(HER):
+		return
+	if _root == null:
+		_root = Node3D.new()
+		add_child(_root)
+	match _made:
+		0:
+			_book = _put(&"sl_book", BOOK, 0.0)
+			_ticks = []
+			for i in 5:
+				var t := _book.find_child("Tick%d*" % i, true, false) as Node3D
+				_ticks.append(t)
+				t.visible = alone() and i == 0
+		1:
+			_quill = _put(&"sl_quill", BOOK + Vector2(0.62, 0.1), 0.0)
+			if alone():
+				_quill.rotation.z = 1.45
+		2:
+			if not alone():
+				_put(&"camp_awning", Vector2((BOOK.x + HOST.x) * 0.5, BOOK.y), 0.0)
+		3, 4, 5:
+			if not alone():
+				for k in 2:
+					_pillow_down(PILES[_made - 3] + Vector2(0.25 * k, 0.12 * k), 0.05 + 0.24 * k)
+		6:
+			_flash = OmniLight3D.new()
+			_flash.light_color = Color(0.82, 0.88, 1.0)
+			_flash.omni_range = 26.0
+			_flash.light_energy = 0.0
+			_flash.shadow_enabled = false
+			_root.add_child(_flash)
+			_flash.global_position = at(Vector2(0, 5.0)) + Vector3(0, 7.0, 0)
+		7:
+			if not alone():
+				her = StageActor.spawn(_root, HER, at(HOST))
+				her.only_one(false)
+				her.face(at(Vector2(0, 4.0)))
+				her.express(&"happy")
+		_:
+			state = LAID
+			return
+	_made += 1
+
+
+func _put(id: StringName, where: Vector2, turn: float) -> Node3D:
+	var n := GameProps.make(id)
+	_root.add_child(n)
+	n.global_position = at(where)
+	var o := (at(where + Vector2(0, 1)) - at(where)) * Vector3(1, 0, 1)
+	n.rotation.y = atan2(o.x, o.z) + turn
+	return n
+
+
+func _pillow(size := 1.0) -> Node3D:
+	var n := GameProps.make(&"tw_pillow")
+	_root.add_child(n)
+	GameProps.tint(n, PALE)
+	n.scale = Vector3.ONE * size
+	return n
+
+
+func _pillow_down(where: Vector2, up: float) -> void:
+	var n := _pillow()
+	n.global_position = at(where) + Vector3(0, up, 0)
+	n.rotation = Vector3(0.05, _down.size() * 1.9, 0.06)
+	_down.append(n)
+
+
+func _put_away() -> void:
+	if busy:
+		_over()
+	for k: Variant in masks.keys():
+		if is_instance_valid(masks[k]):
+			(masks[k] as Node).queue_free()
+	masks.clear()
+	if is_instance_valid(_root):
+		_root.queue_free()
+	_root = null
+	her = null
+	_flash = null
+	_shadow = null
+	_down.clear()
+	_made = 0
+	pen = null
+	state = OFF
+
+
+func _say(words: String, secs := 2.2) -> void:
+	if is_instance_valid(her):
+		Bark.pop(her, words, secs, HER)
+
+
+func _their(i: int, words: String, secs := 1.8) -> void:
+	if i < cast.size() and is_instance_valid(cast[i]):
+		Bark.pop(cast[i], words, secs)
+
+
+func snd(file: String, p: Vector3, db := 0.0, tone := 1.0) -> void:
+	var s := _kept.get(SND + file) as AudioStream
+	if s == null:
+		return
+	var a := AudioStreamPlayer3D.new()
+	a.stream = s
+	a.volume_db = db
+	a.pitch_scale = tone
+	a.unit_size = 12.0
+	a.max_distance = 90.0
+	if AudioServer.get_bus_index(&"SFX") >= 0:
+		a.bus = &"SFX"
+	add_child(a)
+	a.global_position = p
+	a.finished.connect(a.queue_free)
+	a.play()
+
+
+func strike(power := 1.0) -> void:
+	_bolt = power
+	snd("cloud/thunder_big.wav" if power >= 1.0 else "cloud/thunder.wav", player.global_position + Vector3(0, 9, 0), -4.0 if power >= 1.0 else -12.0)
+
+
+func _lightning(delta: float) -> void:
+	if _flash == null:
+		return
+	_bolt = maxf(0.0, _bolt - delta * 1.7)
+	# (Twice, as it does.)
+	_flash.light_energy = 9.0 * _bolt * (1.0 if fmod(_bolt, 0.34) > 0.1 else 0.25)
+
+
+## Before you have begun: she reads, looks up, and calls.
+func _wait_for_you() -> void:
+	if alone() or _done_day == _day or not is_instance_valid(her):
+		return
+	_call_t -= 0.1
+	var far := Yard._flat(her.global_position, player.global_position)
+	if _call_t > 0.0 or far > 20.0 or Bark.talk_left() > 0.0 or not _fine():
+		return
+	_call_t = 13.0
+	her.face(player.global_position)
+	if _calls < 3:
+		_say(["A slumber party!", "It says to invite EVERYPONY.", "I read ahead. It gets good."][_calls])
+	else:
+		her.clip([&"nod", &"hop"][_calls % 2])
+	_calls += 1
+
+
+# --- E --------------------------------------------------------------------------------------------------------------------
+
+func on_it(p: Vector3) -> bool:
+	return busy or state == LAID and Yard._flat(at(BOOK), p) < 2.0
+
+
+func offer(p: Vector3) -> String:
+	if state == LAID:
+		return "open the book" if _done_day != _day and not alone() and Yard._flat(at(BOOK), p) < 2.6 and _fine() else ""
+	if not busy:
+		return ""
+	if cards != null and cards.visible:
+		return "this one"
+	match step:
+		&"mud":
+			var i := _next_face()
+			return ("" if i < 0 else "mud" if not masks.has(cast[i]) else "cucumber") if _s.get("go", false) else ""
+		&"pillows":
+			return "throw" if _s.get("go", false) and float(_s.load) <= 0.0 else ""
+		&"dare":
+			if _s.get("kind") == &"fetch" and _s.get("go", false):
+				if not _s.has("got"):
+					return "take it" if Yard._flat((_s.it as Node3D).global_position, p) < 2.0 else ""
+				return "hand it over" if Yard._flat(her.global_position, p) < 3.0 else ""
+		&"branch":
+			return "heave" if _s.get("go", false) and Yard._flat((_s.it as Node3D).global_position, p) < 4.2 else ""
+	return ""
+
+
+func use() -> bool:
+	if offer(player.global_position) == "":
+		return false
+	if state == LAID:
+		return begin()
+	if cards != null and cards.visible:
+		_pick(int(cards.get("at")))
+		return true
+	match step:
+		&"mud": _lay_on(_next_face())
+		&"pillows": _throw()
+		&"dare": _fetch()
+		&"branch": _heave()
+	return true
+
+
+# --- the evening ----------------------------------------------------------------------------------------------------------------
+
+func begin() -> bool:
+	var m := _moments()
+	m.call("stop")
+	cast = (m.call("_free_ones", pen, 5) as Array).filter(func(p: Node3D) -> bool: return not bool(p.call("is_held")) and StringName(m.call("id_of", p)) != HER).slice(0, 4)
+	if cast.size() < 2 or not bool(m.call("begin", &"party", pen, cast, {})):
+		return false
+	_row_up()
+	_n = int(_story().call("get_var", "slumber_n", 0))
+	_story().call("set_var", "slumber_n", _n + 1)
+	_story().call("set_var", "slumber_day", _day)
+	list = PARTIES[_n % PARTIES.size()]
+	at_step = -1
+	state = BUSY
+	step = &"book"
+	her.face(at(BOOK))
+	_say("Slumber 101. Page one!", 2.0)
+	_after(1.9, _next_step)
+	return true
+
+
+func _row_up() -> void:
+	for i in cast.size():
+		_moments().call("_walk", i, at(Vector2(ROW[i] if cast.size() > 2 else [-1.6, 1.6][i], INSIDE)), 1.9)
+
+
+func _next_step() -> void:
+	at_step += 1
+	_s = {}
+	_t = 0.0
+	if at_step >= list.size():
+		_have_fun()
+		return
+	step = list[at_step]
+	call(StringName("_begin_" + String(step)))
+
+
+## The quill makes its tick, and she says so.
+func _check(words := "Check!") -> void:
+	var k := mini(at_step, 4)
+	her.face(at(BOOK))
+	her.express(&"grin")
+	_say(words, 1.5)
+	var q := _quill
+	var home := q.global_position
+	var there := (_ticks[k] as Node3D).global_position
+	var tw := q.create_tween()
+	if (_ticks[k] as VisualInstance3D) != null:
+		there = (_ticks[k] as VisualInstance3D).global_transform * (_ticks[k] as VisualInstance3D).get_aabb().get_center()
+	tw.tween_property(q, "global_position", there, 0.35)
+	tw.tween_callback(func() -> void: (_ticks[k] as Node3D).visible = true)
+	tw.tween_property(q, "global_position", home, 0.4).set_delay(0.25)
+	snd("improve/ding.wav", at(BOOK), -12.0, 1.0 + 0.1 * k)
+	_s["go"] = false
+	step = &"book"
+	_after(2.1, _next_step)
+
+
+func _have_fun() -> void:
+	step = &"book"
+	her.face(player.global_position)
+	_say("Have fun: CHECK.", 2.2)
+	(_ticks[4] as Node3D).visible = true
+	for i in cast.size():
+		_moments().call("_clip", i, &"hop")
+		_moments().call("_face", i, &"grin", 2.4)
+	for inst: Variant in pen.call("ponies"):
+		inst.happiness = minf(1.0, float(inst.happiness) + 0.06)
+	var pay: Variant = (ranch.call("crusaders") as Object).get("pay")
+	if pay is Callable and (pay as Callable).is_valid():
+		(pay as Callable).call(PAY)
+	ranch.call("_toast", "Slumber party. +%d bits" % PAY)
+	_done_day = _day
+	(ranch.call("home_lamps") as Node).call("stirred", pen)
+	_after(2.4, _over)
+
+
+func _over() -> void:
+	state = LAID
+	step = &""
+	_then = []
+	_free_you()
+	if cards != null:
+		cards.call("put_away")
+	for k in ["cues", "flying", "held", "fx"]:
+		for n: Variant in _s.get(k, []):
+			var node: Variant = n.n if n is Dictionary else n
+			if is_instance_valid(node):
+				(node as Node).queue_free()
+	if _s.has("on_you"):
+		for n: Node3D in _s.on_you:
+			n.queue_free()
+	_s = {}
+	if is_instance_valid(_shadow):
+		_shadow.visible = false
+	# (Walked off in the middle of it: that was it for tonight.)
+	_done_day = _day
+	(ranch.call("home_lamps") as Node).call("stirred", pen)
+	var m := _moments()
+	if not (m.get("now") as Dictionary).is_empty() and m.get("now").kind == &"party":
+		m.call("stop")
+	if is_instance_valid(her):
+		her.express(&"happy")
+		her.face(at(BOOK))
+
+
+func _after(s: float, f: Callable) -> void:
+	_then.append([s, f])
+
+
+func _broken() -> bool:
+	var now: Dictionary = _moments().get("now")
+	return Cinematic.is_playing() or not is_instance_valid(pen) or not is_instance_valid(her) or now.is_empty() or now.kind != &"party" \
+		or cast.any(func(p: Variant) -> bool: return not is_instance_valid(p)) or Yard._flat(pen.global_position, player.global_position) > 34.0
+
+
+func _physics_process(delta: float) -> void:
+	if not busy:
+		return
+	if _broken():
+		_over()
+		return
+	_t += delta
+	# (With cards up left and right are theirs.)
+	if cards != null and cards.visible:
+		if _hold == Vector3.INF:
+			_hold = player.global_position
+		player.call("carry_to", _hold, true)
+		if float(_s.get("asked", 0.0)) + 16.0 < _t:
+			_pick(randi() % 3)
+	elif _hold != Vector3.INF:
+		_free_you()
+	if step != &"book":
+		var f := StringName("_run_" + String(step))
+		if has_method(f):
+			call(f, delta)
+	var left := delta
+	for row: Array in _then.duplicate():
+		row[0] -= left
+		if float(row[0]) <= 0.0 and _then.has(row):
+			_then.erase(row)
+			(row[1] as Callable).call()
+			if not busy:
+				return
+
+
+func _free_you() -> void:
+	if _hold != Vector3.INF:
+		_hold = Vector3.INF
+		player.call("let_go")
+
+
+func _act(i: int) -> Dictionary:
+	return _moments().get("now").acts[i]
+
+
+func _look_at(i: int, p: Vector3) -> void:
+	_act(i).look = p
+	_act(i).head = p + Vector3(0, 1.1, 0)
+
+
+func _all_look(p: Vector3) -> void:
+	for i in cast.size():
+		_look_at(i, p)
+
+
+func _deal(what: Array) -> void:
+	if cards == null:
+		cards = CardsScript.new()
+		var hud := ranch.get_node_or_null(^"HUD")
+		(hud if hud != null else self as Node).add_child(cards)
+	_s["asked"] = _t
+	cards.call("deal", what, 1)
+
+
+func _pick(i: int) -> void:
+	cards.call("put_away")
+	_free_you()
+	if _s.has("picked"):
+		(_s.picked as Callable).call(i)
+
+
+# --- mud ------------------------------------------------------------------------------------------------------------------
+
+func _begin_mud() -> void:
+	_say("Step one. MUD.", 1.8)
+	_s = {"go": false, "sliced": [], "eats": _n % cast.size(), "fx": [_put(&"sl_bowl", Vector2(-1.6, 1.0), 0.0)]}
+	_after(1.4, func() -> void: _s["go"] = true)
+
+
+## (You stand about: she does it, one after another. The book says everypony.)
+func _run_mud(delta: float) -> void:
+	if not _s.get("go", false):
+		return
+	_s["idle"] = float(_s.get("idle", 0.0)) + delta
+	if float(_s.idle) < 12.0:
+		return
+	_s.idle = 9.5
+	var all := cast.all(func(p: Node3D) -> bool: return masks.has(p))
+	for i in cast.size():
+		if not masks.has(cast[i]) or all and not (_s.sliced as Array).has(i):
+			her.clip(&"nod")
+			_lay_on(i)
+			_s.idle = 9.5
+			return
+
+
+## Whose turn: the nearest within reach with no mud yet, or with no cucumber once all have mud.
+func _next_face() -> int:
+	var best := -1
+	var least := 2.7
+	var all := cast.all(func(p: Node3D) -> bool: return masks.has(p))
+	for i in cast.size():
+		if not all and masks.has(cast[i]) or all and (_s.sliced as Array).has(i):
+			continue
+		var d := Yard._flat((cast[i] as Node3D).global_position, player.global_position)
+		if d < least:
+			least = d
+			best = i
+	return best
+
+
+func _lay_on(i: int) -> void:
+	if i < 0:
+		return
+	var p: Node3D = cast[i]
+	_s["idle"] = 0.0
+	player.call("play_action", &"nod") if player.has_method("play_action") else null
+	_look_at(i, player.global_position)
+	if not masks.has(p):
+		masks[p] = Mask.put(p, 0.45)
+		snd("apple/splat.wav", p.global_position, -8.0, 1.1 + 0.1 * i)
+		_moments().call("_face", i, [&"wince", &"oh", &"happy", &"wince"][i], 1.6)
+		_their(i, ["It's COLD.", "Is it meant to move?", "Ooh. Fancy.", "In my EAR?"][(i + _n) % 4], 1.6)
+		if cast.all(func(q: Node3D) -> bool: return masks.has(q)):
+			_after(1.6, func() -> void: _say("Now the cucumbers.", 1.8))
+		return
+	(_s.sliced as Array).append(i)
+	if masks[p] != null:
+		masks[p].call("cucumber")
+	_moments().call("_face", i, &"happy", 2.0)
+	if i == int(_s.eats):
+		_after(1.1, func() -> void:
+			if masks.get(cast[i]) != null:
+				masks[cast[i]].call("eaten")
+			snd("visits/apple_crunch.wav", (cast[i] as Node3D).global_position, -4.0)
+			_moments().call("_face", i, &"grin", 2.0)
+			_their(i, "What? They're good.", 1.8))
+	if (_s.sliced as Array).size() == cast.size():
+		_s.go = false
+		_after(2.6, func() -> void:
+			her.face(player.global_position)
+			_say("And the host does YOU.", 1.8))
+		_after(4.2, func() -> void:
+			her.clip(&"nod")
+			masks[player] = Mask.put(player, 0.6)
+			snd("apple/splat.wav", player.global_position, -6.0, 0.9)
+			for k in cast.size():
+				_moments().call("_face", k, &"laugh", 1.8))
+		_after(6.0, _check)
+
+
+# --- pillows --------------------------------------------------------------------------------------------------------------------
+
+func _begin_pillows() -> void:
+	_say("\"Pillow fight.\" How do you...", 2.0)
+	_s = {"go": false, "load": 0.0, "hits": 0, "on_you": [], "flying": [], "held": [], "cues": [], "them": [], "her": 11.0, "her_n": 0, "t": 0.0, "fx": []}
+	for i in cast.size():
+		(_s.them as Array).append({"hp": 2, "next": 1.6 + 1.1 * i, "wind": -1.0, "duck": 0.0, "move": 1.0 + 0.7 * i, "held": null})
+		_look_at(i, player.global_position)
+	_after(1.5, func() -> void:
+		# (Rarity had that look too.)
+		_fly(cast[0], (cast[0] as Node3D).global_position + Vector3(0, 1.8, 0), her, her.global_position, 0.6, -1))
+	_after(2.5, func() -> void:
+		_s["go"] = true
+		_their(0, "It. Is. ON.", 1.4))
+
+
+func _run_pillows(delta: float) -> void:
+	for f: Dictionary in (_s.flying as Array).duplicate():
+		f.t += delta
+		var k := clampf(float(f.t) / float(f.T), 0.0, 1.0)
+		var to: Vector3 = f.to
+		if f.who is Node3D and is_instance_valid(f.who) and f.who != player:
+			to = (f.who as Node3D).global_position + Vector3(0, 1.1, 0)
+		(f.n as Node3D).global_position = (f.from as Vector3).lerp(to, k) + Vector3(0, sin(k * PI) * float(f.high), 0)
+		(f.n as Node3D).rotate_y(delta * 9.0)
+		(f.n as Node3D).rotate_x(delta * 5.0)
+		if k >= 1.0:
+			(_s.flying as Array).erase(f)
+			_lands(f)
+			if not _s.has("them"):
+				return
+	for i in (_s.on_you as Array).size():
+		var n: Node3D = _s.on_you[i]
+		n.global_position = player.global_position + Vector3(0, 2.0 + 0.24 * i, 0)
+		n.rotation.y = i * 0.8 + 0.1 * sin(_t * 5.0)
+	if not _s.go:
+		return
+	_s.t += delta
+	_s.load = maxf(0.0, float(_s.load) - delta)
+	for i in cast.size():
+		_theirs(i, delta)
+	_hers(delta)
+	if float(_s.t) > FIGHT:
+		_end_fight("We're out of feathers.", false)
+
+
+## One of them: along the rail, wind up, throw; down flat now and then when one of yours is on its way.
+func _theirs(i: int, delta: float) -> void:
+	var w: Dictionary = _s.them[i]
+	var p: Node3D = cast[i]
+	if int(w.hp) <= 0:
+		return
+	_look_at(i, player.global_position)
+	if float(w.duck) > 0.0:
+		w.duck -= delta
+		if float(w.duck) <= 0.0:
+			_moments().call("_stay", i)
+		return
+	if float(w.wind) >= 0.0:
+		w.wind += delta
+		(w.held as Node3D).global_position = p.global_position + Vector3(0, 2.05 + 0.1 * sin(float(w.wind) * 30.0), 0)
+		if float(w.wind) > 0.75:
+			w.wind = -1.0
+			w.next = randf_range(2.0, 3.4) + 0.35 * cast.size()
+			(w.held as Node3D).queue_free()
+			var v := player.velocity * Vector3(1, 0, 1)
+			var to := player.global_position + v * 0.45
+			to.y = Yard._ground(pen, to)
+			_fly(p, p.global_position + Vector3(0, 2.0, 0), player, to, 0.95, i)
+			_moments().call("_clip", i, &"nod")
+		return
+	w.move -= delta
+	if float(w.move) <= 0.0:
+		w.move = randf_range(1.8, 3.2)
+		var x: float = clampf((ROW[i] if cast.size() > 2 else [-1.6, 1.6][i]) + randf_range(-0.75, 0.75), -3.3, 3.3)
+		_moments().call("_walk", i, at(Vector2(x, INSIDE)), 1.7)
+	w.next -= delta
+	# (Two at a time at most, so that there is always a way out.)
+	if float(w.next) <= 0.0 and (_s.them as Array).filter(func(x: Dictionary) -> bool: return float(x.wind) >= 0.0).size() < 2:
+		w.wind = 0.0
+		_moments().call("_stay", i)
+		_moments().call("_face", i, &"determined", 0.9)
+		w.held = _pillow(0.9)
+		(_s.held as Array).append(w.held)
+
+
+## Twilight, who gets it in the face, asks for it to stop, and then finds that she likes it.
+func _hers(delta: float) -> void:
+	_s.her -= delta
+	if float(_s.her) > 0.0:
+		return
+	_s.her_n += 1
+	match int(_s.her_n):
+		1:
+			_s.her = 2.2
+			_fly(cast[cast.size() - 1], (cast[cast.size() - 1] as Node3D).global_position + Vector3(0, 1.9, 0), her, her.global_position, 0.7, -1)
+		2:
+			_s.her = 1.6
+			_say("Not the BOOK!", 1.4)
+		3:
+			_s.her = 1.4
+			her.express(&"cocky")
+			_say("Ooh. NOW I get it.", 1.6)
+		_:
+			# (At whoever: she is new to it.)
+			_s.her = 2.6
+			her.clip(&"nod")
+			var up: Array = range(cast.size()).filter(func(k: int) -> bool: return int(_s.them[k].hp) > 0)
+			if int(_s.her_n) % 2 == 0 and up.size() > 1:
+				_fly(her, her.global_position + Vector3(0, 2.6, 0), cast[up[randi() % up.size()]], Vector3.ZERO, 0.8, -1)
+			else:
+				_fly(her, her.global_position + Vector3(0, 2.6, 0), player, player.global_position, 0.95, 9)
+
+
+## `by`: the number of who threw it, -1 for one that is only for show, 100 for yours.
+func _fly(_from_whom: Node3D, from: Vector3, who: Node3D, to: Vector3, secs: float, by: int) -> void:
+	var n := _pillow(0.95)
+	n.global_position = from
+	var f := {"n": n, "from": from, "to": to, "who": who, "t": 0.0, "T": secs, "by": by, "high": 1.5 if by != 100 else 0.55, "cue": null}
+	if who == player:
+		f.to = to + Vector3(0, 0.2, 0)
+		var cue := GroundCue.make(Color(0.75, 0.9, 1.0), 0.95, 0.9)
+		_root.add_child(cue)
+		cue.global_position = to
+		f.cue = cue
+		(_s.cues as Array).append(cue)
+	(_s.flying as Array).append(f)
+	snd("cloud/whoosh.wav", from, -16.0, 1.2)
+
+
+func _throw() -> void:
+	_s.load = 0.6
+	var look := -player.global_basis.z
+	var vis := player.get_node_or_null(^"Visuals") as Node3D
+	if vis != null:
+		look = -vis.global_basis.z
+	var best := -1
+	var most := 0.1
+	for i in cast.size():
+		if int(_s.them[i].hp) <= 0:
+			continue
+		var d := ((cast[i] as Node3D).global_position - player.global_position) * Vector3(1, 0, 1)
+		var k := look.dot(d.normalized()) - d.length() * 0.03
+		if k > most:
+			most = k
+			best = i
+	var from := player.global_position + Vector3(0, 1.7, 0)
+	if best < 0:
+		# (Over the hills and far away.)
+		_fly(player, from, null, from + look * 9.0 - Vector3(0, 1.6, 0), 0.7, 100)
+		return
+	var w: Dictionary = _s.them[best]
+	var far := Yard._flat((cast[best] as Node3D).global_position, player.global_position)
+	# Winding up she can not get out of its way; standing about she may.
+	if float(w.wind) < 0.0 and float(w.duck) <= 0.0 and randf() < clampf(0.2 + far * 0.05, 0.25, 0.6):
+		w.duck = 0.95
+		_moments().call("_stay", best, &"lie")
+	_fly(player, from, cast[best], Vector3.ZERO, 0.28 + far * 0.035, 100)
+
+
+func _lands(f: Dictionary) -> void:
+	var n: Node3D = f.n
+	if is_instance_valid(f.cue):
+		(f.cue as Node).queue_free()
+	var there := n.global_position
+	var hit: Variant = f.who
+	if hit == player:
+		if _s.go and Yard._flat(player.global_position, f.to) < 0.85 and player.global_position.y - (f.to as Vector3).y < 0.9:
+			_feathers(there)
+			_you_are_hit(n)
+			return
+	elif hit == her:
+		_feathers(there)
+		her.express(&"gasp")
+		her.squash()
+	elif hit != null and cast.has(hit):
+		var i := cast.find(hit)
+		if float(_s.them[i].duck) > 0.0:
+			_moments().call("_face", i, &"cocky", 1.0)
+			n.global_position += Vector3(0, 0.0, 0)
+		else:
+			_feathers(there)
+			_she_is_hit(i)
+	# It lies where it fell.
+	if is_instance_valid(n):
+		n.global_position.y = Yard._ground(pen, n.global_position)
+		n.rotation = Vector3(0, n.rotation.y, 0)
+		_down.append(n)
+		if _down.size() > 14:
+			(_down.pop_front() as Node).queue_free()
+
+
+func _she_is_hit(i: int) -> void:
+	var w: Dictionary = _s.them[i]
+	if int(w.hp) <= 0:
+		return
+	w.hp -= 1
+	if w.held != null and is_instance_valid(w.held):
+		(w.held as Node).queue_free()
+	w.wind = -1.0
+	w.next = maxf(float(w.next), 1.4)
+	_moments().call("_face", i, &"wince", 1.0)
+	if int(w.hp) > 0:
+		_moments().call("_clip", i, &"hop")
+		return
+	_moments().call("_stay", i, &"lie")
+	_moments().call("_face", i, &"dazed", 4.0)
+	_their(i, ["I'm out. I'm down.", "Tell my pillow... goodbye.", "Feathers. In my TEETH.", "Worth it."][i % 4], 1.6)
+	if (_s.them as Array).all(func(x: Dictionary) -> bool: return int(x.hp) <= 0):
+		_end_fight("You WON a slumber party?", true)
+
+
+func _you_are_hit(n: Node3D) -> void:
+	_s.hits += 1
+	(_s.on_you as Array).append(n)
+	n.scale = Vector3.ONE * 0.95
+	n.rotation = Vector3.ZERO
+	if player.has_method("show_face"):
+		player.call("show_face", &"wince", 0.8)
+	if int(_s.hits) >= YOURS:
+		for i in cast.size():
+			if int(_s.them[i].hp) > 0:
+				_moments().call("_clip", i, &"hop")
+				_moments().call("_face", i, &"laugh", 2.0)
+		_end_fight("She's under there. Somewhere.", false)
+
+
+func _end_fight(words: String, won: bool) -> void:
+	if not _s.go:
+		return
+	_s.go = false
+	for w: Dictionary in _s.them:
+		if w.held != null and is_instance_valid(w.held):
+			(w.held as Node).queue_free()
+		w.wind = -1.0
+	_say(words, 2.2)
+	if won and player.has_method("show_face"):
+		player.call("show_face", &"grin", 2.0)
+	_after(2.6, func() -> void:
+		for q: Node3D in _s.on_you:
+			q.queue_free()
+		_s.on_you = []
+		_row_up())
+	_after(3.2, _check.bind("Fight: check!"))
+
+
+func _feathers(where: Vector3) -> void:
+	snd("cloud/poof.wav", where, -8.0, 1.25)
+	var p := CPUParticles3D.new()
+	var src := (_kept[GameProps.DIR + "sl_feather.glb"] as PackedScene)
+	if not _kept.has("feather"):
+		var one := src.instantiate()
+		_kept["feather"] = (one.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		one.free()
+	p.mesh = _kept["feather"]
+	p.amount = 14
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.lifetime = 2.2
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 3.0
+	p.gravity = Vector3(0, -1.1, 0)
+	p.damping_min = 1.0
+	p.damping_max = 1.8
+	p.angular_velocity_min = -200.0
+	p.angular_velocity_max = 200.0
+	p.angle_max = 360.0
+	p.particle_flag_rotate_y = true
+	_root.add_child(p)
+	p.global_position = where + Vector3(0, 0.3, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
+# --- a story -----------------------------------------------------------------------------------------------------------------------
+
+func _begin_story() -> void:
+	var tell: Array = TELLS[_n % TELLS.size()]
+	_s = {"picked": _the_end}
+	her.face(at(Vector2(0, INSIDE)))
+	her.express(&"smug")
+	_all_look(her.global_position)
+	for i in cast.size():
+		_moments().call("_stay", i, &"sit")
+	_say(tell[0], 2.4)
+	_after(2.7, func() -> void: _say(tell[1], 2.2))
+	_after(4.4, func() -> void: strike(0.45))
+	_after(5.2, func() -> void: _say(tell[2], 2.4))
+	_after(6.6, func() -> void:
+		var from := (_n * 2) % ENDS.size()
+		_s["ends"] = [ENDS[from], ENDS[(from + 1) % ENDS.size()], ENDS[(from + 3) % ENDS.size()]]
+		_deal((_s.ends as Array).map(func(e: Array) -> Array: return [e[0], e[1]])))
+
+
+func _the_end(i: int) -> void:
+	var e: Array = _s.ends[i]
+	Bark.pop(player, "...%s!" % String(e[1]).to_upper(), 1.6)
+	_after(0.7, func() -> void:
+		strike(1.0)
+		_stands_there(String(e[0]))
+		_take_it(String(e[3])))
+	_after(1.3, func() -> void: _their(_n % cast.size(), e[2], 1.8))
+	_after(3.2, func() -> void:
+		her.express(&"gasp" if String(e[3]) != "flat" else &"deadpan")
+		_say(["That was NOT in the book.", "I made up the first part...", "Who wants a night light?"][_n % 3], 2.0))
+	_after(5.4, func() -> void:
+		_row_up()
+		_check("Scary story: check."))
+
+
+func _take_it(how: String) -> void:
+	for k in cast.size():
+		if how == "drop":
+			_moments().call("_stay", k, &"lie")
+			_moments().call("_face", k, &"gasp", 2.0)
+		elif how == "hop":
+			_moments().call("_stay", k)
+			_moments().call("_clip", k, &"hop")
+			_moments().call("_face", k, &"gasp", 1.6)
+		elif how == "back":
+			_moments().call("_walk", k, at(Vector2(ROW[k], -2.6)), 2.4)
+			_look_at(k, player.global_position)
+			_moments().call("_face", k, &"worried", 2.4)
+		else:
+			_moments().call("_face", k, &"deadpan", 2.4)
+
+
+## For as long as the lightning lasts he is there, behind her.
+func _stands_there(pic: String) -> void:
+	if not is_instance_valid(_shadow):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/lightning_figure.gdshader")
+		m.set_shader_parameter(&"sheet", SHEET)
+		var q := QuadMesh.new()
+		q.size = Vector2(3.8, 3.8)
+		q.material = m
+		_shadow = MeshInstance3D.new()
+		_shadow.mesh = q
+		_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(_shadow)
+	var c := Tales.cell(pic)
+	((_shadow.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter(&"cell", Vector2(c % 8, c / 8))
+	var back := (her.global_position - player.global_position) * Vector3(1, 0, 1)
+	_shadow.global_position = her.global_position + back.normalized() * 1.7 + Vector3(0, 1.85, 0)
+	_shadow.visible = true
+	_after(0.6, func() -> void:
+		if is_instance_valid(_shadow):
+			_shadow.visible = false)
+
+
+# --- truth or dare --------------------------------------------------------------------------------------------------------------------
+
+func _begin_dare() -> void:
+	_s = {"picked": _truth_or}
+	her.face(player.global_position)
+	_all_look(player.global_position)
+	_say("Truth or dare. You first.", 2.0)
+	_after(1.6, func() -> void: _deal([["mouse", "Truth"], ["claw", "Dare"], ["dots", "Do I have to?"]]))
+
+
+func _truth_or(i: int) -> void:
+	if i == 0:
+		_truth()
+		return
+	if i == 2:
+		_say("The book says yes.", 1.6)
+	var kind: StringName = DARES[_n % DARES.size()]
+	_after(1.4 if i == 2 else 0.4, func() -> void:
+		_s = {"kind": kind, "go": false, "t": 0.0, "n": 0}
+		_their(0, {&"still": "I dare you: don't move.", &"hop": "I dare you: six hops. Fast!", &"fetch": "Fetch it. Out THERE."}[kind], 2.0)
+		if kind == &"fetch":
+			_s["it"] = _pillow(1.1)
+			(_s.it as Node3D).global_position = _out_there()
+			_s["fx"] = [_s.it]
+			var cue := GroundCue.make(Color(0.75, 0.9, 1.0), 1.3, 1.2)
+			_root.add_child(cue)
+			cue.global_position = (_s.it as Node3D).global_position
+			_s["cues"] = [cue]
+		_after(1.8, func() -> void:
+			_s["go"] = true
+			_s["t"] = 0.0))
+
+
+## Somewhere in the dark with nothing standing on it, 11 to 15 m off.
+func _out_there() -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 1.0
+	var best := at(Vector2(0, 9.0))
+	for far: float in [13.0, 11.0, 15.0]:
+		for x: float in [0.0, 4.0, -4.0, 8.0, -8.0]:
+			var p := at(Vector2(x, far))
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = ball
+			q.transform.origin = p + Vector3(0, 1.5, 0)
+			if space.intersect_shape(q, 1).is_empty():
+				return p
+	return best
+
+
+func _run_dare(delta: float) -> void:
+	if not _s.get("go", false) or not _s.has("kind"):
+		return
+	_s.t += delta
+	var speed := (player.velocity * Vector3(1, 0, 1)).length()
+	match _s.kind:
+		&"still":
+			if float(_s.t) > 1.2 * float(int(_s.n) + 1) and int(_s.n) < 5:
+				var k: int = _s.n
+				_s.n += 1
+				_their(k % cast.size(), BAIT[(k + _n) % BAIT.size()], 1.3)
+				_moments().call("_clip", k % cast.size(), &"hop")
+				if k == 3:
+					strike(0.6)
+			if float(_s.t) > 0.8 and (speed > 0.8 or not player.is_on_floor()):
+				_dared(false, "HA! Moved!")
+			elif float(_s.t) > 7.5:
+				_dared(true, "Is she... asleep?")
+		&"hop":
+			var up := not player.is_on_floor()
+			if up and not bool(_s.get("was", false)):
+				_s.n += 1
+				Bark.pop(player, str(_s.n), 0.6)
+				_moments().call("_clip", int(_s.n) % cast.size(), &"hop")
+			_s["was"] = up
+			if int(_s.n) >= 6:
+				_dared(true, "She did it. She DID it!")
+			elif float(_s.t) > 9.0:
+				_dared(false, "That was %d." % int(_s.n))
+		&"fetch":
+			if _s.has("got"):
+				(_s.it as Node3D).global_position = player.global_position + Vector3(0, 1.95, 0)
+			if float(_s.t) > 26.0:
+				_dared(false, "It's cold by now.")
+
+
+func _fetch() -> void:
+	if not _s.has("got"):
+		_s["got"] = true
+		for c: Node in _s.cues:
+			c.queue_free()
+		_s.cues = []
+		strike(1.0)
+		_after(0.5, func() -> void: _their(0, "Behind you. BEHIND YOU.", 1.8))
+		return
+	_dared(true, "She went OUT there.")
+
+
+func _dared(did: bool, words: String) -> void:
+	_s.go = false
+	_their(cast.size() - 1, words, 1.8)
+	for i in cast.size():
+		_moments().call("_face", i, &"grin" if did else &"laugh", 1.8)
+		_moments().call("_clip", i, &"hop")
+	if _s.has("it"):
+		(_s.it as Node).queue_free()
+	for c: Variant in _s.get("cues", []):
+		if is_instance_valid(c):
+			(c as Node).queue_free()
+	_s.erase("kind")
+	_after(2.0, _check.bind("Dare: check!" if did else "Dared: check!"))
+
+
+func _truth() -> void:
+	var names: Array = []
+	for i in 2:
+		var inst: Variant = pen.call("find_pony", _uid(cast[i]))
+		names.append(String(inst.display_name()) if inst != null else "Her")
+	_s = {"picked": func(k: int) -> void:
+		if k == 2:
+			for i in cast.size():
+				_moments().call("_clip", i, &"nod")
+			_their(0, "We know.", 1.6)
+		else:
+			_their(k, "WHAT?!", 1.4)
+			_moments().call("_face", k, &"gasp", 1.8)
+			_moments().call("_clip", k, &"hop")
+			_moments().call("_face", 1 - k, &"laugh", 2.0)
+			_after(1.5, func() -> void: _their(1 - k, "Told you.", 1.4))
+		_after(3.0, _check.bind("Truth: check!"))}
+	_say("Who snores?", 1.8)
+	_after(1.2, func() -> void: _deal([["pony", names[0]], ["pony", names[1]], ["you", "Me"]]))
+
+
+func _uid(p: Node3D) -> StringName:
+	for inst: Variant in pen.call("ponies"):
+		if is_same(pen.call("body_for", inst.uid), p):
+			return inst.uid
+	return &""
+
+
+# --- the branch ------------------------------------------------------------------------------------------------------------------------
+
+func _begin_branch() -> void:
+	_s = {"go": false, "n": 0, "beat": 0.0, "said": false}
+	her.face(at(BOOK))
+	_say("What could possibly go wrong?", 2.0)
+	_after(1.9, func() -> void:
+		strike(1.2)
+		snd("improve/crack_2.wav", at(Vector2(0, 4)), 0.0, 0.7)
+		var b := _put(&"sl_branch", Vector2(-1.4, 4.0), 0.35)
+		_s["it"] = b
+		var lies := b.global_position
+		b.global_position = lies + Vector3(0, 9.0, 0)
+		b.rotation.z = 0.7
+		var tw := b.create_tween()
+		tw.set_parallel()
+		tw.tween_property(b, "global_position", lies, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(b, "rotation:z", 0.0, 0.55)
+		tw.chain().tween_callback(func() -> void:
+			snd("spike/creak.wav", lies, -2.0, 0.7)
+			_feathers(lies)
+			for i in cast.size():
+				_moments().call("_face", i, &"gasp", 2.0)
+				_look_at(i, lies)))
+	_after(3.4, func() -> void: _say("B. Boa. Bran muffin...", 2.0))
+	_after(5.4, func() -> void: _say("There's NOTHING on branches!", 2.0))
+	_after(7.0, func() -> void:
+		_their(0, "Heave when I say.", 1.6)
+		_s["go"] = true
+		_s["beat"] = -1.4)
+
+
+func _run_branch(delta: float) -> void:
+	if not _s.go:
+		return
+	_s.beat += delta
+	if float(_s.beat) >= 0.0 and not _s.said:
+		_s.said = true
+		var k := int(_s.n) % cast.size()
+		_their(k, "HEAVE!", 0.8)
+		_moments().call("_clip", k, &"hop")
+	if float(_s.beat) > 0.85:
+		_s.beat = -randf_range(0.7, 1.7)
+		_s.said = false
+
+
+func _heave() -> void:
+	var b: Node3D = _s.it
+	var o := (at(Vector2(0, 5)) - at(Vector2(0, 4))) * Vector3(1, 0, 1)
+	var good := float(_s.beat) >= -0.05
+	snd("spike/creak.wav", b.global_position, -6.0, 1.0 if good else 0.7)
+	if not good:
+		_their(int(_s.n) % cast.size(), ["That was a ho.", "I didn't SAY it.", "Wait for it..."][randi() % 3], 1.0)
+		b.create_tween().tween_property(b, "rotation:z", 0.0, 0.3).from(0.12)
+		_s.beat = -1.3
+		_s.said = false
+		return
+	_s.n += 1
+	_s.beat = -randf_range(0.9, 1.6)
+	_s.said = false
+	var tw := b.create_tween()
+	tw.tween_property(b, "global_position", b.global_position + o * 1.1 + Vector3(0, 0.05, 0), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if int(_s.n) < 4:
+		return
+	_s.go = false
+	tw.tween_property(b, "scale", Vector3.ONE * 0.01, 0.5).set_delay(0.7)
+	tw.tween_callback(b.queue_free)
+	_say("I'm writing it in myself.", 2.0)
+	_after(2.2, _check.bind("Branch: check!"))

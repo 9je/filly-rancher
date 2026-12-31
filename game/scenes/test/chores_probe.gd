@@ -105,7 +105,7 @@ func _run() -> void:
 	pen.call("add_pony", _pony(1))
 	ranch.set("_interactive", true)
 	await _clock(2, 300.0)
-	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass"]:
+	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber"]:
 		if only.is_empty() or only.has(name):
 			Cinematic.shared(self).skip()
 			await _shut()
@@ -407,3 +407,80 @@ func _pass() -> void:
 					await _wait(0.6)
 					R.release(&"move_back")
 		_say("pass", "day %d, '%s'" % [day, p], "sat %.0f s, %s, on her feet %s" % [s, said, player.get("carried") == Vector3.INF])
+
+
+## Six slumber parties, with nothing but keys: played by somepony who tries, and (the last two) by somepony who stands about.
+func _slumber() -> void:
+	var g: Node = ranch.get("_home_slumber")
+	if g == null:
+		return
+	pen.set("capacity", 4)
+	for n in 8:
+		var lazy := n > 5
+		var day := 10 + 4 * n
+		(ranch.call("get_story") as Object).call("set_var", "slumber_day", -9)
+		(ranch.call("get_story") as Object).call("set_var", "slumber_n", n % 6)
+		await _clock(day, 700.0)
+		await _fill(4)
+		await _stand(pen.global_position + (_dirs().gate as Vector3) * 11.0)
+		var s := 0.0
+		while int(g.get("state")) == 0 and s < 25.0:
+			await _wait(0.5)
+			s += 0.5
+		print("CHORE slumber | party %d, laid after %.1f s, weather %d, lamp says '%s'" % [n, s, world.call("weather"), ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen))])
+		if int(g.get("state")) == 0:
+			print("CHORE slumber | NEVER LAID: evening %s where %s made %s pen %s phase %s quiet %s" % [g.call("evening", day), g.call("_where"), g.get("_made"), g.get("pen"), g.get("_phase"), g.call("_fine")])
+			continue
+		await _stand(g.call("at", Vector2(-3.7, 4.0)))
+		var said := _prompt()
+		await _tap()
+		var heard: Array[String] = []
+		var steps := {}
+		var hits := 0
+		s = 0.0
+		while bool(g.get("busy")) and s < 200.0:
+			await physics_frame
+			s += 1.0 / 60.0
+			var st: String = String(g.get("step"))
+			steps[st] = snappedf(float(steps.get(st, 0.0)) + 1.0 / 60.0, 0.01)
+			for b: Node in get_nodes_in_group(&"barks"):
+				var w := String((b as Label3D).text)
+				if not heard.has(w):
+					heard.append(w)
+			var o: Dictionary = g.get("_s")
+			hits = maxi(hits, int(o.get("hits", 0)))
+			if lazy or Engine.get_physics_frames() % 6 != 0:
+				continue
+			var cards: Variant = g.get("cards")
+			if cards != null and cards.visible:
+				await _wait(0.5)
+				await _tap(&"move_right")
+				await _tap()
+				continue
+			match st:
+				"mud":
+					for p: Node3D in g.get("cast"):
+						if o.get("go", false):
+							await _stand(p.global_position + (_dirs().gate as Vector3) * 1.9)
+							await _tap()
+				"pillows":
+					if o.get("go", false) and float(o.load) <= 0.0:
+						R.press(&"move_left" if int(s) % 4 < 2 else &"move_right")
+						await _tap()
+						R.release(&"move_left")
+						R.release(&"move_right")
+				"branch":
+					if o.get("go", false):
+						if player.global_position.distance_to((o.it as Node3D).global_position) > 3.0:
+							await _stand((o.it as Node3D).global_position + (_dirs().gate as Vector3) * 2.0)
+						if float(o.beat) > 0.05:
+							await _tap()
+				"dare":
+					if o.get("go", false) and o.get("kind") == &"hop" and player.call("is_on_floor"):
+						await _tap(&"jump")
+					elif o.get("go", false) and o.get("kind") == &"fetch":
+						await _stand((o.it as Node3D).global_position if not o.has("got") else (g.get("her") as Node3D).global_position + (_dirs().gate as Vector3) * 1.5)
+						await _tap()
+		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
+			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
+	print("CHORE slumber | day after: open again %s" % g.call("evening", int(g.get("_day")) + 1))
