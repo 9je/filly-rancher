@@ -101,6 +101,11 @@ class WavingGame:
 	var _look_r := 6.0
 
 	var done := false
+	var ring := false
+	var won := false
+
+	func _ring_ahead(on: bool) -> void:
+		ring = on
 
 	func arena_size() -> float:
 		return 2.0
@@ -130,6 +135,26 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	assert_false(enc.under_way(waving), "waving is not playing: a full line still stops her")
 	assert_false(enc.wait_turn(here), "one who only waves is no reason to wait")
 	assert_false(enc.active(waving))
+
+
+## Second review, 2026-12-31: Minuette's gold ring shone for all of Carrot Top's game, in the color of that game's own marks.
+func test_the_ring_goes_out_while_another_pony_plays() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var at_play := _at(Vector3(5.0, 0.0, 0.0))
+	var waving := _at(Vector3(-8.0, 0.0, 0.0))
+	for p: Node3D in [at_play, waving]:
+		var g := WavingGame.new()
+		g.pony = p
+		g.begun = p == at_play
+		g.ring = p == waving
+		add_child_autofree(g)
+		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	enc._char_tick(waving, 8.0, 0.1)
+	assert_false((enc.get("_games")[waving.get_instance_id()] as WavingGame).ring, "hers is out")
 
 
 func test_a_waiting_show_does_not_begin_during_another_game() -> void:
@@ -402,7 +427,6 @@ func test_nobody_is_offered_from_afar_or_in_passing() -> void:
 ## Owner 2026-12-26: "Cutscenes triggered before twilights game finished". Won is not over: her bears were still in the sky.
 class WonGame:
 	extends WavingGame
-	var won := false
 
 
 func test_a_won_game_is_still_on_till_its_ending_is_over() -> void:

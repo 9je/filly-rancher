@@ -8299,6 +8299,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		other = other or (game and hunt.encounters.any_near(at)) or _barrels != null and String(_barrels.call("offer", at)) != ""
 		if game and hunt.encounters.any_live():
 			talk = []
+		people.e_taken = other or (game and hunt.encounters.any_live())
 		# (On the cushion at a pen's gate E is the cushion's: Old Fennel, who stands by, took it.)
 		if at_gate != "" and (_home_pass != null and bool(_home_pass.call("on_it", player.global_position)) \
 				or _home_slumber != null and bool(_home_slumber.call("on_it", player.global_position))):
@@ -8728,7 +8729,9 @@ func _card(hud: Node, words: String) -> void:
 	if words != "":
 		_card_said = words
 		_card_at = now
-	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing():
+	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing() \
+			and not (people != null and _card_said.ends_with("alk to " + String(people.call("_display_name", &"tumble")))):
+		# (Not Tumble's: she goes where she likes, and "Talk to Tumble" stood there with nothing on E.)
 		return
 	else:
 		_card_said = ""
@@ -15889,7 +15892,8 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 			if data == null or not StockPaletteScript.is_stock_id(data.id):
 				continue
 		var d: float = p.global_position.distance_squared_to(player.global_position)
-		if d < best_d:
+		# (Nor to one who has no room for her game where she stands: she would only look at you.)
+		if d < best_d and (hunt == null or hunt.encounters == null or bool(hunt.encounters.call("fits", p))):
 			best_d = d
 			best = p
 	return best

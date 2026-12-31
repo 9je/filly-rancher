@@ -177,8 +177,11 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	# ONE SHOW AT A TIME (filmed 2026-12-22: Berry Punch's began 10 m off while Carrot Top's was
 	# being played; both had been set up, too far apart to count as near each other).
 	if _not_begun(pony) and not pony.has_meta(FIRST_TURN) and not _nearest_waiting(pony, dist):
+		# (Her ring too: Minuette's shone all through Carrot Top's game, 2026-12-31.)
+		g.call("_ring_ahead", false)
 		return
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
+		g.call("_ring_ahead", false)
 		return
 	var lap := BootClock.now()
 	g.set_meta(&"gone_t", 0.0 if dist < GONE_FROM else float(g.get_meta(&"gone_t", 0.0)) + delta)
@@ -764,6 +767,9 @@ func _to_where_it_fits(delta: float) -> void:
 		return
 	_fits_tried[id] = now + FITS_AGAIN
 	var to := place_for(p, sp)
+	if to == Vector3.INF:
+		# (Nowhere: not soon again. The search for one with nowhere to go is the dearest, 7 to 12 ms of one frame.)
+		_fits_tried[id] = now + FITS_AGAIN * 6.0
 	if to == Vector3.INF or _in_sight(to) or _flat(to, p.global_position) < 0.5:
 		return
 	put_away_waving(p)
