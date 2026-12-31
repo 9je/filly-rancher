@@ -4,6 +4,7 @@ extends Node
 ##   CUT <metres> <who> <clip> at <how far through> -> <clip>  x<how often>  <distance to the lens>  <who called>
 ##   POP ..  the same, for a clip that goes round, left in one frame.
 ##   SHORT x4  the same clip cut short four times by the same hoof, however softly.
+##   FLIP x7 in 3 s  one clip, another, the first again.
 ## A line comes again only when it got worse. Nothing is changed by it.
 
 const KEPT := 0.85
@@ -16,6 +17,9 @@ var _was := {}
 var _due: Array[Dictionary] = []
 var _worst := {}
 var _times := {}
+var _flip := {}
+var _flip_said := {}
+var _t := 0.0
 var _short := {}
 var _lens := Vector3.INF
 var _cut := false
@@ -62,6 +66,7 @@ func _pose(s: Skeleton3D) -> PackedVector3Array:
 
 func _began(to: StringName, id: int) -> void:
 	var was: Dictionary = _was.get(id, {})
+	_flips(to, id)
 	if was.is_empty() or was.is == to and was.round or not was.round and float(was.at) >= float(was.long) * KEPT:
 		return
 	var a := instance_from_id(id) as AnimationPlayer
@@ -74,8 +79,8 @@ func _began(to: StringName, id: int) -> void:
 			var f := t.get_frame_file(i).get_file()
 			if f != "clip_watch.gd":
 				by += " %s:%d" % [f, t.get_frame_line(i)]
-	# (Blended or not: the same clip cut short over and over is never once seen whole.)
-	if not was.round and was.is != "halt":
+	# (Blended or not, graze apart, in which she hardly moves: the same clip cut short over and over is never once seen whole.)
+	if not was.round and not was.is in ["halt", "graze"]:
 		var again := "%s %s%s" % [a.get_instance_id(), was.is, by]
 		_short[again] = int(_short.get(again, 0)) + 1
 		if _short[again] in [4, 12, 40]:
@@ -84,7 +89,32 @@ func _began(to: StringName, id: int) -> void:
 	_was[id] = {}
 
 
-func _process(_d: float) -> void:
+## One clip and another and the first again, more often than legs can follow: somepony asks for one, something else for the other.
+func _flips(to: StringName, id: int) -> void:
+	var f: Array = _flip.get_or_add(id, [])
+	if not f.is_empty() and f[-1][1] == to:
+		return
+	f.append([_t, to])
+	while f[0][0] < _t - 3.0:
+		f.pop_front()
+	if f.size() < 7 or _t < float(_flip_said.get(id, -99.0)):
+		return
+	_flip_said[id] = _t + 20.0
+	var a := instance_from_id(id) as AnimationPlayer
+	var s := _bones(a)
+	if s == null or not s.is_visible_in_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	var by := ""
+	for t in Engine.capture_script_backtraces():
+		for i in mini(t.get_frame_count(), 9):
+			by += " %s:%d" % [t.get_frame_file(i).get_file(), t.get_frame_line(i)]
+	print("FLIP x%d in 3 s %s %s  %.0f m |%s" % [f.size(), a.owner.name if a.owner != null else a.get_path(), ">".join(f.map(func(q: Array) -> String: return q[1])),
+		cam.global_position.distance_to(s.global_position) if cam != null else -1.0, by.replace(" clip_watch.gd", "")])
+
+
+func _process(d: float) -> void:
+	_t += d
 	# (Behind a cut of the lens nopony sees it.)
 	var cam := get_viewport().get_camera_3d()
 	var at := cam.global_position if cam != null else Vector3.INF

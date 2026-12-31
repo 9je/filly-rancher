@@ -954,11 +954,16 @@ func _walk_with_me() -> void:
 	story.set("_busy", false)
 
 
+var _waits := false
+
+
 func _walk(delta: float) -> void:
 	var host := _host()
 	var p: Vector2 = fun.call("xz", host)
 	var gap := host.global_position.distance_to(player.global_position)
 	var d := WAY[mini(_way_i, WAY.size() - 1)] - p
+	# (Slack between stopping and going on, or he does both at every step of yours.)
+	_waits = gap > (8.0 if _waits else 11.0)
 	if d.length() < 0.25:
 		if _way_i < WAY.size() - 1:
 			_way_i += 1
@@ -969,7 +974,7 @@ func _walk(delta: float) -> void:
 		else:
 			host.clip(&"idle")
 			host.rotation.y = lerp_angle(host.rotation.y, 0.0, 1.0 - exp(-6.0 * delta))
-	elif gap < 11.0 or _way_i == WAY.size() - 1 or (story.call("here") as Vector2).y > p.y + 2.0:
+	elif not _waits or _way_i == WAY.size() - 1 or (story.call("here") as Vector2).y > p.y + 2.0:
 		# He waits for whoever is behind him, and hurries after whoever is not.
 		var q := p + d.limit_length((8.0 if gap > 9.0 else 5.4) * delta)
 		host.global_position = story.call("on_ground", q.x, q.y)
