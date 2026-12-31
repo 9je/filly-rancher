@@ -506,14 +506,14 @@ func play_shot() -> Array:
 
 
 func can_ask() -> bool:
-	return play_shot().is_empty() and st == &"run" and super()
+	return t >= _shot_until and st == &"run" and super()
 
 
 func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	_fly(delta, player)
 	if sign_n != null:
-		sign_n.visible = play_shot().is_empty()
+		sign_n.visible = t >= _shot_until
 	if done:
 		return
 	match st:

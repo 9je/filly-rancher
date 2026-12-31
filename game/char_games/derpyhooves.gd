@@ -554,7 +554,7 @@ func play_shot() -> Array:
 
 
 func can_ask() -> bool:
-	return play_shot().is_empty() and st == &"round" and super()
+	return t >= _shot_until and st == &"round" and super()
 
 
 func step(delta: float, _dist: float) -> void:

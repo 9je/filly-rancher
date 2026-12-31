@@ -12,6 +12,7 @@ extends "res://char_games/char_game.gd"
 
 const GUESTS: Array[StringName] = [&"guest_flour", &"guest_rocks", &"guest_turnips", &"guest_lint"]
 ## Round the table from your chair (0), her at the far side (180).
+const LookHere := preload("res://world/look_here.gd")
 const PLACES := [60.0, 120.0, 240.0, 300.0]
 ## Which leave first, by how many are out at the start.
 const FIRST := [2, 0, 3, 1]
@@ -285,7 +286,7 @@ func play_shot() -> Array:
 	if own_faces:
 		return []
 	shot_fades = false
-	return [on_ground(c + dir * 6.4) + Vector3(0, 4.4, 0), c + Vector3(0, 0.4, 0)]
+	return [on_ground(c + dir * 8.0) + Vector3(0, 5.6, 0), c + Vector3(0, 0.4, 0)]
 
 
 func _light_them() -> void:
@@ -300,6 +301,9 @@ func _light_them() -> void:
 func start_play() -> void:
 	pony_to(_her_place(), 3.4)
 	_deal()
+	# (Not from behind her chair, where nothing was to be seen of you: 2026-12-31.)
+	if flat(player.global_position, _her_place()) < 2.6 or (player.global_position - c).dot(dir) < 0.5:
+		LookHere.stand(self, on_ground(c + dir.rotated(Vector3.UP, 0.9) * 3.0), c)
 	say("My guests! They're leaving!")
 
 

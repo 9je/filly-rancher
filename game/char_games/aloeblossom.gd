@@ -641,7 +641,7 @@ func task() -> String:
 		return "Dodge the big shadow"
 	var out := part_now == &"plug" and _in < _hits
 	# (One order while you learn it: up on the water, and down where there is no foam yet. It said "Land" to who had not found the way up.)
-	if part_now == &"bath" and lit < 2:
+	if part_now == &"bath" and lit < 4:
 		return "Ride jets, land in the bath"
 	if flying:
 		return "Land on the plug" if out else "Land in the bath, make foam"
@@ -678,4 +678,4 @@ func bot(want_win: bool) -> Dictionary:
 
 
 func play_shot() -> Array:
-	return LookHere.opening(self, jet) if part_now == &"bath" and lit == 0 and not flying else []
+	return LookHere.opening(self, jet) if part_now == &"bath" and lit < 4 else []

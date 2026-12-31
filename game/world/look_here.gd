@@ -39,41 +39,54 @@ static func stands(game: Node3D, you: Node3D) -> Vector3:
 static func opening(game: Node3D, thing: Vector3, secs := HELD) -> Array:
 	var you: Node3D = game.get(&"player")
 	if thing == Vector3.INF or you == null or float(game.get(&"play_t")) >= secs:
-		if game.has_meta(&"look_fades"):
-			game.set(&"shot_fades", game.get_meta(&"look_fades"))
-			game.remove_meta(&"look_fades")
 		return []
 	var here := stands(game, you)
-	if not game.has_meta(&"look_fades"):
-		game.set_meta(&"look_fades", game.get(&"shot_fades"))
-		game.set(&"shot_fades", false)
+	var first := not game.has_meta(&"look_way")
+	if first:
+		# (You are half of this picture: solid. Its own way again after it, whether the game asked for all of it or not.)
+		game.create_tween().tween_callback(game.set.bind(&"shot_fades", game.get(&"shot_fades"))).set_delay(secs)
+	game.set(&"shot_fades", false)
+	if first:
 		var to := (thing - here) * Vector3(1, 0, 1)
 		if to.length() < 0.5:
 			var cam := game.get_viewport().get_camera_3d()
 			to = -cam.global_basis.z * Vector3(1, 0, 1) if cam != null else Vector3.FORWARD
 		game.set_meta(&"look_way", to.normalized())
-		# From the side where she is not before the lens.
-		var pony: Node3D = game.get(&"pony")
-		var most := -INF
-		for s: float in [1.0, -1.0]:
-			var eye := _eye(here, thing, to.normalized(), s)
-			var room := 9.0
-			if pony != null:
-				for p: Vector3 in [here, thing]:
-					var her := pony.global_position
-					room = minf(room, Geometry3D.get_closest_point_to_segment(her, eye * Vector3(1, 0, 1) + Vector3(0, her.y, 0), p * Vector3(1, 0, 1) + Vector3(0, her.y, 0)).distance_to(her))
-			if not bool(game.call("_lens_room", eye, thing + Vector3(0, 0.8, 0))):
-				room -= 5.0
-			if room > most + 0.3:
-				most = room
-				game.set_meta(&"look_side", s)
-	var at := _eye(you.global_position, thing, game.get_meta(&"look_way"), game.get_meta(&"look_side"))
+		_pick_eye(game, here, thing, to.normalized())
+	var at := _eye(you.global_position, thing, game.get_meta(&"look_way"), game.get_meta(&"look_eye"))
 	return [at, you.global_position.lerp(thing, 0.55) + Vector3(0, 0.5, 0)]
 
 
-static func _eye(you: Vector3, thing: Vector3, way: Vector3, side: float) -> Vector3:
+## The side, and the height, from which nothing stands before the two of you, nor she before the lens. (Chosen here: left to
+## _clear_shot() it went in close, and a rock was all there was.)
+static func _pick_eye(game: Node3D, here: Vector3, thing: Vector3, way: Vector3) -> void:
+	var pony: Node3D = game.get(&"pony")
+	var most := -INF
+	for up: float in [0.0, 1.6, 3.6]:
+		for side: float in [1.0, -1.0]:
+			var eye := _eye(here, thing, way, Vector2(side, up))
+			var good := -0.25 * up
+			if pony != null:
+				var her := pony.global_position
+				for p: Vector3 in [here, thing]:
+					var on := Geometry2D.get_closest_point_to_segment(Vector2(her.x, her.z), Vector2(eye.x, eye.z), Vector2(p.x, p.z))
+					good -= 1.0 if on.distance_to(Vector2(her.x, her.z)) < 0.9 and flat_far(her, thing) > 1.0 else 0.0
+			for p: Vector3 in [here.lerp(thing, 0.55) + Vector3(0, 0.5, 0), here + Vector3(0, 1.0, 0), thing + Vector3(0, 0.8, 0)]:
+				good -= 0.0 if bool(game.call("_sees", eye, p)) else 2.0
+			if good > most:
+				most = good
+				game.set_meta(&"look_eye", Vector2(side, up))
+			if good >= 0.0:
+				return
+
+
+static func flat_far(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+static func _eye(you: Vector3, thing: Vector3, way: Vector3, from: Vector2) -> Vector3:
 	var far := Vector2(thing.x - you.x, thing.z - you.z).length()
-	return you - way * (4.2 + 0.3 * far) + way.cross(Vector3.UP) * side * 2.6 + Vector3(0, 3.0 + 0.12 * far, 0)
+	return you - way * (4.2 + 0.3 * far) + way.cross(Vector3.UP) * from.x * 2.6 + Vector3(0, 3.0 + 0.12 * far + from.y, 0)
 
 
 ## You begin where the thing can be done: clear of what she has set out, with it before you. A hop there, and only if you are not

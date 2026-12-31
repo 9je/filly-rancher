@@ -534,6 +534,7 @@ func _make_room(delta: float) -> void:
 
 
 var _open_way := Vector3.ZERO
+var _open_look := Vector3.INF
 
 
 func play_shot() -> Array:
@@ -545,7 +546,10 @@ func play_shot() -> Array:
 			_open_way = ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
 			if _open_way == Vector3.ZERO:
 				_open_way = Vector3.BACK
-		return [on_ground(c + _open_way * 10.5) + up * 5.4, c + up * 0.8]
+		# (On her, and then along with her trail to where it comes down.)
+		var to := spots[true_i].lerp(from, 0.35) if st == &"fly" else pony.global_position
+		_open_look = to if _open_look == Vector3.INF else _open_look.lerp(to, 1.0 - exp(-3.0 * get_process_delta_time()))
+		return [on_ground(c + _open_way * 10.5) + up * 5.4, _open_look.lerp(c, 0.3) + up * 0.8]
 	if _mode == &"spell":
 		var way := ((c - _her) * Vector3(1, 0, 1)).normalized()
 		if sub == &"rises" or sub == &"hush" and sub_t > 0.5:

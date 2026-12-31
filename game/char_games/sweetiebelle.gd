@@ -200,7 +200,7 @@ func play_shot() -> Array:
 	shot_fades = false
 	var mid := (pads[1] as Node3D).global_position
 	var way := ((mid - pony.global_position) * Vector3(1, 0, 1)).normalized()
-	return [on_ground(mid + way * 5.5) + Vector3(0, 4.2, 0), mid.lerp(pony.global_position, 0.25) + Vector3(0, 0.6, 0)]
+	return [on_ground(mid + way * 7.0) + Vector3(0, 4.9, 0), mid.lerp(pony.global_position, 0.2) + Vector3(0, 0.6, 0)]
 
 
 func start_play() -> void:

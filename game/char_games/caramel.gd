@@ -564,9 +564,20 @@ func hint_point() -> Vector3:
 
 
 ## Her coming, and her going in and out: seen from where there is room to see it.
+var _yard_way := Vector3.ZERO
+var _yard_at := Vector3.ZERO
+
+
 func play_shot() -> Array:
 	if g_state == &"" and got == 0:
-		return LookHere.opening(self, door)
+		# (The hens and where they are to go, in one picture, from behind the hens.)
+		if play_t > 2.8:
+			return []
+		var hens := (chicks[1].global_position + chicks[2].global_position) * 0.5
+		if _yard_way == Vector3.ZERO:
+			_yard_way = _flat(door - hens)
+			_yard_at = hens
+		return [on_ground(_yard_at - _yard_way * 5.2) + Vector3(0, 4.4, 0), _yard_at.lerp(door, 0.45) + Vector3(0, 0.4, 0)]
 	if gladys == null:
 		return []
 	if g_state == &"hatch" and g_t > 0.9:
