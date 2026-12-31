@@ -186,7 +186,7 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 		return story
 	match goal:
 		&"mail":
-			return _o(&"mail", &"mail", PlaceSign.Icon.SCROLL, "Read your new letter")
+			return _o(&"mail", &"mail", PlaceSign.Icon.SCROLL, "Read the letter in your mailbox")
 		&"talk":
 			return _o(&"talk", &"talk", PlaceSign.Icon.STAR, "Somepony has news")
 		&"market":
@@ -238,7 +238,7 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		if next.size() == 3:
 			var after := String(HEIST_JOBS.get(next[2], {"last": "finish the machine", "tea": "somepony comes to tea"}.get(next[2], "get them out")))
 			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d, %s: %s" % [next[0], HEIST_JOBS.size(), next[1], after])
-		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony, win her over")
+		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Go to a pony with a heart")
 	var cost := int(s.get("permit_cost", 0))
 	# THE TRAIL NEVER SENDS HER UP THERE FOR NOTHING (owner 2026-12-24: "how are we supposed to get the good ending if
 	# we have to kill ponies to move forward"): the gate as soon as you can pay it, and Sunny Acres only while there is
@@ -251,10 +251,10 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 	if String(s.get("route", "")) != "steward" and (s.get("flags", []) as Array).has("preview_end"):
 		if cost > 0 and int(s.get("gems", 0)) > 0:
 			return _o(&"gems", &"market", PlaceSign.Icon.COIN, "Sell gems for the next gate: %d/%d" % [int(s.get("bits", 0)), cost])
-		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony, win her over")
+		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Go to a pony with a heart")
 	if int(s.get("penned", 0)) > 0 and (cost > 0 or String(s.get("route", "")) == "steward" or not (s.get("flags", []) as Array).has("tour_done")):
-		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Find her a home at Sunny Acres")
-	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony, win her over")
+		return _o(&"place", &"depot", PlaceSign.Icon.SUN, "Find her a home at Sunny Acres")
+	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Go to a pony with a heart")
 
 
 ## EVERY PEN IS FULL AND SOMEPONY IS WALKING BEHIND YOU: what makes room, not "Walk her to a pen" to a pen that cannot take her

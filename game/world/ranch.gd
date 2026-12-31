@@ -5568,6 +5568,8 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not blank:
 		_game_state.story.set_flag("first_bloomed_delivery")
 	_after_delivery(inst)
+	if _board != null:
+		_pay_out(_board.on_homed())
 	if not blank and gray_valley() != null:
 		var share: int = _gray_valley.call("sent", rarity)
 		if share > 0:
@@ -9571,7 +9573,7 @@ func _stand_place_signs() -> void:
 	var post := _sign_post_body("Signpost", RnlLayout.home(SIGNPOST_AT), 3.6)
 	var fingers := [
 		["Market", PlaceSign.Icon.COIN, get_node_or_null(^"Buildings/Market")],
-		["Depot", PlaceSign.Icon.CRATE, get_node_or_null(^"Buildings/Depot")],
+		["Depot", PlaceSign.Icon.SUN, get_node_or_null(^"Buildings/Depot")],
 		["Home", PlaceSign.Icon.HOUSE, get_node_or_null(^"Buildings/Farmhouse")],
 		["Pens", PlaceSign.Icon.FENCE, get_node_or_null(^"Plots/Slot1")],
 		["Palace", PlaceSign.Icon.STAR, get_node_or_null(^"Buildings/Palace")],
@@ -15738,7 +15740,7 @@ func _guide_place(goal: StringName) -> Array:
 			# Its door, where E delivers (is_near_depot), not the building's origin (OVERHAUL M4,
 			# skipper_3: the trail stopped at the origin by a pen fence and the bot pressed E on
 			# the pen plot for minutes).
-			return [_depot_door_marker(), PlaceSign.Icon.CRATE]
+			return [_depot_door_marker(), PlaceSign.Icon.SUN]
 		&"gate":
 			return [_gate_marker(), PlaceSign.Icon.COIN]
 		&"marigold", &"static":

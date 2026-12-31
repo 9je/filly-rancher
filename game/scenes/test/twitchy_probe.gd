@@ -1,6 +1,6 @@
 extends SceneTree
 ## TWITCHY TAIL (world/twitchy_tail.gd) with the real keys. --miss lets the first three go.
-##   -- [--from=0..2] [--only] [--miss]   TWP_DONE
+##   -- [--from=0..2] [--only] [--miss] [--pause] (Esc while the first one falls)   TWP_DONE
 var ranch: Node
 var player: CharacterBody3D
 var s: Node3D
@@ -70,7 +70,13 @@ func _run() -> void:
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
-	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down"]:
+	(load("res://world/kept_turns.gd") as Script).set("looked_at", "tail")
+	# (A new place that is waiting goes before her, on the card and in the day.)
+	for row: Dictionary in (load("res://systems/story_calendar.gd") as Script).get("ORDER"):
+		for f: String in row.begun:
+			story.call("set_flag", f)
+		story.call("set_flag", row.done)
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down", "ursa_seen"]:
 		story.call("set_flag", f)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"pinkiepie"))
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"fluttershy"))
@@ -117,6 +123,13 @@ func _run() -> void:
 					break
 				var it: Node3D = s.get("falling")
 				seen += 1
+				if args.has("--pause") and seen == 1:
+					ranch.set("_interactive", true)
+					await _wait(0.3)
+					var a: Array = [s.get("state"), it.global_position, player.global_position]
+					var held: bool = await (load("res://scenes/test/pause_keys.gd") as Script).call("menu", self)
+					var same: bool = held and is_instance_valid(it) and s.get("falling") == it and int(s.get("state")) == a[0]
+					_ok(same and it.global_position.distance_to(a[1]) < 3.0 and player.global_position.distance_to(a[2]) < 1.0, "the menu in the middle of a fall: held %s, before %s, after %s" % [held, a, [s.get("state"), it.global_position if is_instance_valid(it) else null, player.global_position]])
 				var to: Vector3 = s.get("lands")
 				var what: StringName = it.get_meta(&"id")
 				var back := [false]
@@ -124,7 +137,13 @@ func _run() -> void:
 				if anvil or args.has("--miss") and seen <= 3:
 					await _till(func() -> bool: return s.get("falling") == null, 6.0)
 					continue
+				var began: Vector3 = player.global_position
+				var way := [0.0, INF, (to - (s.get("bed_at") as Vector3)).length(), began, 0.0]
 				await _till(func() -> bool:
+					way[0] += player.global_position.distance_to(way[3])
+					way[3] = player.global_position
+					way[1] = minf(way[1], ((to - (s.get("bed_at") as Vector3)) * Vector3(1, 0, 1)).length())
+					way[4] += 1.0 / 60.0
 					var gap := (to - (s.get("bed_at") as Vector3)) * Vector3(1, 0, 1)
 					if s.get("falling") == null:
 						return true
@@ -141,7 +160,7 @@ func _run() -> void:
 					Input.action_press(&"move_forward")
 					return false, 6.0)
 				Input.action_release(&"move_forward")
-				print("TWP      %s: caught %d, broke %d" % [what, s.get("caught"), s.get("missed")])
+				print("TWP      %s: caught %d, broke %d | %.1f m off at first, %.1f at best, walked %.1f m in %.1f s" % [what, s.get("caught"), s.get("missed"), way[2], way[1], way[0], way[4]])
 			root.get_viewport().get_camera_3d().remove_meta(&"forward")
 			_ok(int(story.call("get_var", "tail_n", 0)) == d + 1, "day done: caught %d, broke %d" % [s.get("caught"), s.get("missed")])
 			_ok(int(s.get("caught")) >= 4 - 2 * d, "enough of them can be reached")

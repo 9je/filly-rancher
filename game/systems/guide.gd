@@ -76,11 +76,9 @@ static func pick(s: Dictionary) -> StringName:
 		return &"catch"
 	# THE LESSON IN HAND BEFORE THE NEWS (OVERHAUL M2: the naive bot built its Paddock and the
 	# card turned to "has news" instead of "Pen the ponies you carry"; the card flipped
-	# between the two). With ponies in the bag or gems to sell, that lesson comes first.
+	# between the two). With ponies in the bag, that lesson comes first.
 	if open.has("tutorial_pen") and bag > 0:
 		return &"pens"
-	if open.has("tutorial_sell") and int(s.get("gems", 0)) > 0:
-		return &"market"
 	# THE FIRST ROUND WHOLE: found, won, penned, and then Sunny Acres. "Read your new letter" stood there instead the moment the first
 	# pony was penned (first_minutes.gd, 2026-12-31).
 	if bool(s.get("friends", false)) and bool(s.get("sent_none", false)) and story == &"depot":
@@ -93,6 +91,4 @@ static func pick(s: Dictionary) -> StringName:
 		return &"catch"
 	if open.has("tutorial_pen"):
 		return &"pens" if bag > 0 else &"catch"
-	if open.has("tutorial_sell"):
-		return &"market" if int(s.get("gems", 0)) > 0 else &"catch"
 	return story
