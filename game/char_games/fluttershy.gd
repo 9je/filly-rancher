@@ -1439,7 +1439,7 @@ func _exit_tree() -> void:
 func play_shot() -> Array:
 	var up := Vector3.UP
 	if sub == &"":
-		return LookHere.opening(self, (_nearest().get("node", pony) as Node3D).global_position) if safe == 0 and got == 0 else []
+		return LookHere.wide(self, player.global_position, (_nearest().get("node", pony) as Node3D).global_position, 2.8) if safe == 0 else []
 	var on := _to_it()
 	var side := on.cross(up)
 	shot_fades = false

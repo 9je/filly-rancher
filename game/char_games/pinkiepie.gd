@@ -344,6 +344,8 @@ func _confetti(p: Vector3, n: int, wide := 1.2) -> void:
 		# (Seven a frame: the cake with its cherries, its puffs and all twenty of these in one was 38 ms.)
 		if i % 7 == 6:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:
+				await get_tree().process_frame
 		# (A dozen colors, so that each is mixed once: tint_alike().)
 		var c := Color.from_hsv((randi() % 12) / 12.0, 0.7, 1.0)
 		var bit := model(&"confetti", p, 1.1)
@@ -786,7 +788,8 @@ func play_shot() -> Array:
 	var up_v := Vector3.UP
 	# (With her under you, or beside the cake, you are half of the picture.)
 	if stage == &"peek":
-		return LookHere.opening(self, spots[at] + up_v * 0.6, 3.0)
+		# (The first only: where she goes next is for you to find.)
+		return LookHere.opening(self, spots[at] + up_v * 0.6, 3.0) if hits == 0 else []
 	shot_fades = not (stage == &"under" or stage == &"cannon" and shot == &"splat")
 	match stage:
 		&"cups":

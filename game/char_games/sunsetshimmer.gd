@@ -585,8 +585,7 @@ const OPENS := 3.4
 
 func play_shot() -> Array:
 	if part_now == &"chase" and play_t < OPENS and hops == 0 and st in [&"run", &"open"]:
-		shot_fades = false
-		return [on_ground(mid + toward * 11.0) + Vector3(0, 5.6, 0), mid + Vector3(0, 0.7, 0)]
+		return LookHere.wide(self, player.global_position, _front(cur), OPENS)
 	shot_fades = true
 	# Falling is seen from one side, a little from above, so that the glass in the grass is a glass and not a line.
 	if part_now == &"fall" and st in [&"down", &"both", &"end"]:

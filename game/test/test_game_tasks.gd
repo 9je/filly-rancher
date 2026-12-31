@@ -105,32 +105,79 @@ func test_every_line_there_is_fits() -> void:
 			_fits(id, l)
 
 
+## Her game, not begun, on level ground with nothing else on it.
+func _in_a_meadow(id: String) -> Node3D:
+	var world: Node3D = add_child_autofree(Meadow.new())
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(200, 1, 200)
+	shape.shape = box
+	shape.position.y = -0.5
+	body.add_child(shape)
+	world.add_child(body)
+	var you := You.new()
+	world.add_child(you)
+	you.global_position = Vector3(0, 0.05, 6)
+	var pony: Node3D = PonyScene.instantiate()
+	world.add_child(pony)
+	pony.call("setup", load("res://data/ponies/%s.tres" % ("pinkiepie" if id == "pinkamena" else id)))
+	pony.set(&"trust_engaged", true)
+	pony.set(&"scene_hold", true)
+	var g: Node3D = Reg.make(StringName(id))
+	g.set(&"pony", pony)
+	g.set(&"player", you)
+	g.set(&"world", world)
+	world.add_child(g)
+	return g
+
+
+## THE PAUSE MENU STOPS HER GAME, all of it: Rainbow Dash scored while you were in it (2026-12-31). What you left is what you find.
+func test_nothing_goes_on_while_it_is_paused() -> void:
+	for f in DirAccess.get_files_at("res://char_games"):
+		if f.ends_with(".gd") and f != "tumble_helper.gd":
+			var n := 0
+			for line in FileAccess.get_file_as_string("res://char_games/" + f).split("\n"):
+				n += 1
+				if line.contains("create_timer("):
+					assert_true(line.contains(", false)"), "%s:%d runs on while it is paused" % [f, n])
+	var g := _in_a_meadow("rainbowdash")
+	g.call("begin")
+	for i in 60 * 24:
+		if i % 6 == 0:
+			await get_tree().physics_frame
+		g.call("_process_game", 1.0 / 60.0, 2.0)
+		if float(g.get(&"play_t")) > 1.0:
+			break
+	assert_eq(g.get(&"phase"), &"play")
+	# (You have won her race; a second later she gives herself the point for it.)
+	g.call("_next_stage")
+	var was := _state_of(g)
+	get_tree().paused = true
+	await get_tree().create_timer(3.0, true).timeout
+	var now := _state_of(g)
+	get_tree().paused = false
+	assert_eq(now, was)
+	await get_tree().create_timer(1.6, true).timeout
+	assert_ne(_state_of(g), was, "and it goes on after")
+
+
+func _state_of(g: Node3D) -> Dictionary:
+	var out := {}
+	for p in g.get_property_list():
+		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and int(p.type) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_STRING_NAME, TYPE_VECTOR3]:
+			out[p.name] = g.get(p.name)
+	return out
+
+
 ## Set up in an empty meadow, shown, and then your turn with nobody doing anything.
 func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 	var was_night: bool = Traits.night
 	for id in _ids():
-		var world: Node3D = add_child_autofree(Meadow.new())
-		var body := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(200, 1, 200)
-		shape.shape = box
-		shape.position.y = -0.5
-		body.add_child(shape)
-		world.add_child(body)
-		var you := You.new()
-		world.add_child(you)
-		you.global_position = Vector3(0, 0.05, 6)
-		var pony: Node3D = PonyScene.instantiate()
-		world.add_child(pony)
-		pony.call("setup", load("res://data/ponies/%s.tres" % ("pinkiepie" if id == "pinkamena" else id)))
-		pony.set(&"trust_engaged", true)
-		pony.set(&"scene_hold", true)
-		var g: Node3D = Reg.make(StringName(id))
-		g.set(&"pony", pony)
-		g.set(&"player", you)
-		g.set(&"world", world)
-		world.add_child(g)
+		var g := _in_a_meadow(id)
+		var world: Node3D = g.get(&"world")
+		var you: CharacterBody3D = g.get(&"player")
+		var pony: Node3D = g.get(&"pony")
 		Traits.night = id == "twilight"  # (Her stars are out at night only.)
 		g.call("begin")
 		var was := ""

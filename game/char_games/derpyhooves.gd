@@ -755,7 +755,7 @@ func _on_a_cloud(delta: float) -> void:
 				_hops += 1
 				_hop_t = by_tier(2.1, 1.85, 1.6)
 				pony_act(&"hop")
-				get_tree().create_timer(0.35).timeout.connect(func() -> void:
+				get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
 					if is_instance_valid(self):
 						_squash())
 				if _hops == 3:

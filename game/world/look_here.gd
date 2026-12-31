@@ -57,6 +57,26 @@ static func opening(game: Node3D, thing: Vector3, secs := HELD) -> Array:
 	return [at, you.global_position.lerp(thing, 0.55) + Vector3(0, 0.5, 0)]
 
 
+## The same held still from the first moment, whoever runs where: `a` before the lens, `b` beyond it, both in it. (Following you it
+## swung off after whatever was nearest by then: a rock and grass were all of Fluttershy's first picture.)
+static func wide(game: Node3D, a: Vector3, b: Vector3, secs := HELD) -> Array:
+	if a == Vector3.INF or b == Vector3.INF or float(game.get(&"play_t")) >= secs:
+		return []
+	if not game.has_meta(&"look_a"):
+		var way := (b - a) * Vector3(1, 0, 1)
+		way = way.normalized() if way.length() > 0.5 else Vector3.FORWARD
+		game.set_meta(&"look_a", a)
+		game.set_meta(&"look_b", b)
+		game.set_meta(&"look_way", way)
+		_pick_eye(game, a, b, way)
+		game.create_tween().tween_callback(game.set.bind(&"shot_fades", game.get(&"shot_fades"))).set_delay(secs)
+	game.set(&"shot_fades", false)
+	var from: Vector3 = game.get_meta(&"look_a")
+	var to: Vector3 = game.get_meta(&"look_b")
+	var way_: Vector3 = game.get_meta(&"look_way")
+	return [_eye(from, to, way_, game.get_meta(&"look_eye")) + Vector3(0, 1.2, 0) - way_ * 1.5, from.lerp(to, 0.5) + Vector3(0, 0.5, 0)]
+
+
 ## The side, and the height, from which nothing stands before the two of you, nor she before the lens. (Chosen here: left to
 ## _clear_shot() it went in close, and a rock was all there was.)
 static func _pick_eye(game: Node3D, here: Vector3, thing: Vector3, way: Vector3) -> void:

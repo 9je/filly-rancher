@@ -505,6 +505,7 @@ func _secs() -> float:
 
 
 var _first_run := true
+var _look_till := 0.0
 
 
 func _run() -> void:
@@ -515,6 +516,8 @@ func _run() -> void:
 	if _first_run:
 		# You stood at the camera, with your back to the place.
 		_first_run = false
+		_look_till = play_t + 1.6
+		remove_meta(&"look_way")
 		LookHere.at(self, your_mark())
 	fill = drop_cue(your_mark(), true, NEAR_MARK + (0.25 if stage == 3 else 0.0))
 	for d: Node in [fill] + fill.find_children("*", "Decal", true, false):
@@ -622,7 +625,7 @@ func _to_the_lens(you: bool) -> void:
 
 ## Laughing starts when the picture has been taken, not in it.
 func _after_it(act_: StringName) -> void:
-	await get_tree().create_timer(0.12).timeout
+	await get_tree().create_timer(0.12, false).timeout
 	if is_inside_tree() and is_instance_valid(player):
 		burst(player.global_position + Vector3(0, 1.4, 0), YELLOW, 8, 0.05)
 		pony_act(act_)
@@ -991,6 +994,8 @@ func play_shot() -> Array:
 		return [cam.global_position + Vector3(0, 2.45, 0) + facing * 0.5, frame + Vector3(0, 1.0 + high * 0.5, 0)]
 	if st == &"ask" and good == 0:
 		return LookHere.opening(self, cam.global_position)
+	if st == &"run" and _look_till > play_t:
+		return LookHere.opening(self, your_mark(), _look_till)
 	return []
 
 

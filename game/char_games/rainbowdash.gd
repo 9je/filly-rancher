@@ -463,7 +463,7 @@ func _next_stage() -> void:
 	_score(true)
 	# (She is keeping the score.)
 	if hers < hits:
-		get_tree().create_timer(1.1).timeout.connect(func() -> void:
+		get_tree().create_timer(1.1, false).timeout.connect(func() -> void:
 			if is_instance_valid(self) and not done and hers < hits:
 				_score(false))
 	stage_i += 1

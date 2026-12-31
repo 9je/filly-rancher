@@ -865,4 +865,6 @@ const FIRST_LOOK := 3.0
 
 ## Him, the edge the first bolt comes from and the ring to stand in, past your own shoulder: neither was in the picture (2026-12-31).
 func play_shot() -> Array:
-	return LookHere.opening(self, home - dir * 3.0, FIRST_LOOK) if part_now == &"bolts" else []
+	if part_now != &"bolts" or bolts.is_empty() and not has_meta(&"look_a"):
+		return []
+	return LookHere.wide(self, home, home + _way(float(bolts[0].ang)) * 4.5 if not bolts.is_empty() else home, FIRST_LOOK)
