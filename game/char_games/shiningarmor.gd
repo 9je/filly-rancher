@@ -18,6 +18,7 @@ extends "res://char_games/char_game.gd"
 ## and is not where she was a moment ago. We never see what is in the pram.
 ## (Playtest 2026-12-21 N53: his was the old hide, chase and press E. 2026-12-30: it was the bolts and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SHIELD := preload("res://shaders/shield_dome.gdshader")
 const PINK := Color(1.0, 0.45, 0.85)
 const GREEN := Color(0.45, 1.0, 0.35)
@@ -104,7 +105,7 @@ func _build() -> void:
 	first = by_tier(4, 5, 6)
 	need = first + by_tier(3, 4, 4)
 	flight = by_tier(3.0, 2.6, 2.2)
-	ground_cue(home, Color(PINK, 0.8), HIS_RING, 0.7)
+	_his_ring = ground_cue(home, Color(PINK, 0.8), HIS_RING, 0.7)
 	bubble = _dome(BUBBLE)
 	bubble.global_position = home + Vector3(0, 0.9, 0)
 	bubble.visible = false
@@ -220,9 +221,15 @@ func demo_reset() -> void:
 		_end_bolt(b, false)
 
 
+## His own circle, in his show only: with it there were a pink, a gold and a green one, and only the gold is where you stand.
+var _his_ring: Decal
+
+
 func start_play() -> void:
+	_his_ring.visible = false
 	demo_reset()
 	say("Be my shield!")
+	LookHere.at(self, home)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -800,6 +807,25 @@ func demo_focus() -> Vector3:
 
 func can_ask() -> bool:
 	return part_now == &"bolts" and super()
+
+
+func act_word() -> String:
+	return "Pick him"
+
+
+func task() -> String:
+	match part_now:
+		&"round", &"fire":
+			return "Watch which one is real"
+		&"which":
+			return "Press E at the real one"
+		&"pram", &"nap":
+			return "Stand between him and the pram"
+		&"long":
+			return "Push against the light beam"
+		&"over":
+			return "Watch the dome"
+	return "Block the green bolts for him"
 
 
 func bot(want_win: bool) -> Dictionary:
