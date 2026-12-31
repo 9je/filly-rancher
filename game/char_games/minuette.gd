@@ -996,7 +996,8 @@ func play_shot() -> Array:
 	if st == &"run" and _look_till > play_t:
 		# (From over the camera, as it looks: she stood before the ring.)
 		shot_fades = false
-		return [cam.global_position - facing * 5.0 + Vector3(0, 4.6, 0), your_mark() + Vector3(0, 0.4, 0)]
+		# (And you in it: from nearly overhead you were a tail at the edge.)
+		return [cam.global_position - facing * 6.5 + Vector3(0, 4.2, 0), your_mark().lerp(player.global_position, 0.45) + Vector3(0, 0.6, 0)]
 	return []
 
 

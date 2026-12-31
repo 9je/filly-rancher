@@ -550,6 +550,11 @@ func start_play() -> void:
 	want_omega = -RPM33
 	_dip(true)
 	_to(&"her")
+	_hers = _count()
+
+
+## Pads she lit to show you.
+var _hers := 0
 
 
 func _to(s: StringName) -> void:
@@ -958,7 +963,8 @@ func hint_point() -> Vector3:
 
 
 func count() -> String:
-	return "%d/%d" % [mini(_count(), _need()), _need()] if st in [&"her", &"split", &"fast"] else ""
+	var hers := mini(_hers, _need() - 1) if st == &"her" else 0
+	return "%d/%d" % [clampi(_count() - hers, 0, _need() - hers), _need() - hers] if st in [&"her", &"split", &"fast"] else ""
 
 
 func task() -> String:

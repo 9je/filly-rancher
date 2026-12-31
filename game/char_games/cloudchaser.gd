@@ -883,8 +883,6 @@ func bot(want_win: bool) -> Dictionary:
 				goal = p.at
 	elif st == &"fall":
 		return {"to": _fall_to if want_win and flat(me, _fall_to) > 0.4 else Vector3.INF, "still": flat(me, _fall_to) <= 0.4, "eyes": _fall_to}
-	if not want_win:
-		return {"to": home + dir * 5.0}
 	if goal == Vector3.INF:
 		return {"to": Vector3.INF, "still": true, "eyes": ball.global_position}
 	if not _held:

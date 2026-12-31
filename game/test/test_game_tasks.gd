@@ -211,6 +211,9 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 				assert_true(false, "%s counts \"%s\"" % [id, far])
 				break
 			if g.get(&"phase") == &"play":
+				# (What she did to show you is not yours: 2/18 stood there before you had moved. A stranger, 2026-12-31.)
+				if in_play == 0.0 and far != "" and id not in NO_COUNT and id != "pinkamena":  # (Hers: two guests of four have kept their seats, and you see them.)
+					assert_true(far.begins_with("0"), "%s begins your turn at %s" % [id, far])
 				counted = counted or far != ""
 				in_play += dt
 				if in_play > 8.0:
@@ -219,6 +222,8 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 		assert_true(counted or id in NO_COUNT, id + " never says how far you are")
 		if COUNTS.has(id):
 			var by := String(COUNTS[id])
+			if "_hers" in g:
+				g.set("_hers", 0)  # (What she had put in before you began is not counted.)
 			g.set(by, 0)
 			var none := String(g.call("count"))
 			g.set(by, 1)
