@@ -1029,8 +1029,15 @@ func _physics_process(delta: float) -> void:
 			# Somepony square in her way: she stops for a moment, rather than starting and
 			# stopping on alternate ticks (N35), and if it lasts picks somewhere else to go.
 			if desired.length() < wished * 0.35:
-				# (In the line behind you as you stand, with another on her place: she waits as long.)
-				_blocked = BLOCKED_SECONDS if state != State.APPROACH and state != State.FOLLOW else BLOCKED_APPROACH
+				if state != State.FOLLOW:
+					_blocked = BLOCKED_SECONDS if state != State.APPROACH else BLOCKED_APPROACH
+				elif _by_her_place():
+					# (In the line behind you as you stand, with another on her place: she waits. Farther off she goes on: held wherever
+					# she touched somebody, those behind you in a doorway stayed there.)
+					_blocked = BLOCKED_APPROACH
+				else:
+					# (Between her and it stands one who has come to her own: round her.)
+					desired = _step_on_round(out_of, wished, delta)
 				_give_up_wander()
 				# SENT TO WHERE SOMEBODY STANDS, UP TO THEM IS THERE. Nobody gets within 0.6 m of a spot with a body on it, so
 				# she never came: a step in, a push out, every other tick, at your side ("ponies shaking back and forth when
@@ -1038,6 +1045,25 @@ func _physics_process(delta: float) -> void:
 				# Only with somebody ON it: round one beside it, or in the way, she goes.
 				if state == State.DASH:
 					desired = _round_them(out_of, wished, delta)
+	# (And along a wall beside the doorway her place is through: this near it there is no route to ask for, _nav_aim.)
+	if state == State.FOLLOW and desired != Vector3.ZERO and not _by_her_place():
+		if is_on_wall():
+			var off := get_wall_normal() * Vector3(1, 0, 1)
+			if off.length() > 0.5 and desired.normalized().dot(-off.normalized()) > 0.7:
+				_wall_off = off.normalized()
+				_wall_for = ALONG_WALL
+		if touching != Vector3.ZERO:
+			_spot_was = Vector3.INF
+			_set_back = 0
+		elif not is_on_wall() and _on_the_spot(desired.normalized(), delta):
+			_wall_off = -desired.normalized()
+			_wall_for = 0.5
+		if _wall_for > 0.0:
+			_wall_for -= delta
+			# (On along it while it is still between: turned back into it five times a second, her head and heels went to and fro.)
+			if _wall_for <= 0.0 and not _open_to(global_position, desired.normalized() * 0.8):
+				_wall_for = ALONG_WALL
+			desired = _step_on_round(_wall_off, desired.length(), delta)
 	_blocked = maxf(0.0, _blocked - delta)
 	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH or state == State.FOLLOW and not _line_moves()):
 		desired = Vector3.ZERO
@@ -2736,6 +2762,7 @@ const FOLLOW_ARRIVE := 0.45
 ## And standing behind one who stands, she stands till it is this far off: nudged a hand's breadth she does not turn about for it.
 const FOLLOW_SET_OFF := 1.1
 var _in_place := false
+var _follow_goal := Vector3.INF
 ## Slower than this whoever she follows stands (m/s).
 const LEAD_STANDS := 0.3
 ## Which way her place in the line is going (flat, unit length once it goes).
@@ -2844,10 +2871,15 @@ func _open_to(from: Vector3, way: Vector3) -> bool:
 	return not space.intersect_ray(q).is_empty()
 
 
+func _by_her_place() -> bool:
+	return Vector2(_follow_goal.x - global_position.x, _follow_goal.z - global_position.z).length() < FOLLOW_SET_OFF
+
+
 func _state_follow() -> Vector3:
 	if _follow_point == Vector3.INF:
 		return Vector3.ZERO
 	var goal := _in_reach(_follow_point)
+	_follow_goal = goal
 	var to := goal - global_position
 	to.y = 0.0
 	var gap := to.length()
@@ -3025,6 +3057,8 @@ func dash_to(point: Vector3, speed: float) -> void:
 ## ROUND THEM, a step to the side where a step on would be into them, and the same way round till she is past. Somebody on her very
 ## spot, or no nearer to it after GOES_ROUND of that: where she is will do.
 const GOES_ROUND := 1.5
+## Only this near it does it matter who stands on her spot: asked from anywhere, somepony in the way 4 m off had her give up 10 m short.
+const BY_HER_SPOT := 2.2
 const TRIES_AGAIN := 120
 var _round_side := 0.0
 var _round_tick := -1000
@@ -3034,8 +3068,8 @@ var _beside_from := Vector3.INF
 var _beside_tick := -1000
 
 
-func _round_them(out_of: Vector3, wished: float, delta: float) -> Vector3:
-	var to := (_dash_point - global_position) * Vector3(1, 0, 1)
+func _step_round(goal: Vector3, out_of: Vector3, wished: float, delta: float) -> Vector3:
+	var to := (goal - global_position) * Vector3(1, 0, 1)
 	var tick := Engine.get_physics_frames()
 	var aside := out_of.cross(Vector3.UP).normalized()
 	if tick - _round_tick > 30 or _round_side == 0.0:
@@ -3046,13 +3080,85 @@ func _round_them(out_of: Vector3, wished: float, delta: float) -> Vector3:
 	if to.length() < _near_spot - 0.05:
 		_near_spot = to.length()
 		_no_nearer = 0.0
+		_turned_back = 0
 	_no_nearer += delta
-	if _taken(_dash_point) or _no_nearer > GOES_ROUND and to.length() < 2.5:
+	return aside * _round_side * minf(wished, 2.0)
+
+
+## In the line: the other way round after a while of no nearer, and after a few of those there is no way: she stands (till you walk on, or it is time to try again).
+const TURNS_BACK := 3
+const NO_WAY := 8.0
+var _turned_back := 0
+
+
+func _step_on_round(out_of: Vector3, wished: float, delta: float) -> Vector3:
+	var step := _step_round(_follow_goal, out_of, wished, delta)
+	if _no_nearer > GOES_ROUND:
+		_round_side = -_round_side
+		_no_nearer = 0.0
+		_turned_back += 1
+		if _turned_back >= TURNS_BACK:
+			_turned_back = 0
+			_blocked = NO_WAY
+	return step
+
+
+## SHE RUNS AND GETS NO NEARER, with nobody and no wall in the way (a lip in the ground at the lake: 41 times to and fro in a second and a
+## half, 1.4 m from her place). Put back three times against the way she goes, she stands. Merely no nearer for a quarter of a second: a step
+## aside, and again soon after, she stands.
+var _spot_best := INF
+var _spot_for := 0.0
+var _spot_goal := Vector3.INF
+var _spot_tick := -1000
+
+
+var _spot_was := Vector3.INF
+var _set_back := 0
+var _set_back_tick := -1000
+
+
+func _on_the_spot(way: Vector3, delta: float) -> bool:
+	var now := Engine.get_physics_frames()
+	if _spot_was != Vector3.INF and (global_position - _spot_was).dot(way) < -0.03 and global_position.distance_to(_spot_was) < 0.5:
+		_set_back = _set_back + 1 if now - _set_back_tick < 20 else 1
+		_set_back_tick = now
+	_spot_was = global_position
+	if _set_back >= 3 and not _line_moves():
+		_set_back = 0
+		_blocked = NO_WAY
+		velocity = Vector3(0, velocity.y, 0)
+		return false
+	var left := Vector2(_follow_goal.x - global_position.x, _follow_goal.z - global_position.z).length()
+	if _line_moves() or _wall_for > 0.0 or left > NAV_FROM or _spot_goal.distance_squared_to(_follow_goal) > 0.1 or left < _spot_best - 0.05:
+		_spot_best = left
+		_spot_goal = _follow_goal
+		_spot_for = 0.0
+	elif get_ground_speed() > 0.8:
+		_spot_for += delta
+	if _spot_for < 0.25:
+		return false
+	_spot_for = 0.0
+	_spot_best = INF
+	if now - _spot_tick < 180:
+		_blocked = NO_WAY
+	_spot_tick = now
+	return true
+
+
+## So long she goes along a wall she has come up against (s).
+const ALONG_WALL := 0.2
+var _wall_off := Vector3.ZERO
+var _wall_for := 0.0
+
+
+func _round_them(out_of: Vector3, wished: float, delta: float) -> Vector3:
+	var step := _step_round(_dash_point, out_of, wished, delta)
+	if ((_dash_point - global_position) * Vector3(1, 0, 1)).length() < BY_HER_SPOT and (_taken(_dash_point) or _no_nearer > GOES_ROUND):
 		_state_timer = 0.0
 		_beside_from = global_position
-		_beside_tick = tick
+		_beside_tick = Engine.get_physics_frames()
 		return Vector3.ZERO
-	return aside * _round_side * minf(wished, 2.0)
+	return step
 
 
 ## Sent again to where she could not get a moment ago, by a game that sends her on whenever she stops: she stays, till it is free or it is
@@ -3060,6 +3166,7 @@ func _round_them(out_of: Vector3, wished: float, delta: float) -> Vector3:
 func _still_beside(point: Vector3) -> bool:
 	return state != State.DASH and _beside_from != Vector3.INF and _dash_point.distance_squared_to(point) < 0.09 \
 		and _beside_from.distance_squared_to(global_position) < 0.64 \
+		and Vector2(global_position.x - point.x, global_position.z - point.z).length() < BY_HER_SPOT \
 		and (_taken(point) or Engine.get_physics_frames() - _beside_tick < TRIES_AGAIN)
 
 
@@ -3082,8 +3189,8 @@ func is_dashing() -> bool:
 ## half a second: round it on one side, then the other; five times over, and where she is will do.
 const DASH_LOOK := 0.5
 const DASH_TRIES := 5
-## Somebody's middle this near a spot: they stand on it.
-const STANDS_ON := 0.5
+## Somebody's middle this near a spot: they stand on it. (An apple 0.35 m from your middle is beside you: there is room for her nose.)
+const STANDS_ON := 0.3
 var _dash_from := Vector3.INF
 var _dash_look := 0.0
 var _dash_round := 0.0  # which way round she is going, radians off the straight line

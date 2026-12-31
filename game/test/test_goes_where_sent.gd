@@ -198,6 +198,7 @@ func test_her_place_is_not_in_a_wall() -> void:
 	var him := Node3D.new()
 	add_child_autofree(him)
 	var p := _pony("lyra", Vector3(4, 0.05, 1.5))
+	p.collision_mask = preload("res://world/collision_layers.gd").PONY_WALKABLE # (As the line has them.)
 	await wait_physics_frames(5)
 	p.start_following(him)
 	var r := Rule.new()
@@ -216,4 +217,191 @@ func test_her_place_is_not_in_a_wall() -> void:
 	gut.p("WALL at %s, to and fro %d, walking at it %d of 300 ticks" % [p.position, most, pushing])
 	assert_gt(p.position.x, -1.1, "on your side of it")
 	assert_lt(pushing, 10, "she does not walk at the wall")
+	assert_lt(most, Rule.SHAKES)
+
+
+# --- the second review, of 9a48f6f5 (2026-12-31) ------------------------------------------------------------------------------------
+
+func _you(at: Vector3) -> CharacterBody3D:
+	var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(you)
+	you.global_position = at
+	return you
+
+
+## Sent 12 m, to where you stand, with somepony in the way after 4: round her, and up to you.
+func test_somepony_on_the_way_does_not_end_it() -> void:
+	_floor()
+	var i := 0
+	for again: bool in [false, true]:
+		var z := 30.0 * i
+		i += 1
+		_you(Vector3(12, 0.05, z))
+		var other := _pony("bonbon", Vector3(4, 0.05, z))
+		other.scene_hold = true
+		other.trust_engaged = true
+		var p := _pony("pinkiepie", Vector3(0, 0.05, z))
+		p.scene_hold = true
+		p.trust_engaged = true
+		await wait_physics_frames(5)
+		p.dash_to(Vector3(12, 0, z), 2.6)
+		for t in 900:
+			if again and not p.is_dashing():
+				p.dash_to(Vector3(12, 0, z), 2.6)
+			await get_tree().physics_frame
+		var left := _flat(p.position, Vector3(12, 0, z))
+		gut.p("ON THE WAY %s: %.2f m short" % ["again" if again else "once", left])
+		assert_lt(left, 1.8, "she comes to you")
+
+
+## An apple near your hooves (encounters.gd buck_eat): there is 0.9 m from it, and she is sent again each time she stops.
+func test_the_apple_at_your_hooves() -> void:
+	_floor()
+	var tries: Array = []
+	var k := 0
+	for far: float in [0.35, 0.6, 0.8, 1.1]:
+		for a in 6:
+			var c := Vector3((k % 6) * 25.0, 0.05, floorf(k / 6.0) * 25.0)
+			k += 1
+			_you(c).rotation.y = a * 1.3
+			var way := Vector3(far, 0, 0).rotated(Vector3.UP, a * TAU / 6.0)
+			var p := _pony("applejack", c + Vector3(0, 0, 6))
+			p.trust_engaged = true
+			tries.append({"p": p, "spot": c * Vector3(1, 0, 1) + way, "far": far, "got": -1})
+	await wait_physics_frames(5)
+	for t in 900:
+		for r: Dictionary in tries:
+			var p: Pony = r.p
+			if r.got >= 0:
+				continue
+			if _flat(p.position, r.spot) <= 0.9:
+				r.got = t
+			elif not p.is_dashing():
+				p.scene_hold = false
+				p.dash_to(r.spot, 2.6)
+		await get_tree().physics_frame
+	for far: float in [0.35, 0.6, 0.8, 1.1]:
+		var here := tries.filter(func(r: Dictionary) -> bool: return r.far == far)
+		var got := here.filter(func(r: Dictionary) -> bool: return r.got >= 0)
+		gut.p("APPLE %.2f m from you: %d of %d, after %s ticks" % [far, got.size(), here.size(), here.map(func(r: Dictionary) -> int: return r.got)])
+		assert_eq(got.size(), here.size(), "%.2f m" % far)
+
+
+class Him extends Node3D:
+	var pace := 0.0
+	func get_ground_speed() -> float:
+		return pace
+
+
+## Five behind you through a gap in a wall and back, some of them still on their way in as you turn, and you stop: each comes to her place in
+## the line, and stands. (A place of somebody's may be the doorway itself, and then nopony gets by her: nearly all, not all.)
+func test_five_through_a_doorway_and_back() -> void:
+	_floor()
+	var runs: Array = []
+	for there: float in [-14.0, -11.0, -9.0, -6.0]:
+		for back: float in [5.0, 9.0]:
+			for pace: float in [3.0, 4.5]:
+				var z := runs.size() * 24.0 - 190.0
+				for side: float in [-1.0, 1.0]:
+					_block(Vector3(0, 1.5, z + side * 5.7), Vector3(0.4, 3, 10), 2)
+				var him := Him.new()
+				add_child_autofree(him)
+				him.position = Vector3(6, 0, z)
+				var host := Node3D.new()
+				add_child_autofree(host)
+				var bag := Storage.new(5)
+				var line: FollowerLine = add_child_autofree((load("res://actors/player/follower_line.gd") as Script).new())
+				line.bind(him, bag, host)
+				for id: StringName in [&"lyra", &"bonbon", &"applejack", &"octavia", &"derpyhooves"]:
+					bag.store(PonyInstance.create(id))
+				line.sync()
+				runs.append({"line": line, "him": him, "legs": [Vector3(there, 0, z), Vector3(back, 0, z)], "pace": pace, "stood": 0, "of": [there, back, pace], "w": {}, "most": 0})
+	await wait_physics_frames(30)
+	var r := Rule.new()
+	for t in 1500:
+		for u: Dictionary in runs:
+			var him: Him = u.him
+			him.pace = u.pace if not (u.legs as Array).is_empty() else 0.0
+			if him.pace > 0.0:
+				him.position = him.position.move_toward(u.legs[0], him.pace / 60.0)
+				if _flat(him.position, u.legs[0]) < 0.01:
+					(u.legs as Array).pop_front()
+				continue
+			u.stood += 1
+			if u.stood == 300:
+				u["at5"] = _off(u.line)
+			if u.stood > 300 and u.stood < 480:
+				r.set("_t", t / 60.0)
+				for b: Node3D in (u.line as FollowerLine).bodies():
+					u.most = maxi(u.most, r.call("_to_and_fro", u.w, "x%s" % b.name, b.position.x, 0.004, false))
+					u.most = maxi(u.most, r.call("_to_and_fro", u.w, "yaw%s" % b.name, (b as Pony).visuals.rotation.y, 0.01, true))
+		await get_tree().physics_frame
+	var away := 0
+	var shook := 0
+	for u: Dictionary in runs:
+		gut.p("DOORWAY %s: off their places 5 s after you stop %s, to and fro %d" % [u.of, u.at5, u.most])
+		away += (u.at5 as Array).filter(func(d: float) -> bool: return d > 1.2).size()
+		shook += int(u.most >= Rule.SHAKES)
+	gut.p("DOORWAY %d of %d away from their places, %d runs shake" % [away, runs.size() * 5, shook])
+	assert_lt(away, 8, "at their places")
+	assert_eq(shook, 0)
+
+
+func _off(line: FollowerLine) -> Array:
+	var out: Array = []
+	for i in line.bodies().size():
+		out.append(snappedf(_flat(line.bodies()[i].global_position, line.call("_spot", i)), 0.01))
+	return out
+
+
+## Her place is past a long wall and there is no way to it: she looks for one a while, and does not swing to and fro at it.
+func test_a_place_past_a_wall_does_not_have_her_swinging() -> void:
+	_floor()
+	_block(Vector3(-1.4, 1.5, 0), Vector3(0.6, 3, 60), 2)
+	var him := Node3D.new()
+	add_child_autofree(him)
+	var p := _pony("lyra", Vector3(4, 0.05, 1.5))
+	p.collision_mask = preload("res://world/collision_layers.gd").PONY_WALKABLE # (As the line has them.)
+	await wait_physics_frames(5)
+	p.start_following(him)
+	var r := Rule.new()
+	var w := {}
+	var most := 0
+	var walks := 0
+	for t in 1200:
+		p.follow_point(Vector3(-3.5, 0, 0.5), 0.0)
+		await get_tree().physics_frame
+		r.set("_t", t / 60.0)
+		most = maxi(most, r.call("_to_and_fro", w, "x", p.position.x, 0.004, false))
+		most = maxi(most, r.call("_to_and_fro", w, "z", p.position.z, 0.004, false))
+		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.01, true))
+		walks += int(p.get_ground_speed() > 0.3)
+	gut.p("PAST A WALL to and fro %d, walking %d of 1200 ticks, at %s" % [most, walks, p.position])
+	assert_gt(p.position.x, -1.1, "she is not through it")
+	assert_lt(most, Rule.SHAKES)
+
+
+## At the lake (scenes/test/line_gate.gd) one ran on the spot 1.4 m from her place: three ticks on, and set back 0.1 m, 41 times to and fro in
+## a second and a half. Nothing touches her there and it is no wall. Whatever it is that sets her back: she leaves it.
+func test_set_back_at_a_line_she_does_not_run_on_the_spot() -> void:
+	_floor()
+	var him := Node3D.new()
+	add_child_autofree(him)
+	him.position = Vector3(3, 0, 0)
+	var p := _pony("lyra", Vector3(4, 0.05, 1.5))
+	p.collision_mask = preload("res://world/collision_layers.gd").PONY_WALKABLE
+	await wait_physics_frames(5)
+	p.start_following(him)
+	var r := Rule.new()
+	var w := {}
+	var most := 0
+	for t in 1200:
+		p.follow_point(Vector3(-2.5, 0, 0.5), 0.0)
+		await get_tree().physics_frame
+		if p.position.x < -1.0:
+			p.position.x += 0.1
+		r.set("_t", t / 60.0)
+		most = maxi(most, r.call("_to_and_fro", w, "x", p.position.x, 0.004, false))
+		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.01, true))
+	gut.p("SET BACK to and fro %d" % most)
 	assert_lt(most, Rule.SHAKES)
