@@ -212,6 +212,10 @@ const RIDGE_GREENS: Array[Color] = [Color(0.26, 0.62, 0.20), Color(0.34, 0.72, 0
 	Color(0.20, 0.54, 0.22), Color(0.44, 0.76, 0.28)]
 
 
+## As they stand, by node (scenes/test/ledge_probe.gd: without a renderer a MultiMesh keeps nothing).
+var ridge_trees := {}
+
+
 func _plant_ridges() -> void:
 	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
 	if rim == null:
@@ -231,8 +235,10 @@ func _plant_ridges() -> void:
 		var buf: PackedFloat32Array = row[3]
 		var seats: Dictionary = up.get(String(mmi.name), {}) if RnlLayout.active else {}
 		for i: String in seats:
-			buf[int(i) * 16 + 7] += float(seats[i]) if seats[i] != null else -400.0
+			if int(i) < int(row[2]):
+				buf[int(i) * 16 + 7] += float(seats[i]) if seats[i] != null else -400.0
 		mm.buffer = buf
+		ridge_trees[String(mmi.name)] = buf
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
