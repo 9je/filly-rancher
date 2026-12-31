@@ -486,9 +486,9 @@ func _way_up(delta: float) -> void:
 		1:
 			# From over there, and above: how far down it goes, and who has to look at it.
 			_pal_to(Vector2(GAP - 0.9, 0.5), delta)
-			_to_you(Vector2(GAP - 2.8, -0.7), delta)
-			from = Vector3(GAP + 3.1 - _p.x, 4.4, 2.3)
-			to = Vector3(GAP - 0.5 - _p.x, -0.4, 0.6)
+			_to_you(Vector2(GAP - 2.0, -1.25), delta)
+			from = Vector3(GAP + 4.0 - _p.x, 4.1, 2.6)
+			to = Vector3(GAP - 0.7 - _p.x, 0.1, 0.4)
 			if _s_t > 2.8:
 				_line("")
 				_next()
@@ -874,7 +874,8 @@ func _fight(delta: float) -> void:
 	else:
 		_one_go(delta)
 	# Low, and he goes up out of it.
-	_eye(m(MID_X + (_p.x - MID_X) * 0.72, _p.y * 0.4 + 15.0, 2.6), m(MID_X + (_p.x - MID_X) * 0.4, -10.0, 9.0), delta, 3.0)
+	# (The nearer you are to the lens, the more it looks where you are.)
+	_eye(m(MID_X + (_p.x - MID_X) * 0.85, _p.y * 0.4 + 15.0, 2.6), m(MID_X + (_p.x - MID_X) * lerpf(0.4, 0.85, clampf(_p.y / 12.0, 0.0, 1.0)), -10.0, 9.0), delta, 3.0)
 
 
 ## This one is for you.

@@ -184,9 +184,9 @@ func _process(delta: float) -> void:
 		_him(delta)
 	if _line_n != null:
 		_line_t += delta
-		if _line_t > 0.30:
+		if _line_t > Smoke.LINE:
 			_line_t = 0.0
-			_line_n.puff(_line_n.get_meta(&"at"), Vector3(0, 2.0, 0), 0.50, 11.0, 3.2)
+			_line_n.thread(_line_n.get_meta(&"at"))
 
 
 ## While nopony plays with him he still breathes, sleeps, sits; and she stands on his nose.
@@ -728,8 +728,7 @@ func _he_goes() -> Array:
 		# One line of it still stands. She is the only one who looks that way.
 		{"time": 4.8, "fov": 48.0, "sets": false, "as_framed": true, "dof_amount": 0.0, "from": up, "look": up, "setup": func() -> Dictionary:
 				thin_smoke()
-				for k in 30:
-					_line_n.puff(top + Vector3(0, k * 0.55, 0), Vector3(0, 2.0, 0), 0.5, 11.0 - k * 0.2, 3.2)
+				_line_n.stood(top)
 				var way := ((top - up) * Vector3(1, 0, 1)).normalized()
 				var side := way.cross(Vector3.UP)
 				var at := _g(Vector2(up.x + way.x * 6.0, up.z + way.z * 6.0))

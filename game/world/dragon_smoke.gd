@@ -118,6 +118,19 @@ func puff(at: Vector3, way: Vector3, size := 1.2, secs := 2.2, rise := 1.4) -> v
 	set_process(true)
 
 
+## The thin line over a pipe: the next lump of it (one each LINE seconds), and all of it at once as if it had long stood there.
+const LINE := 0.15
+
+func thread(at: Vector3) -> void:
+	puff(at + Vector3(0.09 * sin(_next * 0.9), 0, 0.09 * cos(_next * 1.3)), Vector3(0, 2.0, 0), 1.0, 10.0, 3.2)
+
+
+func stood(at: Vector3) -> void:
+	for k in range(64, -1, -1):
+		thread(at + Vector3(0, k * LINE * 2.1, 0))
+		_p[_next].t = k * LINE
+
+
 func none() -> void:
 	for i in _p.size():
 		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
@@ -134,6 +147,8 @@ func _process(delta: float) -> void:
 			_turn = (_turn + 1) % _lies.size()
 			_lay(_turn)
 		return
+	var eye := get_viewport().get_camera_3d()
+	var lens := eye.global_position if eye != null else Vector3.INF
 	for i in _p.size():
 		var q := _p[i]
 		if q.t < 0.0:
@@ -147,4 +162,6 @@ func _process(delta: float) -> void:
 		q.v = (q.v as Vector3) * exp(-1.5 * delta) + Vector3(0, float(q.rise) * delta, 0)
 		q.at = (q.at as Vector3) + (q.v as Vector3) * delta
 		var s: float = q.s * (0.18 + 0.82 * smoothstep(0.0, 0.8, k)) * (1.0 - smoothstep(0.86, 1.0, k))
+		# (Never through the lens.)
+		s = minf(s, maxf(0.0, lens.distance_to(q.at) - 2.0) * 0.3)
 		multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, i * 1.7, 0.5 * sin(i * 2.4) + 0.4 * k)) * Basis.from_scale(Vector3(s * 1.12, s * float(q.sq), s * 0.9) + Vector3.ONE * 0.0001), q.at))
