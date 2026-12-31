@@ -145,3 +145,70 @@ func test_shaking() -> void:
 		r.set("_t", i / 30.0)
 		most = maxi(most, r.call("_to_and_fro", w, "yaw", sin(i / 10.0), 0.006, true))
 	assert_lt(most, Rule.SHAKES)
+
+
+func _floors(o: Bodies.One) -> Array:
+	var r := Rule.new()
+	var ranch := Node3D.new()
+	add_child_autofree(ranch)
+	r.set("ranch", ranch)
+	return r.call("floor_faults", o).map(func(f: Array) -> String: return f[0])
+
+
+## THE CASINO'S CASHIER ON HER STEP (palace_interior.gd _step_block): it is drawn and nothing a ray can meet, and she was said to float,
+## 16 times a night. Without it under her she does.
+func test_on_a_drawn_step_she_does_not_float() -> void:
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(20, 1, 20)
+	shape.position.y = -0.5
+	ground.add_child(shape)
+	add_child_autofree(ground)
+	var room := Node3D.new()
+	add_child_autofree(room)
+	var staff := Node3D.new()
+	room.add_child(staff)
+	var clerk := Node3D.new()
+	staff.add_child(clerk)
+	clerk.position.y = 0.45
+	var body := PonyVisuals.plain("res://assets/converted/ponies/octavia.glb")
+	clerk.add_child(body)
+	var o := Bodies.one(body)
+	Bodies.name_of(o)
+	o.anim.play(&"idle", 0.0)
+	await wait_physics_frames(3)
+	assert_eq(o.kind, &"prop")
+	assert_has(_floors(o), "floats", "on nothing")
+	var step := MeshInstance3D.new()
+	step.mesh = BoxMesh.new()
+	(step.mesh as BoxMesh).size = Vector3(1.6, 0.45, 2.4)
+	step.position.y = 0.225
+	room.add_child(step)
+	assert_eq(_floors(o), [], "on her step")
+	step.position.x = 4.0
+	assert_has(_floors(o), "floats", "with the step somewhere else")
+
+
+## NURSE REDHEART'S PATIENTS FAINT INTO THE BED: over on their side for that long, and for no longer.
+func test_a_patient_faints() -> void:
+	var game := Node3D.new()
+	game.set_script(load("res://char_games/redheart.gd"))
+	autofree(game)
+	var a := StageActor.new()
+	game.add_child(a)
+	var o := Bodies.One.new()
+	o.kind = &"actor"
+	o.owner = a
+	var q := {"a": a, "st": &"fall"}
+	game.get("ill").append(q)
+	for st: StringName in [&"sway", &"fall", &"boing", &"down"]:
+		q.st = st
+		assert_true(Rule.faints(o), st)
+	q.st = &"ok"
+	assert_false(Rule.faints(o), "up again")
+	var other := StageActor.new()
+	game.add_child(other)
+	o.owner = other
+	q.st = &"fall"
+	assert_false(Rule.faints(o), "not the one beside her")

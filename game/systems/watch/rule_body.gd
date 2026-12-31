@@ -129,7 +129,7 @@ static func faults(o: Bodies.One) -> Array:
 	var flying := in_the_air(o)
 	# HER BARREL: which way is up for it, in the world.
 	# (Somepony of a scene mid-leap or thrown turns over in the air: that is the joke.)
-	var thrown := o.kind == &"actor" and clip in UP
+	var thrown := o.kind == &"actor" and (clip in UP or faints(o))
 	var world := sk.global_basis.orthonormalized()
 	for part: Array in [["hips", hip], ["chest", chest]]:
 		var b: Basis = world * (part[1] as Basis)
@@ -317,6 +317,19 @@ func floor_faults(o: Bodies.One) -> Array:
 	return []
 
 
+## One of Nurse Redheart's patients, from the first sway till she is on her hooves again (char_games/redheart.gd _sick()): nopony else.
+static func faints(o: Bodies.One) -> bool:
+	var up := o.owner.get_parent()
+	for i in 3:
+		if up == null:
+			return false
+		var s := up.get_script() as Script
+		if s != null and s.resource_path == "res://char_games/redheart.gd":
+			return (up.get("ill") as Array).any(func(q: Dictionary) -> bool: return q.a == o.owner and q.st in [&"sway", &"fall", &"boing", &"down"])
+		up = up.get_parent()
+	return false
+
+
 ## A cart, a bed, a box of the scene she is in: they are drawn, and have nothing a ray could meet. Asked only of one who seems to float.
 func _on_something(o: Bodies.One, low: float) -> bool:
 	var roots: Array = []
@@ -334,6 +347,18 @@ func _on_something(o: Bodies.One, low: float) -> bool:
 		if ranch.has_method(f) and o.kind == &"pony":
 			roots.append(ranch.call(f))
 	var under := Vector3(o.at(o.hip).x, low - 0.12, o.at(o.hip).z)
+	# (The house staff of the casino: the step behind the counter is the room's own, two above her.)
+	if o.kind == &"prop":
+		var up := o.owner.get_parent()
+		for i in 3:
+			if up == null or up == ranch:
+				break
+			for n: Node in up.get_children():
+				var step := n as MeshInstance3D
+				if step != null and step.mesh != null and step.is_visible_in_tree() and (step.global_transform * step.mesh.get_aabb()).grow(0.12).has_point(under) \
+						and step.mesh.get_aabb().size.length() < 5.0:
+					return true
+			up = up.get_parent()
 	for by: Variant in roots:
 		if not is_instance_valid(by):
 			continue
