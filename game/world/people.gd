@@ -388,14 +388,20 @@ func _make_way() -> void:
 
 ## Interaction candidates: the nearest character in reach, as a TALK action.
 var _offered_last: StringName = &""
+## Something else has E here (ranch.gd interaction_candidates(), as it finds it): she who goes with you is not offered.
+var e_taken := false
 
 
 func candidates(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if talk_box != null and talk_box.is_open() or _game_at != Vector3.INF:
 		return out
+	# WHO GOES WHERE YOU GO COMES AFTER WHO LIVES HERE: Tumble at 1.1 m had E, and Marigold at 1.8 m could not be spoken to
+	# (review, 2026-12-31). The nearest of the others first; she only when there is none.
 	var best: StringName = &""
 	var best_d := TALK_RADIUS
+	var beside: StringName = &""
+	var beside_d := TALK_RADIUS
 	var ctx: Dictionary = context_provider.call() if context_provider.is_valid() else {}
 	for id: StringName in npcs:
 		var n: Node3D = npcs[id]
@@ -406,7 +412,10 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 		# NOBODY IS OFFERED WITH NOTHING TO SAY (playtest 2026-11-10 item 37: "Talk to Tumble"
 		# on screen and E did nothing). talk() picks her line the same way; when there is none
 		# it refuses, so the prompt was a promise the key could not keep.
-		if d < best_d and library.pick(id, ctx) == null:
+		var tags := _tags_along(id)
+		if d >= (beside_d if tags else best_d):
+			continue
+		if library.pick(id, ctx) == null:
 			continue
 		# A COMPANION WITH NOTHING NEW IS TALKED TO ONLY WHEN LOOKED AT (PT4; playtest
 		# 2026-11-05 item 18: aiming at Twilight, the prompt read "E: talk to Tumble").
@@ -414,20 +423,26 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 		# talking to them"). At your heels she was in the aim half the time, so E chatted. A
 		# companion now takes E only with news (her gold bubble) AND looked at; her small talk
 		# comes on its own.
-		if d < best_d and _tags_along(id) \
+		if tags \
 				and (not _looked_at(n) or not (has_news(id) or _on_purpose(n))):
 			continue
 		# A wild pony in the aim: a companion is not offered at all, news or none.
-		if d < best_d and _tags_along(id) and _wild_in_aim(at):
+		if tags and _wild_in_aim(at):
 			continue
 		# NOBODY OFF SCREEN IS OFFERED (P8, playtest 2026-11-08 item 54: "E: talk to Tumble"
 		# with Tumble out of view). A companion at her heels is often behind the camera; news
 		# or none, she is offered only once she is in the frame.
-		if d < best_d and _tags_along(id) and not _on_screen(n):
+		if tags and not _on_screen(n):
 			continue
-		if d < best_d:
+		if tags:
+			beside_d = d
+			beside = id
+		else:
 			best_d = d
 			best = id
+	if best == &"":
+		best = beside
+		best_d = beside_d
 	_offered_last = best
 	if best != &"":
 		var c := InteractionScript.candidate(InteractionScript.Kind.TALK, best_d, _display_name(best))
@@ -802,6 +817,10 @@ func _update_news(delta: float) -> void:
 		if n == null or not is_instance_valid(n):
 			continue
 		var want := n.is_visible_in_tree() and _speaker != id and not Cinematic.is_playing() and not _is_barking(n) and _game_at == Vector3.INF and library.has_news(id, ctx)
+		# (Hers who goes about with you only where E would answer her: ranch.gd gives it to a door, a pen or a game first, and to
+		# whoever lives here, and the "!" over her head said otherwise. Review, 2026-12-31.)
+		if want and _tags_along(id) and (e_taken or _offered_last != &"" and not _tags_along(_offered_last)):
+			want = false
 		var m: Node3D = _news.get(id)
 		if want and (m == null or not is_instance_valid(m)):
 			m = news_marker()

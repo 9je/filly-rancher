@@ -128,6 +128,19 @@ func _e(people: Object, _t: Node3D, at: Vector3, you: Vector3, dt: float, cam: C
 
 ## What else takes E here and is as near as she is, in a few words, or "".
 func nearer_than_her(off: float, called_: String) -> String:
+	# (Whoever lives here and could be spoken to from where you stand: the list below names one talker only, and with her on it
+	# it never said whom she had kept off it. Review, 2026-12-31.)
+	var people: Variant = ranch.get("people")
+	if people is Object and people.get("npcs") is Dictionary and people.get("library") != null and player != null:
+		var ctx: Dictionary = (people.get("context_provider") as Callable).call()
+		for id: StringName in people.get("npcs"):
+			var n: Node3D = people.get("npcs")[id]
+			if id == &"tumble" or not is_instance_valid(n) or not n.is_visible_in_tree() or bool(people.call("_tags_along", id)) \
+					or absf(n.global_position.y - player.global_position.y) > 3.0:
+				continue
+			var d := flat(n.global_position, player.global_position)
+			if d < People.TALK_RADIUS - 0.05 and people.get("library").call("pick", id, ctx) != null:
+				return "%s who lives here %.1f" % [id, d]
 	for c: Dictionary in ranch.call("interaction_candidates"):
 		if int(c.kind) == Interaction.Kind.TALK and String(c.subject) == called_:
 			continue
