@@ -79,7 +79,8 @@ func _moves(t: Node3D, at: Vector3, you: Vector3, steps: int, cam: Camera3D) -> 
 		var secs := float(steps) / Engine.physics_ticks_per_second
 		var nearer := (flat(_was, _you_was) - off) / secs
 		if nearer > CHARGE and flat(you, _you_was) / secs < 1.0:
-			watch.bad(self, "Tumble runs at you", at, {"speed": snappedf(nearer, 0.1), "off": snappedf(off, 0.1)}, 0.1)
+			watch.bad(self, "Tumble runs at you", at, {"speed": snappedf(nearer, 0.1), "off": snappedf(off, 0.1),
+				"leaping": t.get(&"_leap_t") != null and float(t.get(&"_leap_t")) >= 0.0, "own": snappedf((t as CharacterBody3D).velocity.length(), 0.1) if t is CharacterBody3D else 0.0}, 0.1)
 
 
 ## Is `p` (her whole height) in the picture, and nothing before it?

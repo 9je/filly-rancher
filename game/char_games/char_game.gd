@@ -2240,6 +2240,7 @@ var _look_n := 0
 var _look_c := Vector3.ZERO
 var _look_best := Vector3.ZERO
 var _look_best_n := -100
+const LOOK_REACH: Array[float] = [16.0, 24.0, 34.0]
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
 ## The middles to look at: the roomiest on the map of the valley, else rings round her.
 var _look_at: Array[Vector3] = []
@@ -2251,7 +2252,12 @@ func _look_start(radius: float) -> void:
 	_look_r = radius
 	_look_done = false
 	_look_from = pony.global_position
-	_look_at = OpenGround.middles(_look_from, radius)
+	# (She may have run anywhere before you had her: Pokey's string was hung among the lanes behind the hospital, a third of it in
+	# houses. With no room for it a short walk off she goes a longer one, and you after her: show_dist(). 2026-12-31.)
+	for reach: float in LOOK_REACH:
+		_look_at = OpenGround.middles(_look_from, radius, reach)
+		if _look_at.is_empty() or _look_at.any(func(m: Vector3) -> bool: return OpenGround.room(m.x, m.z) >= radius - LOOK_RIM):
+			break
 	if _look_at.is_empty():
 		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
 			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
@@ -2327,6 +2333,18 @@ func _look_on(usec: int) -> bool:
 ## and round from there at the arena, then beside it, farther and farther out; the first clean
 ## one wins, else the least bad. Returns [middle, heading].
 func clear_lane(first: Vector3, back: float, ahead: float) -> Array:
+	var lane := _clearest_lane(first, back, ahead)
+	# (That is where her game is, for whoever keeps off it or looks it over.)
+	_arena_c = lane[0]
+	_lane = [lane[0], lane[1], back, ahead]
+	return lane
+
+
+## [middle, heading, metres behind, metres ahead] of a straight game, or [].
+var _lane: Array = []
+
+
+func _clearest_lane(first: Vector3, back: float, ahead: float) -> Array:
 	var c := arena(8.0)
 	var best := [c, first]
 	var least := INF

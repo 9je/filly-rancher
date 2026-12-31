@@ -1,7 +1,7 @@
 extends SceneTree
 ## EVERY PONY'S GAME AT EVERY PLACE THE GAME CAN PUT IT, and the watch's rule put to each (systems/watch/rule_spawn.gd): her
 ## canon spot (or the field she is taken to), and where the herd's own search sets her down for so many seeds.
-##   -s res://scenes/test/spawn_sweep.gd -- [--part=0/3] [--seeds=30] [--ponies=a,b] [--play=1.0 (s of play before her places are read)]
+##   -s res://scenes/test/spawn_sweep.gd -- [--part=0/3] [--seeds=30] [--ponies=a,b] [--chased=30] [--play=1.0 (s of play before her places are read)]
 ##   SPAWN {json} one that is wrong   SPAWN_ROW {json} one pony   SPAWN_TABLE pony by place   SPAWN_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
@@ -77,6 +77,18 @@ func _run() -> void:
 			var at: Vector3 = sp.call("_ground_point", m, absi(hash(id)) % 97 + s, sp.call("_need_of", data))
 			ask.append([String(m.get("zone_id")), at, s])
 		sp.set("spawn_seed", seed_was)
+		# And wherever she ran to before you had her (--chased=30): 8 to 26 m from her place, anywhere she can stand.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(id)
+		var from: Array = ask.duplicate()
+		for s in int(args.get("chased", "0")):
+			for k in 60:
+				var p: Vector3 = from[s % from.size()][1] + Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(8.0, 26.0)
+				var hill := absf(float(ranch.get("terrain").call("height_at", p.x + 1.0, p.z)) - float(ranch.get("terrain").call("height_at", p.x - 1.0, p.z)))
+				if OpenGround.room(p.x, p.z) > 1.2 and OpenGround.room(p.x, p.z) != INF and not OpenGround.kept(p.x, p.z) and hill < 0.8:
+					p.y = float(ranch.get("terrain").call("height_at", p.x, p.z))
+					ask.append(["chased", p, 100 + s])
+					break
 		var row := {}
 		for a: Array in ask:
 			n += 1

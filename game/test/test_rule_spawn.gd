@@ -133,3 +133,17 @@ func test_she_lays_it_out_clear_of_eaves() -> void:
 
 func test_open_ground_is_where_she_stands() -> void:
 	assert_eq(await _middle(), Vector3.ZERO)
+
+
+## SHE RAN IN AMONG THE HOUSES before you had her: a longer walk to where there is room (Pokey's string behind the hospital).
+func test_with_no_room_near_she_goes_farther() -> void:
+	RnlLayout.active = true
+	var g := Real.new()
+	g.pony = Node3D.new()
+	g.add_child(g.pony)
+	add_child_autofree(g)
+	g.pony.global_position = Vector3(48, 0, -44)
+	await wait_physics_frames(2)
+	var mid: Vector3 = g.arena(g.arena_size())
+	assert_between(Rule.OpenGround.room(mid.x, mid.z), 6.5, 30.0)
+	RnlLayout.active = false

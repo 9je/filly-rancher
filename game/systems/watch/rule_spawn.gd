@@ -152,6 +152,7 @@ class Look:
 	var r := 0.0
 	var to: Array[Vector3] = []
 	var whole := true
+	var _straight := false
 	var faults: Array = []
 	## How much of the ground was bad, for the table of the sweep.
 	var share := {}
@@ -188,13 +189,24 @@ class Look:
 		_ball.shape = sh
 		_ball.collision_mask = CollisionLayers.TERRAIN | CollisionLayers.PROPS | CollisionLayers.PONY
 		_ball.exclude = _own
-		if whole:
+		var lane: Variant = g.get(&"_lane")
+		if whole and lane is Array and lane.size() == 4:
+			# (A straight game needs its lane, and room to walk back beside it, and no round field.)
+			_straight = true
+			var side := (lane[1] as Vector3).cross(Vector3.UP).normalized()
+			var along := -float(lane[2])
+			while along <= float(lane[3]):
+				for off: float in [-1.0, 0.0, 1.0]:
+					_pts.append((lane[0] as Vector3) + (lane[1] as Vector3) * along + side * off)
+				along += 1.0
+		elif whole:
 			var ring := 0.0
 			while ring <= maxf(r - RIM, 1.0):
 				var n := maxi(1, int(TAU * ring / 1.1))
 				for k in n:
 					_pts.append(mid + Vector3(cos(TAU * k / n), 0, sin(TAU * k / n)) * ring)
 				ring += 1.0
+		if whole:
 			to = to.duplicate()
 			to.push_front(pony.global_position)
 			_herself(pony)
@@ -289,7 +301,7 @@ class Look:
 			_say(SAYS[k], _bad[k][1], {"share": share[k], "by": _bad[k][2], "needs": r, "mid": mid.snapped(Vector3.ONE * 0.1)})
 
 	func _view() -> void:
-		if whole and r > 0.0:
+		if whole and r > 0.0 and not _straight:
 			var shut := 0
 			for k in 16:
 				shut += 0 if _sees(mid + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * r) else 1
