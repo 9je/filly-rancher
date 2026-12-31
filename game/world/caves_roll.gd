@@ -17,6 +17,8 @@ extends "res://world/valley_place.gd"
 
 const DayPay := preload("res://systems/day_pay.gd")
 const ReaderScript := preload("res://systems/reader.gd")
+const SoundsScript := preload("res://world/wild_sounds.gd")
+const HEARD := "gorge/cheer strays/knock strays/pat strays/pop strays/slam wild/split wild/roll wild/thud"
 const TuningScript := preload("res://systems/tuning.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
 const MODELS: Array[StringName] = [&"cv_geode", &"cv_geode_half"]
@@ -201,6 +203,8 @@ func go() -> void:
 	_air = 0.0
 	_said.clear()
 	_want_maud()
+	if maud != null and is_instance_valid(maud):
+		maud.visible = true
 	var p := player.global_position
 	var b := ball.global_position
 	var to := b - p
@@ -272,7 +276,9 @@ func _turn(dir: Vector3, by: float, who: Node3D = null, r := R) -> void:
 		n.basis = (Basis(ax.normalized(), by / r) * n.basis.orthonormalized()).scaled(Vector3.ONE * s)
 
 
+var _sounds := SoundsScript.new()
 func _process(delta: float) -> void:
+	_sounds.hold()
 	if player == null or caves == null:
 		return
 	var inside := bool(caves.get("inside"))
@@ -282,6 +288,7 @@ func _process(delta: float) -> void:
 				_asked = true
 				for id in MODELS:
 					ReaderScript.ask("res://assets/models/games/%s.glb" % id)
+				_sounds.ask(HEARD)
 			elif not MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 				_lay()
 		return
@@ -299,6 +306,11 @@ func _process(delta: float) -> void:
 		_be_flat(minf(delta, 0.05))
 	if state == OFF:
 		ball.visible = open() and _halves.is_empty()
+		# (Her body is put together while you walk up to it, not in the frame you push.)
+		if maud == null and ball.visible and _l().distance_to(START) < 22.0 and PiecePace.may():
+			var from := Time.get_ticks_usec()
+			_want_maud()
+			PiecePace.took(from, _want_maud)
 		return
 	if state == ROLLS and not Cinematic.is_playing() and not bool(tale.get("_busy")):
 		_roll(minf(delta, 0.05))
@@ -443,6 +455,7 @@ func _want_maud() -> void:
 	maud = StageActor.spawn(self, MAUD, _w(HER, 0.05))
 	maud.only_one(false)
 	maud.face(_w(HER + Vector2(0, 6.0), 1.0))
+	maud.visible = state != OFF
 
 
 ## She puts up a hoof. Or nopony does, and it stops there all the same.
