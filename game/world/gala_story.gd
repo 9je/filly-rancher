@@ -2053,7 +2053,6 @@ func _two_of_them() -> void:
 ## Nopony says what the tag was for.
 func _meeting(off_the_coach: bool) -> void:
 	var had := flag("beach_laid")
-	set_flag("gala_sunset")
 	var at_her := _road(24.0, -4.0)
 	var at_sun := _road(32.0, -4.0)
 	var near := _road(28.6, -4.0)
@@ -2121,6 +2120,8 @@ func _meeting(off_the_coach: bool) -> void:
 	hush(false)
 	quiet(false)
 	tag.queue_free()
+	# (Told once it has been seen. Closed in the middle of it, she waits by the road at dusk.)
+	set_flag("gala_sunset")
 	sunset.queue_free()
 	sunset = null
 	her.visible = false

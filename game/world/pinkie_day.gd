@@ -1075,7 +1075,6 @@ func _go_past(delta: float) -> void:
 
 func _see() -> void:
 	state = BUSY
-	_set_flag("pk_seen")
 	var w := _g(WALL)
 	var sold := _flag("pk_sold")
 	var cast := not sent_off() and StageActor.may_stand(HER)
@@ -1100,6 +1099,7 @@ func _see() -> void:
 	set_process(true)
 	state = HOME
 	await _film(shots, w, 14.0)
+	_set_flag("pk_seen")
 	if is_instance_valid(her):
 		her.queue_free()
 	her = null

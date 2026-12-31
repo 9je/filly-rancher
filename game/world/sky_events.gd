@@ -345,8 +345,6 @@ func sonic_rainboom() -> void:
 		await _rainboom_overhead(player)
 		_busy = false
 		return
-	if story != null:
-		story.call("set_flag", "sky_rainboom")
 	# A CUTAWAY TO THE MEADOW, NOT A LENS AT HER SHOULDER (two render checks: from wherever she
 	# stood, a cottage wall or an awning filled the frame; their trims have no collision, so no
 	# sightline test can see them). The lens cuts to the open slope south of the plaza, looking
@@ -377,6 +375,8 @@ func sonic_rainboom() -> void:
 			"look_to": b, "time": 2.4, "caption": "A Sonic Rainboom!"},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": _ranch()})
+	if story != null:
+		story.call("set_flag", "sky_rainboom")
 	_wind_up(dash, trail)
 	_busy = false
 

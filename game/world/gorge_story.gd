@@ -9,6 +9,7 @@ extends Node3D
 ## gorge_paid_day, gorge_done_day, gorge_nest_day, gorge_gem_day.
 
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const Bark := preload("res://ui/bark.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
@@ -604,7 +605,6 @@ func _eel(e: Node3D, out: float, jaw: float) -> void:
 
 func _meet() -> void:
 	_stand_all()
-	set_flag("gorge_met")
 	var line := ROW_Z
 	_her_at(-2.6, line - 3.6, g(4.6, line))
 	ranch.call("_place_player", g(ROW[5], line - 0.6, 0.05), -PI * 0.5)
@@ -629,6 +629,7 @@ func _meet() -> void:
 	# (Here and after the others: put out of the gorge in the middle of a film, there is nopony left to go on with.)
 	if _set == null:
 		return
+	set_flag("gorge_met")
 	_go(true)
 
 
@@ -815,8 +816,10 @@ func _near_rock() -> bool:
 
 
 func _push() -> void:
-	player.call("play_once", &"buck")
-	_snd("push", _rock.global_position, 2.0)
+	Pose.kick_at(player, _rock.global_position, 1.55)
+	_after(Pose.HIT, func() -> void:
+		if is_instance_valid(_rock):
+			_snd("push", _rock.global_position, 2.0))
 	if _tank_m < 1.0:
 		_said.erase("push")
 		bark("push", ["Harder!", "That is not harder!", "Where's Tank?"][_pushed % 3])
@@ -833,6 +836,7 @@ func _push() -> void:
 func _shove(up: float, stays: bool) -> void:
 	var y := _rock.position.y
 	var tw := _rock.create_tween()
+	tw.tween_interval(Pose.HIT)
 	tw.tween_property(_rock, "position:y", y + up, 0.12)
 	tw.parallel().tween_property(_rock, "rotation:z", _rock.rotation.z + (0.10 if stays else 0.03), 0.12)
 	if not stays:
@@ -1029,7 +1033,10 @@ func _flee(delta: float) -> void:
 		_win()
 
 
-func _win() -> void:
+## `again`: the game was closed in the middle of it. It is seen once more, and pays nothing.
+func _win(again := false) -> void:
+	var stood := player.global_position
+	_stand_all()
 	state = END
 	_tank_on = false
 	for s in _slide:
@@ -1040,8 +1047,10 @@ func _win() -> void:
 		_slide_hum.queue_free()
 		_slide_hum = null
 	set_flag("gorge_done")
-	_story().call("owe", "gorge", PAY)
-	set_v("gorge_done_day", day())
+	_story().call("scene_begins", "gorge_win")
+	if not again:
+		_story().call("owe", "gorge", PAY)
+		set_v("gorge_done_day", day())
 	var pod := func(up: float) -> Vector3: return g(PODIUM.x, PODIUM.y, up)
 	var falcon: Node3D = _pets.get("falcon")
 	if falcon == null:
@@ -1092,9 +1101,13 @@ func _win() -> void:
 		falcon.position = Vector3(PODIUM.x + 2.0, gorge.call("h", PODIUM.x + 2.0, PODIUM.y + 0.6), PODIUM.y + 0.6)
 		_tank.position = Vector3(PODIUM.x, float(gorge.call("h", PODIUM.x, PODIUM.y)) + 0.5, PODIUM.y)
 		_tank.rotation.y = PI
-	ranch.get("_economy").call("grant", PAY)
-	_story().call("owe", "gorge", 0)
-	ranch.call("_toast", "+%d bits" % PAY)
+	_story().call("scene_seen", "gorge_win")
+	if again:
+		ranch.call("_place_player", stood, PI)
+	else:
+		ranch.get("_economy").call("grant", PAY)
+		_story().call("owe", "gorge", 0)
+		ranch.call("_toast", "+%d bits" % PAY)
 	state = IDLE
 	_said.clear()
 	if her != null:
@@ -1262,6 +1275,9 @@ func _idle(delta: float, q: Vector2) -> void:
 		return
 	if not flag("gorge_seen") and q.y > 7.0 and q.y < 20.0 and player.is_on_floor():
 		_first_look()
+		return
+	if her != null and q.y > 7.0 and player.is_on_floor() and bool(_story().call("is_unseen", "gorge_win")):
+		_win(true)
 		return
 	if her == null:
 		_call_her()

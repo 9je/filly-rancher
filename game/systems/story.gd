@@ -235,6 +235,25 @@ func take_owed() -> int:
 	return n
 
 
+## A SCENE THAT TELLS OF SOMETHING WON. What was won is written down as it begins, whatever comes after; and so is, till its end, that she has
+## not seen it: with the game quit in the middle of it, it was never seen again. Whoever's story it is plays it once more (and pays nothing).
+func scene_begins(key: String) -> void:
+	var book: Array = vars.get("unseen", [])
+	if not book.has(key):
+		book.append(key)
+	vars["unseen"] = book
+
+
+func scene_seen(key: String) -> void:
+	var book: Array = vars.get("unseen", [])
+	book.erase(key)
+	vars["unseen"] = book
+
+
+func is_unseen(key: String) -> bool:
+	return (vars.get("unseen", []) as Array).has(key)
+
+
 func has_flag(key: String) -> bool:
 	return bool(flags.get(key, false))
 

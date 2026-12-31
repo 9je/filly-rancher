@@ -21,5 +21,18 @@ nodes = Array[Dictionary]([{
 "text": "Your first family! She'll be ever so happy there. They always are!",
 "who": "marigold",
 "mood": "happy",
-"flag": "thanked_first"
+"flag": "thanked_first",
+"choices": [{
+"text": "Good.",
+"next": ""
+}, {
+"text": "Always? Sounds tiring.",
+"next": "tiring"
+}]
+}, {
+"id": "tiring",
+"text": "There's a pamphlet for that!",
+"who": "marigold",
+"mood": "happy",
+"anim": "nod"
 }])

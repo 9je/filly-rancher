@@ -116,6 +116,7 @@ func build(label: String, icon_kind: int, width: float, height: float, point: fl
 	_thin = [rim.material_override, paint]
 	for m: StandardMaterial3D in _thin:
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_thin_to(m, 1.0)
 	_paint_face(label, icon_kind, width, height, false)
 	if two_sided:
 		_paint_face(label, icon_kind, width, height, true)
@@ -175,6 +176,10 @@ func fade() -> float:
 ## IT THINS OUT IN DOTS, IT IS NOT SWITCHED (2026-12-25, as the pens' timber): solid or gone is still all it ever rests at, but
 ## the way there takes a moment, and a board no longer blinks out of the picture whole.
 const THINS_S := 0.22
+## The lens this much further on than a frame ago has not flown there.
+const CUT_M := 2.0
+var _cam: Camera3D
+var _cam_at := Vector3.INF
 var _drawn := 1.0
 var _thin: Array[Material] = []
 
@@ -183,7 +188,12 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	update_fade(cam, false)
+	# A CUT HAS NO WAY THERE: out of the way of the picture before, the board came back in dots in front of the new one
+	# ("covered in black speckle", the first film's Sunny Acres; 2026-12-31).
+	var cut := cam != _cam or cam.global_position.distance_to(_cam_at) > CUT_M
+	_cam = cam
+	_cam_at = cam.global_position
+	update_fade(cam, cut)
 	if _drawn != 1.0 - _fade:
 		_draw_at(move_toward(_drawn, 1.0 - _fade, delta / THINS_S))
 
@@ -194,6 +204,7 @@ func _hangs_from() -> GeometryInstance3D:
 	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
 	if arm != null and not _thin.has(arm.material_override) and arm.material_override is StandardMaterial3D:
 		(arm.material_override as StandardMaterial3D).distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_thin_to(arm.material_override as StandardMaterial3D, _drawn)
 		_thin.append(arm.material_override)
 	return arm
 
@@ -215,10 +226,16 @@ func _draw_at(k: float) -> void:
 		if g is Label3D:
 			(g as Label3D).modulate.a = k
 			(g as Label3D).outline_modulate.a = 0.35 * k
-	# (The engine's own dots go by distance: from so far this side to so far that, every bit of a board is as thin.)
 	for m: StandardMaterial3D in _thin:
-		m.distance_fade_min_distance = 0.0 if k >= 1.0 else -1000.0 * k
-		m.distance_fade_max_distance = 0.0 if k >= 1.0 else 1000.0 * (1.0 - k)
+		_thin_to(m, k)
+
+
+## `k` of it there, whatever its distance: the engine's own dots go by distance, from so far this side to so far that. SAID FROM THE
+## START TOO: left at the engine's own 0 to 10 m, every board you had not yet walked past was peppered from ten metres in
+## (the first film's Sunny Acres, "covered in black speckle", 2026-12-31).
+static func _thin_to(m: StandardMaterial3D, k: float) -> void:
+	m.distance_fade_min_distance = -2000.0 if k >= 1.0 else -1000.0 * k
+	m.distance_fade_max_distance = -1000.0 if k >= 1.0 else 1000.0 * (1.0 - k)
 
 
 func update_fade(cam: Camera3D, at_once := true) -> void:
@@ -240,12 +257,9 @@ func update_fade(cam: Camera3D, at_once := true) -> void:
 		gone = true
 	elif d > hide_m + (SHOW_M - HIDE_M) - 0.001:
 		gone = false
-	var f := 1.0 if gone else 0.0
-	if f == _fade:
-		return
-	_fade = f
-	if at_once:
-		_draw_at(1.0 - f)
+	_fade = 1.0 if gone else 0.0
+	if at_once and _drawn != 1.0 - _fade:
+		_draw_at(1.0 - _fade)
 
 
 ## Does the segment a..b pass through the box of half extents `h` at the origin? (Slabs.)

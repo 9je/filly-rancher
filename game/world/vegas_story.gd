@@ -81,7 +81,7 @@ static func today(day: int, phase: int, done: bool, last: int, left: int) -> boo
 
 ## The nights there that are still to come, after the first story is over.
 func left() -> int:
-	return int(not flag("vegas_last")) + int(not flag("vegas_contest"))
+	return int(not flag("vegas_last") or _unseen("vegas_last")) + int(not flag("vegas_contest"))
 
 
 ## Which night this is: "" the first story, "last" the Yonder's, "contest" his.
@@ -440,7 +440,6 @@ func _ride_out() -> void:
 	_busy = true
 	mode = "ride"
 	var first := not flag("vegas_met")
-	set_flag("vegas_met")
 	guide.stop()
 	_aboard(true)
 	var b: Node3D = place.get("balloon")
@@ -475,6 +474,7 @@ func _ride_out() -> void:
 			snd("burner", b.global_position, -6.0, 14.0)},
 	])
 	await film(shots)
+	set_flag("vegas_met")
 	_over_there()
 	_arrive()
 
@@ -517,6 +517,7 @@ func _arrive() -> void:
 	_homeward = false
 	set_val("vegas_n", int(val("vegas_n", 0)) + 1)
 	bark(guide, {"": _or("The Yonder's behind that. Come on!", "It's behind the big one. Come on."), "last": "Last night ever. We're doing it backwards.", "contest": "It's a Gladmane contest. Nopony won't enter."}.get(night(), "Look who's back."))
+	_where_it_stopped()
 
 
 func _ride_home() -> void:
@@ -625,7 +626,7 @@ func _fill(room: StringName) -> void:
 				put(gladmane, 6.4, 7.4, 0.0, 14.0)
 				gladmane.express(&"smug", 0.0)
 			_star_waits()
-			if flag("vegas_rode") and not flag("vegas_out") and not _busy:
+			if flag("vegas_rode") and not flag("vegas_out") and not flag("vegas_told") and not _busy:
 				_far_apart()
 		&"arcade":
 			for r: Array in [[0, 41.5, 9.0, 41.5, 12.0], [1, 45.9, 9.0, 45.9, 12.0], [2, 36.0, 7.8, 36.0, 12.0], [3, 32.0, 9.8, 32.0, 14.0], [4, 53.6, 3.9, 57.0, 3.9]]:
@@ -727,8 +728,14 @@ func _play_cups() -> void:
 	_busy = false
 	cups.call("begin", flim)
 	await cups.over
-	_busy = true
 	set_flag("vegas_flim")
+	await _his_half()
+
+
+func _his_half() -> void:
+	_busy = true
+	_story().call("scene_begins", "vegas_flim")
+	var t: Vector2 = place.get("TABLE")
 	you(t.x - 1.0, t.y + 1.8, t.x, t.y)
 	await film([
 		face_shot(flim, -0.4, 2.1, 3.6, func() -> void:
@@ -740,7 +747,37 @@ func _play_cups() -> void:
 			guide.clip(&"idle")
 			guide.express(&"grin", 0.1)},
 	])
+	_story().call("scene_seen", "vegas_flim")
 	_got()
+
+
+func _unseen(key: String) -> bool:
+	return _story() != null and bool(_story().call("is_unseen", key))
+
+
+## The game was closed in the middle of a scene there: this time it is seen to its end, before anything else.
+func _where_it_stopped() -> void:
+	if not (flag("vegas_told") and not flag("vegas_out")) and not ["vegas_flim", "vegas_flam", "vegas_rode", "vegas_last"].any(_unseen):
+		return
+	if _unseen("vegas_flim"):
+		var t: Vector2 = place.get("TABLE")
+		enter(&"arcade", t.x - 1.0, t.y + 1.8, t.x, t.y)
+		put(guide, t.x - 3.9, t.y + 1.9, t.x, t.y - 0.5)
+		await _his_half()
+	if _unseen("vegas_flam"):
+		enter(&"stage", float(place.get("STAGE_X")) + 14.9, float(place.get("STAGE_Z")) - 3.0, float(place.get("STAGE_X")), 9.0)
+		await _bow()
+		_got()
+	if _unseen("vegas_rode"):
+		await _the_photo()
+	if _unseen("vegas_last"):
+		await _last_bow()
+	if flag("vegas_told") and not flag("vegas_out"):
+		_busy = true
+		enter(&"hall", -8.0, 6.8, -8.0, 4.0)
+		await _con_done()
+	quiet(false)
+	hold_you(false)
 
 
 func _got() -> void:
@@ -783,6 +820,7 @@ func _go_on() -> void:
 	await show.over
 	_busy = true
 	set_flag("vegas_flam")
+	_story().call("scene_begins", "vegas_flam")
 	await _bow()
 	_got()
 
@@ -826,6 +864,7 @@ func _bow() -> void:
 	await film(shots)
 	# (Skipped before the second of them, the act hung there still, over everything after.)
 	show.call("end")
+	_story().call("scene_seen", "vegas_flam")
 	if star != null:
 		set_flag("vegas_flitter")
 		hint("Flitter would come home with you")
@@ -922,7 +961,9 @@ const BACKWARDS: Array = [
 var _print: MeshInstance3D
 ## Down in a cloud by the station; and what the camera saw.
 func _the_photo() -> void:
+	_busy = true
 	set_flag("vegas_rode")
+	_story().call("scene_begins", "vegas_rode")
 	place.call("go", &"yonder")
 	_fill(&"yonder")
 	var pic: Node3D = place.get("picture")
@@ -965,6 +1006,7 @@ func _the_photo() -> void:
 			say(guide, "those", "Those two carry his every word. Let's give them some.")),
 	])
 	await film(shots)
+	_story().call("scene_seen", "vegas_rode")
 	_got_off("The hall. And not a word near Gladmane.")
 
 
@@ -984,7 +1026,13 @@ func _got_off(text: String) -> void:
 
 
 func _last_bow() -> void:
+	_busy = true
+	var again := _unseen("vegas_last")
+	# (Seen the second time: it has been paid.)
+	var pay := 0 if again else 20 * coaster.stars + 45 * coaster.bags
 	set_flag("vegas_last")
+	_story().call("scene_begins", "vegas_last")
+	_story().call("owe", "vegas_last", pay)
 	_homeward = true
 	place.call("go", &"yonder")
 	_fill(&"yonder")
@@ -1034,7 +1082,10 @@ func _last_bow() -> void:
 	_bald(false)
 	place.call("go", &"yonder")
 	your_face(&"neutral", 0.0)
-	grant(20 * coaster.stars + 45 * coaster.bags)
+	_story().call("scene_seen", "vegas_last")
+	if pay > 0:
+		grant(pay)
+	_story().call("owe", "vegas_last", 0)
 	_got_off("Home? I'm all shook up.")
 
 
@@ -1178,9 +1229,8 @@ func _he_finds_it() -> void:
 	await _down_it_comes()
 
 
-## All of them on the ropes.
+## All of them on the ropes. (Told once it has been seen: closed anywhere from "vegas_told" on, it is seen from there again.)
 func _down_it_comes() -> void:
-	set_flag("vegas_out")
 	nopony_but_guests()
 	put(flim, -3.0, 10.4, 0.0, 0.0)
 	put(flam, 3.0, 10.4, 0.0, 0.0)
@@ -1233,6 +1283,7 @@ func _down_it_comes() -> void:
 		ropes.queue_free()
 	statue.transform = was
 	statue.visible = false
+	set_flag("vegas_out")
 	set_flag("vegas_box")
 	_fill(&"hall")
 	you(-8.0, 3.0, -16.0, -9.0)

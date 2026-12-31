@@ -14,6 +14,7 @@ extends Node3D
 ## caves_gem_day, caves_said; flags caves_seen_pen, caves_crystal.
 
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const RecitalScript := preload("res://world/recital.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -552,7 +553,7 @@ func _buck() -> void:
 	await cin.play([
 		{"from": you - side * 3.5 + way * 0.7 + Vector3.UP * 1.35, "look": you + way * 0.35 + Vector3.UP * 0.95, "time": 1.7, "fov": 52.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
-				_later(0.75, func() -> void: player.call("play_once", &"buck"))
+				_later(1.15 - Pose.HIT, func() -> void: Pose.kick_at(player, there))
 				_later(1.15, func() -> void:
 					tale.call("_snd", "heist/kick", there, 2.0)
 					var tw := _gem.create_tween().set_parallel()

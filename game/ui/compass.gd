@@ -28,6 +28,8 @@ var camera_provider: Callable
 var player: Node3D
 
 var _icons: Array[TextureRect] = []
+var _goal_kind := -1
+const SAME_PLACE := 25.0
 var _back: Panel
 ## THE GUIDE'S GOAL (game/systems/guide.gd): its own icon in a gold ring, never faded, and
 ## pinned to the strip's end when it is behind her, so the strip always says which way.
@@ -130,6 +132,7 @@ func _ready() -> void:
 ## Light `node` as the goal with place icon `icon` (PlaceSign.Icon), or none for null.
 func set_goal(node: Node3D, icon: int) -> void:
 	_goal = node
+	_goal_kind = icon
 	if node != null:
 		_goal_icon.texture = PlaceSignScript.icon_texture(icon)
 
@@ -240,7 +243,9 @@ func _process(delta: float) -> void:
 		var edge := clampf(minf(u - 0.03, 0.97 - u) / 0.12, 0.0, 1.0)
 		var near := clampf((dist - NEAR_METRES * 0.5) / (NEAR_METRES * 0.5), 0.0, 1.0)
 		r.modulate.a = edge * near
-		if node == _goal:
+		# (Nor its own door beside it: the house and its door were two suns side by side, 2026-12-31.)
+		if node == _goal or _goal != null and is_instance_valid(_goal) and int(places[i].get("icon", -1)) == _goal_kind \
+				and node.global_position.distance_to(_goal.global_position) < SAME_PLACE:
 			r.visible = false
 	_goal_mark.visible = _goal != null and is_instance_valid(_goal)
 	if _goal_mark.visible:

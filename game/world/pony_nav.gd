@@ -107,7 +107,22 @@ static func is_ready() -> bool:
 static func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not is_ready():
 		return PackedVector3Array()
-	return NavigationServer3D.map_get_path(_map, from, to, true)
+	var way := NavigationServer3D.map_get_path(_map, from, to, true)
+	# RIGHT ACROSS THE VALLEY (her barn to the beach) the engine gives up after 4096 polygons and ends at whatever cliff was nearest by then
+	# (2026-12-31). Only those far ones are looked for again, to the end; a pony coming along behind you never is.
+	if way.is_empty() or from.distance_squared_to(to) < FAR_WAY * FAR_WAY or Vector2(way[-1].x - to.x, way[-1].z - to.z).length() < 3.0:
+		return way
+	var ask := NavigationPathQueryParameters3D.new()
+	ask.map = _map
+	ask.start_position = from
+	ask.target_position = to
+	ask.path_search_max_polygons = 0
+	var got := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(ask, got)
+	return got.path
+
+
+const FAR_WAY := 90.0
 
 
 ## Start: parse the world under `root` and bake. Call once the world is built and seated.

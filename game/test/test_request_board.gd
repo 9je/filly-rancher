@@ -89,9 +89,9 @@ func test_seed_tutorial_creates_three_requests_in_exact_order_with_exact_text_an
 	assert_eq(String(reqs[1].text), "Pen a pony.")
 	assert_eq(int(reqs[1].reward_bits), 30)
 
-	assert_eq(int(reqs[2].kind), RequestBoardScript.Kind.SELL_ANY)
-	assert_eq(String(reqs[2].id), "tutorial_sell")
-	assert_eq(String(reqs[2].text), "Sell a gem.")
+	assert_eq(int(reqs[2].kind), RequestBoardScript.Kind.HOME_ANY)
+	assert_eq(String(reqs[2].id), "tutorial_home")
+	assert_eq(String(reqs[2].text), "Find a pony a home.")
 	assert_eq(int(reqs[2].reward_bits), 50)
 
 	for r in reqs:
@@ -320,7 +320,7 @@ func test_on_caught_completes_catch_any_and_not_pen_or_sell() -> void:
 	for r in board.active():
 		active_ids.append(String(r.id))
 	assert_true("tutorial_pen" in active_ids)
-	assert_true("tutorial_sell" in active_ids)
+	assert_true("tutorial_home" in active_ids)
 	assert_false("tutorial_catch" in active_ids)
 
 
@@ -336,24 +336,24 @@ func test_on_penned_completes_pen_any_and_not_catch_or_sell() -> void:
 	for r in board.active():
 		active_ids.append(String(r.id))
 	assert_true("tutorial_catch" in active_ids)
-	assert_true("tutorial_sell" in active_ids)
+	assert_true("tutorial_home" in active_ids)
 	assert_false("tutorial_pen" in active_ids)
 
 
-func test_on_sold_completes_sell_any_and_not_catch_or_pen() -> void:
+func test_on_homed_completes_home_any_and_not_catch_or_pen() -> void:
 	var board := _board(8)
 	board.seed_tutorial()
-	var flipped := board.on_sold(PonyDataScript.Rarity.COMMON, 1)
+	var flipped := board.on_homed()
 
 	assert_eq(flipped.size(), 1)
-	assert_eq(String(flipped[0].id), "tutorial_sell")
+	assert_eq(String(flipped[0].id), "tutorial_home")
 
 	var active_ids: Array = []
 	for r in board.active():
 		active_ids.append(String(r.id))
 	assert_true("tutorial_catch" in active_ids)
 	assert_true("tutorial_pen" in active_ids)
-	assert_false("tutorial_sell" in active_ids)
+	assert_false("tutorial_home" in active_ids)
 
 
 func test_on_sold_with_zero_count_is_a_no_op() -> void:
@@ -686,3 +686,19 @@ func test_the_board_carries_a_note_for_the_chapter_it_is_in() -> void:
 	assert_eq(board.note(), wording.board_note(story.Chapter.SUNNY))
 	board.set_chapter(story.Chapter.WEATHER)
 	assert_eq(board.note(), wording.board_note(story.Chapter.WEATHER))
+
+
+## A save from before 2026-12-31 has "Sell a gem" as its third task: it comes back as the new one, open or paid as it was.
+func test_an_old_save_gets_the_new_third_task() -> void:
+	for paid: bool in [false, true]:
+		var board := _board(9)
+		board.seed_tutorial()
+		var kept := board.to_array()
+		var old: Dictionary = kept[3]
+		old.merge({"id": "tutorial_sell", "kind": RequestBoardScript.Kind.SELL_ANY, "text": "Sell a gem.", "done": paid, "paid": paid}, true)
+		var back := RequestBoardScript.from_array(kept, registry, [] as Array[StringName])
+		if paid:
+			assert_eq(back.on_homed().size(), 0, "it was paid once already")
+		else:
+			assert_eq(String(back.tutorial_rows()[2].text), "Find a pony a home.")
+			assert_eq(String(back.on_homed()[0].id), "tutorial_home")

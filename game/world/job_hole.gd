@@ -13,6 +13,7 @@ extends Node3D
 ## It is its own place under the map, like the works (rainbow_factory.gd). heist_board.gd owns it.
 
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -624,8 +625,11 @@ func _kick(k: int) -> void:
 	_kicking = true
 	_known = REMEMBER
 	var at := _p(HOLES[k], 1.0, LONG * (through + 1) - 0.5)
-	if player.has_method("play_once"):
-		player.call("play_once", &"buck")
+	Pose.kick_at(player, _p(HOLES[k], 0.0, LONG * (through + 1)), 0.8)
+	await get_tree().create_timer(Pose.HIT, false).timeout
+	if state != DIG or _place == null:
+		_kicking = false
+		return
 	_nudge(k, 0.12)
 	_dust(at, 14, Color(0.6, 0.57, 0.6))
 	if right and quiet:

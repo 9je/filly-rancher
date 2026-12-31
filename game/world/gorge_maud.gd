@@ -10,6 +10,7 @@ extends Node3D
 ## The story (world/gorge_story.gd) calls: here_today, lay, offer, use, step, clear. Vars gorge_maud (times done), gorge_maud_day.
 
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const Bark := preload("res://ui/bark.gd")
 const EelScript := preload("res://world/gorge_eel.gd")
 const PinScript := preload("res://world/rainboom_play.gd")
@@ -424,7 +425,10 @@ func _eaten() -> void:
 
 func _pull() -> void:
 	pulls += 1
-	player.call("play_once", &"buck")
+	# (Pulled out by the teeth, not kicked in: her face to it.)
+	var way := maud.global_position - player.global_position
+	player.call("face", atan2(-way.x, -way.z))
+	player.call("play_once", &"struggle")
 	race.call("snd", "push", maud.global_position, 1.0)
 	if pulls < PULLS:
 		_eel().out += 0.5
@@ -437,18 +441,22 @@ func _pull() -> void:
 
 ## Out of its way. (You bounce back off her, the way you came: thrown on after her you landed right before its door.)
 func _shove() -> void:
-	player.call("play_once", &"buck")
-	race.call("snd", "push", maud.global_position, 2.0)
-	_on(SHOVED)
-	_bark(SHOVED_SAYS[n % SHOVED_SAYS.size()], 2.2)
-	player.velocity = Vector3(-4.5, 2.4, 0)
+	Pose.kick_at(player, maud.global_position, 1.1)
+	_on(SHOVED, Pose.HIT)
+	var tw := create_tween()
+	tw.tween_interval(Pose.HIT)
+	tw.tween_callback(func() -> void:
+		race.call("snd", "push", maud.global_position, 2.0)
+		_bark(SHOVED_SAYS[n % SHOVED_SAYS.size()], 2.2)
+		player.velocity = Vector3(-4.5, 2.4, 0))
 
 
-func _on(by: float) -> void:
+## `wait`: till your hooves are there.
+func _on(by: float, wait := 0.0) -> void:
 	var e := _eel()
 	if at == EYES:
 		# It comes out for nothing, right behind the two of you.
-		_t = maxf(_t, warn() - 0.16)
+		_t = maxf(_t, warn() - 0.16 - wait)
 	else:
 		_t = 99.0
 	at = SHOVED_ON
@@ -458,7 +466,13 @@ func _on(by: float) -> void:
 	var z: float = race.HOLES[STOPS[n]].y + by
 	var c: Vector2 = gorge.call("way", gorge.call("along", Vector2(0, z)))
 	maud.clip(&"idle", 0.05)
-	maud.glide([st.call("g", c.x, z)], 0.30, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	var off := func() -> void: maud.glide([st.call("g", c.x, z)], 0.30, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	if wait > 0.0:
+		var tw := create_tween()
+		tw.tween_interval(wait)
+		tw.tween_callback(off)
+	else:
+		off.call()
 	if e.out > 6.0:
 		e.jaw = 1.0
 
