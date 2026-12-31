@@ -880,12 +880,14 @@ func _between() -> Vector3:
 	var off := ((a - you) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP)
 	var best := _late_mid + off * 3.6 + Vector3(0, 0.5, 0)
 	var most := -INF
-	for turn: float in [0.0, PI, 0.5, PI - 0.5, -0.5, PI + 0.5]:
+	for turn: float in [0.0, PI, 0.3, -0.3, 0.6, PI - 0.3, PI + 0.3, -0.6, PI - 0.6, PI + 0.6]:
 		var at := _late_mid + off.rotated(Vector3.UP, turn) * 4.0 + Vector3(0, 0.5, 0)
 		var room := minf(flat(at, c) - 1.3, 1.0)
 		for q in posts + [c]:
-			var s := Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(at.x, at.z), Vector2(_late_mid.x, _late_mid.z))
-			room = minf(room, s.distance_to(Vector2(q.x, q.z)) - (0.9 if q == c else 0.2))
+			# (To each of you, not to between you: a glass stood before you for all of it.)
+			for to: Vector3 in [you, a]:
+				var s := Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(at.x, at.z), Vector2(to.x, to.z))
+				room = minf(room, s.distance_to(Vector2(q.x, q.z)) - (0.9 if q == c else 0.5))
 		if not clear_view(at, _late_mid):
 			room -= 2.0
 		# (The side the eyepatch is on.)

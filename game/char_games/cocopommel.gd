@@ -431,13 +431,49 @@ func _tower() -> void:
 	var body := player as CharacterBody3D
 	var v := body.velocity * Vector3(1, 0, 1) if body != null else Vector3.ZERO
 	_sway = _sway.lerp(-v * 0.018, 0.12)
+	var on := _your_crown()
+	# (Your head goes down and they go with it; the higher ones not so far, or they would be before your nose.)
+	var up := on.basis.y.normalized().slerp(Vector3.UP, 0.3)
 	for h in hats:
 		var k := int(h.k)
 		if k < 0:
 			continue
 		var n: Node3D = h.n
-		n.global_position = player.global_position + way_of(player) * 0.42 + Vector3(0, 1.62 + 0.27 * k, 0) + _sway * float(k + 1) * (0.6 + 0.4 * k)
-		n.rotation = Vector3(0, atan2(way_of(player).x, way_of(player).z) + 0.4 * sin(k * 2.0), 0.08 * sin(t * 5.0 + k) * k)
+		n.global_position = on.origin + up * 0.27 * k + _sway * float(k + 1) * (0.6 + 0.4 * k)
+		n.global_basis = (Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, atan2(way_of(player).x, way_of(player).z) + 0.4 * sin(k * 2.0))
+			* Basis(Vector3.BACK, 0.08 * sin(t * 5.0 + k) * k)).scaled(n.scale)
+
+
+## The top of your head as it is held now, up along it. (They were set down over where you stand: as you bowed to her at the end
+## the whole tower stayed in the air beside your ear. Film, 2026-12-31.)
+var _your_sk: Skeleton3D = null
+var _your_head := -1
+var _on_head := Transform3D.IDENTITY
+
+
+func _your_crown() -> Transform3D:
+	var stood := Transform3D(Basis(Vector3.UP, atan2(way_of(player).x, way_of(player).z)), player.global_position + way_of(player) * 0.42 + Vector3(0, 1.62, 0))
+	if not is_instance_valid(_your_sk):
+		_your_head = -1
+		var v := player.get(&"visuals") as Node3D
+		for sk: Skeleton3D in (v if v != null else player).find_children("*", "Skeleton3D", true, false):
+			_your_head = maxi(sk.find_bone("Head"), sk.find_bone("DEF_Head"))
+			if _your_head >= 0:
+				_your_sk = sk
+				# Where that is on a head held as the rig has it.
+				_on_head = (sk.global_transform * sk.get_bone_global_rest(_your_head)).affine_inverse() * stood
+				break
+	if _your_head < 0:
+		return stood
+	return (_your_sk.global_transform * _your_sk.get_bone_global_pose(_your_head) * _on_head).orthonormalized()
+
+
+func outro_step(delta: float) -> void:
+	super(delta)
+	_tower()
+	# (And the scarf on her neck: it was left standing on the paving behind her as she came up to you.)
+	if worn != null and worn.visible:
+		_wrap_neck()
 
 
 var _sway := Vector3.ZERO

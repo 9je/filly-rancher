@@ -11,6 +11,9 @@ extends SceneTree
 ##   must have missed, not been won, and be won in the end. LOSE BAD ...
 ## first (with --as-seen; one process for a handful of games, three times over: tools/first_ticks.py): played well to her last
 ##   bow, and every tick that took over --over ms (6) told with what it was made of. FIRST <pony> <turn> <ms> [part] parts
+## seen: played well to the end, and three times a tenth of a second rays go from the lens that is on (the game's own, or one
+##   behind you as yours is) to you, to her and to what is to be looked at. SEEN BAD <pony> <turn> <who>: hidden by the game's own
+##   things for more than --most seconds (1) of play, and by which.
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const PlayerScene := preload("res://actors/player/player.tscn")
 const CharGames := preload("res://char_games/registry.gd")
@@ -21,7 +24,9 @@ const PARTS: Array[StringName] = [&"part_now", &"_mode", &"stage", &"sub", &"st"
 class Rig extends Node3D:
 	var back := 0.0
 	var sky := false
-	func frame_point(_a: Vector3, _s: float) -> void: pass
+	## What a game turned your camera to in this tick, or INF.
+	var turned_to := Vector3.INF
+	func frame_point(a: Vector3, _s: float) -> void: turned_to = a
 	func stand_back(m: float) -> void: back = m
 	func set_sky_look(on: bool) -> void: sky = on
 	func reset_look(_y: float) -> void: pass
@@ -60,6 +65,9 @@ func _ids() -> Array[StringName]:
 
 
 func _run() -> void:
+	# (Headless the window is square: a picture as wide as yours.)
+	root.size = Vector2i(1280, 720)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	world = Harness.HarnessWorld.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -84,6 +92,9 @@ func _run() -> void:
 		if "ask_seed" in _script(id):
 			turns = 3
 		for turn in turns:
+			if "seen" in how:
+				await _seen(id, turn)
+				continue
 			if "first" in how:
 				await _first(id, turn)
 				continue
@@ -464,4 +475,199 @@ func _stop(id: StringName, turn: int) -> void:
 	game.queue_free()
 	pony.queue_free()
 	pony = null
+	await _frames(3)
+
+
+# --- can you see it --------------------------------------------------------------------------------------------------
+
+## What a game may call the thing it is all about.
+const MATTERS: Array[StringName] = [&"ball", &"goal", &"basket", &"rocket", &"kite", &"sheet", &"target", &"cart", &"tub"]
+const SEEN_EVERY := 2
+## Looked into, and as it should be (2026-12-31): these are told as FINE.
+const FINE := {
+	"vinylscratch her": "behind her speakers, seen from far out at the side of the record; it is the pads you watch",
+	"flitter her": "in the waterspout she is shot up by", "flitter look": "the spout is what you run round",
+	"applebloom look": "the bow hangs on its bough", "applebloom you": "round the trunk", "applebloom her": "round the trunk",
+	"applejack you": "round the trunk", "applejack her": "round the trunk", "applejack basket": "behind the tub it is tipped in",
+	"berrypunch look": "the bubble is what you wait for", "berrypunch her": "the bubble goes up between you",
+	"carrottop look": "it is the carrot itself", "carrottop her": "she is under a carrot top",
+	"derpyhooves you": "the parcel on your back is bigger than you: the joke", "pokeypierce her": "the balloon he is after",
+	"cloudchaser her": "the ball of cloud, by the end as big as a house", "caramel look": "hens behind hens",
+	"caramel her": "round the coop's corner", "sunsetshimmer you": "a wood of mirrors", "sunsetshimmer look": "a wood of mirrors",
+	"rarity you out": "the picture is of her, whining",
+	"drwhooves her": "round the machine", "redheart her": "the bottle she holds up",
+}
+## Even so, no longer than this (Vinyl's bot plays on for ever here).
+const FINE_MOST := 6.5
+var _tris := {}
+
+
+## The game's own things that could stand before something: [mesh, triangles, its name].
+func _own_things() -> Array:
+	var out := []
+	for mi: MeshInstance3D in game.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree() or mi.transparency > 0.4 or mi.get_node_or_null(mi.skeleton) is Skeleton3D:
+			continue
+		var m := mi.get_active_material(0)
+		if m is BaseMaterial3D and (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null and _glassy((m as ShaderMaterial).shader):
+			continue
+		var big := mi.global_transform * mi.get_aabb()
+		if big.size.length() < 0.35 or absf(mi.global_basis.determinant()) < 1e-7:
+			continue
+		if not _tris.has(mi.mesh):
+			_tris[mi.mesh] = mi.mesh.generate_triangle_mesh()
+		if _tris[mi.mesh] != null:
+			out.append([mi, _tris[mi.mesh], big])
+	return out
+
+
+## Seen through: anything that sets its alpha and does not cut by it.
+var _glass := {}
+
+
+func _glassy(sh: Shader) -> bool:
+	if not _glass.has(sh):
+		var code := sh.code
+		_glass[sh] = "blend_add" in code or RegEx.create_from_string("\\bALPHA\\s*[*]?=").search(code) != null and not "ALPHA_SCISSOR" in code
+	return _glass[sh]
+
+
+## Where she is drawn (on a spout, in a swing), not where she is kept.
+func _drawn_at(it: Node3D) -> Vector3:
+	var v: Variant = it.get(&"visuals") if it == pony or it == player else null
+	return (v as Node3D).global_position if v is Node3D else it.global_position
+
+
+## Your own camera, near enough: behind you, turned by the game (frame_point) or by you to what you are after, no faster than a
+## hand turns it.
+var _lens_yaw := 0.0
+
+
+func _behind_you(delta: float, eyes: Vector3) -> void:
+	var p := _drawn_at(player)
+	var to := rig.turned_to if rig.turned_to != Vector3.INF else eyes
+	rig.turned_to = Vector3.INF
+	var want := _yaw
+	if to != Vector3.INF and CharGame.flat(to, p) > 0.4:
+		want = atan2(p.x - to.x, p.z - to.z)
+	_lens_yaw = rotate_toward(_lens_yaw, want, delta * maxf(1.0, absf(angle_difference(_lens_yaw, want)) * 4.0))
+	var back := Vector3(sin(_lens_yaw), 0, cos(_lens_yaw))
+	cam.global_position = p + back * (4.6 + rig.back) + Vector3(0, 2.2 + rig.back * 0.35, 0)
+	cam.look_at(p + Vector3(0, 1.1, 0) - back * 3.0, Vector3.UP)
+	_pulled_in()
+
+
+## Your own camera comes nearer when something solid is behind you (actors/player/camera_rig.gd).
+func _pulled_in() -> void:
+	var head := _drawn_at(player) + Vector3(0, 1.2, 0)
+	var q := PhysicsRayQueryParameters3D.create(head, cam.global_position, 1 | CollisionLayers.CANOPY)
+	q.exclude = [player.get_rid(), pony.get_rid()]
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		cam.global_position = head.lerp(hit.position, 0.9)
+
+
+## What of its own stands between: a name, or "".
+func _before(things: Array, from: Vector3, to: Vector3, but: Node3D) -> String:
+	var d := from.distance_to(to)
+	if d < 1.2:
+		return ""
+	to = from.lerp(to, (d - 0.55) / d)
+	for th: Array in things:
+		var mi: MeshInstance3D = th[0]
+		if but != null and (mi == but or but.is_ancestor_of(mi)) or not (th[2] as AABB).intersects_segment(from, to):
+			continue
+		var inv := mi.global_transform.affine_inverse()
+		if not (th[1] as TriangleMesh).intersect_segment(inv * from, inv * to).is_empty():
+			var n: Node = mi
+			while n.get_parent() != game and n.scene_file_path == "":
+				n = n.get_parent()
+			return n.scene_file_path.get_file().get_basename() if n.scene_file_path != "" else String(n.name).rstrip("0123456789@") + " " + str(mi.mesh.get_class()) + " " + str(mi.get_active_material(0).resource_name if mi.get_active_material(0) != null else "")
+	return ""
+
+
+func _seen(id: StringName, turn: int) -> void:
+	seed(7)
+	_begin(id, turn)
+	await _frames(30)
+	await _game(id, turn)
+	var hid := {}
+	var clock := 0.0
+	var n := 0
+	while clock < 260.0 and not game.won:
+		await process_frame
+		clock += 1.0 / 60.0
+		_tick(1.0 / 60.0)
+		var b: Dictionary = game.bot(true) if game.phase == &"play" and not game.won else {}
+		_behind_you(1.0 / 60.0, b.get("eyes", b.get("look", Vector3.INF)))
+		n += 1
+		if n % SEEN_EVERY != 0 or game.phase != &"play" or game.won:
+			continue
+		var lens := root.get_camera_3d()
+		if lens == null:
+			continue
+		var from := lens.global_position
+		var things := _own_things()
+		# [who, the points of it (all hidden is hidden), itself]
+		var who := [["you", [Vector3(0, 0.6, 0), Vector3(0, 1.3, 0), Vector3(0, 1.75, 0)], player], ["her", [Vector3(0, 0.6, 0), Vector3(0, 1.3, 0), Vector3(0, 1.75, 0)], pony]]
+		for k in MATTERS:
+			var v: Variant = game.get(k) if k in game else null
+			if v is Node3D and is_instance_valid(v) and (v as Node3D).is_visible_in_tree():
+				who.append([String(k), [Vector3.ZERO, Vector3(0, 0.5, 0)], v])
+		var look: Vector3 = b.get("look", b.get("eyes", Vector3.INF))
+		if look != Vector3.INF:
+			who.append(["look", [look + Vector3(0, 0.4, 0), look + Vector3(0, 1.0, 0)], null])
+		# Half out of a picture the game itself has framed, while it is you who runs, is not seen either.
+		var go: Vector3 = b.get("to", Vector3.INF)
+		if lens != cam and player.is_visible_in_tree() and go != Vector3.INF and CharGame.flat(go, player.global_position) > 0.5:
+			var see := lens.unproject_position(_drawn_at(player) + Vector3(0, 0.9, 0)) / root.get_visible_rect().size
+			if lens.is_position_behind(_drawn_at(player)) or see.x < 0.05 or see.x > 0.95 or see.y < 0.05 or see.y > 0.93:
+				if not hid.has("you out"):
+					hid["you out"] = {"t": 0.0, "by": {}, "in": {}}
+				hid["you out"].t += SEEN_EVERY / 60.0
+				var pt := _part().left(40)
+				hid["you out"]["in"][pt] = snappedf(float(hid["you out"]["in"].get(pt, 0.0)) + SEEN_EVERY / 60.0, 0.01)
+		for w: Array in who:
+			var it: Node3D = w[2]
+			if it != null and not it.is_visible_in_tree():
+				continue
+			var by := ""
+			for off: Vector3 in w[1]:
+				var at := off if it == null else _drawn_at(it) + off
+				if not lens.is_position_in_frustum(at):
+					by = ""
+					break
+				by = _before(things, from, at, it)
+				if by == "":
+					break
+			if by != "":
+				var key := "%s%s" % [w[0], "" if lens == cam else " (its lens)"]
+				if not hid.has(key):
+					hid[key] = {"t": 0.0, "by": {}, "in": {}}
+				hid[key].t += SEEN_EVERY / 60.0
+				hid[key].by[by] = snappedf(float(hid[key].by.get(by, 0.0)) + SEEN_EVERY / 60.0, 0.01)
+				var p := _part().left(40)
+				hid[key]["in"][p] = snappedf(float(hid[key]["in"].get(p, 0.0)) + SEEN_EVERY / 60.0, 0.01)
+	var most := float(args.get("most", "1"))
+	var worst := 0.0
+	for k: String in hid:
+		worst = maxf(worst, hid[k].t)
+		# (A cut to something else for a moment is a story's right: out of the picture counts in one part of it.)
+		if k == "you out" and float((hid[k]["in"] as Dictionary).values().max()) <= most:
+			continue
+		if hid[k].t > most:
+			var known: String = FINE.get("%s %s" % [id, k if k == "you out" else k.get_slice(" ", 0)], "")
+			if known != "" and (hid[k].t < FINE_MOST or not game.won):
+				print("SEEN FINE %s %d %s: %.1f s, %s" % [id, turn, k, hid[k].t, known])
+				continue
+			bad += 1
+			print("SEEN BAD %s %d %s: hidden %.1f s by %s in %s" % [id, turn, k, hid[k].t, hid[k].by, hid[k]["in"]])
+	print("SEEN %s %d worst %.1f s of %.0f%s" % [id, turn, worst, clock, "" if game.won else " NOT WON"])
+	game.queue_free()
+	if is_instance_valid(pony):
+		pony.queue_free()
+	pony = null
+	_tris.clear()
 	await _frames(3)

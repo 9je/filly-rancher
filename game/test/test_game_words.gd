@@ -114,3 +114,42 @@ func test_the_ranch_asks_it_before_any_offer() -> void:
 	assert_gt(only, at)
 	assert_lt(only, src.find("tools.offer(", at))
 	assert_lt(only, src.find("act3.offer(", at))
+
+
+## Coco's tower of hats: you bow your head to her when she is won, and it goes with it (film, 2026-12-31).
+func test_the_hats_go_where_your_head_goes() -> void:
+	var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(you)
+	you.set_physics_process(false)
+	await wait_physics_frames(2)
+	var g: Node3D = (load("res://char_games/cocopommel.gd") as GDScript).new()
+	add_child_autofree(g)
+	g.set(&"player", you)
+	var hats: Array = g.get(&"hats")
+	for k in 3:
+		var n := Node3D.new()
+		g.add_child(n)
+		hats.append({"n": n, "k": k})
+	g.set(&"_on_you", 3)
+	g.call("outro_step", 0.016)
+	var stood: Vector3 = hats[0].n.global_position
+	assert_almost_eq(stood.y - you.global_position.y, 1.62, 0.25)
+	var sk: Skeleton3D = g.get(&"_your_sk")
+	assert_not_null(sk)
+	var head: int = g.get(&"_your_head")
+	var was := sk.get_bone_global_pose(head)
+	# Down and forward.
+	var fwd := (you.get(&"visuals") as Node3D).global_basis.z if you.get(&"visuals") != null else Vector3.BACK
+	var down := was.translated(sk.global_basis.inverse() * (fwd.normalized() * 0.3 + Vector3.DOWN * 0.5))
+	sk.set_bone_global_pose(head, down)
+	g.call("outro_step", 0.016)
+	assert_lt(hats[0].n.global_position.y, stood.y - 0.35)
+	assert_almost_eq((hats[0].n.global_position as Vector3).distance_to(stood), 0.58, 0.1)
+	assert_gt(hats[2].n.global_position.y, hats[0].n.global_position.y + 0.3, "still a tower")
+
+
+func test_her_scarf_goes_with_her_when_she_is_won() -> void:
+	var src := FileAccess.get_file_as_string("res://char_games/cocopommel.gd")
+	var at := src.find("func outro_step")
+	assert_gt(src.find("_wrap_neck()", at), at)
+	assert_gt(src.find("_tower()", at), at)

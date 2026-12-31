@@ -2625,6 +2625,21 @@ func solid(n: Node3D, inside := 0.8) -> Node3D:
 	return n
 
 
+## Solid to your camera and to nothing else: it comes in front of it, as it does of a wall, where it would have looked at the
+## back of it. lens_wall_on() while you play by it.
+func lens_wall(n: Node3D) -> StaticBody3D:
+	var before := get_child_count()
+	solid(n, 1.0)
+	var body := get_child(before) as StaticBody3D if get_child_count() > before else null
+	lens_wall_on(body, false)
+	return body
+
+
+func lens_wall_on(body: StaticBody3D, on: bool) -> void:
+	if body != null and (body.collision_layer != 0) != on:
+		body.collision_layer = CollisionLayers.CANOPY if on else 0
+
+
 ## The same, as a piece of another prop, `at` in its local metres.
 func part(id: StringName, parent: Node3D, at := Vector3.ZERO, size := 1.0) -> Node3D:
 	var n := GameProps.make(id)
