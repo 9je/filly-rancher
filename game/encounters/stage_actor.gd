@@ -448,6 +448,9 @@ static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
 ## times a second, round the camera, one of the two goes (_goes_first), and is back as soon as the other is gone.
 const NEAR_US := 80.0
 const BOTH_IN := 60.0
+## Farther apart than BOTH_IN and both still to be seen from where you are (Apple Bloom by her wagon and Apple Bloom on the green, 84 m): the
+## nearer one is the one, whoever she is, so that nopony goes from in front of you.
+const BOTH_SEEN := 2.0 * NEAR_US
 const LOOK_EVERY := 0.25
 ## She is meant to be seen twice: in a mirror (world/caves_story.gd). Or she is somepony else, painted on a body of
 ## that name (systems/pony_paint.gd says so).
@@ -472,7 +475,8 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 		var by: Variant = _doubles[i][1]
 		if is_instance_valid(gone):
 			if is_instance_valid(by) and not (by as Node).is_queued_for_deletion() and ((by as Node3D).is_visible_in_tree() or at_her_game(by)) \
-					and (by as Node3D).global_position.distance_to((gone as Node3D).global_position) < BOTH_IN * 1.2 \
+					and (by as Node3D).global_position.distance_to((gone as Node3D).global_position) < BOTH_SEEN * 1.2 \
+					and (gone as Node3D).global_position.distance_to(eye) < NEAR_US * 1.2 \
 					and not (playing and by is Pony) and not _goes_first(gone, by, eye, CLOSER):
 				continue
 			if gone is StageActor:
@@ -487,7 +491,7 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 		all.sort_custom(func(a: StageActor, b: StageActor) -> bool: return _goes_first(a, b, eye, 1.0))
 		# (Whoever has been put away for another says nothing here: she is not the one.)
 		for i in range(1, all.size()):
-			if (all[i] as Node3D).global_position.distance_to((all[0] as Node3D).global_position) < BOTH_IN and not _is_away(all[0]):
+			if (all[i] as Node3D).global_position.distance_to((all[0] as Node3D).global_position) < BOTH_SEEN and not _is_away(all[0]):
 				_out_of_the_way(all[i], all[0])
 	for n: Node in tree.get_nodes_in_group(&"pony_body"):
 		var p := n as Pony
@@ -496,7 +500,7 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 			continue
 		var all: Array = here.get(StringName(p.get_data().id), [])
 		for a: StageActor in all:
-			if p.global_position.distance_to(a.global_position) > BOTH_IN:
+			if p.global_position.distance_squared_to(eye) > NEAR_US * NEAR_US:
 				continue
 			if _goes_first(p, a, eye, 1.0):
 				if not playing:
@@ -512,7 +516,7 @@ const CLOSER := 0.8
 static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
 	var x := _rank(a)
 	var y := _rank(b)
-	if x != y:
+	if x != y and (maxi(x, y) == 3 or a.global_position.distance_to(b.global_position) < BOTH_IN):
 		return x > y
 	return a.global_position.distance_to(eye) < b.global_position.distance_to(eye) * by
 
@@ -543,6 +547,14 @@ static func _out_of_the_way(who: Node3D, by: Node3D) -> void:
 func _show_body(on: bool) -> void:
 	if body != null and is_instance_valid(body):
 		body.visible = on
+
+
+## Is she about herself, in the flesh, near `at`? Then a picture of her there (a seat in the stands) is one too many.
+static func about(tree: SceneTree, pony_id: StringName, at: Vector3, within := BOTH_SEEN) -> bool:
+	return tree.get_nodes_in_group(&"pony_body").any(func(n: Node) -> bool:
+		var p := n as Pony
+		return p != null and p.is_visible_in_tree() and not p.is_stock() and p.get_data() != null and StringName(p.get_data().id) == pony_id \
+			and p.global_position.distance_to(at) < within)
 
 
 ## Whose body this is a piece of: the pony (or Spike), or null for a piece of the world.

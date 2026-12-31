@@ -192,6 +192,29 @@ func test_whoever_you_come_up_to_is_there() -> void:
 	StageActor.one_each(get_tree(), Vector3.ZERO, false)
 
 
+## Apple Bloom by her wagon and Apple Bloom on the green, 90 m apart and you between them (the watch, 2026-12-31): one of her, the one
+## you are nearer to, and she never goes from in front of you for a story's sake.
+func test_one_of_her_from_wherever_you_look() -> void:
+	var wild := Penned.new()
+	wild.data_.id = &"applebloom"
+	add_child_autofree(wild)
+	wild.position.x = 90.0
+	var crew := _actor(&"applebloom", 0)
+	crew.add_to_group(StageActor.THE_ONE)
+	StageActor.one_each(get_tree(), Vector3(30, 0, 0), false)
+	assert_true(crew.body.visible)
+	assert_false(wild.visible, "nor on the green")
+	StageActor.one_each(get_tree(), Vector3(65, 0, 0), false)
+	assert_true(wild.visible, "you have come up to her")
+	assert_false(crew.body.visible)
+	StageActor.one_each(get_tree(), Vector3(-60, 0, 0), false)
+	assert_true(crew.body.visible)
+	assert_true(wild.visible, "too far off to be seen")
+	assert_true(StageActor.about(get_tree(), &"applebloom", Vector3.ZERO), "and her seat in the stands is empty")
+	assert_false(StageActor.about(get_tree(), &"lyra", Vector3.ZERO))
+	crew.free()
+
+
 ## The one behind you is the one you see; in a film the story's own is.
 func test_the_one_you_lead_home_is_the_one() -> void:
 	var hers := Penned.new()
