@@ -1208,8 +1208,9 @@ func _solid_hill(mi: MeshInstance3D) -> void:
 ## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the
 ## homestead stands there, so the triangles over a clearing are taken out. So are those over the
 ## river's south bank (docs/MAP_AUDIT.md M10): from there the lens looked up into the canopy's
-## black underside and its pale skirt.
-const CANOPY_CUTS := [Rect2(0.0, 95.0, 140.0, 30.0)]
+## black underside and its pale skirt. And the edge of it in the hill behind Winsome Falls: blue corners stuck out of the slope
+## (2026-12-31).
+const CANOPY_CUTS := [Rect2(0.0, 95.0, 140.0, 30.0), Rect2(122.0, 82.0, 46.0, 32.0)]
 
 
 static func _canopy_cut(x: float, z: float, canopy: bool) -> bool:
