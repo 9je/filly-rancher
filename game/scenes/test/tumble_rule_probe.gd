@@ -291,3 +291,56 @@ func _doors() -> void:
 			var card := String(ranch.get_node("HUD").call("prompt_text"))
 			cards[card] = int(cards.get(card, 0)) + 1
 		print("TRP ", JSON.stringify({"case": "doors", "at": e[0], "cards": cards, "news": people.call("has_news", &"tumble"), "others": (ranch.call("interaction_candidates") as Array).map(func(c: Dictionary) -> String: return "%s %.1f" % [c.kind, c.distance])}))
+
+
+## Right up to each of the town and to Tumble as E goes down, and how far their heads are in yours while they talk (what
+## systems/watch/rule_overlap.gd measures); and that she backs off at a walk.
+func _town() -> void:
+	var lap: GDScript = load("res://systems/watch/rule_overlap.gd")
+	for id: StringName in [&"fennel", &"bramble", &"tumble"]:
+		for gap: float in [0.85, 1.05, 1.3]:
+			var n: CharacterBody3D = people.call("npc", id)
+			if n == null or not n.is_visible_in_tree():
+				print("TRP town: no ", id)
+				break
+			var her: Vector3 = n.global_position
+			if id == &"tumble":
+				ranch.call("_place_player", _ground(-20, -96) + Vector3(0, 0.1, 0), 0.0)
+				her = _ground(-18, -96)
+				_set_her(her)
+			else:
+				# You stand before her till she has turned to you.
+				var off: Vector3 = _ground(her.x + 2.2, her.z)
+				ranch.call("_place_player", off + Vector3(0, 0.1, 0), PI * 0.5)
+			await _wait(1.5)
+			her = n.global_position
+			var way := ((player.global_position - her) * Vector3(1, 0, 1)).normalized()
+			ranch.call("_place_player", _ground(her.x + way.x * gap, her.z + way.z * gap) + Vector3(0, 0.05, 0), atan2(way.x, way.z))
+			people.call("talk", String(id))
+			var early := -INF
+			var late := -INF
+			var fast := 0.0
+			var was := n.global_position
+			for i in 180:
+				await physics_frame
+				fast = maxf(fast, n.global_position.distance_to(was) / DT)
+				was = n.global_position
+				var a: Object = lap.Bodies.one(_drawn(player))
+				var b: Object = lap.Bodies.one(_drawn(n))
+				if a != null and b != null and i > 5:
+					var d := float(lap.deep(a, b)[0])
+					if i < 60:
+						early = maxf(early, d)
+					else:
+						late = maxf(late, d)
+			print("TRP ", JSON.stringify({"case": "town", "id": id, "gap": gap, "talks": people.call("is_talking"), "ends": snappedf(Vector2(n.global_position.x - player.global_position.x, n.global_position.z - player.global_position.z).length(), 0.01),
+				"deep_1st_s": snappedf(early, 0.01), "deep_after": snappedf(late, 0.01), "fastest": snappedf(fast, 0.01)}))
+			people.call("_on_finished", &"")
+			await _wait(0.3)
+
+
+func _drawn(who: Node3D) -> Node3D:
+	for b: Node in get_nodes_in_group(&"pony_body_drawn") + get_nodes_in_group((load("res://actors/pony/pony_visuals.gd") as GDScript).get_script_constant_map().get("DRAWN", &"x")):
+		if who.is_ancestor_of(b):
+			return b as Node3D
+	return null

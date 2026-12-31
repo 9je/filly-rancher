@@ -505,6 +505,35 @@ var _rescue_check := 0.5
 var hold_still := false
 
 
+## Two heads and a hand's breadth between them; and once she has it she does not creep.
+const TALK_APART := 1.85
+const TALK_SLACK := 0.12
+var _stepping_back := false
+
+
+func _talk_room() -> Vector3:
+	if watch == null or not is_instance_valid(watch):
+		return Vector3.ZERO
+	var away := _flat(global_position - watch.global_position)
+	var short := TALK_APART - away.length()
+	_stepping_back = short > (0.02 if _stepping_back else TALK_SLACK) and absf(global_position.y - watch.global_position.y) < 1.5
+	if not _stepping_back or away.length() < 0.01:
+		return Vector3.ZERO
+	# (With a wall at her back, or a drop, along it.)
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var way := away.normalized().rotated(Vector3.UP, turn)
+		var room := 0.6 + short
+		if _ray_room(space, global_position + Vector3.UP * 0.8, way, room) >= room and _floor_at(space, global_position + way * (0.3 + short)):
+			return way * clampf(short * 4.0, 0.3, 1.2)
+	return Vector3.ZERO
+
+
+func _floor_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.6, collision_mask, [get_rid()])
+	return not space.intersect_ray(q).is_empty()
+
+
 ## FELL THROUGH THE WORLD (naive run 2026-12-18, seed 3: a townspony dropped through a gap in
 ## the valley mesh, and the compass to her read 118 km by the time she was needed). Below this
 ## she is set back on the ground at her spot (or, following, beside who she follows).
@@ -590,8 +619,9 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	if hold_still:
-		# In a conversation: nothing moves her (see hold_still).
-		desired = Vector3.ZERO
+		# In a conversation: nothing moves her (see hold_still), but for a step back at its start when you came up so close that her
+		# head was in yours (rule_overlap.gd, 2026-12-31).
+		desired = _talk_room()
 	# Quick off the mark when she is keeping up with somepony fast.
 	var accel := maxf(ACCEL, desired.length() * 3.0)
 	var h := Vector3(velocity.x, 0, velocity.z)
@@ -611,7 +641,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
 		_settled_at = global_position
-	_turn(desired, delta)
+	# (She backs off with her eyes on you.)
+	_turn(Vector3.ZERO if hold_still else desired, delta)
 	_animate()
 
 
