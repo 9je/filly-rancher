@@ -2384,12 +2384,18 @@ func face(direction: Vector3) -> void:
 	_visual_yaw = atan2(-direction.x, -direction.z)
 	visuals.rotation.y = _visual_yaw
 	_turned_at = Engine.get_physics_frames()
+	# (Turned to you, she goes on looking at you.)
+	if _player != null and is_instance_valid(_player):
+		var you := _player.global_position - global_position
+		if absf(angle_difference(_visual_yaw, atan2(-you.x, -you.z))) < 0.35:
+			_turned_at = -1000
 
 
 ## WHO TURNS HER HAS THE SAY while they go on doing it. Nurse Redheart's game turned her to the patient every frame and she turned
 ## herself back to you every tick: to and fro without end (the watch, days 2 and 9, 2026-12-31; "ponies shaking back and forth").
+## Applejack's does it with each apple she kicks, near half a second apart: so it is till she moves, or two seconds without another word.
 var _turned_at := -1000
-const TURNED_TICKS := 6
+const TURNED_TICKS := 120
 
 
 ## Whether her last turn was held by BodySpace.turn_allowed (a neighbour in the way).

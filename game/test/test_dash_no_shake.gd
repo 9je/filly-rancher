@@ -179,3 +179,35 @@ func test_sent_again_and_again_to_a_place_that_is_taken() -> void:
 	gut.p("AGAIN %s" % [worst])
 	for k: String in worst:
 		assert_lt(int(worst[k]), Rule.SHAKES, "%s: %d times to and fro" % [k, worst[k]])
+
+
+## Applejack, 2026-12-31 (days 5 and 9, her_shakes.gd): her game turns her to the tree with each apple she kicks, 27 ticks apart, and in
+## between she turned herself back to you. Turned to you, she goes on following you with her eyes.
+func test_turned_by_her_game_now_and_then_she_stays_turned() -> void:
+	_floor()
+	var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(you)
+	you.global_position = Vector3(4, 0.05, 0)
+	var p: Pony = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+	p.setup(load("res://data/ponies/applejack.tres"))
+	add_child_autofree(p)
+	p.position = Vector3(0, 0.05, 0)
+	p.scene_hold = true
+	p.trust_engaged = true
+	await wait_physics_frames(5)
+	p.set(&"_player", you)
+	var tree := Vector3(2, 0, 2)
+	var off := 0.0
+	for i in 190:
+		if i % 27 == 0:
+			p.face(tree)
+		await get_tree().physics_frame
+		off = maxf(off, absf(angle_difference(p.visuals.rotation.y, atan2(-tree.x, -tree.z))))
+	gut.p("KICKS %.2f rad off the tree at the most" % off)
+	assert_lt(off, 0.05, "she stays turned to the tree")
+	p.face(you.global_position - p.global_position)
+	for i in 60:
+		you.global_position = Vector3(4, 0.05, i * 0.05)
+		await get_tree().physics_frame
+	var way := you.global_position - p.global_position
+	assert_lt(absf(angle_difference(p.visuals.rotation.y, atan2(-way.x, -way.z))), 0.25, "turned to you, she goes on looking at you")
