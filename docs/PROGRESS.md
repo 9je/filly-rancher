@@ -13,9 +13,10 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
 | soak | sky, wt31-soak | tools/soak*.sh, tools/night*.sh, tools/gate/soak.gd |
 | ponies (rules 2, 8) | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled; actors/pony/*, world/spawner.gd, world/herd.gd, pen code |
-| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, systems/open_ground, world/hunt.gd, encounters |
+| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
 | scenes, stuck, pause (5, 7, 11) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, story_calendar, human pauses |
 | frames, low preset, friend log (4) | films, wt31-low | rule_frame; systems/auto_quality, perf_log, render_budget, graphics settings |
+| words: what each game wants of you (1) | words, wt31-words | char_games/<pony>.gd, all but char_game.gd and where a game is set down |
 | smash | wild, wt31-smash | the barrels and crates it is building |
 | dragon, Cloudsdale, Appleloosa | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar |
 

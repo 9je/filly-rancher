@@ -10,8 +10,9 @@ extends Node3D
 ##      gallops to you, laps you, bows, creeps up shyly...), OUTRO seconds; she follows you.
 ## 20 to 40 seconds. Failing is soft: fail() counts a miss, plays a small "aw", and calls
 ## reset_round() at once: no fail screen, no penalty. Past `timeout` make_easier() runs once.
-## NO TEXT: no hints, no instructions. say() is one short bark (<= 32 chars) in her bubble,
-## flavor only; marker() paints a soft pool of light on the ground where to go (a decal: it
+## ONE LINE SAYS WHAT TO DO: task(), up to 6 words, in the one place at the top of the screen, a line for each part of the
+## game (owner 2026-12-31: "Unclear what to do or how things work" is the thing they had to say most often; this was NO TEXT
+## till then). say() is one short bark (<= 32 chars) in her bubble, flavor only; marker() paints a soft pool of light on the ground where to go (a decal: it
 ## lies on the grass and slope, never floats or sinks; playtest 2026-12-20 M10). The game must
 ## read with every word hidden.
 ## Lifecycle: the host adds the game under the world, sets pony/player/world, calls begin(),
@@ -237,6 +238,12 @@ func demo_reset() -> void:
 
 
 ## Shown again without the full show (replayable false): she looks at you, nods, her line.
+## What you do right now, in up to six plain words, by the part the game is in: "Stand still when she looks". An E in it is drawn
+## as the key. Empty: nothing is shown. test_game_tasks.gd asks every game for one.
+func task() -> String:
+	return ""
+
+
 func remind() -> void:
 	pony_face(player.global_position)
 	pony_act(&"nod")

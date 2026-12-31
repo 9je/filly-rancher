@@ -15890,8 +15890,9 @@ func _update_guide(delta: float) -> void:
 	_note_place(there)
 	var away := there != null
 	# (Nor through a slumber party: world/home_slumber.gd.)
-	_guide_trail.visible = not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
+	_guide_trail.visible = _game_on() == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
+	_show_task()
 	_guide_t -= delta
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
@@ -15905,7 +15906,8 @@ func _update_guide(delta: float) -> void:
 		_guide_goal = goal if place[0] != null else &""
 		_guide_node = Alive.or_null(place[0]) as Node3D
 		if compass != null:
-			compass.call("set_goal", _guide_node, int(place[1]))
+			# (Not while you play somepony's game: the arrow pulled you out of it. A stranger to the game, 2026-12-31.)
+			compass.call("set_goal", _guide_node if _game_on() == null else null, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
 			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
@@ -15954,6 +15956,43 @@ func _update_guide(delta: float) -> void:
 	var target := guide_target()
 	_guide_trail.point(player.global_position,
 		walkable_aim(player.global_position, target.global_position) if target != null else Vector3.INF)
+
+
+## WHAT THIS PONY'S GAME WANTS OF YOU, while you play it (char_game.gd task(); owner 2026-12-31). Nowhere else: the valley's goals
+## live in the world ("not in a quest line", 2026-12-18).
+var _task_card: Control
+func _show_task() -> void:
+	if _task_card == null:
+		var hud := get_node_or_null(^"HUD")
+		if hud == null:
+			return
+		_task_card = (load("res://ui/task_card.gd") as GDScript).new()
+		_task_card.name = "TaskCard"
+		hud.add_child(_task_card)
+	var words := ""
+	var g := _game_on()
+	if g != null and not Cinematic.is_playing() and _no_other_menu_open():
+		words = String(g.call("task"))
+	_task_card.call("say", words)
+
+
+## The game you are in, shown or being played: the nearest there is.
+func _game_on() -> Node3D:
+	if hunt == null or not is_instance_valid(hunt) or hunt.encounters == null or not at_a_game():
+		return null
+	var best: Node3D = null
+	var near := 30.0
+	for g: Variant in (hunt.encounters.get("_games") as Dictionary).values():
+		if g == null or not is_instance_valid(g) or bool((g as Node).call("waiting")) or bool((g as Node).get(&"won")):
+			continue
+		var her: Variant = (g as Node).get(&"pony")
+		if not is_instance_valid(her):
+			continue
+		var d := player.global_position.distance_to((her as Node3D).global_position)
+		if d < near:
+			near = d
+			best = g
+	return best
 
 
 ## THROUGH THE GATE, NOT OVER THE FENCE (P8 S7, playtest 2026-11-08 item 27: "a sighting trail
