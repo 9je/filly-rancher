@@ -1,0 +1,486 @@
+extends "res://systems/watch/rule.gd"
+## EVERY PONY A WHOLE PONY (docs/REPEATS.md 8: "Every pony model sane: upright, bones within limits, eyes and tail attached"). One body a
+## frame, in turn, as it is DRAWN: after everything that lies over her clip (hooves, face, hair, a scene's own pose) has had its say,
+## which is only so while her skeleton says skeleton_updated. A clip she lies, sits, sleeps, rears or jumps in is allowed what that takes
+## and no more. The numbers are what the clips themselves do on twelve models (2026-12-31), and a good half on top.
+const Bodies := preload("res://systems/watch/pony_bodies.gd")
+const Wings := preload("res://actors/pony/pony_wings.gd")
+
+const WITHIN := 45.0
+const LOW: Array[StringName] = [&"lie", &"sleep"]
+const SAT: Array[StringName] = [&"sit", &"cower"]
+const UP: Array[StringName] = [&"rear", &"jump", &"hop", &"struggle", &"startle"]
+const GAITS: Array[StringName] = [&"amble", &"walk", &"trot", &"fast_trot", &"gallop", &"sprint", &"halt", &"hop", &"jump"]
+const HEAD_GOES: Array[StringName] = [&"shake", &"nod", &"laugh", &"talk", &"startle", &"struggle", &"graze"]
+## Degrees. How far her barrel may lean to a side, ever; nose up or down as she stands or goes; and as she rears, sits or leaps.
+const ROLL := 28.0
+const PITCH := 32.0
+const PITCH_MORE := 62.0
+const NECK := 60.0
+const HEAD := 100.0
+const LEG := 115.0
+## Meters: a knee or hock bent the other way; a part off its place; under the floor; above it.
+const BENT_WRONG := 0.05
+const OFF_PLACE := 0.09
+const SUNK := 0.22
+const FLOATS := 0.35
+## Turns to and fro within SHAKE_IN seconds.
+const SHAKES := 9
+const SHAKE_IN := 1.5
+
+var _t := 0.0
+var _turn := 0
+var _asked: Array = []
+## What was found, for the next look: [what, where, more].
+var _found: Array = []
+## body id + what -> [since, last seen]: one is looked at once a second or so, so what must have held is counted here.
+var _held := {}
+## body id -> how it has turned and moved: [yaw, sign, times, at, way, times].
+var _ways := {}
+## Everypony near, as of the last round.
+var _all: Array[Bodies.One] = []
+var _near: Bodies.One
+var _near_way := {}
+var _you: Bodies.One
+var _tail_was := Vector3.INF
+var _tail_jumps: Array = []
+## Microseconds spent in the skeletons' own turn, which watch.gd does not see.
+var late_us := 0
+
+
+func called() -> String:
+	return "body"
+
+
+func look(dt: float) -> void:
+	_t += dt
+	for f: Array in _found:
+		watch.bad(self, f[0], f[1], f[2])
+	_found.clear()
+	if player == null or not player.is_inside_tree():
+		return
+	if _turn >= _all.size():
+		_turn = 0
+		_all = Bodies.shown(player.get_tree(), player.global_position, WITHIN)
+		_follow()
+	_shaking()
+	if _turn < _all.size():
+		var o := _all[_turn]
+		_turn += 1
+		if o.alive():
+			_ask(o)
+
+
+## Look at her when her pose is whole: at the end of this frame. (One who is not posed, far off or behind you, never answers.)
+func _ask(o: Bodies.One) -> void:
+	if not _asked.is_empty():
+		if is_instance_valid(_asked[0]) and (_asked[0] as Skeleton3D).skeleton_updated.is_connected(_asked[1]):
+			(_asked[0] as Skeleton3D).skeleton_updated.disconnect(_asked[1])
+	var c := _seen.bind(o)
+	_asked = [o.sk, c]
+	o.sk.skeleton_updated.connect(c, CONNECT_ONE_SHOT)
+
+
+func _seen(o: Bodies.One) -> void:
+	_asked = []
+	var t0 := Time.get_ticks_usec()
+	Bodies.name_of(o)
+	var out := faults(o)
+	out.append_array(floor_faults(o))
+	for f: Array in out:
+		var hold: float = f[2]
+		var k := "%d %s" % [o.body.get_instance_id(), f[0]]
+		var h: Array = _held.get(k, [_t, _t])
+		if _t - float(h[1]) > 2.5:
+			h = [_t, _t]
+		h[1] = _t
+		_held[k] = h
+		if _t - float(h[0]) >= hold:
+			var more: Dictionary = f[1]
+			more["kind"] = o.kind
+			more["clip"] = o.clip()
+			more["is"] = o.body.get_meta(&"whose_body", &"")
+			_found.append(["%s: %s" % [o.called(), f[0]], o.body.global_position, more])
+	if _held.size() > 200:
+		_held = {}
+	late_us += Time.get_ticks_usec() - t0
+
+
+## Everything wrong with her as she is posed now: [what, {numbers}, seconds it must have been so]. (Asked inside skeleton_updated.)
+static func faults(o: Bodies.One) -> Array:
+	var out: Array = []
+	var sk := o.sk
+	var clip := o.clip()
+	if not o.body.global_transform.is_finite():
+		return [["no place", {}, 0.0]]
+	for i in sk.get_bone_count():
+		if not sk.get_bone_pose(i).is_finite():
+			return [["bone gone", {"bone": sk.get_bone_name(i)}, 0.0]]
+	var hip := turned(sk, o.hip)
+	var chest := turned(sk, o.chest)
+	var neck := turned(sk, o.neck)
+	var head := turned(sk, o.head)
+	var flying := in_the_air(o)
+	# HER BARREL: which way is up for it, in the world.
+	var world := sk.global_basis.orthonormalized()
+	for part: Array in [["hips", hip], ["chest", chest]]:
+		var b: Basis = world * (part[1] as Basis)
+		var roll := absf(rad_to_deg(asin(clampf(b.x.y, -1.0, 1.0))))
+		var pitch := absf(rad_to_deg(asin(clampf(b.z.y, -1.0, 1.0))))
+		if b.y.y < 0.0:
+			out.append(["upside down", {"part": part[0]}, 0.3])
+			break
+		if roll > ROLL:
+			out.append(["on her side", {"part": part[0], "deg": int(roll)}, 0.3])
+			break
+		if pitch > (PITCH_MORE if clip in UP or clip in SAT or flying else PITCH) and not posed(sk):
+			out.append(["pitched", {"part": part[0], "deg": int(pitch), "nose": "up" if b.z.y > 0.0 else "down"}, 0.3])
+			break
+	# HER NECK AND HEAD, on the body they grow from.
+	var a := rad_to_deg((chest.inverse() * neck).get_rotation_quaternion().get_angle())
+	if a > NECK:
+		out.append(["neck twisted", {"deg": int(a)}, 0.0])
+	a = rad_to_deg((chest.inverse() * head).get_rotation_quaternion().get_angle())
+	if a > HEAD:
+		out.append(["head twisted", {"deg": int(a)}, 0.0])
+	# HER LEGS (tucked under her as she lies or sits, or flying, they go where they go).
+	if not clip in LOW and not clip in SAT and not flying and not posed(sk):
+		for i in o.legs.size():
+			var l: Array = o.legs[i]
+			var u := sk.get_bone_global_pose(l[0]).origin
+			var h := sk.get_bone_global_pose(l[2]).origin - u
+			var m := sk.get_bone_global_pose(l[1]).origin - u
+			var in_her := (chest if i < 2 else hip).inverse()
+			var way := in_her * h
+			var leg := "%s %s" % ["left" if i % 2 == 0 else "right", "foreleg" if i < 2 else "hind leg"]
+			if rad_to_deg(way.angle_to(Vector3.DOWN)) > LEG:
+				out.append(["leg the wrong way", {"leg": leg, "deg": int(rad_to_deg(way.angle_to(Vector3.DOWN)))}, 0.0])
+			var bend := in_her * (m - h.normalized() * m.dot(h.normalized()))
+			if bend.z > BENT_WRONG:
+				out.append(["leg bent backward", {"leg": leg, "m": snappedf(bend.z, 0.01)}, 0.0])
+	# HER BONES ARE THE SIZE THEY ARE (a filly's head is bigger: filly_build.gd).
+	for b: int in [o.hip, o.chest, o.neck, o.head] + (o.legs.reduce(func(all: Array, l: Array) -> Array: return all + l, []) as Array):
+		var s := sk.get_bone_pose_scale(b)
+		var was := sk.get_bone_rest(b).basis.get_scale()
+		var most := 1.25 if b == o.head else 1.06
+		if maxf(maxf(s.x / was.x, s.y / was.y), s.z / was.z) > most or minf(minf(s.x / was.x, s.y / was.y), s.z / was.z) < 0.94:
+			out.append(["bone the wrong size", {"bone": sk.get_bone_name(b), "size": str(s.snapped(Vector3.ONE * 0.01))}, 0.3])
+			break
+	# EYES AND TAIL WHERE THEY GROW.
+	for n: String in ["LeftEye", "RightEye", "IK_Eye.L", "IK_Eye.R"]:
+		var e := sk.find_bone(n)
+		if e >= 0 and off_place(sk, e, o.head) > OFF_PLACE:
+			out.append(["eye off her head", {"m": snappedf(off_place(sk, e, o.head), 0.01)}, 0.0])
+			break
+	if o.tail >= 0 and off_place(sk, o.tail, o.hip) > OFF_PLACE:
+		out.append(["tail off", {"m": snappedf(off_place(sk, o.tail, o.hip), 0.01)}, 0.0])
+	out.append_array(parts(o))
+	return out
+
+
+## What she ought to have on, and has not.
+static func parts(o: Bodies.One) -> Array:
+	var out: Array = []
+	var want := {"body": false, "mane": false, "tail": false, "head": false}
+	var iris := [0, 0]
+	var folded := 0
+	var spread := 0
+	var has_wings := false
+	var horn := [0, 0]
+	for mi: MeshInstance3D in meshes(o):
+		if mi == null or not is_instance_valid(mi) or not o.body.is_ancestor_of(mi):
+			continue
+		var n := String(mi.name).to_lower()
+		var here := mi.visible and mi.mesh != null and mi.is_visible_in_tree() and absf(mi.global_basis.determinant()) > 0.001
+		if "_bodies_" in n or n.begins_with("base_body"):
+			want.body = want.body or here
+			want.head = want.head or here and n.begins_with("base_body")
+		elif "_heads_" in n:
+			want.head = want.head or here
+		elif "wing" in n:
+			has_wings = true
+			if here and ("closed" in n or "folded" in n):
+				folded += 1
+			elif here:
+				spread += 1
+		elif "horn" in n:
+			horn[0] += 1
+			horn[1] += int(here)
+		elif "tail" in n:
+			want.tail = want.tail or here
+		elif "mane" in n:
+			want.mane = want.mane or here
+		elif "hair" in n:
+			want.mane = want.mane or here
+			# (The Mane Six's rig: Rarity, Twilight and Fluttershy have both in one mesh.)
+			want.tail = want.tail or here and not n.begins_with("aj_") and n != "hair"
+		elif n.begins_with("base_iris"):
+			iris[0] += 1
+			iris[1] += int(here)
+			# In front of her: on the nose's side of the head.
+			var c := o.sk.global_transform.affine_inverse() * (mi.global_transform * mi.mesh.get_aabb().get_center())
+			var at := o.sk.get_bone_global_pose(o.head)
+			var rest := o.sk.get_bone_global_rest(o.head)
+			var fwd := turned(o.sk, o.head) * Vector3(0, 0, signf((o.sk.get_bone_global_rest(o.chest).origin - o.sk.get_bone_global_rest(o.hip).origin).z))
+			if here and (c - at.origin).dot(fwd) < 0.1 * at.basis.get_scale().y / maxf(0.01, rest.basis.get_scale().y):
+				out.append(["eye on the wrong side", {"mesh": mi.name}, 0.0])
+	# (Not a one of them drawn: she is put away whole, as in a camera's way.)
+	for k: String in want:
+		if not want[k] and want.values().has(true):
+			out.append(["no " + k, {}, 0.3])
+	# (Her eyes are shut: pony_acting.gd takes them off then.)
+	var acting := o.body.get_node_or_null(^"Acting")
+	if iris[1] < iris[0] and (acting == null or not bool(acting.get(&"_irises_hidden"))):
+		out.append(["no pupils", {}, 0.3])
+	if folded > 0 and spread > 0:
+		out.append(["two pairs of wings", {}, 0.0])
+	var race := race_of(o)
+	if has_wings and folded + spread == 0 and race == &"pegasus":
+		out.append(["no wings", {}, 0.3])
+	if horn[0] > 0 and horn[1] == 0 and race == &"unicorn":
+		out.append(["no horn", {}, 0.3])
+	return out
+
+
+## Her meshes, looked for once.
+static func meshes(o: Bodies.One) -> Array:
+	var n := o.sk.get_child_count() + o.body.get_child_count()
+	var had: Array = o.body.get_meta(&"watch_meshes", [-1, []])
+	if had[0] != n:
+		had = [n, o.body.find_children("*", "MeshInstance3D", true, false)]
+		o.body.set_meta(&"watch_meshes", had)
+	return had[1]
+
+
+## What she is: a drifter by her look, somepony with a name by her model.
+static func race_of(o: Bodies.One) -> StringName:
+	if o.kind == &"pony" and (o.owner as Pony).is_stock():
+		return (o.owner as Pony).look().race
+	if o.kind == &"npc" or o.kind == &"you" or o.id == &"":
+		return &""
+	var path := ""
+	if o.kind == &"pony" or o.kind == &"actor" or o.kind == &"prop":
+		path = "res://data/ponies/%s.tres" % o.id
+	var d := load(path) as PonyData if ResourceLoader.exists(path) else null
+	if d == null or not d.look.is_empty():
+		return &""
+	return StringName(DonorTable.load_table().find(StringName(d.model_path.get_file().get_basename())).get("race", ""))
+
+
+## Under the floor, or over it with nothing under her.
+func floor_faults(o: Bodies.One) -> Array:
+	var clip := o.clip()
+	var sk := o.sk
+	if in_the_air(o) or clip in UP or o.legs.size() < 4:
+		return []
+	var low := INF
+	for l: Array in o.legs:
+		low = minf(low, o.at(l[2]).y - (sk.get_bone_global_rest(l[2]).origin.y + tall(o)) * o.size())
+	var hip := o.at(o.hip)
+	var space := o.body.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(hip, hip + Vector3.DOWN * 8.0)
+	var out: Array[RID] = []
+	var ground := -INF
+	var on := ""
+	for i in 5:
+		q.exclude = out
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if hit.collider is CharacterBody3D or hit.collider is RigidBody3D:
+			out.append(hit.rid)
+			continue
+		ground = (hit.position as Vector3).y
+		on = String((hit.collider as Node).name)
+		break
+	var gap := low - ground
+	if ground == -INF:
+		var grass := float(Pony.ground_height.call(hip.x, hip.z)) if Pony.ground_height.is_valid() else -INF
+		if grass > hip.y and grass - hip.y < 2.5:
+			return [["under the ground", {"m": snappedf(grass - low, 0.01)}, 0.5]]
+		return []
+	if gap > FLOATS and not _on_something(o, low):
+		return [["floats", {"m": snappedf(gap, 0.01), "over": on}, 1.0]]
+	if gap < -SUNK and not clip in LOW and not clip in SAT:
+		return [["sunk", {"m": snappedf(-gap, 0.01), "in": on}, 0.5]]
+	return []
+
+
+## A cart, a bed, a box of the scene she is in: they are drawn, and have nothing a ray could meet. Asked only of one who seems to float.
+func _on_something(o: Bodies.One, low: float) -> bool:
+	var roots: Array = []
+	if o.kind == &"actor" and o.owner.get_parent() != null:
+		roots.append(o.owner.get_parent())
+	var hunt: Variant = ranch.get("hunt")
+	var enc: Variant = hunt.get("encounters") if is_instance_valid(hunt) else null
+	if is_instance_valid(enc) and (enc as Node).get("_games") is Dictionary:
+		roots.append_array(((enc as Node).get("_games") as Dictionary).values().filter(func(g: Variant) -> bool:
+			return is_instance_valid(g) and is_same((g as Node).get("pony"), o.owner)))
+	for f: String in ["pen_habits", "pen_moments"]:
+		if ranch.has_method(f) and o.kind == &"pony":
+			roots.append(ranch.call(f))
+	var under := Vector3(o.at(o.hip).x, low - 0.12, o.at(o.hip).z)
+	for by: Variant in roots:
+		if not is_instance_valid(by):
+			continue
+		for mi: MeshInstance3D in (by as Node).find_children("*", "MeshInstance3D", true, false):
+			if o.owner.is_ancestor_of(mi) or mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			var box := mi.global_transform * mi.mesh.get_aabb()
+			if box.size.length() < 12.0 and box.grow(0.12).has_point(under):
+				return true
+	return false
+
+
+## Mane Allgood's tall hooves: her foot's bone stands this much higher than it was drawn.
+static func tall(o: Bodies.One) -> float:
+	if not o.body.has_meta(&"watch_tall"):
+		o.body.set_meta(&"watch_tall", 0.24 if String(o.body.scene_file_path).contains("allgood") else 0.0)
+	return o.body.get_meta(&"watch_tall")
+
+
+## On her wings, or held up by something that says so.
+static func in_the_air(o: Bodies.One) -> bool:
+	var f := o.sk.get_node_or_null(^"Flight")
+	if f != null and float(f.get(&"amount")) > 0.02:
+		return true
+	if o.sk.has_node(^"BatHang"):
+		return true
+	if o.kind == &"you":
+		return not (o.owner as CharacterBody3D).is_on_floor() or o.owner.get(&"carried") != Vector3.INF
+	if o.kind == &"pony":
+		return int(o.owner.get(&"state")) == Pony.State.HELD or not (o.owner as CharacterBody3D).is_on_floor() and absf((o.owner as CharacterBody3D).velocity.y) > 0.5
+	return false
+
+
+## A scene has laid a pose of its own over her: on a chair, a kick, on her back in the hay (world/chair_sit.gd, encounters/*_pose.gd).
+const POSES: Array[NodePath] = [^"ChairSit", ^"BuckPose", ^"FlyPose", ^"SplatPose", ^"SwoonPose", ^"CelloPlay"]
+
+
+static func posed(sk: Skeleton3D) -> bool:
+	return POSES.any(func(p: NodePath) -> bool: return sk.has_node(p))
+
+
+static func turned(sk: Skeleton3D, bone: int) -> Basis:
+	return sk.get_bone_global_pose(bone).basis.orthonormalized() * sk.get_bone_global_rest(bone).basis.orthonormalized().inverse()
+
+
+## How far `bone` is from where it grows on `on`.
+static func off_place(sk: Skeleton3D, bone: int, on: int) -> float:
+	var was := sk.get_bone_global_rest(on).affine_inverse() * sk.get_bone_global_rest(bone).origin
+	return (sk.get_bone_global_pose(on) * was).distance_to(sk.get_bone_global_pose(bone).origin)
+
+
+# --- to and fro -------------------------------------------------------------------------------------------------------
+
+## The one nearest you, and your own tail, are looked at every frame.
+func _follow() -> void:
+	var best := 11.0 * 11.0
+	var near: Bodies.One = null
+	var you: Bodies.One = null
+	for o in _all:
+		if o.kind == &"you":
+			you = o
+			continue
+		var d := o.body.global_position.distance_squared_to(player.global_position)
+		if d < best:
+			best = d
+			near = o
+	if near != _near:
+		if _near != null and is_instance_valid(_near.sk) and _near.sk.skeleton_updated.is_connected(_head_goes):
+			_near.sk.skeleton_updated.disconnect(_head_goes)
+		_near = near
+		_near_way = {}
+		if near != null:
+			near.sk.skeleton_updated.connect(_head_goes)
+	if you != _you:
+		if _you != null and is_instance_valid(_you.sk) and _you.sk.skeleton_updated.is_connected(_tail_goes):
+			_you.sk.skeleton_updated.disconnect(_tail_goes)
+		_you = you
+		_tail_was = Vector3.INF
+		if you != null:
+			you.sk.skeleton_updated.connect(_tail_goes)
+
+
+## A turn or a step one way and back again, over and over.
+func _shaking() -> void:
+	for o in _all:
+		if not is_instance_valid(o.body):
+			continue
+		# (You, going: to and fro is how you steer.)
+		if o.kind == &"you" and (o.owner as CharacterBody3D).velocity.length() > 1.0:
+			_ways.erase(o.body.get_instance_id())
+			continue
+		var id := o.body.get_instance_id()
+		var w: Dictionary = _ways.get(id, {})
+		if w.is_empty():
+			_ways[id] = w
+		var g := o.body.global_transform
+		var n := _to_and_fro(w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true)
+		n = maxi(n, _to_and_fro(w, "x", g.origin.x, 0.004, false))
+		n = maxi(n, _to_and_fro(w, "z", g.origin.z, 0.004, false))
+		if n >= SHAKES:
+			watch.bad(self, "%s: shakes" % o.called(), g.origin, {"times": n, "kind": o.kind, "clip": o.clip(), "state": str(o.owner.get("state"))})
+	if _ways.size() > 120:
+		_ways = {}
+
+
+## How often `v` has gone back on itself lately, by more than `least` each time.
+func _to_and_fro(w: Dictionary, k: String, v: float, least: float, angle: bool) -> int:
+	if not w.has(k):
+		w[k] = [v, 0.0, []]
+		return 0
+	var s: Array = w[k]
+	var by := angle_difference(s[0], v) if angle else v - float(s[0])
+	s[0] = v
+	var times: Array = s[2]
+	if absf(by) > least and absf(by) < 1.0:
+		if s[1] != 0.0 and signf(by) != s[1]:
+			times.append(_t)
+		s[1] = signf(by)
+	while not times.is_empty() and _t - float(times[0]) > SHAKE_IN:
+		times.pop_front()
+	return times.size()
+
+
+func _head_goes() -> void:
+	if _near == null or not _near.alive() or _near.clip() in HEAD_GOES:
+		return
+	var t0 := Time.get_ticks_usec()
+	var way := (_near.sk.global_basis * _near.sk.get_bone_global_pose(_near.head).basis).orthonormalized() \
+		* _near.sk.get_bone_global_rest(_near.head).basis.orthonormalized().inverse()
+	var yaw := _to_and_fro(_near_way, "yaw", atan2(way.z.x, way.z.z), 0.02, true)
+	# (At a run it goes up and down with every stride: only of one who stands.)
+	var pitch := 0 if _near.clip() in GAITS else _to_and_fro(_near_way, "pitch", asin(clampf(way.z.y, -1, 1)), 0.02, true)
+	if maxi(yaw, pitch) >= SHAKES:
+		_found.append(["%s: head shakes" % _near.called(), _near.body.global_position, {"yaw": yaw, "pitch": pitch, "clip": _near.clip()}])
+	late_us += Time.get_ticks_usec() - t0
+
+
+## YOUR TAIL (2026-10-25, 11-10 and 12-24: "the tail glitches at a run and a jump"): its end goes a long way on you in one frame, or right
+## through you.
+const TAIL_JUMP := 0.22
+
+
+func _tail_goes() -> void:
+	if _you == null or not _you.alive() or _you.tail < 0:
+		return
+	var sk := _you.sk
+	if _tail_end < 0 or _tail_of != sk:
+		_tail_of = sk
+		_tail_end = _you.tail
+		for i in sk.get_bone_count():
+			if sk.get_bone_name(i).to_lower().contains("tail") and not sk.get_bone_name(i).begins_with("CON_") \
+					and sk.get_bone_global_rest(i).origin.distance_to(sk.get_bone_global_rest(_you.tail).origin) \
+					> sk.get_bone_global_rest(_tail_end).origin.distance_to(sk.get_bone_global_rest(_you.tail).origin):
+				_tail_end = i
+	var on := sk.get_bone_global_pose(_you.hip).orthonormalized().affine_inverse() * sk.get_bone_global_pose(_tail_end).origin
+	if _tail_was != Vector3.INF and on.distance_to(_tail_was) > TAIL_JUMP:
+		_tail_jumps.append(_t)
+		if _tail_jumps.size() > 2 and _t - float(_tail_jumps[-3]) < 1.0:
+			_found.append(["you: tail jumps", _you.body.global_position, {"m": snappedf(on.distance_to(_tail_was), 0.01), "clip": _you.clip()}])
+	_tail_was = on
+
+
+var _tail_end := -1
+var _tail_of: Skeleton3D
