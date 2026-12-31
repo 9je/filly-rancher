@@ -117,9 +117,11 @@ func _flags() -> Array:
 	return all.filter(func(f: Variant) -> bool: return ["gorge_", "beach_", "cider_", "vegas_"].any(func(p: String) -> bool: return str(f).begins_with(p)))
 
 
-## At the mail wall, the night it begins; from the barn first, where nothing may be shown.
+## At the mail wall, the night it begins; from the plaza first, where nothing may be shown.
 func _to_the_wall() -> void:
 	var fs: Object = ranch.call("first_sight")
+	# (On the plaza: her own barn is 24 m from that wall.)
+	ranch.call("_place_player", ranch.call("_ground_point", Vector3(-5.0, 0, -6.0)) + Vector3(0, 0.2, 0), 0.0)
 	if not await _until(func() -> bool: return int(fs.get("step")) == 1, 90.0):
 		_bad("no light at the wall: kind '%s'" % fs.call("kind"))
 	if await _until(func() -> bool: return Cinematic.is_playing(), 6.0):
@@ -224,8 +226,10 @@ func _brags() -> void:
 	if b.get("phase") == "nod" and float(b.get("_t")) > 0.5:
 		RI.release(&"interact")
 		await _tap(KEY_S)
-	else:
+	elif b.get("phase") == "brag":
 		RI.press(&"interact")
+	else:
+		RI.release(&"interact")
 
 
 func _come_back() -> void:

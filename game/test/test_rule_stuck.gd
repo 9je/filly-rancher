@@ -127,3 +127,15 @@ func test_a_way_out_of_a_pen_begins_at_its_gate() -> void:
 	assert_eq(Rule.starts_from(Vector3(30, 0, 1), [slot]), Vector3(30, 0, 1))
 	slot.pen = null
 	assert_eq(Rule.starts_from(Vector3(21, 0, 1), [slot]), Vector3(21, 0, 1))
+
+
+## Gladmane goes to and fro and brags for as long as she holds the button; lens and she stand still (Las Pegasus, 2026-12-31).
+func test_held_while_somepony_goes_about() -> void:
+	r.you.set_physics_process(false)
+	var him: Node3D = add_child_autofree(Node3D.new())
+	him.add_to_group(StageActor.CAST)
+	r.watch(Rule.new(), 60.0, func(t: float) -> void: him.position.x = 1.9 * sin(t * 0.6))
+	assert_eq(r.lines.said, [] as Array[String])
+	him.position.x = 300.0
+	r.watch(Rule.new(), 22.0, func(t: float) -> void: him.position.x = 300.0 + t)
+	assert_eq(r.lines.said, ["nothing goes on: she is held"] as Array[String], "far off is not here")

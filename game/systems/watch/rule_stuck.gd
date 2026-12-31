@@ -79,6 +79,11 @@ func _no_hold(c: Cinematic, still: bool, dt: float, fresh: bool) -> void:
 	if cam != null:
 		s += "|%s|%s" % [cam.global_position.snapped(Vector3.ONE * 0.1), cam.global_basis.z.snapped(Vector3.ONE * 0.05)]
 	s += "|%s" % player.global_position.snapped(Vector3.ONE * 0.2)
+	# (No film: somepony who goes about beside her is something going on.)
+	if c == null and not still:
+		for n: Node in player.get_tree().get_nodes_in_group(StageActor.CAST):
+			if n is Node3D and (n as Node3D).global_position.distance_squared_to(player.global_position) < 400.0:
+				s += "|%s" % (n as Node3D).global_position.snapped(Vector3.ONE * 0.5)
 	if s != _sig:
 		_sig = s
 		_sig_t = 0.0
