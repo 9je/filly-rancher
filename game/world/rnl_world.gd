@@ -577,12 +577,83 @@ func _build_props() -> void:
 	c = BootClock.lap("props place", c)
 	_dress(meshes, holder, solids)
 	c = BootClock.lap("props dressing", c)
+	_knolls(holder)
+	c = BootClock.lap("knolls", c)
 	_loose = false
 	for body: StaticBody3D in [solids, _trunk_body, _canopy_body, _backdrop_body]:
 		if body != null and body.get_parent() == null:
 			add_child(body)
 	c = BootClock.lap("props bodies join", c)
 	print("RNL_WORLD props=%d missing=%d seated=%d of %d" % [placements.size(), missing, _found.size(), _seats.size()])
+
+
+## A TREE ON A STEEP BANK STANDS ON A KNOLL (playtest 2026-12-24 P133, "weird cliffs"). Three hundred of them stand on the
+## green hills round the valley where nothing could: with one flat green behind and below it, a trunk's foot on such a
+## slope reads as hanging in the air. Each has a hump of meadow under it that runs out into the bank.
+## Where: world/data/valley_ledges.json, asked of the ground itself by scenes/test/ledge_probe.gd --fix.
+const LEDGES := "res://world/data/valley_ledges.json"
+const KNOLL_GREEN := Color(0.62, 0.86, 0.30)
+
+
+func _knolls(holder: Node3D) -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEDGES)) if FileAccess.file_exists(LEDGES) else null
+	if not d is Dictionary or not RnlLayout.active:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/toon.gdshader")
+	m.set_shader_parameter(&"albedo", KNOLL_GREEN)
+	m.set_shader_parameter(&"ground_var", GRASS_VAR)
+	m.set_shader_parameter(&"ground_tint", GRASS_TINT)
+	m.set_shader_parameter(&"ground_marks", GRASS_MARKS)
+	m.set_shader_parameter(&"grass_sheet", GRASS_SHEET)
+	m.set_shader_parameter(&"shadow_fill", GRASS_SHADOW_FILL)
+	grass_mats.append(m)
+	var mesh := _knoll_mesh()
+	mesh.surface_set_material(0, m)
+	var cells := {}
+	for q: Array in d.ledges:
+		var ck := Vector2i(floori(float(q[0]) / PROP_CHUNK), floori(float(q[2]) / PROP_CHUNK))
+		if not cells.has(ck):
+			cells[ck] = []
+		var turn := fposmod(float(q[0]) * 1.7 + float(q[2]) * 0.9, TAU)
+		var k := float(q[3]) * (0.9 + 0.35 * fposmod(float(q[0]) * 0.37, 1.0))
+		(cells[ck] as Array).append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(k, 1.0, k)), Vector3(float(q[0]), float(q[1]), float(q[2]))))
+	for ck: Vector2i in cells:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = (cells[ck] as Array).size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, cells[ck][i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "knolls@%d_%d" % [ck.x, ck.y]
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mmi)
+
+
+## A hump with a flat crown at 0, a little uneven round about, and a skirt that goes far down into the bank.
+static func _knoll_mesh() -> ArrayMesh:
+	const RINGS: Array[Vector2] = [Vector2(0.0, 0.08), Vector2(1.0, 0.06), Vector2(1.75, -0.1), Vector2(2.2, -0.55), Vector2(2.55, -1.5), Vector2(2.9, -4.5)]
+	const SIDES := 14
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var at := func(ring: int, side: int) -> Vector3:
+		var a := TAU * float(side % SIDES) / SIDES
+		var out := 1.0 + 0.10 * sin(a * 3.0 + 0.6) + 0.06 * sin(a * 5.0)
+		return Vector3(cos(a) * RINGS[ring].x * out, RINGS[ring].y, sin(a) * RINGS[ring].x * out)
+	for i in RINGS.size() - 1:
+		for j in SIDES:
+			var a: Vector3 = at.call(i, j)
+			var b: Vector3 = at.call(i, j + 1)
+			var c: Vector3 = at.call(i + 1, j + 1)
+			var e: Vector3 = at.call(i + 1, j)
+			for v: Vector3 in ([a, e, c] if i == 0 else [a, c, b, a, e, c]):
+				st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	return st.commit()
 
 
 ## PROP COLORS THAT READ WRONG UNDER THE TOON SUN (docs/MAP_AUDIT.md round 3): the trunks'
