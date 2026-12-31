@@ -35,7 +35,7 @@ func _run() -> void:
 				feet.append((frame as Node3D).global_transform * Vector3(buf[i * 16 + 3], buf[i * 16 + 7] + float(add), buf[i * 16 + 11]))
 	var space := root.get_world_3d().direct_space_state
 	var rows := []
-	var tally := {"flat": 0, "steep": 0, "hangs": 0, "no ground": 0, "off": 0}
+	var tally := {"flat": 0, "steep": 0, "hangs": 0, "sunk": 0, "no ground": 0, "off": 0}
 	for k in feet.size():
 		var f := feet[k]
 		if absf(f.y) > 150.0 or Vector2(f.x, f.z).length() > 330.0:
@@ -54,8 +54,8 @@ func _run() -> void:
 			if not is_nan(y[i]):
 				fall = maxf(fall, absf(y[i] - y[0]) / 1.2)
 		if absf(f.y - y[0]) > 0.6:
-			tally.hangs += 1
-			if tally.hangs < 12:
+			tally["hangs" if f.y > y[0] else "sunk"] += 1
+			if f.y > y[0] and tally.hangs < 40:
 				print("LEDGE %s foot %.2f m over the ground at %s" % ["prop" if k < props else "ridge", f.y - y[0], f])
 		# (Low ones stand where she walks, at a kerb or the river's bank.)
 		if rad_to_deg(atan(fall)) < STEEP or absf(f.y - y[0]) > 3.0 or f.y < 5.6:
