@@ -112,6 +112,27 @@ func _turn_away_and_back(move: Vector3) -> Array[float]:
 	return _apart()
 
 
+## The PC is never even: the frame she lies down in is short and the one she is seen again in is long, and the other way round.
+func test_uneven_frames_lose_her_no_time() -> void:
+	for slow_at_the_end: bool in [true, false]:
+		await _frames(20)
+		cam.rotation.y = PI
+		while mind.get("resting") == 0:
+			if not slow_at_the_end:
+				OS.delay_msec(90)
+			await get_tree().process_frame
+		await _frames(40)
+		if slow_at_the_end:
+			OS.delay_msec(120)
+			await get_tree().process_frame
+			OS.delay_msec(120)
+		cam.rotation.y = 0.0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		gut.p("legs %.3f, all of her %.3f m from her twin" % _apart())
+		assert_lt(_apart()[0], 0.02, "a long frame %s: her legs are where the clip has them" % ("at the end" if slow_at_the_end else "at the start"))
+
+
 func test_turned_round_fast_she_stands_right_in_the_first_frame() -> void:
 	var off := await _turn_away_and_back(Vector3.ZERO)
 	gut.p("legs %.3f, all of her %.3f m from her twin" % off)

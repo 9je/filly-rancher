@@ -2647,7 +2647,7 @@ func model(id: StringName, at: Vector3, size := 1.0, front := Vector3.ZERO) -> N
 
 ## A big one you go round, not through: a box about its feet, a little inside its edges. (Found by human_games.gd's
 ## "through", 2026-12-25: a nurse's cart, a pie stand and a DJ's desk you stood in the middle of.)
-func solid(n: Node3D, inside := 0.8) -> Node3D:
+func solid(n: Node3D, inside := 0.8, waits := true) -> Node3D:
 	var bb := AABB()
 	for m: Node in n.find_children("*", "MeshInstance3D", true, false):
 		var b := n.global_transform.affine_inverse() * (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
@@ -2664,6 +2664,9 @@ func solid(n: Node3D, inside := 0.8) -> Node3D:
 	body.add_child(cs)
 	add_child(body)
 	body.global_transform = Transform3D(n.global_basis.orthonormalized(), n.global_transform * bb.get_center())
+	# (Set down over you it would push you out by the shortest way, and that can be down, through the ground: 2026-12-31.)
+	if waits:
+		preload("res://world/look_here.gd").give_way(self, body)
 	return n
 
 
@@ -2671,10 +2674,16 @@ func solid(n: Node3D, inside := 0.8) -> Node3D:
 ## back of it. lens_wall_on() while you play by it.
 func lens_wall(n: Node3D) -> StaticBody3D:
 	var before := get_child_count()
-	solid(n, 1.0)
+	# (Solid to the lens only: it must never come back as a thing you walk into.)
+	solid(n, 1.0, false)
 	var body := get_child(before) as StaticBody3D if get_child_count() > before else null
 	lens_wall_on(body, false)
 	return body
+
+
+## A solid thing a game made by itself, not by solid(): it too waits till you are out of it (once it stands where it belongs).
+func gives_way(body: StaticBody3D) -> void:
+	preload("res://world/look_here.gd").give_way.call_deferred(self, body)
 
 
 func lens_wall_on(body: StaticBody3D, on: bool) -> void:
