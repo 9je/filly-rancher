@@ -96,11 +96,17 @@ func _tonight() -> Node3D:
 	var best: Node3D = null
 	for slot: Node in ranch.call("_plot_slots"):
 		var p := slot.call("get_built") as Node3D
-		if p == null or not p.has_method("gate_point") or (p.call("ponies") as Array).size() < 2 or bool(_lamps().call("dark", p)):
+		if p == null or not p.has_method("gate_point") or (p.call("ponies") as Array).size() < 2 or bool(_lamps().call("dark", p)) or _party(p):
 			continue
 		if best == null or p.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position):
 			best = p
 	return best
+
+
+## Twilight's slumber party is at this one's gate, and is not over yet (world/home_slumber.gd).
+func _party(p: Node3D) -> bool:
+	var s: Node = ranch.call("home_slumber") if ranch.has_method("home_slumber") else null
+	return s != null and (bool(s.call("has", p)) or bool(s.get("busy")))
 
 
 func seat_at(p: Node3D) -> Vector3:
@@ -119,7 +125,7 @@ func _process(delta: float) -> void:
 	_look = 0.5
 	var p := _tonight()
 	# (Once you have been near it, it stays with that pen.)
-	if is_instance_valid(_seat) and is_instance_valid(_seat_pen) and p != null and not bool(_lamps().call("dark", _seat_pen)) \
+	if is_instance_valid(_seat) and is_instance_valid(_seat_pen) and p != null and not bool(_lamps().call("dark", _seat_pen)) and not _party(_seat_pen) \
 			and (_seat_pen.call("ponies") as Array).size() > 1 and Yard._flat(_seat.global_position, player.global_position) < 26.0:
 		p = _seat_pen
 	if p == null or p != _seat_pen:
@@ -334,6 +340,7 @@ func _comes_out() -> void:
 			for k in cast.size():
 				_hear(k, Yard.by_gate(pen, -2.5 + 1.45 * gap, -1.45)))
 	_rounds += 1
+	_lamps().call("stirred", pen)
 	state = OVER
 	if _rounds >= ROUNDS:
 		_after(2.8, func() -> void:

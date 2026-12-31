@@ -69,6 +69,12 @@ func _tick(phase: int, day: int) -> void:
 		n.call("tick", phase, day)
 
 
+## Something was on at the pen this evening, and then she turns the lamp down.
+func _turn_down() -> bool:
+	lamps.call("stirred", pen)
+	return lamps.call("use")
+
+
 func _put(ids: Array) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for id: StringName in ids:
@@ -141,8 +147,10 @@ func test_lamp_down_and_they_sleep_and_dawn_gives_them_back() -> void:
 	_tick(2, 3)
 	_run(3.0)
 	you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
-	assert_eq(lamps.call("offer", you.global_position), "turn it down")
-	assert_true(lamps.call("use"))
+	assert_eq(lamps.call("offer", you.global_position), "", "at dusk it is not the first thing there is")
+	lamps.call("stirred", pen)
+	assert_eq(lamps.call("offer", you.global_position), "turn it down", "but the last")
+	assert_true(_turn_down())
 	_look(pen.global_position)
 	_run(9.0)
 	assert_eq(lamps.call("offer", you.global_position), "")
@@ -165,7 +173,7 @@ func _down(kind: StringName) -> Dictionary:
 	var l: Dictionary = (lamps.get("lamps") as Dictionary).values()[0]
 	l.kind = kind
 	you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
-	assert_true(lamps.call("use"))
+	assert_true(_turn_down())
 	_look(pen.global_position)
 	_run(9.0)
 	return l
@@ -185,7 +193,7 @@ func test_somepony_lights_it_behind_your_back() -> void:
 		_run(1.5)
 		assert_null(l.who, "and fast asleep")
 		you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
-		assert_true(lamps.call("use"))
+		assert_true(_turn_down())
 	you.global_position += Vector3(9, 0, 0)
 	_look(you.global_position + Vector3(20, 0, 0))
 	_run(8.0)
@@ -205,7 +213,7 @@ func test_after_one_is_sent_it_lights_itself_and_nopony_is_up() -> void:
 		for p in ps:
 			assert_eq(p.get("scene_pose"), &"sleep")
 		you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
-		assert_true(lamps.call("use"))
+		assert_true(_turn_down())
 
 
 func test_every_evening_kind_runs() -> void:
@@ -270,8 +278,47 @@ func test_a_lamp_that_is_down_is_dark() -> void:
 	_tick(2, 3)
 	_run(3.0)
 	you.global_position = lamps.call("hook", pen) * Vector3(1, 0, 1)
+	_tick(3, 3)
+	assert_true(lamps.call("use"))
+	assert_true((lamps.get("lamps") as Dictionary).values()[0].lit, "late, and nothing was on: they ask for one more, once")
 	assert_true(lamps.call("use"))
 	_run(1.0)
 	var l: Dictionary = (lamps.get("lamps") as Dictionary).values()[0]
 	assert_false(l.lit)
 	assert_false(l.shines)
+
+
+const Slumber := preload("res://world/home_slumber.gd")
+
+
+func test_every_party_can_be_played_and_read() -> void:
+	const Tales := preload("res://world/camp_tales.gd")
+	var g := Slumber.new()
+	for list: Array in Slumber.PARTIES:
+		assert_between(list.size(), 2, 3)
+		for step: StringName in list:
+			assert_true(g.has_method("_begin_" + String(step)), step)
+	g.free()
+	for e: Array in Slumber.ENDS:
+		assert_gt(Tales.cell(e[0]), -1, e[0])
+		assert_lt(String(e[2]).length(), 33)
+	for t: Array in Slumber.TELLS:
+		for l: String in t:
+			assert_lt(l.length(), 33, l)
+	for i in Slumber.PARTIES.size():
+		assert_ne(Slumber.PARTIES[i], Slumber.PARTIES[(i + 1) % Slumber.PARTIES.size()], "another one the next time")
+
+
+func test_the_evenings_storm_is_only_that_evenings() -> void:
+	const World := preload("res://systems/world_state.gd")
+	var w: Object = World.new(3, 1200.0 * 5 + 300.0)
+	w.evening_storm = 5
+	w.set_elapsed(1200.0 * 5 + 301.0)
+	assert_eq(w.weather(), World.weather_for(3, 5, 1), "the day is its own")
+	w.set_elapsed(1200.0 * 5 + 700.0)
+	assert_eq(w.weather(), World.Weather.STORM)
+	w.set_elapsed(1200.0 * 6 + 700.0)
+	assert_eq(w.weather(), World.weather_for(3, 6, 2))
+	w.order([5, World.Weather.CLEAR, false])
+	w.set_elapsed(1200.0 * 5 + 700.0)
+	assert_eq(w.weather(), World.Weather.CLEAR, "a day made to order goes before it")

@@ -2187,8 +2187,10 @@ func _clear_of_prompt(delta: float) -> void:
 			continue
 		# (A label of fixed size: so many pixels on the screen to one of its own.)
 		var px := l.pixel_size * _canvas_size().y * 0.5 / tan(deg_to_rad(cam.fov) * 0.5)
-		var box := l.get_aabb()
-		var size := Vector2(box.size.x, box.size.y) / maxf(l.pixel_size, 0.00001) * px
+		# (By its letters: get_aabb() of a label that turns to you is a cube as high as the line is long.)
+		if l.font == null:
+			continue
+		var size := l.font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size) * px
 		var c := cam.unproject_position(l.global_position)
 		var left := c.x - size.x * (0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else (0.0 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT else 1.0))
 		var up := 0.0
