@@ -922,13 +922,15 @@ func _pins_go() -> void:
 		var q := pins[i]
 		if q.down:
 			continue
-		var off: float
-		if frame_i == 1:
-			off = by_tier(1.2, 1.5, 1.7) * sin(t * by_tier(1.1, 1.35, 1.6))
-		else:
-			off = -float((q.v as Vector2).x) + float((q.v as Vector2).x) * cos(t * by_tier(0.9, 1.1, 1.3))
-		q.at = on_ground((q.home as Vector3) + side * off)
+		q.at = on_ground((q.home as Vector3) + side * _pin_off(q, t))
 		(q.n as Node3D).global_position = (q.at as Vector3) + Vector3(0, 0.12 * absf(sin(t * 9.0 + i)), 0)
+
+
+func _pin_off(q: Dictionary, when: float) -> float:
+	if frame_i == 1:
+		return by_tier(1.2, 1.4, 1.5) * sin(when * by_tier(1.1, 1.25, 1.4))
+	var x: float = (q.v as Vector2).x
+	return -x + x * cos(when * by_tier(0.9, 1.05, 1.2))
 
 
 func _bowl(delta: float) -> void:
@@ -1036,7 +1038,7 @@ func _ball_rolls(delta: float) -> void:
 	if int(st_t * 12.0) % 2 == 0:
 		_dust(_rolling)
 	for q in pins:
-		if not q.down and flat(q.at, _rolling) < 0.72 * (1.25 if eased else 1.0):
+		if not q.down and flat(q.at, _rolling) < 0.85 * (1.25 if eased else 1.0):
 			_knock(q, _ball_way, 0)
 	if st_t > 1.15:
 		_upright()
@@ -1154,7 +1156,8 @@ func _bot_bowl(want_win: bool) -> Dictionary:
 	if up.is_empty():
 		return {}
 	var q: Dictionary = up[0]
-	var to: Vector3 = q.at
+	# (Where it will be when she gets there.)
+	var to: Vector3 = (q.home as Vector3) + side * (_pin_off(q, t + flat(q.at, _ball_home()) / ROLL) if frame_i > 0 else 0.0)
 	if not want_win:
 		to = mid_lane + dir * 3.0 + side * 5.0
 	var w := ((to - _ball_home()) * Vector3(1, 0, 1)).normalized()

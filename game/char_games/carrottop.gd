@@ -478,7 +478,8 @@ func _let_go() -> void:
 
 
 func _snap() -> void:
-	out = maxf(0.0, out - 0.3)
+	# (0.3 of it, till 2026-12-31: whoever never once let go had it out in 22 s, with two misses.)
+	out = maxf(0.0, out - 0.45)
 	_let_go()
 	_coached = 0
 	say("Grab it again!")

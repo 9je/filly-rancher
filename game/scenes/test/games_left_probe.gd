@@ -3,7 +3,7 @@ extends SceneTree
 ## own bot. No ranch: what is asked here is what a game leaves behind it when it is taken away, and whether it goes on after
 ## a stop.
 ##   tools/quiet.sh tools/bin/godot --headless --audio-driver Dummy --fixed-fps 60 --path game -s res://scenes/test/games_left_probe.gd
-##     -- [--ponies=a,b] [--part=0/2] [--how=left,stop,lose] [--tier=2] [--trace=1]
+##     -- [--ponies=a,b] [--part=0/2] [--how=left,stop,lose] [--tier=2] [--trace=1] [--first=1]
 ## left: put away as encounters.gd does it (you walked off, every other time SHE is gone: night, a load, a story), 0.3 s into each
 ##   part in turn, and once in her ending. LEFT BAD <pony> <turn> <part>: what is not as it was before she began.
 ## stop: nothing ticks it for 2.6 s in each part (a film, the menu, your bed), and then it must still be won. STOP BAD ...
@@ -127,7 +127,11 @@ func _game(id: StringName, turn: int) -> void:
 		s.set(&"_last_turn", 1 - turn)
 	world.add_child(game)
 	game.begin()
+	# (As the host does: the ground a little at a time, before the game runs.)
+	while not game.survey():
+		await process_frame
 	_pressed = false
+	_ticks = 0
 
 
 func _part() -> String:
@@ -140,6 +144,7 @@ func _part() -> String:
 
 var _yaw := 0.0
 var _well := true
+var _ticks := 0
 
 
 func _tick(delta: float) -> void:
@@ -176,6 +181,14 @@ func _tick(delta: float) -> void:
 			cam.look_at(p + Vector3(0, 1.0, 0) - back * 3.0, Vector3.UP)
 	if game.won:
 		game.outro_step(delta)
+	elif _ticks < 400 and args.has("first"):
+		# --first=1: what the first seconds of it cost, a tick at a time.
+		var from := Time.get_ticks_usec()
+		game._process_game(delta, CharGame.flat(player.global_position, pony.global_position))
+		var ms := (Time.get_ticks_usec() - from) / 1000.0
+		_ticks += 1
+		if ms > 6.0:
+			print("FIRST %s tick %d: %.1f ms" % [(game.get_script() as Script).resource_path.get_file(), _ticks, ms])
 	else:
 		game._process_game(delta, CharGame.flat(player.global_position, pony.global_position))
 
@@ -252,7 +265,7 @@ func _left(id: StringName, turn: int, k: int) -> bool:
 	var hers := _how(pony)
 	var yours := _how(player)
 	var about := _round()
-	_game(id, turn)
+	await _game(id, turn)
 	var seen := {}
 	var at := -1.0
 	var t := 0.0
@@ -312,7 +325,7 @@ func _left(id: StringName, turn: int, k: int) -> bool:
 func _lose(id: StringName, turn: int) -> void:
 	_begin(id, turn)
 	await _frames(5)
-	_game(id, turn)
+	await _game(id, turn)
 	var first := ""
 	var bad_from := -1.0
 	var clock := 0.0
@@ -338,6 +351,9 @@ func _lose(id: StringName, turn: int) -> void:
 			if game.misses == had:
 				bad += 1
 				print("LOSE BAD %s turn %d: nothing missed" % [id, turn])
+		if args.has("trace") and bad_from >= 0.0 and clock > bad_from + 60.0 and int(clock / 2.0) != int((clock - 1.0 / 60.0) / 2.0) and clock < bad_from + 120.0:
+			print("lose %s %.0f s [%s] misses %d you %s she %s bot %s" % [id, clock, _part(), game.misses, player.global_position.snapped(Vector3.ONE * 0.1),
+				pony.global_position.snapped(Vector3.ONE * 0.1), game.bot(true)])
 		if game.won and bad_from >= 0.0 and clock < bad_from + 60.0:
 			bad += 1
 			print("LOSE BAD %s turn %d: won in %s by one who does it wrong" % [id, turn, _part()])
@@ -356,7 +372,7 @@ func _lose(id: StringName, turn: int) -> void:
 func _stop(id: StringName, turn: int) -> void:
 	_begin(id, turn)
 	await _frames(5)
-	_game(id, turn)
+	await _game(id, turn)
 	var seen := {}
 	var clock := 0.0
 	var at := -1.0

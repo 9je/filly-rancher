@@ -586,7 +586,17 @@ func _sets_out(q: Dictionary) -> void:
 	q.st = &"come"
 	q.t = 0.0
 	# (Time to find her, if she comes up behind your back.)
-	q["hold"] = 0.35 + 0.7 * turn_secs(q.at)
+	# (And to get between: she jigs on the spot till you could be there with a breath to spare. She gave you a second for nine
+	# metres of it at first, 2026-12-31.)
+	var run := maxf(0.0, (OUT - flat(bed, c) - 1.15) / _pest_speed())
+	var need_secs: float = flat(player.global_position, (q.at as Vector3).lerp(bed, 0.6)) / 6.0 + 0.7 * turn_secs(q.at) + by_tier(1.1, 0.8, 0.6)
+	# (Two of them: the second one's turn comes when you could be back from the first.)
+	for o in pests:
+		if o != q and o.st == &"come":
+			var there: Vector3 = patients[o.to].at
+			var first: float = maxf(0.0, float(o.hold)) + maxf(0.0, flat(o.at, there) - 1.15) / _pest_speed()
+			need_secs = maxf(need_secs, first + flat(there, (q.at as Vector3).lerp(bed, 0.6)) / 6.0 + by_tier(1.0, 0.7, 0.5))
+	q["hold"] = maxf(0.35, need_secs - run)
 	var a: StageActor = q.a
 	a.visible = true
 	a.global_position = q.at
@@ -606,6 +616,10 @@ func _sets_out(q: Dictionary) -> void:
 	_bed_cue.global_position = bed
 
 
+func _pest_speed() -> float:
+	return by_tier(2.5, 2.9, 3.3) * (0.8 if eased else 1.0) + 0.08 * pushes
+
+
 func _pester(q: Dictionary, delta: float) -> void:
 	q.t += delta
 	var a: StageActor = q.a
@@ -619,8 +633,7 @@ func _pester(q: Dictionary, delta: float) -> void:
 			var bed: Vector3 = patients[q.to].at
 			q.hold = float(q.hold) - delta
 			if float(q.hold) <= 0.0:
-				var v: float = by_tier(2.5, 2.9, 3.3) * (0.8 if eased else 1.0) + 0.08 * pushes
-				q.at = on_ground((q.at as Vector3).move_toward(Vector3(bed.x, (q.at as Vector3).y, bed.z), v * delta))
+				q.at = on_ground((q.at as Vector3).move_toward(Vector3(bed.x, (q.at as Vector3).y, bed.z), _pest_speed() * delta))
 			var up := absf(sin(float(q.t) * 5.5)) * 0.45
 			a.global_position = (q.at as Vector3) + Vector3(0, up, 0)
 			a.face(bed)
@@ -819,6 +832,8 @@ func _bot_hush(want_win: bool) -> Dictionary:
 const GREEN := Color(0.55, 0.85, 0.35)
 const REACH := 1.35
 const BED_AHEAD := 1.9
+const SHOVE_IN := 2.1
+var _ahead := BED_AHEAD
 ## {"a", "home", "st", "t", "secs", "land", "side", "cue"}
 var ill: Array[Dictionary] = []
 var bed: Node3D
@@ -938,11 +953,34 @@ func _bed(delta: float) -> void:
 	if v.length() > 0.6:
 		var off := _bed_way.signed_angle_to(v.normalized(), Vector3.UP)
 		_bed_way = _bed_way.rotated(Vector3.UP, clampf(off, -5.0 * delta, 5.0 * delta)).normalized()
-	bed_at = on_ground(p + _bed_way * BED_AHEAD)
+	# THE LAST SHOVE IS THE BED'S OWN (2026-12-31: somebody who stood on the very spot had it two metres past them, 24 times in a
+	# row): near where one is coming down it swings round to there, and no further ahead of you than that.
+	var due := _due_land()
+	var ahead := BED_AHEAD
+	if due != Vector3.INF and flat(p, due) < SHOVE_IN:
+		var to := (due - p) * Vector3(1, 0, 1)
+		ahead = clampf(to.length(), 0.75, BED_AHEAD)
+		if to.length() > 0.3:
+			_bed_way = _bed_way.slerp(to.normalized(), 1.0 - exp(-11.0 * delta)).normalized() if _bed_way.dot(to.normalized()) > -0.95 else _bed_way.rotated(Vector3.UP, 0.3)
+	_ahead = lerpf(_ahead, ahead, 1.0 - exp(-11.0 * delta))
+	bed_at = on_ground(p + _bed_way * _ahead)
 	bed.global_position = bed_at
 	bed.rotation.y = atan2(_bed_way.x, _bed_way.z)
 	_dip = maxf(0.0, _dip - delta * 3.0)
 	bed.scale = Vector3(0.8, 0.8 * (1.0 - 0.3 * _dip * absf(cos(_dip * 9.0))), 0.8)
+
+
+## Where the next of them comes down.
+func _due_land() -> Vector3:
+	if st == &"hers":
+		return _hers.land
+	var land := Vector3.INF
+	var least := INF
+	for q in ill:
+		if q.st in [&"sway", &"fall"] and float(q.secs) - float(q.t) < least:
+			least = float(q.secs) - float(q.t)
+			land = q.land
+	return land
 
 
 func _sways() -> void:
@@ -1103,17 +1141,10 @@ func _her_turn() -> void:
 func _bot_dose(want_win: bool) -> Dictionary:
 	if not _have_bed:
 		return {"to": bed_at if bed != null else Vector3.INF}
-	var land := Vector3.INF
-	var least := INF
-	for q in ill:
-		if q.st in [&"sway", &"fall"] and float(q.secs) - float(q.t) < least:
-			least = float(q.secs) - float(q.t)
-			land = q.land
-	if st == &"hers":
-		land = _hers.land
+	var land := _due_land()
 	if land == Vector3.INF:
 		return {"to": Vector3.INF}
 	if not want_win:
 		return {"to": c - (land - c)}
-	var off := (land - bed_at) * Vector3(1, 0, 1)
-	return {"to": player.global_position + off if off.length() > 0.35 else Vector3.INF, "eyes": land}
+	var off := (player.global_position - land) * Vector3(1, 0, 1)
+	return {"to": land + off.normalized() * 1.3 if off.length() > 1.5 else Vector3.INF, "eyes": land}

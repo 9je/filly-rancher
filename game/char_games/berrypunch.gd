@@ -165,16 +165,26 @@ func step(delta: float, _dist: float) -> void:
 		for c: Node3D in [cue, gold]:
 			c.scale = Vector3(s, 1.0, s)
 	_glow_t = maxf(0.0, _glow_t - delta * 4.0)
-	rim.visible = flat(player.global_position, my_tub) < 1.0
+	rim.visible = _in_tub()
 	rim.scale = Vector3(RIM_R + 0.25 * _glow_t, 1.0, RIM_R + 0.25 * _glow_t)
 	# In the tub, only the beat is painted on it.
-	ring.visible = flat(player.global_position, my_tub) > 1.0
+	ring.visible = not _in_tub()
 
 
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return geyser < 0.0 and flat(player.global_position, my_tub) < 1.0
+	return geyser < 0.0 and _in_tub()
+
+
+## In at the rim, out half a metre past it: a stomp on the beat is not lost to one step of drifting (2026-12-31: half the
+## misses of the second part were that, and nothing said so).
+var _was_in := false
+
+
+func _in_tub() -> bool:
+	_was_in = flat(player.global_position, my_tub) < (1.5 if _was_in else 1.0)
+	return _was_in
 
 
 func act() -> void:
@@ -490,7 +500,7 @@ func _echo(delta: float) -> void:
 	var b := _e_beat()
 	var line := _line()
 	_glow_t = maxf(0.0, _glow_t - delta * 4.0)
-	rim.visible = flat(player.global_position, my_tub) < 1.0
+	rim.visible = _in_tub()
 	rim.scale = Vector3(RIM_R + 0.25 * _glow_t, 1.0, RIM_R + 0.25 * _glow_t)
 	ring.visible = not rim.visible
 	if e_state == &"call":
@@ -535,7 +545,7 @@ func _echo(delta: float) -> void:
 			_pop_mark(e_i)
 			sound(StringName("dig_gem_%d" % clampi(e_i + 1, 1, 9)), my_tub)
 			_next_mark()
-		elif flat(player.global_position, my_tub) >= 1.0:
+		elif not _in_tub():
 			# (You are not even in it: she waits.)
 			_your_go()
 		else:
@@ -543,7 +553,8 @@ func _echo(delta: float) -> void:
 
 
 func _slack() -> float:
-	return window * 1.25
+	# (Out of your head, not off a hoop: more room than the hoops have, and never so much that two stomps run into one.)
+	return minf(window * 1.6, _e_beat() * 0.24)
 
 
 func _your_go() -> void:
