@@ -2,6 +2,9 @@ extends SceneTree
 ## EVERY JUMP LANDS (world/jumps.gd): JUMP <what> ok|BAD why   JUMPS_DONE <bad>    headless, --fixed-fps 60   -- --people [--only=stories|games] [--ids=a,b]
 ## --back: the stories from the last to the first, each after a later one. --yours: she whose game it is lives in your pen.
 ## --again: you walk off in the middle of her game and come back: she has it for you again. LEFT <id> ok|BAD
+const RealInput := preload("res://test_input/real_input.gd")
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -118,12 +121,27 @@ func _left(ranch: Node, j: RefCounted, enc: Object, id: StringName) -> bool:
 		print("LEFT %s BAD she went (%s, ended %s)" % [id, part, ended])
 		return false
 	j.call("place", (pony as Node3D).global_position, 5.0)
-	for i in 900:
+	var by_e := false
+	for i in 1500:
 		await physics_frame
 		paused = false
+		# (By herself, or, so soon after a game, asked: up to her and E.)
+		if i > 240 and _hers(enc, id) == null or i > 700:
+			if i % 120 == 0:
+				j.call("place", (pony as Node3D).global_position, 1.8)
+			if enc.call("hailed") == pony and i % 20 == 0:
+				by_e = true
+				RealInput.press(&"interact")
+			elif i % 20 == 5:
+				RealInput.release(&"interact")
 		g = _hers(enc, id)
 		if g != null and (not ended or StringName(g.get("phase")) in [&"show", &"play"]):
-			print("LEFT %s ok (in her %s; it %s)" % [id, part, "began again" if ended else "waited for you"])
+			print("LEFT %s ok (in her %s; it %s)" % [id, part, ("began again" + (", asked by E" if by_e else "")) if ended else "waited for you"])
 			return true
+	var here: Node3D = ranch.get("player")
+	print("  metas %s, resting %s, others %s, fenced %s, taken ground %s, turn waits %s, leaving %s, hunted %s, yours %s, menu '%s', free %s, floor %s" % [
+		pony.get_meta_list(), enc.call("resting", pony, 5.0), (enc.call("live_others", pony) as Array).map(func(n: Node) -> String: return "%s %.0f m" % [n.name, n.global_position.distance_to(here.global_position)]),
+		enc.call("_fenced_off", pony), enc.call("on_taken_ground", here.global_position), enc.call("wait_turn", pony), pony.call("is_leaving"),
+		(ranch.get("hunt") as Object).call("_huntable", pony), enc.call("_is_yours", pony), ranch.call("blocking_menu"), ranch.call("mid_story"), here.global_position.round()])
 	print("LEFT %s BAD not again (%s, ended %s, she is %.1f m off, hailed %s)" % [id, part, ended, (pony as Node3D).global_position.distance_to((ranch.get("player") as Node3D).global_position), enc.call("hailed")])
 	return false
