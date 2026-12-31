@@ -63,7 +63,6 @@ var _fling := -1.0
 func begin() -> void:
 	timeout = 45.0
 	show_seconds = 4.8
-	show_lens = false
 	laps = by_tier(1.7, 2.1, 2.5)
 	_last_turn = next_visit(_last_turn)
 	turn_kind = [&"loose", &"rocket"][_last_turn]
