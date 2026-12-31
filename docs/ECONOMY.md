@@ -24,7 +24,7 @@ What was done then: gems worth 2 / 3 / 4 / 7 (were 4 / 10 / 26 / 85), a color qu
 | night: fireflies, raccoon | 25, 10 to 15 | nightly | 2 | 1.5 |
 | late shift: cards, sign, beds | 3 x 10, 15, 25 | nightly | 8 | 4 |
 | Gala, Las Pegasus | 400 every 3rd evening; 400 once, then 100 every 3rd day if you took the cut | | 12, 8 | 12 |
-| stories, once each | strays 60, want it 150, recital 80, gorge 150, mail 90, dash 120, spike 90, see-saw 80, caves 120, swarm 140, hurricane 160, rainboom 180 or 240, pinkie up to 1,380, cider 170 (340 crooked), magic duel 180, tea 250, lost foal 150, Appleloosa 400 + 60 a job + 150 | once | 2 to 15 | 3 to 12 |
+| stories, once each | strays 60, want it 150, recital 80, gorge 150, mail 90, dash 120, spike 90, see-saw 80, caves 120, swarm 140, hurricane 160, rainboom 180 or 240, pinkie up to 1,380, cider 170 (340 crooked), magic duel 180, dragon 180, tea 250, lost foal 150, Appleloosa 400 + 60 a job + 150 | once | 2 to 15 | 3 to 12 |
 | ponies you keep, their stories | about 60 to 200 a visit | 3 days each | when she is yours | 2.5 |
 | Crusaders | 15 a job, 60 / 120 / 300 at 3 / 6 / 9; the box 150 | once each | 2 | 2 |
 | places, secrets | 30 each (200 the last), 25 each (300 the last) | once | 1 | 1 |

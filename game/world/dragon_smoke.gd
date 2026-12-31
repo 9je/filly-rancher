@@ -43,7 +43,7 @@ func _start(many: int) -> void:
 	m.mesh = ball()
 	m.instance_count = many
 	multimesh = m
-	custom_aabb = AABB(Vector3(-900, -300, -900), Vector3(1800, 900, 1800))
+	custom_aabb = AABB(Vector3(-6000, -600, -6000), Vector3(12000, 1800, 12000))
 	for i in many:
 		m.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
 
@@ -73,6 +73,17 @@ static func lid(half: float, gap := 24.0, open := Vector2.INF, hole := 0.0) -> M
 			at.append(p)
 			wide.append(gap * dice.randf_range(0.72, 1.12))
 	s.call("_start", at.size())
+	# (What the sky would show through between them.)
+	var top := MeshInstance3D.new()
+	top.name = "Top"
+	var flat := PlaneMesh.new()
+	flat.size = Vector2(half, half) * 2.0
+	flat.flip_faces = true
+	top.mesh = flat
+	top.material_override = look()
+	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(top)
+	top.position.y = 3.0
 	s.set("_lies", at)
 	s.set("_wide", wide)
 	for i in at.size():
@@ -107,6 +118,7 @@ func none() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if not _lies.is_empty():
+		(get_node(^"Top") as Node3D).visible = there >= 1.0
 		# (It moves so slowly that a tenth of it a frame is all of it.)
 		var n := _lies.size() if there < 1.0 else ceili(_lies.size() * 0.1)
 		for k in n:

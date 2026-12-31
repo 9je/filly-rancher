@@ -20,13 +20,15 @@ const LEDGE := 153.3
 ## How large he is, and his cave with him: his head as long as eight of you, his eye higher than you are.
 const S := 2.5
 const MID_X := LEDGE + 17.0 * S
+## The cave against its model: he only just fits.
+const HOLE := Vector3(0.84, 0.80, 1.0)
 const RED := Color(1.0, 0.22, 0.12)
 const WARM := Color(1.0, 0.80, 0.35)
 const GRIT := Color(0.62, 0.66, 0.63)
 const D_SOUNDS := {"climb": "dragon/climb.ogg", "rage": "dragon/rage.ogg", "snore": "dragon/snore.ogg", "rocks": "dragon/rocks.ogg", "roar": "dragon/roar.wav", "growl": "dragon/growl.wav", "breath": "dragon/breath.wav",
 	"crack": "dragon/crack.wav", "boom": "dragon/boom.wav", "flap": "dragon/flap.wav", "whip": "dragon/whip.wav", "tear": "dragon/tear.wav", "yip": "dragon/yip.wav", "squeak": "dragon/squeak.wav",
 	"hop": "dragon/hop.wav", "skip": "dragon/skip.wav", "jump": "dragon/jump.wav", "thump": "pinkies/thump.wav", "boing": "pinkies/boing.wav", "bonk": "pinkies/bonk.wav"}
-const D_PROPS: Array[String] = ["dr_wall", "dr_wall_b", "dr_path", "dr_ledge", "dr_mouth", "dr_cave", "dr_gold", "dr_pillow", "dr_scale", "dr_present", "dr_chicken", "dr_map", "dr_stack", "dr_far",
+const D_PROPS: Array[String] = ["dr_wall", "dr_wall_b", "dr_path", "dr_ledge", "dr_mouth", "dr_cave", "dr_gold", "dr_pillow", "dr_scale", "dr_present", "dr_chicken", "dr_map", "dr_stack", "dr_far", "dr_below",
 	"gg_boulder", "leaf"]
 enum { OFF, WAY, SNORE, LEDGES, CLIMB, STARE }
 const DROP := 14.0
@@ -140,7 +142,7 @@ func _fit(id: StringName, tall: float) -> Node3D:
 	var box := AABB()
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		box = box.merge(mi.mesh.get_aabb())
-	n.scale = Vector3.ONE * tall / maxf(0.1, box.size.y)
+	n.scale = Vector3.ONE * tall / maxf(0.1, box.size.y if id != &"leaf" else maxf(box.size.x, box.size.z))
 	return n
 
 
@@ -188,12 +190,12 @@ func ready_up() -> bool:
 			for x: Array in [[-14.8, 4.0, 0.6], [15.2, -7.0, 1.0], [-15.4, -8.4, 1.1]]:
 				put(&"dr_stack", h(x[0], x[1]), x[0], x[2] * S)
 		1:
-			put(&"dr_mouth", h(0, -12), 0, S)
+			put(&"dr_mouth", h(0, -12), 0, S).scale = HOLE * S
 		2:
-			put(&"dr_cave", h(0, -12, -0.02), 0, S)
+			put(&"dr_cave", h(0, -12, -0.02), 0, S).scale = HOLE * S
 		3:
 			# What he lies on, and in.
-			for x: Array in [[0.0, -35.5, 1.9, 0.75], [-9.5, -23.0, 1.0, 1.0], [10.0, -24.5, 1.2, 1.0]]:
+			for x: Array in [[HEAP.x, HEAP.y, HEAP_WIDE, HEAP_HIGH], [8.6, -22.5, 0.8, 0.9], [-12.4, -20.5, 0.8, 0.8]]:
 				var n := put(&"dr_gold", h(x[0], x[1], -0.05), x[0], x[2] * S)
 				n.scale.y = x[3] * S
 		4:
@@ -209,7 +211,8 @@ func ready_up() -> bool:
 			lid.global_position = O + Vector3(130, 96, 30)
 		7:
 			for x: Array in [[60, 250, 0.2], [190, 290, 1.4], [330, 210, 2.2], [-90, 230, 3.0]]:
-				put(&"dr_far", O + Vector3(x[0], -46, x[1]), PI + x[2], 1.7)
+				put(&"dr_far", O + Vector3(x[0], -70, x[1]), PI + x[2], 1.9)
+			put(&"dr_below", O + Vector3(60, -128, 40))
 		8:
 			smash = SmashScript.new()
 			_set.add_child(smash)
@@ -224,7 +227,8 @@ func ready_up() -> bool:
 				n.global_position = m(MID_X + c.x, c.y, 1.0)
 				_cover.append(n)
 		16:
-			_leaf = _fit(&"leaf", 0.5)
+			_leaf = _fit(&"leaf", 0.9)
+			GameProps.tint(_leaf, Color(0.62, 0.16, 0.08))
 			_leaf.visible = false
 			_cue = _red_ring()
 			for k in 2:
@@ -422,7 +426,7 @@ static func stand(a: StageActor, x: float, z: float, up: float, way: Vector2, wh
 	if not is_instance_valid(a):
 		return
 	a.global_position = m(x, z, up)
-	a.rotation = Vector3(0, atan2(way.x, way.y), 0)
+	a.rotation = Vector3(0, atan2(-way.x, -way.y), 0)
 	a.clip(what)
 
 
@@ -639,7 +643,7 @@ func _avalanche(delta: float) -> void:
 	if is_instance_valid(pal):
 		var seat := m(_p.x - 0.15, _p.y, 0.92 + _up + 0.05 * sin(_t * 18.0))
 		pal.global_position = m(_pal_p.x, _pal_p.y).lerp(seat, _ride_k) + Vector3(0, 1.3 * sin(PI * _ride_k), 0)
-		pal.rotation = Vector3(0, PI * 0.5, 0)
+		pal.rotation = Vector3(0, -PI * 0.5, 0)
 		pal.clip(&"struggle" if _ride_k < 1.0 else &"sit")
 	if _s_t > 0.5:
 		for i in others.size():
@@ -699,6 +703,7 @@ func _avalanche(delta: float) -> void:
 func _calm(yaw := 0.0) -> void:
 	him.rotation = Vector3(0, yaw, 0)
 	him.tail_way.clear()
+	him.floor_ = Callable()
 	him.look_at_ = Vector3.INF
 	him.eyes_at = Vector3.INF
 	him.head_off = Vector3.ZERO
@@ -709,12 +714,37 @@ func _calm(yaw := 0.0) -> void:
 	him.haste = 2.2
 
 
+## The heap he lies on (its middle, how wide and how high against the model), and how he lies: his head to you, the rest of him round behind it.
+const HEAP := Vector2(-5.0, -31.0)
+const HEAP_WIDE := 1.95
+const HEAP_HIGH := 1.15
+const LIES := 0.42
+const REST := Vector2(0, -20.6)
+
 func sleep_him() -> void:
-	_calm()
-	him.global_position = h(0, -22.0)
+	_calm(LIES)
+	# (Where the back of his skull is, that stays.)
+	him.global_position = h(REST.x - 0.4 * sin(LIES), REST.y - 0.4 * cos(LIES))
+	him.floor_ = func(x: float, z: float) -> float:
+		var w: Vector3 = him.to_global(Vector3(x, 0, z))
+		var r_ := Vector2((w.x - O.x - MID_X) / S, (w.z - O.z) / S).distance_to(HEAP) / (5.5 * HEAP_WIDE)
+		return 2.6 * HEAP_HIGH * (1.0 - pow(r_, 1.5)) if r_ < 1.0 else 0.0
 	him.lids = 1.0
 	him.stand(&"sleep")
-	pillow.global_position = h(0, -19.4)
+	var f := beak()
+	pillow.global_position = h(REST.x + f.x * 2.6, REST.y + f.y * 2.6)
+	pillow.rotation.y = LIES
+
+
+## Which way his beak points, asleep; and a place on the floor by it: so far before it, so far to its side (to you, right of it).
+static func beak() -> Vector2:
+	return Vector2(sin(LIES), cos(LIES))
+
+
+static func by_beak(before: float, side: float, up := 0.0) -> Vector3:
+	var f := beak()
+	var n := Vector2(MID_X, 0) + (REST + f * 5.6) * S + f * before + Vector2(f.y, -f.x) * side
+	return m(n.x, n.y, up)
 
 
 func start_snore() -> void:
@@ -768,7 +798,7 @@ func _snore(delta: float) -> void:
 		clip(&"struggle" if push.y > 7.0 else &"trot")
 	_line("" if _t < 0.4 or _t > 9.0 else ("He breathes in: run!" if not out else "Out: get behind a rock!"))
 	var c0 := m(_p.x, _p.y)
-	_eye(c0 + Vector3((MID_X - _p.x) * 0.4, 2.7, 7.6), m(MID_X, minf(_p.y - 12.0, -40.0), 6.5), delta)
+	_eye(c0 + Vector3((MID_X - _p.x) * 0.4, 2.9, 7.6), m(MID_X - 2.0, minf(_p.y - 12.0, -40.0), 7.5), delta)
 	if _p.y < -36.5:
 		_over()
 
@@ -777,7 +807,7 @@ func _snore(delta: float) -> void:
 
 const PLACES_: Array[Vector2] = [Vector2(-9.5, 4.0), Vector2(5.0, 1.0), Vector2(-2.5, 8.0), Vector2(11.0, 3.0), Vector2(-13.0, 0.0)]
 const WINDUP := 1.75
-const EACH := 2.9
+const EACH := 3.1
 const SPOT := 3.6
 
 func up_him() -> void:
@@ -962,7 +992,7 @@ func _climb(delta: float) -> void:
 	him.jaw = 0.15 + 0.2 * maxf(0.0, sin(_t * 1.7))
 	him.act(delta)
 	var w := _wants(delta)
-	var want := 3.7 * maxf(0.0, -w.y) if _hurt <= 0.0 else 0.0
+	var want := 2.9 * maxf(0.0, -w.y) if _hurt <= 0.0 else 0.0
 	if _idle > 1.5 or _t > 22.0:
 		want = maxf(want, 2.4)
 	_v.y = lerpf(_v.y, want, 1.0 - exp(-8.0 * delta))
@@ -1020,7 +1050,7 @@ func face_him(up := 0.0) -> void:
 	him.global_position = h(0, -7.6)
 	him.brow = 1.0
 	him.snarl = 1.0
-	him.look_at_ = m(BEFORE.x, BEFORE.y + 8.0, 3.0)
+	him.look_at_ = m(BEFORE.x, BEFORE.y + 24.0, 7.0)
 	him.eyes_at = m(BEFORE.x, BEFORE.y, 1.2)
 	him.head_off = Vector3(0, -3.4 + up, -1.6)
 	him.stand(&"low")

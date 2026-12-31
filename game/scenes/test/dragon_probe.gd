@@ -61,6 +61,13 @@ func _run() -> void:
 		quit(1)
 		return
 	await wait(2.0)
+	var sky: Object = ranch.get("sky_rig")
+	print("DRAGON light: sun %.2f fill %.2f, he works %s, lid %s" % [sky.get("_sun").light_energy, sky.get("_environment").ambient_light_energy, s.is_processing(), s.get("_lid")])
+	if arg("only") != "":
+		s.call("_dim", 0.0)
+		print("DRAGON light without: sun %.2f fill %.2f" % [sky.get("_sun").light_energy, sky.get("_environment").ambient_light_energy])
+		quit(0)
+		return
 	go_to(spot, Vector2(3, 8))
 	t = 0.0
 	while not Cinematic.is_playing() and t < 25.0:

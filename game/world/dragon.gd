@@ -19,7 +19,7 @@ const OUTWARD := Vector3(0.66, 0.10, 0.74)
 ## `hips` where Back1 is, `lean` how his back rises from there (0 along the ground, 1.5 upright), `chest` the same at his shoulders;
 ## `head` where the back of his skull is. `sit`: his feet, from his hips. `curl`: how his tail goes round, a joint.
 const POSES := {
-	&"sleep": {"hips": Vector3(0, 2.5, -14.8), "lean": 0.05, "chest": -0.10, "head": Vector3(0, 2.35, 0.4), "curl": 0.42, "fold": 1.0, "hands": [Vector3(3.4, 0.9, -4.6), Vector3(-3.6, 0.9, -5.4)], "feet": 1.4},
+	&"sleep": {"hips": Vector3(0, 5.0, -14.8), "lean": -0.12, "chest": -0.30, "head": Vector3(0, 2.35, 0.4), "curl": 0.42, "fold": 1.0, "hands": [Vector3(3.4, 0.9, -4.6), Vector3(-3.6, 0.9, -5.4)], "feet": 1.4},
 	&"peek": {"hips": Vector3(0, 2.5, -14.8), "lean": 0.12, "chest": 0.25, "head": Vector3(0, 4.2, -0.2), "curl": 0.42, "fold": 1.0, "hands": [Vector3(3.4, 0.9, -4.6), Vector3(-3.6, 0.9, -5.4)], "feet": 1.4},
 	&"up": {"hips": Vector3(0, 2.9, -11.0), "lean": 0.95, "chest": 1.25, "head": Vector3(0, 13.0, -2.8), "curl": 0.30, "fold": 1.0, "feet": 2.4},
 	&"low": {"hips": Vector3(0, 3.0, -11.0), "lean": 0.42, "chest": 0.40, "head": Vector3(0, 6.2, 1.2), "curl": 0.30, "fold": 1.0, "feet": 2.0},

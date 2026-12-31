@@ -22,6 +22,7 @@ const STANDS := Vector2(-70.3, -20.8)
 const R_MEET := 12.0
 const SCALE := Vector2(-61.4, -13.2)
 const RAT: StringName = &"dragon"
+const HornGlow := preload("res://systems/horn_glow.gd")
 const GRAY := Color(0.33, 0.36, 0.40)
 
 var dp: DragonPlay
@@ -41,6 +42,8 @@ var _wind := 0.0
 var _film_on := false
 ## How far his face has fallen (0 to 1), in the film.
 var _sorry := -1.0
+## How far she has turned from his eyes, on his nose.
+var _aside := 0.0
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
@@ -54,6 +57,8 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
 	dp.setup(ranch, player, ground_fn)
 	dp.name = "DragonPlay"
 	set_process(false)
+	# (After the sky has written itself: it is dimmed from there.)
+	process_priority = 100
 
 
 func done() -> bool:
@@ -198,7 +203,8 @@ func _him(delta: float) -> void:
 		var on := (dp.him.on_back(3.6, 0.0) as Transform3D).orthonormalized()
 		var who := _shy()
 		if is_instance_valid(who):
-			who.global_transform = Transform3D(Basis(-on.basis.x, on.basis.y, -on.basis.z), on.origin)
+			# (A pony's model looks along -z: toward his eyes.)
+			who.global_transform = on * Transform3D(Basis(Vector3.UP, _aside))
 			dp.him.eyes_at = who.face_point()
 
 
@@ -253,8 +259,9 @@ func _stand_up() -> bool:
 				# (Somepony else walks with you, then. Nobody says who used to.)
 				dp.pal = dp.others.pop_back()
 		1:
-			_map = _put(&"dr_map", _g(STANDS + Vector2(0.95, 0.75), 1.15), 0.25)
-			_map.rotation.x = -0.25
+			# (It leans on a tuft before them; Twilight lifts it when she speaks.)
+			_map = _put(&"dr_map", _g(STANDS + Vector2(0.95, 0.75), 0.36), 0.25)
+			_map.rotation.x = -0.45
 		2:
 			_sun_n = MeshInstance3D.new()
 			var disc := CylinderMesh.new()
@@ -287,6 +294,7 @@ func _send_home() -> void:
 	_sleeps = false
 	_sits = false
 	_sorry = -1.0
+	_aside = 0.0
 	_mind_the_smoke()
 
 
@@ -311,7 +319,7 @@ func roof() -> Vector3:
 	if back == null:
 		return _g(Vector2(-86, 8), 6.0)
 	var p := back.global_transform * Vector3(3.4, 0, 4.1)
-	return Vector3(p.x, _g(Vector2(p.x, p.z)).y + 5.4, p.z)
+	return Vector3(p.x, _g(Vector2(p.x, p.z)).y + 8.2, p.z)
 
 
 func thin_smoke() -> void:
@@ -404,16 +412,20 @@ func _morning_film() -> Array:
 	var up := _g(STANDS)
 	var shots: Array = [
 		# The town, and what lies over it.
-		_wide(up + Vector3(7, 2.0, 20), up + Vector3(5, 2.2, 17), up + Vector3(-8, 13.0, -30), 4.4, 58.0, func() -> void:
+		_wide(up + Vector3(4.2, 1.5, 8.6), up + Vector3(3.6, 1.7, 7.6), up + Vector3(-5, 13.0, -30), 3.6, 62.0, func() -> void:
 			player.visible = false
-			dp.ash_at(up + Vector3(4, 4, 12))
+			dp.ash_at(up + Vector3(2, 4, 1))
 			_sun_n.visible = true
-			_sun_n.global_position = up + Vector3(-34, 58, -120)
+			_sun_n.global_position = up + Vector3(-58, 66, -120)
 			_sun_n.rotation = Vector3(PI * 0.5, 0, 0)
 			dp.hall("snore", -8.0)),
 		_wide(up + Vector3(1.7, 1.5, 4.6), up + Vector3(1.5, 1.5, 3.9), up + Vector3(0.4, 1.25, 0), 3.4, 42.0, func() -> void:
 			dp.ash_at(up + Vector3(0, 3, 1.5))
 			lead.express(&"determined", 0.0)
+			if lead.id == &"twilight":
+				_map.global_position = _g(STANDS + Vector2(0.95, 0.75), 1.15)
+				_map.rotation.x = -0.2
+				HornGlow.cast(lead, 3.2, [_map])
 			line(lead, "It's a dragon. It's SNORING.")),
 	]
 	if shy != null and shy != lead:
@@ -434,7 +446,7 @@ func _cut() -> void:
 func _before_the_cave() -> Array:
 	return [
 		# How large the hole is, and who stands before it.
-		_wide(DragonPlay.m(DragonPlay.MID_X + 9, 34, 2.0), DragonPlay.m(DragonPlay.MID_X + 6, 28, 2.4), DragonPlay.h(0, -12, 6.6), 3.8, 58.0, func() -> void:
+		_wide(DragonPlay.m(DragonPlay.MID_X + 6, 22, 0.9), DragonPlay.m(DragonPlay.MID_X + 4, 18.5, 1.0), DragonPlay.h(0, -14, 5.2), 3.2, 66.0, func() -> void:
 			_cut()
 			dp.sleep_him()
 			_sleeps = true
@@ -452,9 +464,8 @@ func _before_the_cave() -> Array:
 ## Quick, and each in her own way. Whoever is not here any more is not in it.
 func _they_try() -> Array:
 	var X := DragonPlay.MID_X
-	var nose := DragonPlay.h(0, -16.0, 2.6)
-	var by := DragonPlay.m(X + 4.4, -35.0)
-	var out_ := nose + Vector3(9, 0, 9)
+	var at := DragonPlay.by_beak
+	var nose := at.call(0.0, 0.0, 6.0) as Vector3
 	var shots: Array = []
 	var asleep := func(lid_: float) -> void:
 		_cut()
@@ -464,20 +475,24 @@ func _they_try() -> Array:
 		_sleeps = lid_ >= 1.0
 	var tw := _who.get(&"twilight") as StageActor
 	if tw != null:
-		shots.append(_wide(nose + Vector3(8.6, -0.6, 9.0), nose + Vector3(8.0, -0.6, 8.2), nose + Vector3(0.6, -1.0, 0), 3.4, 50.0, func() -> void:
+		# He lets it out.
+		shots.append(_wide(at.call(3.5, 10.5, 1.9), at.call(3.2, 9.6, 1.8), at.call(0.2, 0.0, 3.1), 3.4, 54.0, func() -> void:
 			asleep.call(1.0)
-			_pose(tw, by, nose, &"determined")
-			_wind = 0.2
+			_pose(tw, at.call(4.2, 1.0), nose, &"determined")
+			_wind = 0.3
 			line(tw, "Excuse me? Mr. Dragon?")
 			_later(1.7, func() -> void:
 				_cin().line("")
 				tw.express(&"wince", 0.05)
-				tw.clip(&"struggle"))))
+				tw.clip(&"struggle")
+				tw.glide([at.call(8.0, 2.0)], 1.4))))
+	# By his cheek: his eye is as large as her head.
 	var ra := _who.get(&"rarity") as StageActor
 	if ra != null:
-		shots.append(_wide(nose + Vector3(7.0, -0.8, 7.4), nose + Vector3(6.5, -0.9, 6.8), nose + Vector3(2.4, -1.3, 2.0), 3.0, 44.0, func() -> void:
-			asleep.call(0.62)
-			_pose(ra, by, out_, &"coy")
+		shots.append(_wide(at.call(-6.2, 15.4, 1.7), at.call(-6.6, 14.6, 1.7), at.call(-8.2, 3.0, 3.6), 3.0, 46.0, func() -> void:
+			asleep.call(0.55)
+			_pose(ra, at.call(-6.6, 9.4), at.call(-3.0, 16.0), &"coy")
+			dp.him.eyes_at = ra.face_point()
 			line(ra, "What handsome SCALES!")
 			_later(1.9, func() -> void:
 				_cin().line("")
@@ -485,9 +500,10 @@ func _they_try() -> Array:
 				ra.express(&"deadpan", 0.05))))
 	var pk := _who.get(&"pinkiepie") as StageActor
 	if pk != null:
-		shots.append(_wide(nose + Vector3(6.2, -0.9, 6.8), nose + Vector3(6.0, -0.9, 6.2), nose + Vector3(3.2, -1.3, 2.2), 3.0, 42.0, func() -> void:
-			asleep.call(0.75)
-			_pose(pk, by, out_, &"grin")
+		shots.append(_wide(at.call(-7.4, 14.6, 1.6), at.call(-7.5, 13.9, 1.6), at.call(-8.4, 3.0, 3.4), 3.0, 44.0, func() -> void:
+			asleep.call(0.72)
+			_pose(pk, at.call(-7.0, 9.2), at.call(-6.0, 16.0), &"grin")
+			dp.him.eyes_at = pk.face_point()
 			_dress(pk)
 			for k in 3:
 				_later(0.35 + 0.45 * k, func() -> void:
@@ -496,7 +512,7 @@ func _they_try() -> Array:
 			_later(2.2, func() -> void: pk.express(&"deadpan", 0.05))))
 	# And that was one too many.
 	var da := _who.get(&"rainbowdash") as StageActor
-	shots.append(_wide(nose + Vector3(10.0, -0.6, 7.0), nose + Vector3(9.6, -0.6, 6.4), nose + Vector3(1.0, -0.6, 0.6), 3.0, 48.0, func() -> void:
+	shots.append(_wide(at.call(-1.0, 15.0, 3.4), at.call(-1.4, 14.2, 3.6), at.call(-4.0, 0.0, 5.0), 3.0, 52.0, func() -> void:
 		asleep.call(0.98)
 		for n in get_tree().get_nodes_in_group(&"dragon_worn"):
 			n.queue_free()
@@ -506,23 +522,23 @@ func _they_try() -> Array:
 			dp.him.head_off = Vector3(0, 0.5, -0.7)
 			dp.him.haste = 12.0
 		if da != null:
-			_pose(da, nose + Vector3(16, 4.0, 13), nose, &"angry", &"gallop")
+			_pose(da, at.call(15.0, 4.0, 9.0), nose, &"angry", &"gallop")
 			line(da, "Get! OUT!")
-			da.glide([nose + Vector3(1.0, 0.4, 2.0)], 0.95)
-			_later(1.0, func() -> void: da.glide([nose + Vector3(4.6, 0.2, 5.0)], 0.4))
+			da.glide([at.call(0.6, 0.3, 5.2)], 0.95)
+			_later(1.0, func() -> void: da.glide([at.call(3.6, 1.6, 4.4)], 0.4))
 		else:
 			player.visible = true
-			_stand_player(DragonPlay.m(X + 1.0, -33.6), nose)
+			_stand_player(at.call(1.6, 0.0), nose)
 		_later(0.95, hits)
 		_later(1.5, func() -> void:
 			_cin().line("")
 			dp.him.lids = 0.0
 			dp.him.brow = 1.0
-			dp.him.eyes_at = nose + Vector3(5.0, -0.5, 6.0)
+			dp.him.eyes_at = at.call(4.0, 1.6, 4.6)
 			dp.him.snarl = 0.7
 			dp.snd("growl", nose, 3.0, 0.8))))
 	if da != null:
-		shots.append(_close(func() -> StageActor: return da, Vector3(0.5, 0.0, 2.2), 1.7, 38.0, func() -> void:
+		shots.append(_close(func() -> StageActor: return da, Vector3(0.9, 0.0, 2.0), 1.7, 38.0, func() -> void:
 			da.stop()
 			da.clip(&"idle")
 			da.express(&"grin", 0.0)
@@ -617,7 +633,7 @@ func _how_dare_you() -> Array:
 					return shy, Vector3(0.6, 0.05, 1.9), 2.2, 36.0, func() -> void:
 				_later(0.9, func() -> void: shy.express(&"angry", 0.05)), 0.0),
 			# All of his face, and her before his eye.
-			_face_shot(Vector3(1.6, 1.9, 9.6), Vector3(1.2, 1.7, 8.2), Vector3(0, 0.55, 2.0), 2.6, 52.0, func() -> void:
+			_face_shot(Vector3(2.2, 1.5, 8.6), Vector3(1.9, 1.4, 7.6), Vector3(0.1, 0.55, 2.2), 2.6, 50.0, func() -> void:
 				dp.him.jaw = 0.0
 				_sits = true
 				shy.stop()
@@ -625,7 +641,7 @@ func _how_dare_you() -> Array:
 				shy.express(&"angry", 0.0)
 				dp.snd("whip", _by(Vector3(0, 1, 4)), 0.0)
 				line(shy, "How DARE you!")),
-			_face_shot(Vector3(-1.1, 1.75, 1.0), Vector3(-0.9, 1.7, 1.5), Vector3(0, 1.10, 3.6), 3.2, 40.0, func() -> void:
+			_face_shot(Vector3(4.1, 1.05, 5.0), Vector3(3.6, 1.0, 4.7), Vector3(0.42, 0.78, 2.75), 3.2, 44.0, func() -> void:
 				line(shy, "Big is no reason to be a BULLY!")
 				_cin().kick(0.04)),
 			_face_shot(Vector3(2.9, 1.5, 6.4), Vector3(2.4, 1.3, 5.8), Vector3(0, 0.62, 2.0), 3.6, 46.0, func() -> void:
@@ -638,7 +654,8 @@ func _how_dare_you() -> Array:
 				shy.express(&"determined", 0.1)
 				dp.snd("yip", dp.him.mouth(), 0.0, 0.6)
 				he_says("But that rainbow one KICKED me." if _who.has(&"rainbowdash") else "But that one KICKED me.")),
-			_face_shot(Vector3(-0.8, 1.7, 1.4), Vector3(-0.7, 1.65, 1.7), Vector3(0, 1.10, 3.6), 3.0, 38.0, func() -> void:
+			_face_shot(Vector3(-2.3, 1.5, 4.9), Vector3(-2.0, 1.45, 4.6), Vector3(0, 1.2, 3.5), 2.6, 36.0, func() -> void:
+				_aside = 1.0
 				shy.express(&"neutral", 0.2)
 				line(shy, "And I'm very sorry about that.")),
 		])
@@ -661,15 +678,15 @@ func _tear() -> void:
 	n.mesh = Smoke.ball()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.62, 0.86, 1.0)
+	mat.albedo_color = Color(0.55, 0.88, 1.0)
 	n.material_override = mat
 	_root.add_child(n)
 	n.scale = Vector3.ONE * 0.10
 	var a := _by(Vector3(1.06, 0.02, 2.36))
 	n.global_position = a
 	var tw := n.create_tween()
-	tw.tween_property(n, "scale", Vector3(0.42, 0.56, 0.42), 0.8)
-	tw.tween_property(n, "global_position", a + Vector3(0.2, -8.0, 0.4), 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(n, "scale", Vector3(0.50, 0.66, 0.50), 1.4)
+	tw.tween_property(n, "global_position", a + Vector3(0.2, -8.0, 0.4), 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func() -> void:
 		dp.snd("tear", a, 0.0)
 		n.visible = false)
@@ -694,17 +711,15 @@ func _he_goes() -> Array:
 			_later(0.7, func() -> void: dp.snd("flap", DragonPlay.h(0, 6, 9), -2.0))
 			_later(1.0, func() -> void: SceneSound.play(ranch, &"acres_tune", -9.0))),
 		# From below: all of him, over all of the town.
-		_wide(up + Vector3(2, 1.5, 15), up + Vector3(2, 1.6, 13.5), up + Vector3(-3, 12.0, -14), 4.8, 66.0, func() -> void:
+		_wide(up + Vector3(2.4, 1.3, 9.0), up + Vector3(2.2, 1.5, 8.2), up + Vector3(-4, 13.0, -14), 5.4, 74.0, func() -> void:
 			_crowd(up + Vector3(0, 0, 9))
 			_flies(up)),
-		_wide(up + Vector3(0.6, 1.9, 9.6), up + Vector3(0.4, 1.8, 8.4), up + Vector3(0, 1.4, 0), 3.2, 44.0, func() -> void:
+		_wide(up + Vector3(1.0, 1.5, 5.6), up + Vector3(0.7, 1.45, 4.7), up + Vector3(0, 1.15, 0), 3.2, 46.0, func() -> void:
 			dp.him.visible = false
-			for id: StringName in _who:
-				(_who[id] as StageActor).express(&"happy", 0.05)
-				(_who[id] as StageActor).clip(&"rear")
-			line(lead, "He's GONE!")),
+			_all_round()
+			line(lead, "You DID it!" if shy != null else "He's GONE!")),
 		# One line of it still stands. She is the only one who looks that way.
-		{"time": 5.6, "fov": 40.0, "sets": false, "as_framed": true, "dof_amount": 0.0, "from": up, "look": up, "setup": func() -> Dictionary:
+		{"time": 4.8, "fov": 40.0, "sets": false, "as_framed": true, "dof_amount": 0.0, "from": up, "look": up, "setup": func() -> Dictionary:
 				thin_smoke()
 				for k in 30:
 					_line_n.puff(top + Vector3(0, k * 0.55, 0), Vector3(0, 2.0, 0), 0.5, 11.0 - k * 0.2, 3.2)
@@ -717,8 +732,8 @@ func _he_goes() -> Array:
 				else:
 					player.visible = true
 					_stand_player(at + side * 0.9, at + way * 9.0)
-				var from := at - way * 4.6 - side * 0.7 + Vector3(0, 1.5, 0)
-				return {"from": from, "to": from + way * 1.1, "look": Vector3(top.x, top.y + 1.4, top.z)},
+				var from := at - way * 5.6 + side * 0.2 + Vector3(0, 1.0, 0)
+				return {"from": from, "to": from + way * 1.1, "look": Vector3(top.x, top.y + 1.0, top.z) + side * 1.0},
 			"call": func() -> void: _cin().line("")},
 	]
 
@@ -732,16 +747,34 @@ func _crowd(to: Vector3) -> void:
 		i += 1
 
 
+## All of them round her, as near as they get, and one off her feet for joy. (Round you, if she is not here.)
+func _all_round() -> void:
+	var shy := _shy()
+	var up := _g(STANDS)
+	if shy != null:
+		_pose(shy, up, up + Vector3(0.5, 0, 5), &"coy")
+	else:
+		player.visible = true
+		_stand_player(up, up + Vector3(0.5, 0, 5))
+	var i := 0
+	for id: StringName in _who:
+		if id == SHY:
+			continue
+		var p: Vector2 = [Vector2(-0.95, 0.25), Vector2(1.0, 0.2), Vector2(-0.75, -0.95), Vector2(0.8, -1.0), Vector2(1.85, -0.5)][i % 5]
+		_pose(_who[id], _g(STANDS + p), up + Vector3(0, 0, 0.35), &"happy", &"rear" if id == &"pinkiepie" else &"idle")
+		i += 1
+
+
 func _flies(up: Vector3) -> void:
 	var him: Node3D = dp.him
 	him.visible = true
 	dp._calm(PI + 0.22)
 	him.flap = 1.0
 	him.brow = -0.6
-	him.global_position = up + Vector3(16, 30, 62)
+	him.global_position = up + Vector3(16, 34, 66)
 	him.stand(&"fly")
 	var tw := _root.create_tween()
-	tw.tween_property(him, "global_position", up + Vector3(-34, 58, -190), 4.8)
+	tw.tween_property(him, "global_position", up + Vector3(-34, 62, -190), 5.4)
 	for k in 4:
 		_later(0.3 + 1.1 * k, func() -> void: dp.snd("flap", him.global_position, 3.0 - k))
 	if _lid != null:

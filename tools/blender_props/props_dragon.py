@@ -27,7 +27,9 @@ def _face(p, w, h, seed, key="tile_d", lit="tile", dark="gun", nx=9, ny=7, deep=
             for t in (((a, b, c), (a, c, d)) if up else ((a, b, d), (b, c, d))):
                 fs.append(list(t))
                 n = (Vector(vs[t[1]]) - Vector(vs[t[0]])).cross(Vector(vs[t[2]]) - Vector(vs[t[0]])).normalized()
-                ks.append(lit if n.x + n.y * .8 > .42 else key)
+                y = (vs[t[0]][1] - at[1]) / h + rng.uniform(-.06, .06)
+                light = n.x + n.y * .8
+                ks.append(("gun" if y < .16 else "cloud_gd" if y < .34 else "gun_l" if light < .30 or y < .55 else "tile_d") if light < .62 else ("gun_l" if y < .3 else lit if y > .6 else "tile_d"))
     # Its top runs back.
     base = len(vs)
     for i in range(nx + 1):
@@ -43,7 +45,18 @@ def _face(p, w, h, seed, key="tile_d", lit="tile", dark="gun", nx=9, ny=7, deep=
         pts = []
         for q in range(4):
             pts.append((at[0] + x + rng.uniform(-.25, .25), at[1] + y + q * h * rng.uniform(.05, .08), at[2] - lean * (y + q * h * .065) + deep * .42))
-        p.tube(dark, pts, [.02, .10, .07, .01], 5, 2)
+        p.tube("gun_d", pts, [.03, .17, .11, .01], 5, 2)
+        p.tube("tile", [(q[0] + .17, q[1], q[2] + .02) for q in pts], [.01, .05, .03, .01], 4, 2)
+    # Ledges, broken off short, and snow on them.
+    for k in range(8):
+        y = h * (.20 + .092 * k) + rng.uniform(-.5, .5)
+        x, w_ = rng.uniform(-.36, .36) * w, rng.uniform(2.0, 4.4)
+        z = -lean * y + deep * .2
+        p.rock("gun_l" if y < h * .5 else "tile_d", (w_, rng.uniform(.7, 1.3), rng.uniform(1.1, 1.8)), (at[0] + x, at[1] + y, at[2] + z), (0, rng.uniform(-14, 14), rng.uniform(-7, 7)), seed * 9 + k, 13, top="white" if k > 1 else "tile")
+        for q in range(3):
+            p.ball("white", (w_ * rng.uniform(.10, .19), .17, .34), (at[0] + x + (q - 1) * w_ * .24, at[1] + y + .52, at[2] + z + .22), (0, 0, 0), 9, 5)
+        # What stands up out of it.
+        p.rock("gun_l", (w_ * .4, rng.uniform(1.6, 3.4), .9), (at[0] + x + rng.uniform(-.3, .3) * w_, at[1] + y - 1.6, at[2] + z), (0, 20, rng.uniform(-8, 8)), seed * 9 + 50 + k, 10)
 
 
 @model("dr_wall")
@@ -85,7 +98,7 @@ def _slab(p, x0, x1, z0, z1, seed, deep=13.0, top="slab_d", rim="lime"):
             a = base + r * m + i
             for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1)):
                 fs.append(list(t))
-                ks.append(rim if r == 0 else ("tile" if rng.random() < .22 else "tile_d"))
+                ks.append(rim if r == 0 else ("tile_d" if r == 1 else "gun_l" if r == 2 else "cloud_gd") if rng.random() < .8 else "gun_l")
     # The two ends, for where it is broken off.
     for side, i in ((-1, 0), (1, n)):
         col = [base + r * m + i for r in range(len(rows))]
@@ -95,6 +108,17 @@ def _slab(p, x0, x1, z0, z1, seed, deep=13.0, top="slab_d", rim="lime"):
         fs.append(f if side < 0 else f[::-1])
         ks.append("gun_l")
     p.add(vs, fs, ks)
+    # Stones that stick out of it under the edge, and what lies along it: rubble, dry grass, snow at the foot of the cliff.
+    n_ = int((x1 - x0) / 2)
+    for k in range(n_):
+        x = x0 + (x1 - x0) * (k + .5) / n_ + rng.uniform(-.4, .4)
+        p.rock("tile_d" if k % 2 else "gun_l", (rng.uniform(1.0, 2.0), rng.uniform(.9, 1.9), 1.3), (x, -1.0 - 1.1 * (k % 3), z1 - .35), (0, rng.uniform(-20, 20), rng.uniform(-9, 9)), seed * 5 + k, 12, top="lime")
+        if k % 2 == 0:
+            p.rock("tile_d", (.55, .42, .5), (x, .12, z1 - .30), (0, k * 50, 0), seed + k, 9, top="white")
+        else:
+            for q in range(4):
+                p.tube("olive_d", [(x + .1 * q, 0, z1 - .4), (x + .1 * q + .05 * (q - 1.5), .3 + .07 * (q % 2), z1 - .36)], [.03, .004], 4, 1)
+        p.ball("white", (rng.uniform(.7, 1.2), .20, rng.uniform(.35, .6)), (x, .02, z0 + .35), (0, 0, 0), 11, 5)
     for k in range(int((x1 - x0) * .7)):
         x, z = rng.uniform(x0 + .5, x1 - .5), rng.uniform(z0 + .3, z1 - .5)
         if k % 3 == 0:
@@ -157,13 +181,20 @@ def _():
             a = r * m + i
             for t in ((a, a + 1, a + m + 1), (a, a + m + 1, a + m)):
                 fs.append(list(t))
-                ks.append("tile" if rng.random() < .25 else "tile_d")
+                ks.append(("tile" if rng.random() < .3 else "tile_d") if vs[t[0]][1] > 13 else "tile_d" if vs[t[0]][1] > 6 else "gun_l" if rng.random() < .7 else "cloud_gd")
     p.add(vs, fs, ks)
     for k in range(12):
         a = math.pi * rng.uniform(.04, .96)
         q = rng.uniform(1.35, 2.0)
         x, y = -math.cos(a) * 11 * q, math.sin(a) * 17 * q * .9
-        p.tube("gun", [(x, y, 1.1), (x + .3, y + 1.0, .9), (x + .1, y + 2.0, .7), (x + .5, y + 2.8, .3)], [.02, .13, .09, .02], 5, 2)
+        p.tube("gun_d", [(x, y, 1.1), (x + .3, y + 1.0, .9), (x + .1, y + 2.0, .7), (x + .5, y + 2.8, .3)], [.02, .13, .09, .02], 5, 2)
+    # Shelves in the cliff round it, and snow on them.
+    for k in range(18):
+        a = math.pi * rng.uniform(.0, 1.0)
+        q = rng.uniform(1.42, 2.7)
+        x, y = -math.cos(a) * 11 * q, max(.6, math.sin(a) * 17 * q * .72)
+        w_ = rng.uniform(1.6, 3.6)
+        p.rock("gun_l" if y < 8 else "tile_d", (w_, rng.uniform(.7, 1.3), 1.6), (x, y, .5 - (q - 1.4) * 1.3), (0, rng.uniform(-15, 15), rng.uniform(-8, 8)), 70 + k, 13, top="white")
     for x, y, s in ((-8.6, 15.2, 1.7), (-3.0, 19.6, 1.4), (6.2, 18.0, 1.9), (10.8, 9.0, 1.2)):
         _moss(p, (x, y, 1.6), s, int(x * 5 + 90))
     return [p]
@@ -355,6 +386,28 @@ def _():
         p.rock("tile_d", (2.9 - .36 * k, h, 2.5 - .3 * k), (.35 * math.sin(k * 1.9), y + h * .42, .2 * math.cos(k * 2.3)), (0, 47 * k, 5 * math.sin(k)), 40 + k, 13, top="tile")
         y += h * .80
     _moss(p, (.4, y - 1.6, .5), .9, 5)
+    return [p]
+
+
+@model("dr_below")
+def _():
+    """What lies under it all: the valley, a long way down. 500 across, flat; its middle at the origin."""
+    p = Part("Below", sharp=16)
+    rng = random.Random(4)
+    p.disc("leaf_d", 250, .5, (0, -.3, 0), (0, 0, 0), 40, .1)
+    for k in range(26):
+        a, r = rng.uniform(0, math.tau), 225 * math.sqrt(rng.random())
+        p.ball(("leaf", "leaf_l", "pine", "leaf_d")[k % 4], (rng.uniform(14, 38), rng.uniform(1.0, 6.0), rng.uniform(12, 30)), (math.sin(a) * r, 0, math.cos(a) * r), (0, rng.uniform(0, 180), 0), 14, 6)
+    pts = [(-240, 1.6, 40), (-120, 6.0, 10), (-40, 6.0, 52), (50, 6.0, 20), (130, 6.0, 66), (235, 1.6, 40)]
+    p.tube("water_l", pts, [7, 6, 7, 6, 8, 9], 6, 6, .12)
+    for k in range(46):
+        a, r = rng.uniform(0, math.tau), 26 * math.sqrt(rng.random())
+        x, z = 20 + math.sin(a) * r, -26 + math.cos(a) * r
+        p.box("cream", (3.2, 2.4, 2.6), (x, 6.4, z), (0, k * 37, 0), .1)
+        p.lathe("sun_d" if k % 3 else "red", [(2.6, 0), (0, 2.4)], 4, (x, 7.6, z), (0, k * 37 + 45, 0))
+    for k in range(120):
+        a, r = rng.uniform(0, math.tau), 200 * math.sqrt(rng.random())
+        p.lathe("pine" if k % 2 else "pine_d", [(2.4, 0), (0, 7.5)], 5, (math.sin(a) * r, 2.5, math.cos(a) * r))
     return [p]
 
 
