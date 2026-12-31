@@ -69,6 +69,8 @@ WALL = rgb(0.98, 0.95, 1.0)
 WALL_SHADE = rgb(0.81, 0.75, 0.93)
 ROOF = rgb(0.60, 0.42, 0.80)
 ROOF_SHADE = rgb(0.44, 0.29, 0.66)
+# (No other thing up there has so little green in it: the sky's shader lights them at night by that.)
+WINDOW = rgb(0.34, 0.12, 0.50)
 GOLD = rgb(1.0, 0.80, 0.34)
 GOLD_SHADE = rgb(0.86, 0.60, 0.26)
 FALLS = rgb(0.74, 0.91, 1.0)
@@ -183,7 +185,7 @@ def tower(d, x, base_y, w, h, roof_h, gold=0, tall_tip=False):
     for k in range(int(h // (w * 1.6))):
         wy = top + w * 0.9 + k * w * 1.6
         if wy + w * 0.5 < base_y:
-            d.rectangle([x - w * 0.12, wy, x + w * 0.05, wy + w * 0.45], fill=ROOF_SHADE)
+            d.rectangle([x - w * 0.12, wy, x + w * 0.05, wy + w * 0.45], fill=WINDOW)
     d.polygon([(l - w * 0.18, top), (x, top - roof_h), (r + w * 0.18, top)], fill=roof)
     d.polygon([(x, top - roof_h), (r + w * 0.18, top), (x + w * 0.1, top)], fill=roof_dark)
     tip = roof_h * (0.45 if tall_tip else 0.25)
@@ -237,7 +239,7 @@ def canterlot(d, falls):
             dome(d, out_x + o * u, y - 2.4 * u, w * u, h * u)
         for k in range(12):
             wx = out_x + (0.7 + k * 0.7) * u
-            d.rectangle([wx, y - 1.2 * u, wx + 0.16 * u, y - 0.75 * u], fill=ROOF_SHADE)
+            d.rectangle([wx, y - 1.2 * u, wx + 0.16 * u, y - 0.75 * u], fill=WINDOW)
     wrapped(one)
 
 
