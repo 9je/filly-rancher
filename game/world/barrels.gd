@@ -105,6 +105,8 @@ var _meshes := {}
 var _cleared_to := -1
 var _hider: Dictionary = {}
 var _rattle := 2.0
+## Who sits there and has her say: till she is up, no other barrel is offered (its card lay over her face).
+var _telling: StageActor = null
 var _bill := {}
 var _bill_t := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -259,7 +261,7 @@ static func round_of(kind: StringName) -> float:
 # --- what E does ------------------------------------------------------------------------------------------------------
 
 func _may() -> bool:
-	if player == null or busy or Cinematic.is_playing() or not player.is_on_floor() or bool(player.call("is_carrying")) \
+	if player == null or busy or is_instance_valid(_telling) or Cinematic.is_playing() or not player.is_on_floor() or bool(player.call("is_carrying")) \
 			or player.process_mode == Node.PROCESS_MODE_DISABLED or state == FREE and player.get("carried") != Vector3.INF:
 		return false
 	return ranch == null or not ranch.has_method("_nothing_on") or bool(ranch.call("_nothing_on")) and String(ranch.call("blocking_menu")) == ""
@@ -383,8 +385,8 @@ func _open_way(u: Dictionary, way: Vector3, most: float, off: float) -> void:
 static var _her_shape: CapsuleShape3D
 
 
-## She is carried there, and what is carried goes through walls: so it is looked at first, all the way.
-func _gets_to(to: Vector3, u: Dictionary) -> bool:
+## Is there room for a pony there? `but`: what does not count.
+func _fits(p: Vector3, but: Array) -> bool:
 	if _her_shape == null:
 		# (player.tscn's, a finger slimmer and off the ground: leaning on a wall is not being in it.)
 		_her_shape = CapsuleShape3D.new()
@@ -393,11 +395,17 @@ func _gets_to(to: Vector3, u: Dictionary) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _her_shape
 	q.collision_mask = CollisionLayers.WORLD | CollisionLayers.PROPS
-	q.exclude = [player.get_rid(), (u.body as StaticBody3D).get_rid()]
+	q.exclude = Array(but, TYPE_RID, &"", null)
+	q.transform = Transform3D(Basis.IDENTITY, g(p, 0.87))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## She is carried there, and what is carried goes through walls: so it is looked at first, all the way.
+func _gets_to(to: Vector3, u: Dictionary) -> bool:
+	var but: Array[RID] = [player.get_rid(), (u.body as StaticBody3D).get_rid()]
 	var n := maxi(1, ceili(_flat(_from, to) / 0.2))
 	for k in range(1, n + 1):
-		q.transform = Transform3D(Basis.IDENTITY, g(_from.lerp(to, float(k) / n), 0.87))
-		if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		if not _fits(_from.lerp(to, float(k) / n), but):
 			return false
 	return true
 
@@ -905,6 +913,7 @@ func _bit(id: StringName, at: Vector3, turn: Basis, v: Vector3, w: Vector3, big:
 
 ## `on`: the way it was going. `off`: the wall it met looks this way.
 func _burst(n: Node3D, kind: StringName, i: int, big: float, at: Vector3, on: Vector3, off: Vector3) -> void:
+	var c := BootClock.now()
 	var turn := n.global_basis.orthonormalized()
 	n.queue_free()
 	_snd("smash/crash_%d" % _rng.randi_range(1, 3), at, 0.0, _rng.randf_range(0.94, 1.06) / sqrt(big))
@@ -948,6 +957,7 @@ func _burst(n: Node3D, kind: StringName, i: int, big: float, at: Vector3, on: Ve
 		if off != Vector3.ZERO and d.dot(off) < -0.2:
 			d = d.bounce(off)
 		_puff(at + d * 0.3 + Vector3(0, _rng.randf_range(-0.35, 0.35), 0), d * 1.5 + push * 0.3, 0.62 * big)
+	BootClock.lap("sm burst", c)
 	_open(i, kind, big, at, push, off)
 
 
@@ -1115,6 +1125,7 @@ func _mind_the_hider(delta: float) -> void:
 
 
 func _open(i: int, kind: StringName, big: float, at: Vector3, push: Vector3, off: Vector3) -> void:
+	var c := BootClock.now()
 	var deep := 0 if big > 0.8 else 1 if big > 0.5 else 2
 	if deep == 0 and _story() != null:
 		var b := broken().duplicate()
@@ -1130,6 +1141,7 @@ func _open(i: int, kind: StringName, big: float, at: Vector3, push: Vector3, off
 		else:
 			_nopony_hides()
 	had.append([i, what[0], at])
+	BootClock.lap("sm open", c)
 	match what[0]:
 		&"bits":
 			_pay(&"bits", what[1])
@@ -1305,20 +1317,31 @@ func _way_off(at: Vector3, off: Vector3) -> Vector3:
 
 ## Somepony was in there. The lid is still on her head.
 func _somepony(at: Vector3, off: Vector3) -> void:
+	var c := BootClock.now()
 	var her: StageActor = _hider.her
 	var id: StringName = _hider.id
 	_hider = {"i": -1, "id": &"", "her": null}
-	var here := g(at + off * 0.3)
-	her.global_position = here
+	_telling = her
+	var here := _sits_at(at + off * 0.3)
+	c = BootClock.lap("sm sits", c)
+	her.global_position = g(at)
 	her.process_mode = Node.PROCESS_MODE_INHERIT
 	her.add_to_group(StageActor.CAST)
+	c = BootClock.lap("sm wake", c)
 	her.only_one()
+	c = BootClock.lap("sm only_one", c)
 	if player != null:
 		her.face(player.global_position)
 	her.visible = true
 	her.clip(&"sit", 0.0)
 	her.express(&"angry", 0.0)
 	RumpBounce.kick_on(her, 1.0)
+	c = BootClock.lap("sm pose", c)
+	if _flat(at, here) > 0.1:
+		# (Thrown out of it, not set down.)
+		var from := g(at)
+		her.create_tween().tween_method(func(k: float) -> void:
+			her.global_position = g(from.lerp(here, k), 0.7 * 4.0 * k * (1.0 - k)), 0.0, 1.0, 0.3)
 	var lid := MeshInstance3D.new()
 	lid.mesh = _mesh(&"sm_lid")
 	lid.material_override = GameProps.palette()
@@ -1326,12 +1349,14 @@ func _somepony(at: Vector3, off: Vector3) -> void:
 	lid.position = Vector3(0.05, _crown(her), -0.2)
 	lid.rotation = Vector3(0.12, 0.7, 0.2)
 	lid.scale = Vector3.ONE * 0.8
+	BootClock.lap("sm lid", c)
 	var tw := her.create_tween()
 	tw.tween_interval(0.55)
 	tw.tween_callback(func() -> void: BarkScript.pop(her, LINES[id], 2.0))
 	tw.tween_interval(2.5)
 	tw.tween_callback(func() -> void:
 		# Up she gets, and the lid comes off.
+		_telling = null
 		her.clip(&"idle", 0.2)
 		if is_instance_valid(lid):
 			var from := lid.global_transform
@@ -1339,7 +1364,11 @@ func _somepony(at: Vector3, off: Vector3) -> void:
 			lid.queue_free()
 			_bit(&"sm_lid", from.origin, from.basis.orthonormalized(), her.global_basis.x * 1.5 + Vector3(0, 2.4, 0), Vector3(2, 1, 5), 0.8))
 	tw.tween_interval(0.45)
-	tw.tween_callback(func() -> void: _she_goes(her, off))
+	tw.tween_callback(func() -> void: _she_goes(her))
+
+
+## How far over the bone of her head the lid lies: on the tip of a hat, not in it.
+const LID_UP := {&"trixie": 1.08}
 
 
 ## Over her head as she sits.
@@ -1349,13 +1378,70 @@ func _crown(her: StageActor) -> float:
 	if b < 0:
 		return 1.75
 	sk.force_update_all_bone_transforms()
-	return (sk.global_transform * sk.get_bone_global_pose(b)).origin.y - her.global_position.y + 0.58 * sk.global_basis.get_scale().y
+	return (sk.global_transform * sk.get_bone_global_pose(b)).origin.y - her.global_position.y + float(LID_UP.get(her.id, 0.58)) * sk.global_basis.get_scale().y
 
 
-func _she_goes(her: StageActor, off: Vector3) -> void:
-	var way := _way_off(her.global_position, off)
+const OFF_YOU := 1.9
+
+
+## Where she lands: not in your face, nor with her tail in a wall. As near to where it broke as that lets her.
+func _sits_at(at: Vector3) -> Vector3:
+	if player == null:
+		return g(at)
+	var you := player.global_position
+	var d := (at - you) * Vector3(1, 0, 1)
+	var way := d.normalized() if d.length() > 0.05 else _way
+	# First where the picture has her clear of you: she has something to say.
+	for seen: bool in [true, false]:
+		for far: float in [maxf(OFF_YOU, d.length()), maxf(OFF_YOU, d.length() - 0.7), OFF_YOU, OFF_YOU + 0.6]:
+			for a: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.5, -1.5, 2.0, -2.0]:
+				var w := way.rotated(Vector3.UP, a)
+				var p := you + w * far
+				if seen and not _clear_of_you(p):
+					continue
+				if _fits(p, [player.get_rid()]) and _fits(p + w * 0.45, [player.get_rid()]) and _ray(g(you, 0.8), g(p, 0.8)).is_empty():
+					return g(p)
+	return g(at)
+
+
+## Does the lens have her beside you, and not behind you or a wall?
+func _clear_of_you(p: Vector3) -> bool:
+	var lens := _eye()
+	if lens == null:
+		return true
+	var from := lens.global_position
+	var to := g(p, 1.1)
+	var a := Vector2(from.x, from.z)
+	var you := Vector2(player.global_position.x, player.global_position.z)
+	return lens.is_position_in_frustum(to) and Geometry2D.get_closest_point_to_segment(you, a, Vector2(to.x, to.z)).distance_to(you) > 0.8 \
+		and _ray(from, to).is_empty()
+
+
+## And where she goes from there: the longest way a pony has, that keeps off you; of two as long, the one away from you.
+func _leaves_to(from: Vector3) -> Vector3:
+	var you := player.global_position if player != null else from + Vector3.BACK
+	var away := ((from - you) * Vector3(1, 0, 1)).normalized()
+	var best := from
+	var most := -INF
+	for k in 16:
+		var w := away.rotated(Vector3.UP, TAU * k / 16)
+		var far := 0.0
+		while far < 15.0:
+			var p := from + w * (far + 0.6)
+			if _flat(p, you) < 1.35 or not _fits(p, [player.get_rid()] if player != null else []):
+				break
+			far += 0.6
+		if far + 2.0 * w.dot(away) > most:
+			most = far + 2.0 * w.dot(away)
+			best = from + w * far
+	return g(best)
+
+
+func _she_goes(her: StageActor) -> void:
 	var from := her.global_position
-	var far := minf(16.0, maxf(3.0, _wall(g(from, 0.7), way, 17.0) - 1.0))
+	var to := _leaves_to(from)
+	var far := maxf(0.5, _flat(from, to))
+	var way := ((to - from) * Vector3(1, 0, 1)).normalized()
 	var pts: Array = []
 	for k in range(1, 9):
 		pts.append(g(from + way * far * k / 8.0))

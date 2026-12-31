@@ -12,16 +12,16 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 |---|---|---|
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
 | soak: MERGED 45ef6fab, on its second part (jumps, debug build, report) by 17:00 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
-| ponies (rules 2, 8): 80bcd677 SENT BACK 11:58 (followers surge, a dash gives up short, stand_by_gate finds nothing); then ponies shaking in their games, test_spawner | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
-| tumble + game spots (3, 6) | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
+| ponies (rules 2, 8): 9a48f6f5 SENT BACK 13:10 (dash given up far off, followers left at doorways, sleepers turn their heads). Due 15:30; shaking and the 42 games after it | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
+| tumble + game spots (3, 6): 7a39a199 SENT BACK 13:05 (games began 23-37 m from you; two ponies jump in view; Tumble beats other townsponies for E). Reach goes back to 16 m, room comes from where she stands. Due 16:00 | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
 | scenes, stuck, pause (5, 7, 11): MERGED at 84183931 (12:20); goes on with whole days under the watch, and quitting in the middle of a film (25 scenes) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, bark.gd, pause_menu, stage_actor, heist_board, human_days, story timers |
 | frames, low preset, friend log (4): befedcfb SENT BACK 12:05 (ink lines lost after a load on Lowest, the log wiped at the next start, card names). NO autoload above Updater, ever | films, wt31-low | rule_frame, frame_notes; auto_quality, friend_log, perf_log, render_budget, settings |
-| words (1), round 3: films 01_ask_r3a_0/1 | words, wt31-words | char_games/* words and counts, look_here |
-| smash: MERGED a449b6ef; still to be seen: the pony in the barrel | wild, wt31-smash | world/barrels.gd, encounters/smash_pose.gd |
+| words (1): round 3 judged 19/23/0; fixing by scratchpad/clar_round3.md, hands back 15:30 with look/ask_games5 | words, wt31-words | char_games/* words, counts, starting pictures, look_here |
+| smash: MERGED 208b18bb, all of it; now the kick nobody sees (player.play_once with no "buck" clip, ten places) and six to eight rude replies | wild, wt31-smash | world/barrels.gd, encounters/smash_pose.gd, ONLY play_once in actors/player, data/dialogue_src |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
 **Merge of wt31-ponies takes along:** ranch.gd _gate_lures: `if not spawner.stand_by_gate(p, gate, side): break` for the block that sets p's place.
-**Pushed:** a7f7cd5c (tw57 clean, 11:50). **Running:** tw58 on 2a5cb65e. Next: tw59 on wt-ground2's newest.
+**Pushed:** 2a5cb65e (tw58 clean, 12:50): soak bot, barrels, Cloudsdale, Appleloosa, the pause between scenes. **Running:** tw59 on wt-ground2 of 12:50 (both pause branches, the quieter HUD).
 **Tonight:** pack from the merged code about 18:00 (tools/soak_build.sh), the lag jobs alone (gpu_queue/alone), then the bots: tools/soak.sh 8 2 linux & tools/soak.sh 8 1 wine.
 **No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
