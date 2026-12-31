@@ -1574,9 +1574,9 @@ func _process_game(delta: float, dist: float) -> void:
 			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
 		var off := far_from_it()
-		# (Where she begins from she walks to herself, while it waits.)
+		# (Where she begins from she walks to herself, while it waits; from far off too, if you are the one who is there.)
 		var place := her_place()
-		var there := place == Vector3.INF or dist > 30.0 or goes_to(place, delta)
+		var there := place == Vector3.INF or dist > 30.0 and flat(player.global_position, place) > 30.0 or goes_to(place, delta)
 		_ring_ahead(off or flat(player.global_position, _arena_c) > SEE_ARENA if _arena_c != Vector3.INF and pony != null else false)
 		if dist > SHOW_RADIUS or hidden or off or not there:
 			if not there:
@@ -1678,7 +1678,7 @@ func goes_to(at: Vector3, delta: float) -> bool:
 		return true
 	if not pony.call("is_dashing"):
 		# (She cannot get there: it is played from where she got to, if that is on it.)
-		if _there_t > THERE_BY and flat(pony.global_position, at) < 2.5:
+		if _there_t > THERE_BY and flat(pony.global_position, at) < 1.5:
 			return true
 		_road_next = 0.0
 		pony_to(at, 5.0)

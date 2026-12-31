@@ -706,7 +706,7 @@ const FITS_LEAST := 7.1
 const FITS_WALK := 16.0
 const FITS_GOOD_FOR := 10.0
 ## With no such place free in all the open valley (the town has two, a fresh save), what will do: a bush over its rim.
-const FITS_POOR := 6.0
+const FITS_POOR := 6.5
 var _least := {}
 var _fit := {}
 

@@ -27,8 +27,9 @@ const BALL := 0.35
 const VIEW_OUT := 3.0
 ## How far she may take you to where there is room (char_games/char_game.gd LOOK_REACH).
 const WALK := 16.0
-## A game's spawner and its own measure go as far as this and no farther (encounters.gd FITS_LEAST).
-const LEAST := 7.1
+## A game's spawner and its own measure go as far as this and no farther (encounters.gd FITS_POOR; what then
+## stands on it all the same is found by looking at the ground itself).
+const LEAST := 6.5
 ## Farther from its rim than this you are not at a game (char_game.gd FAR_FROM_IT).
 const FAR := 7.0
 

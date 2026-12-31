@@ -164,8 +164,9 @@ func test_a_lane_no_farther_and_not_over_a_shut_fence() -> void:
 
 class Goer:
 	extends Node3D
-	func dash_to(_at: Vector3, _speed: float) -> void: pass
-	func is_dashing() -> bool: return true
+	var to := Vector3.INF
+	func dash_to(at: Vector3, _speed: float) -> void: to = at
+	func is_dashing() -> bool: return to != Vector3.INF
 
 
 func _real() -> Real:
@@ -239,6 +240,26 @@ func test_she_walks_to_where_she_begins() -> void:
 	for i in 10:
 		g._process_game(1.0 / 60.0, 4.0)
 	assert_false(g.waiting())
+
+
+## You are at the place and she is forty metres off: she comes, however far (Pokey and Bon Bon never began, 2026-12-31).
+func test_she_comes_to_it_from_far_off() -> void:
+	var g := Placed.new()
+	g.pony = Goer.new()
+	g.add_child(g.pony)
+	g.player = Node3D.new()
+	g.add_child(g.player)
+	var cam := Camera3D.new()
+	cam.position = Vector3(5, 2, 12)
+	g.add_child(cam)
+	add_child_autofree(g)
+	cam.make_current()
+	g.player.position = Vector3(5, 0, 0)
+	g.pony.position = Vector3(45, 0, 0)
+	await wait_physics_frames(2)
+	for i in 30:
+		g._process_game(1.0 / 60.0, 40.0)
+	assert_eq(g.pony.to, Vector3(6, 0, 0))
 
 
 func test_the_rule_says_so() -> void:

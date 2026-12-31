@@ -200,6 +200,8 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 	# (Twilight reads by her telescope till dusk.)
 	PonyTraits.night = id == &"twilight"
 	pony.global_position = at + Vector3(0, 0.05, 0)
+	# (Not still on her way to where the last one sent her.)
+	pony.call("_transition_to", Pony.State.IDLE)
 	# Where her game does not fit she has none, and goes to where it does (encounters.gd).
 	var fit: Node = ranch.get("hunt").get("encounters")
 	_moved = 0.0
@@ -294,7 +296,10 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 		pass
 	out.append_array(l.get("faults") as Array)
 	if StringName(g.get(&"phase")) != &"play":
-		out.append({"what": "her game did not get to play", "at": at, "more": {"waiting": g.call("waiting"), "t": t}})
+		out.append({"what": "her game did not get to play", "at": at, "more": {"waiting": g.call("waiting"), "t": t, "phase": g.get(&"phase"),
+			"you": player.global_position.snapped(Vector3.ONE * 0.1), "her": pony.global_position.snapped(Vector3.ONE * 0.1), "ground": g.get(&"_arena_c"),
+			"her_place": g.call("her_place") if g.has_method("her_place") else Vector3.INF, "dashing": pony.call("is_dashing"),
+			"seen": g.call("clear_view", player.global_position, pony.global_position)}})
 	out.append_array(Rule.newcomer_faults(pony, id if id != &"pinkamena" else &"pinkiepie"))
 	# (Restored: what she wore, rode and held goes with her game.)
 	g.get_parent().remove_child(g)
