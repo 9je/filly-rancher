@@ -79,7 +79,7 @@ const WEAR := {
 	&"vg_lei": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"vg_belljacket": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"vs_glasses": ["Head", "eyes", Vector3(0, 0.0, -0.21), 1.0],
 	&"cmc_helmet": ["Head", "crown", Vector3(0, 0.02, -0.02), 1.0],
-	&"du_cloak": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0], &"du_hood": ["Head", "crown", Vector3.ZERO, 1.0],
+	&"du_cloak": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0], &"du_hood": ["Head", "crown", Vector3.ZERO, 1.0], &"du_hood_back": ["Head", "crown", Vector3.ZERO, 1.0],
 	&"du_amulet": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0], &"du_doorstop": ["Neck", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"du_beard": ["Head", "eyes", Vector3.ZERO, 1.0], &"du_hush": ["Head", "eyes", Vector3.ZERO, 1.0], &"aj_hat": ["Head", "crown", Vector3(0, 0.0, 0.02), 1.0],
 	&"lz_frazzle": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.6], &"lz_nest": ["Head", "crown", Vector3(0, 0.02, 0.06), 0.9],

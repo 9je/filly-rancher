@@ -35,8 +35,7 @@ def _():
     return [p]
 
 
-@model("du_hood")
-def _():
+def _hood(wide, high):
     """The hood, up. The crown of her head at the origin, her front -z: deep, a peak before and behind."""
     p = Part("Hood", sharp=75)
     def shell(u, v):
@@ -47,7 +46,7 @@ def _():
         m = math.sin(math.pi * min(1, v * 1.1))
         t = math.radians(88) * k
         cy, cz = -.33 - .53 * v ** 2.8, -.40 + .36 * math.sin(math.pi * .5 * v)
-        rx, ry = .47 - .10 * k + .13 * m, .48 - .13 * k + .20 * m
+        rx, ry = .47 - .10 * k + wide * m, .48 - .13 * k + high * m
         r = ry * math.cos(a) + .10 * math.exp(-(a / .5) ** 2) * (1 - v)
         return (math.sin(a) * rx, cy + math.cos(t) * r, cz + math.sin(t) * r - .12 * math.cos(a) * (1 - v))
     sheet(p, "black_l", shell, 26, 16, .03, "black")
@@ -56,6 +55,17 @@ def _():
         return (x, y, z)
     p.tube("black", [rim(i / 18) for i in range(19)], .028, 6, 1)
     return [p]
+
+
+@model("du_hood")
+def _():
+    return _hood(.07, .13)
+
+
+@model("du_hood_back")
+def _():
+    """The same, wider, for when she is seen from behind: her ears and her mane are all in it."""
+    return _hood(.19, .27)
 
 
 def _bird(p, s=1.0):
