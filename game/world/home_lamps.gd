@@ -30,8 +30,8 @@ const TO_BED: Array[StringName] = [&"open_book", &"apple", &"scooter", &"muffin"
 ## A PLACE OF HER OWN TO SLEEP: [along the fence from the gate's middle, out from the pen's middle, how she is turned from looking out at the gate].
 ## Eight, for the Grand Pen; every pen is as large (Pen.HALF_EXTENT). Heads to the gate, where you stand. The first four are the front row, and 0-1,
 ## 2-3, 4-5, 6-7 are side by side and turned to each other: best friends (Habits.PAIRS). Nopony touches another, measured lying (home_beds.gd).
-const PLACES: Array[Vector3] = [Vector3(-2.8, 2.1, 0.14), Vector3(-1.0, 1.95, -0.14), Vector3(1.0, 2.1, 0.12), Vector3(2.8, 1.95, -0.14),
-	Vector3(-2.7, -1.45, 0.1), Vector3(-0.95, -1.3, -0.12), Vector3(0.95, -1.45, 0.12), Vector3(2.7, -1.3, -0.1)]
+const PLACES: Array[Vector3] = [Vector3(-2.8, 2.3, 0.14), Vector3(-1.0, 2.2, -0.14), Vector3(1.0, 2.3, 0.12), Vector3(2.8, 2.2, -0.14),
+	Vector3(-2.7, -1.6, 0.1), Vector3(-0.95, -1.5, -0.12), Vector3(0.95, -1.6, 0.12), Vector3(2.7, -1.5, -0.1)]
 ## With the lamp down there is the moon, so that they can be seen.
 const MOON := Color(0.62, 0.74, 1.0)
 ## How often it is lit again.
