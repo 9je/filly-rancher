@@ -7,6 +7,11 @@ extends "res://char_games/char_game.gd"
 ## try at it, quicker this time. Then walk it home to
 ## her, and she winds it on.
 ## SHOW: the gust, the scarf, and she reaches after it.
+## THE HATS (every other time): the big gust has been at her work basket first. Up go the hats, and come down one after another
+## all over the meadow, each over its own ring. Be under each: they go one on another on your head. One in the grass goes
+## up again (soft fail). Then the scarf, with all of them on.
+## (The wiki, "Rarity Takes Manehattan", looked at 2026-12-30: she sews all night for somepony who shouts at her, and gives
+## Rarity the one thing she made for herself.)
 ## (2026-12-22: it was run up and press E, nine seconds.)
 
 const NEARLY := 2.6
@@ -41,11 +46,22 @@ var drift_to := Vector3.ZERO
 var shadow: Decal
 var _swing := 1.0
 var rng := RandomNumberGenerator.new()
+static var _last_turn := -1
+var turn_kind: StringName = &"scarf"
+const HATS: Array[StringName] = [&"cr_boater", &"vg_cap", &"ap_hat", &"vg_bellhat", &"aj_hat"]
+const HAT_COLORS: Array[Color] = [Color(1.0, 0.95, 0.85), Color(1.0, 0.55, 0.7), Color(0.95, 0.8, 0.55), Color(0.55, 0.75, 1.0), Color(0.95, 0.75, 0.45)]
+## {"n", "to", "from", "t" (till it lands), "secs", "cue", "k" (which on your head, or -1)}
+var hats: Array[Dictionary] = []
+var _on_you := 0
+var _last_lands := 0.0
 
 
 func begin() -> void:
-	timeout = 45.0
-	teases = by_tier(4, 5, 6)
+	timeout = 60.0
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"scarf", &"hats"][_last_turn]
+	teases = by_tier(4, 5, 6) - (3 if turn_kind == &"hats" else 0)
+	one_more = turn_kind == &"scarf"
 	fall_len = by_tier(4.6, 4.2, 3.8)
 	show_seconds = 3.6
 
@@ -61,6 +77,9 @@ func stands_back() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
+		if turn_kind == &"hats" and not read_ahead(HATS):
+			super(delta, INF)
+			return
 		_built = true
 		_build()
 	super(delta, dist)
@@ -233,10 +252,13 @@ func start_play() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	_scarf(delta)
+	_tower()
 	match st:
 		&"rest", &"warn":
 			var d := flat(player.global_position, scarf.global_position)
-			if teases <= 0:
+			if teases <= 0 and turn_kind == &"hats" and hats.is_empty():
+				_hats_up()
+			elif teases <= 0:
 				_up()
 			elif d < NEARLY and st_t > 0.15:
 				# All but on it, and it is off again.
@@ -252,6 +274,8 @@ func step(delta: float, _dist: float) -> void:
 				st_t = 0.0
 			elif st == &"warn" and st_t >= 0.45:
 				_lift(rng.randf_range(3.0, 4.0))
+		&"hats":
+			_shower(delta)
 		&"yours":
 			# Round your neck, till you are home with it.
 			var home_way := flat(player.global_position, pony.global_position)
@@ -306,6 +330,117 @@ func _up() -> void:
 	burst(fly_from + Vector3(0, 0.4, 0), Color(0.9, 0.98, 1.0), 12, 0.2)
 	pony_act(&"startle")
 	show_mood(&"oh", 2.0)
+
+
+# --- the hats -------------------------------------------------------------------------------
+
+func _hats_up() -> void:
+	st = &"hats"
+	st_t = 0.0
+	rest_ring.visible = false
+	scarf.global_position = on_ground(home) + Vector3(0, 60.0, 0)
+	sound(&"boom_launch", pony.global_position)
+	scene_cue(&"whoosh_by", -4.0)
+	pony_act(&"startle")
+	show_mood(&"oh", 3.0)
+	say("Not the hats!")
+	_last_lands = 2.2
+
+
+## One hat a tick goes up; each comes down so long after the last, never too far from there to run.
+func _toss_hat(n: Node3D) -> void:
+	var prev := player.global_position if hats.is_empty() else hats[-1].to as Vector3
+	var best := home
+	var most := -INF
+	for k in 10:
+		var a := rng.randf() * TAU
+		var p := home + Vector3(sin(a), 0, cos(a)) * rng.randf_range(2.4, 6.4)
+		if not is_open(p, 0.8):
+			continue
+		var v := -absf(flat(p, prev) - 5.0)
+		if v > most:
+			most = v
+			best = p
+	_last_lands = maxf(_last_lands + by_tier(1.9, 1.65, 1.45) * (1.3 if eased else 1.0), 2.4)
+	var to := on_ground(best)
+	hats.append({"n": n, "from": pony.global_position + Vector3(0, 1.2, 0), "to": to, "t": _last_lands, "secs": _last_lands,
+		"cue": drop_cue(to, true, UNDER), "k": -1})
+
+
+func _shower(delta: float) -> void:
+	_last_lands -= delta
+	var many: int = by_tier(3, 4, 5)
+	if _thrown < many:
+		var i := _thrown
+		_thrown += 1
+		var n := model(HATS[i], pony.global_position, 1.35)
+		tint(n, HAT_COLORS[i])
+		_toss_hat(n)
+	pony_face(player.global_position)
+	for h in hats:
+		if int(h.k) >= 0 or h.cue == null:
+			continue
+		h.t = float(h.t) - delta
+		var k := clampf(1.0 - float(h.t) / float(h.secs), 0.0, 1.0)
+		var n: Node3D = h.n
+		var to: Vector3 = h.to
+		# Up in a moment, and down like a leaf.
+		var up := clampf(k * float(h.secs) / 0.9, 0.0, 1.0)
+		var fall := clampf(1.0 - float(h.t) / 2.3, 0.0, 1.0)
+		var at := (h.from as Vector3).lerp(to + Vector3(0, UP_HIGH, 0), up)
+		if fall > 0.0:
+			at = to + Vector3(sin(fall * 8.0) * 0.9 * (1.0 - fall), lerpf(UP_HIGH, 1.6, fall), 0)
+		n.global_position = at
+		n.rotation = Vector3(0.25 * sin(t * 3.0), t * 3.0, 0.3 * sin(fall * 8.0) * (1.0 - fall))
+		(h.cue as Node3D).visible = fall > 0.0
+		drop_fill(h.cue, fall)
+		if float(h.t) > 0.0:
+			continue
+		if flat(player.global_position, to) <= UNDER * (1.35 if eased else 1.0):
+			(h.cue as Node3D).queue_free()
+			h.cue = null
+			h.k = _on_you
+			_on_you += 1
+			found += 1
+			sound(StringName("dig_gem_%d" % clampi(_on_you * 2, 1, 9)), to)
+			burst(to + Vector3(0, 1.7, 0), HAT_COLORS[_on_you - 1], 8, 0.05)
+			if _on_you >= many:
+				say("Your head! ...And my scarf!")
+				scarf.global_position = on_ground(home) + Vector3(0, 0.1, 0)
+				_up()
+			return
+		# In the grass: up it goes again, after the others.
+		(h.cue as Node3D).queue_free()
+		puff(to + Vector3(0, 0.3, 0), 1.0, Color(1, 1, 1, 0.8))
+		hats.erase(h)
+		h.n.global_position = to
+		_toss_hat(n)
+		hats[-1].from = to
+		fail()
+		return
+
+
+## How many of them have gone up.
+var _thrown := 0
+
+
+## They go one on another, and lean after you as you run.
+func _tower() -> void:
+	if _on_you == 0:
+		return
+	var body := player as CharacterBody3D
+	var v := body.velocity * Vector3(1, 0, 1) if body != null else Vector3.ZERO
+	_sway = _sway.lerp(-v * 0.018, 0.12)
+	for h in hats:
+		var k := int(h.k)
+		if k < 0:
+			continue
+		var n: Node3D = h.n
+		n.global_position = player.global_position + way_of(player) * 0.42 + Vector3(0, 1.62 + 0.27 * k, 0) + _sway * float(k + 1) * (0.6 + 0.4 * k)
+		n.rotation = Vector3(0, atan2(way_of(player).x, way_of(player).z) + 0.4 * sin(k * 2.0), 0.08 * sin(t * 5.0 + k) * k)
+
+
+var _sway := Vector3.ZERO
 
 
 ## Where its shadow is `k` of the way down: it swings out to one side, then the other, less each time.
@@ -363,6 +498,10 @@ func _give() -> void:
 		glint(pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.5 + 0.15 * i, randf_range(-0.5, 0.5)), SCARF)
 
 
+func can_ask() -> bool:
+	return st != &"hats" and st != &"kite" and super()
+
+
 func can_act() -> bool:
 	return false
 
@@ -374,6 +513,8 @@ func act() -> void:
 ## The next gust has it up again, from where it lies.
 func reset_round() -> void:
 	pony_act(&"shake")
+	if st == &"hats":
+		return
 	scarf.global_position = on_ground(scarf.global_position) + Vector3(0, 0.1, 0)
 	teases = 0
 	st = &"rest"
@@ -391,6 +532,11 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if st == &"yours":
 		return {"to": pony.global_position}
+	if st == &"hats":
+		for h in hats:
+			if int(h.k) < 0:
+				return {"to": h.to} if want_win else {"to": (h.to as Vector3) + (home - (h.to as Vector3)).normalized() * 5.0}
+		return {}
 	if st == &"kite":
 		if want_win:
 			return {"to": shadow.global_position if st_t < RISE + fall_len * 0.5 else drift_to}
