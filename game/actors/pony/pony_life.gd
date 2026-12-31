@@ -270,6 +270,11 @@ func _feel(dt: float) -> void:
 	_stride(dt)
 
 
+## How long another gait would have suited her better, and how long before she takes it.
+var _other := 0.0
+const STAYS := 0.16
+
+
 ## The gait her legs took of themselves, in place of the one she was told.
 var _took: StringName = &""
 
@@ -306,11 +311,17 @@ func _stride(dt: float) -> void:
 			var pace := flat / size / maxf(0.1, GaitScript.clip_speed(clip))
 			if pace > 1.7 or pace < 0.4:
 				var better := GaitScript.clip_for_speed(flat / size, clip == &"gallop")
-				if better != clip and better in GAITS and anim.has_animation(better):
+				# (Getting up to speed or slowing down she passes through all of them: only one she stays in for a moment. Pokey Pierce
+				# went through eight in three seconds, 2026-12-31. Far too fast for her legs, she does not wait.)
+				_other = _other + dt if better != clip and pace < 3.0 else (1.0 if better != clip else 0.0)
+				if better != clip and _other >= STAYS and better in GAITS and anim.has_animation(better):
+					_other = 0.0
 					GaitBlend.step_into(anim, better)
 					_took = better
 					clip = better
 					_clip_was = better
+			else:
+				_other = 0.0
 			anim.speed_scale = GaitScript.playback_scale_for_clip(clip, flat / size)
 			_set_rate = true
 		elif _went:
