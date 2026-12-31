@@ -91,7 +91,7 @@ func test_she_stands_in_a_thing() -> void:
 
 func test_a_place_behind_a_wall_is_walked_round_to_but_not_seen() -> void:
 	_box(Vector3(6, 3, 0.4), Vector3(0, 1, 6.5))
-	assert_eq(await _judge([Vector3(0, 0, 9)] as Array[Vector3]), ["a place of a game cannot be seen from its middle"])
+	assert_eq(await _judge([Vector3(0, 0, 7.8)] as Array[Vector3]), ["a place of a game cannot be seen from its middle"])
 
 
 func test_a_place_shut_in_cannot_be_walked_to() -> void:

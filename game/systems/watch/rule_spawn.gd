@@ -21,6 +21,11 @@ const STEP := 0.75
 const STEEP := 1.0
 const PLACE_REACH := 1.7
 const HEAD := 2.4
+const BALL := 0.35
+## A place this far outside her ground is looked for on foot, not from the middle of it.
+const VIEW_OUT := 3.0
+## How far she may take you to where there is room (char_games/char_game.gd LOOK_REACH goes to 34).
+const WALK := 24.0
 
 var _job: Look
 var _job_game: Node3D
@@ -135,7 +140,7 @@ static func newcomer_faults(pony: Node3D, id: StringName) -> Array:
 	var need := Registry.size_of(id)
 	if need > 0.0 and OpenGround.ready():
 		var most := 0.0
-		for m in OpenGround.middles(at, need):
+		for m in OpenGround.middles(at, need, WALK):
 			most = maxf(most, OpenGround.room(m.x, m.z))
 		if most < need - RIM:
 			out.append({"what": "no room for her game near her", "at": at, "more": {"pony": id, "needs": need, "has": snappedf(most, 0.1)}})
@@ -185,7 +190,7 @@ class Look:
 		for b: Node in g.find_children("*", "CollisionObject3D", true, false):
 			_own.append((b as CollisionObject3D).get_rid())
 		var sh := SphereShape3D.new()
-		sh.radius = 0.35
+		sh.radius = BALL
 		_ball.shape = sh
 		_ball.collision_mask = CollisionLayers.TERRAIN | CollisionLayers.PROPS | CollisionLayers.PONY
 		_ball.exclude = _own
@@ -201,7 +206,8 @@ class Look:
 				along += 1.0
 		elif whole:
 			var ring := 0.0
-			while ring <= maxf(r - RIM, 1.0):
+			# (A thing is felt BALL round each point, so the last ring is that much further in.)
+			while ring <= maxf(r - RIM - BALL, 1.0):
 				var n := maxi(1, int(TAU * ring / 1.1))
 				for k in n:
 					_pts.append(mid + Vector3(cos(TAU * k / n), 0, sin(TAU * k / n)) * ring)
@@ -309,7 +315,7 @@ class Look:
 			if shut > 2:
 				_say("the view over a game's ground is shut", mid, {"share": snappedf(shut / 16.0, 0.01)})
 		for p in to:
-			if Tumble.flat(p, mid) > 0.5 and not _sees(p):
+			if Tumble.flat(p, mid) > 0.5 and Tumble.flat(p, mid) < r + VIEW_OUT and not _sees(p):
 				_say("a place of a game cannot be seen from its middle", p, {"off": snappedf(Tumble.flat(p, mid), 0.1)})
 
 	# --- on foot ---

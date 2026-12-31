@@ -2400,7 +2400,17 @@ func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float, most := INF)
 	for i in 6:
 		var p := a.lerp(b, i / 5.0)
 		n += 0.0 if absf(ground(p.x, p.z) - ground(c.x, c.z)) < 1.1 else 1.0
+		# (And nothing hangs over it: balloons climb and a swing goes up. Night Light's went up into a tree, 2026-12-31.)
+		n += 0.0 if _sky_over(p) else 0.5
 	return n
+
+
+func _sky_over(p: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return true
+	var g := on_ground(p) + Vector3(0, 0.5, 0)
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(g, g + Vector3(0, 9.0, 0), PROPS_MASK)).is_empty()
 
 
 ## For a game laid out at its arena(), which can be 17 m from where you met her (round a house):
