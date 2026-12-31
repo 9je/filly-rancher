@@ -182,3 +182,39 @@ func test_the_game_moves_onto_her_and_she_moves_off() -> void:
 	assert_gt(w.way[-1].distance_to(g._arena_c), 8.0)
 	h.step(0.5)
 	assert_eq(w.hops, 1, "stood against something on the way: over it")
+
+
+class Trees:
+	extends LaidOut
+	func is_open(p: Vector3, _need := 1.0) -> bool:
+		var off := p - _look_best
+		return off.length() < 8.6 or off.length() > 10.6 or off.z < -8.5 or off.z > 1.5
+
+
+## A wood along the rim is gone round, not cut in front of (Dash's lap, 2026-12-31).
+func test_a_tree_on_the_rim_is_gone_round_the_outside() -> void:
+	var g := Trees.new()
+	g.player = _player
+	g.pony = _pony
+	_player.global_position = Vector3(10, 0, 4)
+	var h = _helper(g)
+	var w := _walker(g._look_best + Vector3(-1, 0, -5))
+	h.tumble = w
+	h.show_started()
+	var was: Vector3 = w.way[0]
+	for p: Vector3 in w.way:
+		assert_gt(Geometry3D.get_closest_point_to_segment(g._look_best, was, p).distance_to(g._look_best), 7.0)
+		was = p
+
+
+func test_stuck_on_her_way_out_during_the_show_she_hops_on() -> void:
+	var g := LaidOut.new()
+	g.player = _player
+	g.pony = _pony
+	var h = _helper(g)
+	var w := _walker(Vector3(12, 0, -4))
+	h.tumble = w
+	h.show_started()
+	for i in 3:
+		h.in_show(0.5)
+	assert_eq(w.hops, 3)

@@ -1566,6 +1566,9 @@ func _process_game(delta: float, dist: float) -> void:
 		_show_shot(delta)
 	if phase == &"show":
 		demo(delta, t - _show_from)
+		# (Off the ground by the time it is played on: up against a bush she waited there till play began.)
+		if _tumble != null:
+			_tumble.in_show(delta)
 		if t - _show_from >= show_seconds:
 			phase = &"play"
 			start_play()

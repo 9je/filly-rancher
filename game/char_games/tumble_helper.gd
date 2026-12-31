@@ -75,8 +75,8 @@ func show_started() -> void:
 ## THE GROUND OF THE GAME IS NOT HERS (systems/watch/rule_tumble.gd; owner 2026-12-31: "never stands in a minigame area"). She
 ## strolled to her place at 1.1 m/s, straight across the middle of it, and was in it till the game was half over. Now she runs
 ## out the nearest way and round the rim.
-const RUN := 4.6
-const EDGE_CLEAR := 0.7
+const RUN := 6.0
+const EDGE_CLEAR := 0.5
 const LOOK_EVERY := 0.4
 var _look_t := 0.0
 var _hides := 0.0
@@ -103,9 +103,13 @@ func _to_the_edge(turn := 0.0) -> void:
 	var steps := maxi(1, ceili(absf(by) / 0.5))
 	var way: Array[Vector3] = []
 	for i in steps:
-		var at: Vector3 = game.call("on_ground", mid + Vector3.RIGHT.rotated(Vector3.UP, a + by * float(i) / steps) * far)
-		if _open(at) and (i > 0 or tumble.global_position.distance_to(at) > 1.0):
-			way.append(at)
+		# (A tree at that point of the rim: round the outside of it. With the point left out she cut across the middle.)
+		for off: float in [0.0, 1.5, -1.2, 3.0]:
+			var at: Vector3 = game.call("on_ground", mid + Vector3.RIGHT.rotated(Vector3.UP, a + by * float(i) / steps) * (far + off))
+			if _open(at):
+				if i > 0 or tumble.global_position.distance_to(at) > 1.0:
+					way.append(at)
+				break
 	way.append(to)
 	if tumble.has_method("set_mode_walk_route"):
 		tumble.call("set_mode_walk_route", way)
@@ -136,6 +140,12 @@ func _place(me: Vector3, mid: Vector3, turned := 0.0) -> Vector3:
 		if _open(at):
 			return at
 	return first
+
+
+## Every frame of the SHOW.
+func in_show(delta: float) -> void:
+	if _ok() and _watching:
+		_keep_off(delta)
 
 
 ## Off the ground again if the game has moved onto her, and aside if she hides you from the lens.
