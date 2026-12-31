@@ -8843,13 +8843,18 @@ static func group_thousands(n: int) -> String:
 	return ("-" if n < 0 else "") + digits + out
 
 
+## Day 1, and you have not been shown the Market yet, the last of the three (the first letter is posted before the tour is even on).
+func _touring() -> bool:
+	return _game_state != null and _world != null and _world.cycle_index() == 0 and not _game_state.story.flags.has("tour_market")
+
+
 var _mail_unsaid := false
 func _toast(text: String) -> void:
 	# (Nopony hears the mailbox from inside the works.)
 	if text == MAIL_ARRIVED and in_factory():
 		return
 	# (Nor while Tumble shows you round: "Follow me!" and "Post!" came in one breath. It is said when the tour is over.)
-	if text == MAIL_ARRIVED and _game_state != null and not TourScript.step(_game_state.story.flags.keys()).is_empty():
+	if text == MAIL_ARRIVED and _touring():
 		_mail_unsaid = true
 		return
 	var hud := get_node_or_null(^"HUD")
@@ -15899,7 +15904,7 @@ func _update_guide(delta: float) -> void:
 	_guide_trail.visible = playing == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
 	_show_task(playing)
-	if _mail_unsaid and playing == null and scene_free() and TourScript.step(_game_state.story.flags.keys()).is_empty():
+	if _mail_unsaid and playing == null and scene_free() and not _touring():
 		_mail_unsaid = false
 		_toast(MAIL_ARRIVED)
 	_guide_t -= delta
@@ -15985,7 +15990,8 @@ func _show_task(g: Node3D) -> void:
 		words = String(g.call("task"))
 	# THE FIRST TWO DAYS, WHAT IS NEXT AS WELL: with a pony just penned a stranger to the game saw nothing but "That sun again." and
 	# a price, and did not know what to do (2026-12-31). After that you know the round, and goals live in the world again.
-	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and scene_free() and not in_another_place():
+	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and _nothing_on() \
+			and not Cinematic.is_playing() and not _intro_on:
 		words = _goal_words
 	_task_card.call("say", words)
 

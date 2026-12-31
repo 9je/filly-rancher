@@ -57,6 +57,10 @@ func story(id: StringName) -> bool:
 		f.call("set_open", true)
 	tale.call("set_var", Cal.key(id), day)
 	(ranch.get("_world") as Object).call("set_elapsed", day * DAY_S + (700.0 if id in EVENING else 260.0))
+	# (The boast on the stage is only stood up with you in the town.)
+	if id == &"ursa_night":
+		var st: Vector2 = load("res://world/ursa_night.gd").STAGE
+		place(Vector3(st.x, float(ranch.get("terrain").call("height_at", st.x, st.y)), st.y), 14.0)
 	var at := Vector3.INF
 	for i in 400:
 		await ranch.get_tree().process_frame
@@ -64,6 +68,9 @@ func story(id: StringName) -> bool:
 		if ranch.get_tree().paused or Cinematic.is_playing():
 			_clear()
 		at = ranch.call("_valley_place", id, ranch.get("_world").call("phase"))
+		if id == &"ursa_night":
+			var star: Node3D = ranch.call("ursa_night").call("lead")
+			at = star.global_position if star != null else Vector3.INF
 		if at != Vector3.INF and i > 30:
 			break
 	if at == Vector3.INF:
@@ -94,6 +101,11 @@ func game(id: StringName) -> bool:
 		if p.global_position.distance_to(at) < 25.0 or p.call("get_data") != null and p.call("get_data").id == data.id:
 			sp.call("forget", p)
 			p.queue_free()
+	# (On her way in from the valley's edge counts as here too: Apple Bloom.)
+	var due: Array = sp.get("_arrivals")
+	for i in range(due.size() - 1, -1, -1):
+		if (due[i]["data"] as PonyData).id == data.id:
+			due.remove_at(i)
 	var pony: Node3D = sp.call("spawn_guest", data, {}, at + Vector3(0, 0.05, 0))
 	if pony == null:
 		return false

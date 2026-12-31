@@ -1,5 +1,5 @@
 extends SceneTree
-## EVERY JUMP LANDS (world/jumps.gd): JUMP <what> ok|BAD why   JUMPS_DONE <bad>    headless, --fixed-fps 60   [--only=stories|games]
+## EVERY JUMP LANDS (world/jumps.gd): JUMP <what> ok|BAD why   JUMPS_DONE <bad>    headless, --fixed-fps 60   -- --people [--only=stories|games] [--ids=a,b]
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -16,8 +16,14 @@ func _run() -> void:
 	var player: Node3D = ranch.get("player")
 	var bad := 0
 	var all := OS.get_cmdline_user_args()
+	var ids: PackedStringArray = []
+	for a in all:
+		if a.begins_with("--ids="):
+			ids = a.substr(6).split(",")
 	if not all.has("--only=games"):
 		for id: StringName in J.call("stories"):
+			if not ids.is_empty() and not ids.has(String(id)):
+				continue
 			var ok: bool = await j.call("story", id)
 			for i in 120:
 				await physics_frame
@@ -25,6 +31,8 @@ func _run() -> void:
 			bad += int(not ok)
 	if not all.has("--only=stories"):
 		for id: StringName in J.call("games"):
+			if not ids.is_empty() and not ids.has(String(id)):
+				continue
 			var ok: bool = j.call("game", id)
 			var began := false
 			for i in 720:
@@ -33,7 +41,11 @@ func _run() -> void:
 					began = began or is_instance_valid(g) and String((g.get_script() as Script).resource_path).get_file().get_basename() == String(id)
 				if began:
 					break
-			print("JUMP game %s %s" % [id, "ok" if ok and began else "BAD never began"])
+			if not began:
+				for p: Node3D in ranch.get("spawner").call("get_spawned"):
+					if p.call("get_data") != null and p.call("get_data").id == id:
+						print("  she is %.1f m off, metas %s, turn waits %s, may begin %s, at a game %s" % [p.global_position.distance_to(player.global_position), p.get_meta_list(), enc.call("wait_turn", p), enc.call("_may_begin", p, 5.0, 0.1), ranch.call("at_a_game")])
+			print("JUMP game %s %s" % [id, "ok" if ok and began else "BAD never began (placed %s, on now %s, phase %s)" % [ok, (enc.get("_games") as Dictionary).size(), ranch.get("_world").call("phase")]])
 			bad += int(not (ok and began))
 	print("JUMPS_DONE %d" % bad)
 	quit()
