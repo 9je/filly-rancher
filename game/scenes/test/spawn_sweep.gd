@@ -277,6 +277,8 @@ func _one(id: StringName, pony: Node3D, at: Vector3, s: int) -> Array:
 			var mid: Vector3 = g.get(&"_arena_c")
 			_off = Rule.Tumble.flat(mid, player.global_position) if mid != Vector3.INF else 0.0
 			_walk = Rule.Tumble.flat(mid, at) if mid != Vector3.INF else 0.0
+			if _walk > float(g.get(&"LOOK_REACH")) + 1.5:
+				out.append({"what": "a game's ground is far from her", "at": mid, "more": {"walk": snappedf(_walk, 0.1)}})
 			out.append_array(Rule.far_faults(g, player))
 			out.append_array(Rule.fence_faults(ranch, g, player))
 		t += dt

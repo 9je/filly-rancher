@@ -2348,6 +2348,7 @@ var _look_best_n := -100
 ## (encounters.gd fits()). It was 34 m for a morning, 2026-12-31: play began with you up to 37 m from it.
 const LOOK_REACH := 16.0
 const SHORT_COSTS := 6.0
+const STEEP_COSTS := 4
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 16.0]
 ## The middles to look at: the roomiest on the map of the valley, else rings round her.
 var _look_at: Array[Vector3] = []
@@ -2417,7 +2418,11 @@ func _look_on(usec: int) -> bool:
 			var out: float = [1.0, 0.7, 0.4][0 if j < 12 else (1 if j < 19 else 2)] * _look_r
 			var b := TAU * j / (12.0 if j < 12 else (7.0 if j < 19 else 5.0))
 			var rim := _look_c + Vector3(cos(b), 0, sin(b)) * out
-			if absf(ground(rim.x, rim.z) - ground(_look_c.x, _look_c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
+			# (A hillside under its rim is worse than a bush there: Trixie's hats stood in one with level ground 8 m off that the
+			# map called a hand's breadth too small, 2026-12-31.)
+			if absf(ground(rim.x, rim.z) - ground(_look_c.x, _look_c.z)) > 0.12 * out + 0.1:
+				_look_n -= STEEP_COSTS
+			elif is_open(rim, 0.8):
 				# (Ground under leaves is half as good: the camera has to see it.)
 				_look_n += 1 if under_tree(rim) else 2
 			_look_j += 1

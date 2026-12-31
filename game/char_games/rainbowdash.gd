@@ -204,8 +204,7 @@ const LANE := 1.3
 const TURNS: Array[float] = [0.45, 0.28, 0.62]
 const SIZES: Array[float] = [8.5, 7.0, 5.8]
 const MIDDLES := 41
-## On the valley's map of open ground: its roomiest places, this far out.
-const FAR := 32.0
+## On the valley's map of open ground: its roomiest places, LOOK_REACH out like any game's (it was 32 m, 2026-12-31).
 var _mids: Array[Vector3] = []
 const COURSE_USEC := 2000
 var _tried := 0
@@ -216,7 +215,7 @@ var _base := Vector3.INF
 func _find_course() -> bool:
 	if _base == Vector3.INF:
 		_base = arena(arena_size())
-		_mids = OpenGround.middles(pony.global_position, 10.0, FAR, MIDDLES - 1)
+		_mids = OpenGround.middles(pony.global_position, 10.0, LOOK_REACH, MIDDLES - 1)
 	var from := Time.get_ticks_usec()
 	var all := MIDDLES * TURNS.size() * SIZES.size()
 	while _tried < all and _least > 0.0 and Time.get_ticks_usec() - from < COURSE_USEC:
@@ -230,7 +229,7 @@ func _find_course() -> bool:
 				_tried = all
 				break
 			mid = on_ground(_mids[m - 1])
-		if k == 0 and m > 0 and (not is_open(mid, 1.2) or not open_line(_base, mid)):
+		if k == 0 and m > 0 and (flat(mid, _look_from) > LOOK_REACH or walled_off(_look_from, mid) or not is_open(mid, 1.2) or not open_line(_base, mid)):
 			_tried += TURNS.size() * SIZES.size() - 1
 			continue
 		var lap := _lap(mid, TURNS[k % TURNS.size()], SIZES[k / TURNS.size()])
