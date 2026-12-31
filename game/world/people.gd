@@ -338,6 +338,10 @@ var _made_way := {}
 
 
 func _game_spot() -> Vector3:
+	# (Twilight's slumber party at a pen's gate is one too: world/home_slumber.gd.)
+	var party: Variant = Alive.or_null(get_parent().get(&"_home_slumber")) if get_parent() != null else null
+	if party != null and bool((party as Object).get(&"busy")):
+		return (party as Object).call(&"middle")
 	var hunt: Variant = Alive.or_null(get_parent().get(&"hunt")) if get_parent() != null else null
 	var games: Variant = Alive.or_null((hunt as Object).get(&"encounters")) if hunt != null else null
 	if games == null or player == null or not is_instance_valid(player):

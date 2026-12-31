@@ -261,6 +261,8 @@ func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 func _slumber(which: int, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	var g: Node3D = ranch.call("home_slumber")
 	(ranch.call("get_story") as Object).call("set_var", "slumber_n", which)
+	# (A fresh save: Marigold was still on her way over with the first day's welcome.)
+	ranch.call("finish_arrival")
 	var w: Object = ranch.get("_world")
 	w.set("_pinned", false)
 	w.set("evening_storm", 3)
