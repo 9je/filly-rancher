@@ -63,5 +63,5 @@ Each: the old game, shorter, then one of two turns, never the same one twice run
 ## What to do next, in this order
 
 1. Look at the films of the made-over ones (`65_games_*`, `08_games_*`), faces above all.
-2. Marble Pie and Milky Way: something new on the rematch only; the first go is good. Done 2026-12-31: her bunny stands in the way of the stones and boots them somewhere else; the berries lie in the two arms of a galaxy, and it turns. (Looked at by probe only, not in pictures.)
+2. Marble Pie and Milky Way: something new on the rematch only; the first go is good. Done 2026-12-31: her bunny stands in the way of the stones and boots them somewhere else; the berries lie in the two arms of a galaxy, and it turns.
 3. The rest: leave.

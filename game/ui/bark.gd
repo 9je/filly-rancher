@@ -105,6 +105,9 @@ static func size_for(l: Label3D, cam: Camera3D) -> void:
 ## 2026-12-31). While she who says it is in the picture, or only just out of it, the words are pushed in from the edge.
 const EDGE := Vector2(0.015, 0.07)
 const JUST_OUT := 0.14
+## Nor under the pouch, the list or the help key ("Uh oh. It's all shaken up!" began beneath the pouch, film of 2026-12-31).
+const HUD_GROUP := &"hud_corners"
+const OFF_BY := 10.0
 
 
 static func _kept_in(l: Label3D) -> void:
@@ -118,11 +121,16 @@ static func _kept_in(l: Label3D) -> void:
 	var view := l.get_viewport().get_visible_rect().size
 	# Letters drawn at `font_size` to picture pixels, for a label of a fixed size.
 	var k := l.pixel_size * view.y / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
-	l.offset = push_in(cam.unproject_position(l.global_position), (l.get_meta(&"size") as Vector2) * k, l.horizontal_alignment, view) / k
+	var off: Array[Rect2] = []
+	for hud in l.get_tree().get_nodes_in_group(HUD_GROUP):
+		if hud.get_viewport() == l.get_viewport():
+			off.append_array(hud.call(&"corner_rects"))
+	l.offset = push_in(cam.unproject_position(l.global_position), (l.get_meta(&"size") as Vector2) * k, l.horizontal_alignment, view, off) / k
 
 
 ## How far words of `size` said at `at` must move to be in the picture. In pixels, y up as a label's offset is.
-static func push_in(at: Vector2, size: Vector2, side: int, view: Vector2) -> Vector2:
+## `off`: what else is drawn on the picture, to stay clear of.
+static func push_in(at: Vector2, size: Vector2, side: int, view: Vector2, off: Array[Rect2] = []) -> Vector2:
 	var out := view * JUST_OUT
 	if at.x < -out.x or at.y < -out.y or at.x > view.x + out.x or at.y > view.y + out.y:
 		return Vector2.ZERO
@@ -133,9 +141,33 @@ static func push_in(at: Vector2, size: Vector2, side: int, view: Vector2) -> Vec
 		left = at.x - size.x
 	var top := at.y - size.y * 0.5
 	var m := view * EDGE
-	var x := clampf(left, m.x, maxf(m.x, view.x - m.x - size.x)) - left
-	var y := clampf(top, m.y, maxf(m.y, view.y - m.y - size.y)) - top
-	return Vector2(x, -y)
+	var far := Vector2(maxf(m.x, view.x - m.x - size.x), maxf(m.y, view.y - m.y - size.y))
+	var in_it := Vector2(clampf(left, m.x, far.x), clampf(top, m.y, far.y))
+	var to := _clear_of(in_it, size, m, far, off)
+	return Vector2(to.x - left, top - to.y)
+
+
+## The place nearest to `at` (a top left corner, between `least` and `most`) where words of `size` lie on none of `off`.
+static func _clear_of(at: Vector2, size: Vector2, least: Vector2, most: Vector2, off: Array[Rect2]) -> Vector2:
+	var hits := func(p: Vector2) -> bool:
+		return off.any(func(r: Rect2) -> bool: return r.grow(OFF_BY - 1.0).intersects(Rect2(p, size)))
+	if not hits.call(at):
+		return at
+	var xs: Array[float] = [at.x]
+	var ys: Array[float] = [at.y]
+	for r in off:
+		xs.append_array([r.end.x + OFF_BY, r.position.x - OFF_BY - size.x])
+		ys.append_array([r.end.y + OFF_BY, r.position.y - OFF_BY - size.y])
+	var best := at
+	var least_way := INF
+	for x in xs:
+		for y in ys:
+			var p := Vector2(x, y)
+			if x < least.x or y < least.y or x > most.x or y > most.y or at.distance_to(p) >= least_way or hits.call(p):
+				continue
+			best = p
+			least_way = at.distance_to(p)
+	return best
 
 
 ## The line over her head now, or null.

@@ -8,11 +8,15 @@ extends "res://char_games/char_game.gd"
 ## (Rewritten 2026-12-22: it was seven seconds of standing still and looking away.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const REACH := 7.0
+## (2026-12-31: seen from high up, the stones were a hand's breadth and she was a speck. A meter nearer, the lens low, the
+## stones as large as a bucket; the time you have is what it was.)
+const REACH := 6.0
 const TOO_NEAR := 3.4
 const TOUCH := 1.05
 const LILAC := Color(0.72, 0.6, 1.0)
 const PINK := Color(1.0, 0.62, 0.8)
+## The stones themselves: darker than any paving.
+const DARK := {LILAC: Color(0.42, 0.24, 0.86), PINK: Color(0.95, 0.22, 0.52)}
 ## One, one, one a bit quicker, two, two crossing; then the geode.
 const ROUNDS := [1, 1, 1, 2, 2]
 
@@ -21,6 +25,7 @@ const ROUNDS := [1, 1, 1, 2, 2]
 static var _last_turn := -1
 var turn_kind: StringName = &"alone"
 var kicks := 0
+var _bowled := false
 
 var _built := false
 var dir := Vector3(0, 0, 1)
@@ -51,7 +56,7 @@ func begin() -> void:
 	timeout = 40.0
 	shot_fades = false
 	show_seconds = 5.6
-	speed = by_tier(4.8, 5.4, 6.0)
+	speed = by_tier(4.8, 5.4, 6.0) * REACH / 7.0
 
 
 func arena_size() -> float:
@@ -105,7 +110,12 @@ func _build() -> bool:
 	pony_to(home - dir * 0.3, 5.0)
 	bunny = CrittersScript.bunny()
 	add_child(bunny)
-	bunny.global_position = on_ground(home + dir * 5.4 + right * 1.6)
+	if turn_kind == &"bunny":
+		# (It plays: as large as you can see from over there.)
+		bunny.scale = Vector3.ONE * 2.3
+	else:
+		bunny.scale = Vector3.ONE * 1.5
+	bunny.global_position = on_ground(home + dir * 4.8 + right * 1.6)
 	bunny.look_at(home + Vector3(0, bunny.global_position.y - home.y, 0), Vector3.UP)
 	return true
 
@@ -124,8 +134,14 @@ func _stone(id: StringName, size: float, color: Color) -> Dictionary:
 	var spin := Node3D.new()
 	root.add_child(spin)
 	var m := part(id, spin, Vector3.ZERO, size)
-	if color.a > 0.0:
-		tint(m, color, 0.25)
+	# (The rock has no part that takes a color: all of it does.)
+	for q: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		for i in q.mesh.get_surface_count():
+			var was := q.get_active_material(i) as ShaderMaterial
+			if was != null:
+				var own := GameProps._own(was)
+				GameProps._wash(own, color, 0.25)
+				q.set_surface_override_material(i, own)
 	# Turned about its own middle, whatever the model stands on.
 	var box := AABB()
 	var got := false
@@ -141,7 +157,7 @@ func _stone(id: StringName, size: float, color: Color) -> Dictionary:
 
 ## A stone from her toward `x` metres to the side of straight ahead, after `hold` seconds.
 func _serve(x: float, hold: float, color: Color) -> Dictionary:
-	var b := _stone(&"rock_a", 0.62, color)
+	var b := _stone(&"rock_a", 1.2, DARK[color])
 	var from := on_ground(_her_feet())
 	var to := on_ground(home + dir * REACH + right * x)
 	(b["node"] as Node3D).global_position = from
@@ -230,7 +246,10 @@ func _boot(b: Dictionary) -> void:
 	b["t"] = 0.0
 	(b["ring"] as Decal).global_position = b["to"]
 	sound(&"scoop_pop", n.global_position)
-	puff(n.global_position + Vector3(0, 0.3, 0), 0.7, Color(1, 1, 1, 0.8), 0.3, 0.35)
+	# (She saw that. She put it up to it.)
+	pony_act(&"laugh")
+	show_mood(&"grin", 1.4)
+	puff(n.global_position + Vector3(0, 0.3, 0), 1.1, Color(1, 1, 1, 0.8), 0.3, 0.35)
 	var y := bunny.global_position.y
 	var tw := bunny.create_tween()
 	tw.tween_property(bunny, "global_position:y", y + 0.7, 0.14).set_ease(Tween.EASE_OUT)
@@ -328,6 +347,9 @@ func _home_again(b: Dictionary) -> void:
 	_drop(b)
 	if phase == &"play":
 		pony_to(_out_spot(), 2.2)
+		# (And less and less shy about it.)
+		pony_act([&"nod", &"hop", &"laugh"][clampi(hits / 2, 0, 2)])
+		show_mood([&"happy", &"happy", &"grin"][clampi(hits / 2, 0, 2)], 1.6)
 
 
 func _drop(b: Dictionary) -> void:
@@ -349,7 +371,7 @@ func demo(delta: float, st: float) -> void:
 		pony_face(bunny.global_position)
 		var x := (bunny.global_position - home).dot(right)
 		var b := _serve(x, 0.7, LILAC)
-		b["to"] = on_ground(home + dir * 6.4 + right * x)
+		b["to"] = on_ground(home + dir * 5.6 + right * x)
 	_run_balls(delta, bunny.global_position if _demo == 1 else Vector3.INF)
 	if _demo == 1 and st > 1.4 and balls.is_empty():
 		_demo = 2
@@ -369,16 +391,16 @@ func demo(delta: float, st: float) -> void:
 ## All of it from one place, over your shoulder and up: her, the stones and where they are going.
 ## (With a stall behind you your own head was the whole picture.)
 func play_shot() -> Array:
-	var mid := home + dir * 3.4 + Vector3(0, 0.6, 0)
+	var mid := home + dir * 3.7 + Vector3(0, 0.7, 0)
 	var at := _look_for(mid)
 	return [at, mid] if at != Vector3.INF else []
 
 
 func _look_for(mid: Vector3) -> Vector3:
 	var pts: Array[Vector3] = [home + Vector3(0, 1.2, 0), home + Vector3(0, 1.2, 0), mid]
-	for x: float in [-2.6, 0.0, 2.6]:
+	for x: float in [-2.1, 0.0, 2.1]:
 		pts.append(home + dir * REACH + right * x + Vector3(0, 0.8, 0))
-	return seen_from(mid, dir, pts, [9.0, 7.5], [3.2, 4.6, 6.4], [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9])
+	return seen_from(mid, dir, pts, [8.2, 7.2], [2.5, 3.1, 4.4, 6.0], [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9])
 
 
 func demo_focus() -> Vector3:
@@ -451,6 +473,9 @@ func _big_one() -> void:
 	geode_st = &"roll"
 	geode_t = 0.0
 	geode_from = geode.global_position
+	if turn_kind == &"bunny":
+		var ahead := geode_from.lerp(player.global_position, 0.4)
+		_bunny_waits({"from": ahead, "to": ahead})
 	scene_cue(&"boulder_plonk", -6.0, 1.3)
 	show_mood(&"grin", 4.0)
 
@@ -462,6 +487,17 @@ func _geode(delta: float) -> void:
 		var to := (player.global_position - geode.global_position) * Vector3(1, 0, 1)
 		if to.length() > 1.5:
 			var p := geode.global_position + to.normalized() * 3.0 * delta
+			# This one it can not boot. It is over, on its back, feet in the air.
+			if turn_kind == &"bunny" and not _bowled and flat(bunny.global_position, p) < 1.1:
+				_bowled = true
+				sound(&"delivery_thud", bunny.global_position)
+				puff(bunny.global_position + Vector3(0, 0.4, 0), 1.0, Color(1, 1, 1, 0.8), 0.4, 0.4)
+				var side := bunny.global_position + right * (1.3 if (bunny.global_position - p).dot(right) >= 0.0 else -1.3)
+				var tw := bunny.create_tween()
+				tw.tween_property(bunny, "global_position", on_ground(side) + Vector3(0, 0.9, 0), 0.2).set_ease(Tween.EASE_OUT)
+				tw.parallel().tween_property(bunny, "rotation:z", PI, 0.4)
+				tw.tween_property(bunny, "global_position", on_ground(side) + Vector3(0, 0.75, 0), 0.2).set_ease(Tween.EASE_IN)
+				show_mood(&"grin", 3.0)
 			geode.global_position = on_ground(p) + Vector3(0, 0.05 * absf(sin(geode_t * 9.0)), 0)
 			geode.rotation.z = sin(geode_t * 9.0) * 0.16
 			pony_to(on_ground(geode.global_position - to.normalized() * 1.5), 3.4)

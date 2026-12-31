@@ -21,6 +21,8 @@ const SPLAT := Color(1.0, 0.24, 0.42, 1.0)
 static var _last_turn := -1
 var turn_kind: StringName = &"heart"
 const TURNS := 0.20
+## How large they are drawn (what squashes them is as it was).
+const BIG := 1.6
 
 var c := Vector3.ZERO
 var dir := Vector3(0, 0, 1)
@@ -140,7 +142,7 @@ func _build() -> void:
 func _berry(p: Vector3, wait: float, hops: bool) -> void:
 	var n := model(&"strawberry", p, 0.05)
 	n.rotation.y = randf() * TAU
-	n.create_tween().tween_property(n, "scale", Vector3.ONE * 1.15, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(wait)
+	n.create_tween().tween_property(n, "scale", Vector3.ONE * BIG, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(wait)
 	berries.append({"node": n, "at": p, "up": true, "hops": hops, "way": Vector3(cos(berries.size() * 2.4), 0, sin(berries.size() * 2.4)), "ph": randf()})
 
 
@@ -222,6 +224,9 @@ func _squash(b: Dictionary) -> void:
 	sound(&"scoop_pop", p)
 	sound(StringName("dig_gem_%d" % clampi(1 + got * 8 / maxi(1, total), 1, 9)), p)
 	_slosh = 1.0
+	# (She is all for it.)
+	if phase == &"play" and got % 4 == 0 and pony != null and not pony.call("is_dashing"):
+		pony_act(&"hop" if got % 8 else &"laugh")
 
 
 static var _splat_tex: ImageTexture = null
@@ -408,7 +413,7 @@ func _hoppers(delta: float) -> void:
 		n.global_position = p + Vector3(0, h * 0.6, 0)
 		n.rotation.x = sin(float(b["ph"]) * PI) * 0.25
 		if n.scale.x > 1.0:
-			n.scale = Vector3(1.15 + 0.2 * (1.0 - h) - 0.1, 1.0 + 0.25 * h, 1.15 + 0.2 * (1.0 - h) - 0.1)
+			n.scale = Vector3(1.05 + 0.2 * (1.0 - h), 1.0 + 0.25 * h, 1.05 + 0.2 * (1.0 - h)) * (BIG / 1.15)
 
 
 func reset_round() -> void:
@@ -430,7 +435,7 @@ func reset_round() -> void:
 			n.scale = Vector3.ONE * 0.05
 			var tw := n.create_tween()
 			tw.tween_interval(0.4)
-			tw.tween_property(n, "scale", Vector3.ONE * 1.15, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(n, "scale", Vector3.ONE * BIG, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			break
 
 

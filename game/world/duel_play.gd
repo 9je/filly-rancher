@@ -19,7 +19,7 @@ const RED := Color(1.0, 0.10, 0.16)
 const D_SOUNDS := {"duel": "duel/duel.ogg", "haul": "duel/haul.ogg", "sneak": "duel/sneak.ogg", "zap": "duel/zap.wav", "bat": "duel/bat.wav", "small": "duel/small.wav",
 	"dome": "duel/dome.wav", "ring": "duel/ring.wav", "break": "duel/break.wav", "poof": "duel/poof.wav", "hum": "duel/hum.wav", "tickle": "duel/tickle.wav", "drag": "duel/drag.ogg", "hm": "duel/hm.wav",
 	"thump": "pinkies/thump.wav", "crash": "pinkies/crash.wav", "bonk": "pinkies/bonk.wav", "boing": "pinkies/boing.wav", "pop": "pinkies/pop.wav", "tada": "cabinet/tada.wav", "low": "pinkies/low.wav"}
-const WORN: Array[StringName] = [&"du_cloak", &"du_hood", &"du_amulet", &"du_doorstop", &"du_beard", &"ga_glasses", &"ga_mustache", &"vg_wig", &"flower_pot"]
+const WORN: Array[StringName] = [&"du_cloak", &"du_hood", &"du_hood_back", &"du_amulet", &"du_doorstop", &"du_beard", &"ga_glasses", &"ga_mustache", &"vg_wig", &"flower_pot"]
 const BAND: Array[StringName] = [&"sw_drum", &"sw_harmonica", &"sw_banjo", &"sw_accordion", &"sw_tuba"]
 
 enum { OFF, SPELLS, HAUL, TRICKS }

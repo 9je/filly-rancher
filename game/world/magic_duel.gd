@@ -221,7 +221,7 @@ func _stand_up() -> bool:
 			a.face(_g(STANDS + Vector2(-6, -3)))
 			_own_things(false)
 			GalaFolk.put_on(a.body, &"du_cloak")
-			GalaFolk.put_on(a.body, &"du_hood")
+			GalaFolk.put_on(a.body, &"du_hood_back")
 		return false
 	match _build:
 		0:
@@ -399,6 +399,8 @@ func _comes_back() -> Array:
 			dp.hall("low", -6.0)),
 		# She turns her head: all there is under it is a mouth, and then two red lights.
 		_close(me, Vector3(-0.5, -0.1, 2.1), 3.6, 36.0, func() -> void:
+			GalaFolk.take_off(her.body, &"du_hood_back")
+			GalaFolk.put_on(her.body, &"du_hood")
 			her.express(&"smug", 0.0)
 			line(her, "Well, well, well.")
 			_later(1.7, func() -> void:
