@@ -105,8 +105,8 @@ func _run() -> void:
 	pen.call("add_pony", _pony(1))
 	ranch.set("_interactive", true)
 	await _clock(2, 300.0)
-	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "beds"]:
-		if only.is_empty() or only.has(name):
+	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "slumber7", "beds"]:
+		if only.is_empty() and name != "slumber7" or only.has(name):
 			Cinematic.shared(self).skip()
 			await _shut()
 			await call("_" + name)
@@ -410,12 +410,16 @@ func _pass() -> void:
 
 
 ## Six slumber parties, with nothing but keys: played by somepony who tries, and (the last two) by somepony who stands about.
-func _slumber() -> void:
+func _slumber7() -> void:
+	await _slumber(7)
+
+
+func _slumber(first := 0) -> void:
 	var g: Node = ranch.get("_home_slumber")
 	if g == null:
 		return
 	pen.set("capacity", 4)
-	for n in 8:
+	for n in range(first, 8):
 		var lazy := n > 5
 		var day := 10 + 4 * n
 		(ranch.call("get_story") as Object).call("set_var", "slumber_day", -9)
@@ -431,19 +435,23 @@ func _slumber() -> void:
 		if int(g.get("state")) == 0:
 			print("CHORE slumber | NEVER LAID: evening %s where %s made %s pen %s phase %s quiet %s" % [g.call("evening", day), g.call("_where"), g.get("_made"), g.get("pen"), g.get("_phase"), g.call("_fine")])
 			continue
-		await _stand(g.call("at", Vector2(-3.7, 4.0)))
+		await _stand((pen.call("gate_point") as Vector3) + (_dirs().gate as Vector3) * 0.9)
 		var said := _prompt()
 		await _tap()
 		var heard: Array[String] = []
 		var steps := {}
 		var hits := 0
+		var at_once := 0
 		s = 0.0
 		while bool(g.get("busy")) and s < 200.0:
 			await physics_frame
 			s += 1.0 / 60.0
 			var st: String = String(g.get("step"))
 			steps[st] = snappedf(float(steps.get(st, 0.0)) + 1.0 / 60.0, 0.01)
+			var now := 0
 			for b: Node in get_nodes_in_group(&"barks"):
+				now += 1 if not b.is_queued_for_deletion() and (b as Label3D).visible else 0
+				at_once = maxi(at_once, now)
 				var w := String((b as Label3D).text)
 				if not heard.has(w):
 					heard.append(w)
@@ -459,10 +467,8 @@ func _slumber() -> void:
 				continue
 			match st:
 				"mud":
-					for p: Node3D in g.get("cast"):
-						if o.get("go", false):
-							await _stand(p.global_position + (_dirs().gate as Vector3) * 1.9)
-							await _tap()
+					if o.get("go", false):
+						await _tap()
 				"pillows":
 					if o.get("go", false) and float(o.load) <= 0.0:
 						R.press(&"move_left" if int(s) % 4 < 2 else &"move_right")
@@ -471,18 +477,18 @@ func _slumber() -> void:
 						R.release(&"move_right")
 				"branch":
 					if o.get("go", false):
-						if player.global_position.distance_to((o.it as Node3D).global_position) > 3.0:
-							await _stand((o.it as Node3D).global_position + (_dirs().gate as Vector3) * 2.0)
 						if float(o.beat) > 0.05:
 							await _tap()
 				"dare":
 					if o.get("go", false) and o.get("kind") == &"hop" and player.call("is_on_floor"):
 						await _tap(&"jump")
 					elif o.get("go", false) and o.get("kind") == &"fetch":
-						await _stand((o.it as Node3D).global_position if not o.has("got") else (g.get("her") as Node3D).global_position + (_dirs().gate as Vector3) * 1.5)
+						await _stand((o.it as Node3D).global_position if not o.has("got") else (pen.call("gate_point") as Vector3) + (_dirs().gate as Vector3) * 0.9)
 						await _tap()
-		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
-			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
+		if String(g.get("broke")) != "":
+			print("CHORE slumber | party %d BROKE OFF: %s" % [n, g.get("broke")])
+		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, %d lines at once at most, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
+			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), at_once, ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
 	print("CHORE slumber | day after: open again %s" % g.call("evening", int(g.get("_day")) + 1))
 
 

@@ -65,7 +65,7 @@ const LayersScript := preload("res://world/collision_layers.gd")
 static var subject: Node3D = null
 ## Boards near here are gone while this is a place: a party is on (world/home_slumber.gd). INF for none.
 static var under := Vector3.INF
-const UNDER_M := 16.0
+const UNDER_M := 28.0
 
 var text := ""
 var icon := Icon.COIN
