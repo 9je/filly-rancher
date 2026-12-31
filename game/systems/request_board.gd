@@ -14,7 +14,7 @@ extends RefCounted
 ##
 ## --- THE FIRST THREE ARE A TUTORIAL, NOT A DRAW -------------------------------------------
 ##
-## seed_tutorial() hands out exactly CATCH_ANY, PEN_ANY, SELL_ANY, in that order, with fixed
+## seed_tutorial() hands out exactly CATCH_ANY, PEN_ANY, HOME_ANY, in that order, with fixed
 ## text and fixed rewards; these three teach the three verbs the ranch is built on before
 ## the board starts asking for anything specific. fill() never produces these kinds; once
 ## they are claimed they are gone for good ("the tutorial three are not refilled" is simply
@@ -73,7 +73,7 @@ const EconomyScript := preload("res://systems/economy.gd")
 const SpawnTableScript := preload("res://systems/spawn_table.gd")
 const StoryWordingScript := preload("res://systems/story_wording.gd")
 
-enum Kind { CATCH_ANY, PEN_ANY, SELL_ANY, BRING_PERSONALITY_FROM_ZONE, SELL_GEMS_OF_RARITY, SEE_CHARACTER }
+enum Kind { CATCH_ANY, PEN_ANY, SELL_ANY, BRING_PERSONALITY_FROM_ZONE, SELL_GEMS_OF_RARITY, SEE_CHARACTER, HOME_ANY }
 
 ## How many not-done requests the board tries to keep on offer at once.
 const ACTIVE := 3
@@ -81,14 +81,14 @@ const ACTIVE := 3
 ## THE THREE THE HUD PINS, in the order seed_tutorial() hands them out. A constant rather
 ## than three literals in two places: the checklist on the screen and the requests on the
 ## board have to be the same three, and test_request_board.gd asserts that they are.
-const TUTORIAL_IDS: Array[String] = ["tutorial_catch", "tutorial_pen", "tutorial_sell"]
+const TUTORIAL_IDS: Array[String] = ["tutorial_catch", "tutorial_pen", "tutorial_home"]
 const TUTORIAL_REWARDS: Array[int] = [20, 30, 50]
 const TUTORIAL_TEXT: Array[String] = [
 	"Catch a pony.",
 	"Pen a pony.",
-	"Sell a gem.",
+	"Find a pony a home.",
 ]
-const TUTORIAL_KINDS: Array[int] = [Kind.CATCH_ANY, Kind.PEN_ANY, Kind.SELL_ANY]
+const TUTORIAL_KINDS: Array[int] = [Kind.CATCH_ANY, Kind.PEN_ANY, Kind.HOME_ANY]
 
 ## The item id and fixed amount SEE_CHARACTER's reward hands out alongside its bits. See the
 ## class comment on why this is a constant rather than a dictionary field.
@@ -201,7 +201,7 @@ func drawable_zones() -> Array[StringName]:
 
 # --- the tutorial three ---------------------------------------------------------------------
 
-## Appends CATCH_ANY, PEN_ANY, SELL_ANY, in that exact order, with fixed text and fixed
+## Appends CATCH_ANY, PEN_ANY, HOME_ANY, in that exact order, with fixed text and fixed
 ## rewards. Does not consume the draw sequence and is not idempotent; call it once, at the
 ## start of a fresh ranch.
 func seed_tutorial() -> void:
@@ -471,6 +471,17 @@ func on_penned(data: PonyData) -> Array:
 	return flipped
 
 
+## Somepony was sent off to a home. THE THIRD OF THE FIRST TASKS since 2026-12-31: it was "Sell a gem", which nothing in the first hour
+## asks for, and its coin glowed on over a pony found a home and paid for (first_minutes.gd, two strangers: "I did what it asked").
+func on_homed() -> Array:
+	var flipped: Array = []
+	for r in _requests:
+		var req: Dictionary = r
+		if not bool(req.get("done", false)) and int(req.get("kind", -1)) == Kind.HOME_ANY and _bump(req, 1):
+			flipped.append(req.duplicate(true))
+	return flipped
+
+
 ## `count` gems of `rarity` (a PonyData.Rarity value) were just sold. Bumps every not-done
 ## SELL_ANY by one (any sale at all completes it), and every not-done SELL_GEMS_OF_RARITY of
 ## the matching rarity by `count`; this is the one kind whose progress accumulates across
@@ -596,6 +607,13 @@ static func from_array(a: Array, registry: PonyRegistry, regions: Array[StringNa
 					rec.get("id", ""), zone_id
 				])
 				continue
+
+		# A save from before 2026-12-31 has the old third task: it is the new one now, and stays paid if it was.
+		if String(rec.get("id", "")) == "tutorial_sell":
+			rec["id"] = "tutorial_home"
+			if not bool(rec.get("done", false)):
+				rec["kind"] = Kind.HOME_ANY
+				rec["text"] = TUTORIAL_TEXT[2]
 
 		board._requests.append(rec)
 

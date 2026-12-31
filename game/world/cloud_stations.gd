@@ -11,6 +11,7 @@ extends Node3D
 ##
 ## And the four that wait on their beds to be chosen from.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const FeelScript := preload("res://world/cloud_feel.gd")
 
@@ -430,7 +431,7 @@ func _chain(first: Node3D) -> void:
 		_light_lamps(n)
 		if n < order.size():
 			feel.call("zap", l.global_position, _storm[order[n]].global_position, 0.14, 0.34)
-		await get_tree().create_timer(0.17).timeout
+		await HeldStill.secs(self, 0.17)
 		if not is_instance_valid(l):
 			_striking = false
 			return
@@ -451,7 +452,7 @@ func _chain(first: Node3D) -> void:
 		l.set("press_v", 5.0)
 		l.call("dress", &"spent")
 	shift.call("snd", "gust", mid, 0.0, 20.0)
-	await get_tree().create_timer(1.5).timeout
+	await HeldStill.secs(self, 1.5)
 	for i in order:
 		if i < _storm.size() and is_instance_valid(_storm[i]):
 			_storm[i].call("dress", &"storm")

@@ -813,6 +813,10 @@ func act_word() -> String:
 	return "Pick him"
 
 
+func count() -> String:
+	return "%d/%d" % [blocks, need] if part_now in [&"bolts", &"two"] else ""
+
+
 func task() -> String:
 	match part_now:
 		&"round", &"fire":
@@ -825,7 +829,7 @@ func task() -> String:
 			return "Push against the light beam"
 		&"over":
 			return "Watch the dome"
-	return "Block the green bolts for him"
+	return "Shield him: stand in yellow rings"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -854,3 +858,23 @@ func bot(want_win: bool) -> Dictionary:
 		to = mid + from.normalized().slerp(way, 0.4).normalized() * 3.0 if absf(from.normalized().dot(way)) < 0.98 \
 			else mid + from.rotated(Vector3.UP, 1.0).normalized() * 3.0
 	return {"to": to if flat(to, player.global_position) > 0.3 else Vector3.INF}
+
+
+const FIRST_LOOK := 3.0
+
+
+## Him, the edge the first bolt comes from and the ring to stand in, past your own shoulder: neither was in the picture (2026-12-31).
+func play_shot() -> Array:
+	if part_now != &"bolts" or bolts.is_empty() and not has_meta(&"look_a"):
+		return []
+	if play_t >= FIRST_LOOK:
+		return []
+	# (From the side: the bolt, the ring it comes over, and him.)
+	if not has_meta(&"look_a"):
+		var way := _way(float(bolts[0].ang))
+		var across := way.cross(Vector3.UP)
+		set_meta(&"look_a", home + way * 2.8)
+		set_meta(&"look_b", across if across.dot(player.global_position - home) >= 0.0 else -across)
+	shot_fades = false
+	var on: Vector3 = get_meta(&"look_a")
+	return [on + (get_meta(&"look_b") as Vector3) * 8.0 + Vector3(0, 4.2, 0), on + Vector3(0, 0.8, 0)]

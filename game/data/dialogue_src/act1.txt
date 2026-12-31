@@ -12,8 +12,14 @@ start [marigold happy] Welcome, {name}! Marigold Mayfair, Cloudsdale Weather. Th
 three [marigold happy nod] The meadows are full of lost little ponies, blank flanks, sweet heads. They just need somepony!
   * What do I do? -> how
   * Blank? -> lost
+  * Is that sash glued on? -> sash
 # Every branch hands over the Scoop (test_dialogue_graph: a once-only talk acts on every path).
 lost [marigold happy] Forgetful, that's all! I was lost once. Now look: a sash! Walk softly, stay close. One's by the gate!
+  flag: has_scoop
+  event: give_scoop
+# (A FEW RUDE ANSWERS, owner 2026-12-31, "a small amount when funny": eight in the game, no more. They cost and pay nothing, and
+# only Bramble remembers one.)
+sash [marigold happy] Stitched, dear! Head office doesn't trust glue. Now, walk softly, stay close. One's by the gate!
   flag: has_scoop
   event: give_scoop
 how [marigold happy] Win her trust! Walk softly and stay close till she's sure of you. One's grazing past the gate!
@@ -32,7 +38,11 @@ start [tumble happy hop] Hee! You walked right past me! I'm too wiggly to catch.
 three [tumble happy look] You live in the big empty house? Can I live there too? I know where ALL the ponies hide!
   * Of course. -> yes
   * No home? -> home
+  * You hide badly. -> badly
 home [tumble neutral] The meadow. The others forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!
+  flag: tumble_joined
+  event: tumble_join
+badly [tumble happy hop] You walked past me twice! I waved! I'm Tumble. I'm coming. You need help!
   flag: tumble_joined
   event: tumble_join
 yes [tumble happy hop] Yay! I'm Tumble! I point, you sneak. Best team in the whole valley!
@@ -81,6 +91,17 @@ start [bramble happy] A new face! Bramble Butterworth, best stall in Ponyville. 
   flag: met_bramble
   -> two
 two [bramble happy nod] Gems in, bits out! Happy ponies make the shiny ones. Cloudy gems I can't sell. Nopony wants cloudy.
+  * Good to know. ->
+  * So it's also the worst stall. -> worst
+worst [bramble happy] And the middle one! I swept the awards.
+  flag: sassed_bramble
+
+=== bramble_remembers
+speaker: bramble
+priority: 45
+when: {"flags_all": ["sassed_bramble"], "min": {"day": 3}, "flags_none": ["color_day"]}
+
+start [bramble happy] My worst customer! Also my best. It's a small town.
 
 === pip_first_letter
 speaker: pip
@@ -105,8 +126,12 @@ start [marigold happy] See the little station by your barn? Sunny Acres Homes! L
 three [marigold happy nod] Every family sends a thank-you gift. Helping is its own reward, of course. Bits are a lovely second one!
   * Where do they go? -> homes
   * Do I have to? -> have_to
+  * What's your cut? -> cut
 # Both branches carry the tip and open the Depot (every path acts; at most three boxes).
 homes [marigold happy] Homes all over Ponyville! You'll see. One tip: a Bloomed pony settles in best!
+  flag: depot_explained
+  event: open_depot
+cut [marigold happy] A smile! And eleven percent. One tip: a Bloomed pony settles in best!
   flag: depot_explained
   event: open_depot
 have_to [marigold happy] Goodness, no! Keep the ones you love, bring me the rest. A Bloomed pony settles in best!
@@ -124,7 +149,9 @@ start [marigold happy] Paid in full! Nopony's ever been so quick!
 two [marigold happy nod] Of course, bits don't settle the rest, dear. The Requisition stands!
   * What rest? -> rest
   * Thanks. -> thanks
+  * Do you ever stop smiling? -> smile
 rest [marigold happy] Oh, the program! Silly me.
+smile [marigold happy] Once, dear. We don't talk about that day.
 thanks [marigold happy nod] Back to those lovely pens!
 
 === marigold_first_collection
@@ -134,6 +161,9 @@ when: {"flags_all": ["depot_explained"], "min": {"deliveries": 1}, "flags_none":
 
 start [marigold happy] Your first family! She'll be ever so happy there. They always are!
   flag: thanked_first
+  * Good. ->
+  * Always? Sounds tiring. -> tiring
+tiring [marigold happy nod] There's a pamphlet for that!
 
 # ----- barks: one-liners when nothing new is due ---------------------------------------
 

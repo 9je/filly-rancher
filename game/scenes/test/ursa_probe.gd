@@ -88,7 +88,7 @@ func _run() -> void:
 	story = ranch.call("get_story")
 	world = ranch.get("_world")
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "late_cart_seen", "tumble_joined",
-			"stray_down", "rec_done", "lz_done", "saw_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", (load("res://world/first_sight.gd") as Script).get("DONE")]:
+			"stray_down", "rec_done", "lz_done", "saw_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", "swarm_done", (load("res://world/first_sight.gd") as Script).get("DONE")]:
 		story.call("set_flag", f)
 	story.call("set_var", "cal_rainbow_run", 11)
 	# (Day 13 has had its story: with all the others over, hers would come that very morning.)

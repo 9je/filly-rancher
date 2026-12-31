@@ -65,6 +65,13 @@ const BOARD_TEMPLATES := {
 		"House one pony pending collection.",
 		"Pen a pony. She stays.",
 	],
+	RequestBoardScript.Kind.HOME_ANY: [
+		"Find a pony a home.",
+		"Find a pony a home.",
+		"Send a pony home. Fees are due.",
+		"Deliver one pony.",
+		"Find a pony a real home.",
+	],
 	RequestBoardScript.Kind.SELL_ANY: [
 		"Sell a gem.",
 		"Sell a gem.",

@@ -1100,6 +1100,8 @@ func _start_ride() -> void:
 
 
 func _ride_frame() -> void:
+	if get_tree().paused:
+		return
 	_ride_step(get_process_delta_time())
 
 

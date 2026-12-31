@@ -76,7 +76,7 @@ func place() -> Vector2:
 
 ## Over the chimney of Sunny Acres.
 func chimney() -> Vector3:
-	var stack: Node3D = ranch.find_child("SunnyBack", true, false)
+	var stack: Node3D = ranch.get("_sunny_back")
 	return stack.to_global(Vector3(-1.5, 15.2, 1.5)) if stack != null else _g(STAND + Vector2(18, -4), 15.0)
 
 
@@ -546,7 +546,7 @@ func _smoke(at_: Vector3, k: int, rise := 2.4) -> void:
 
 ## The stack's own thread of smoke, there all day, stands down for the look into it: it filled the lens.
 func _stack_smoke(on: bool) -> void:
-	var stack: Node3D = ranch.find_child("SunnyBack", true, false)
+	var stack: Node3D = ranch.get("_sunny_back")
 	var s := stack.get_node_or_null(^"Smoke") as Node3D if stack != null else null
 	if s != null:
 		s.visible = on

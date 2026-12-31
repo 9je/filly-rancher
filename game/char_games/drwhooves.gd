@@ -468,6 +468,7 @@ func _leave() -> void:
 		scorch.texture_emission = null
 		scorch.emission_energy = 0.0
 	scorch.global_position = on_ground(at)
+	scorch.visible = true
 
 
 # --- his show ----------------------------------------------------------------------------
@@ -575,6 +576,9 @@ func _bell() -> void:
 
 
 func start_play() -> void:
+	# (Of the show; in your turn it was a hole in the paving: 2026-12-31.)
+	if scorch != null:
+		scorch.visible = false
 	_dull()
 	_new_rec()
 	pony_to(on_ground(c + dir * 1.9 - right * 1.3), 6.0)
@@ -912,6 +916,12 @@ func make_easier() -> void:
 
 func act_word() -> String:
 	return "Turn it"
+
+
+func count() -> String:
+	if stage > 0 or st == &"done" or phase != &"play":
+		return ""
+	return "%d/%d" % [glasses.filter(func(g: Dictionary) -> bool: return g.on).size(), glasses.size()]
 
 
 func task() -> String:

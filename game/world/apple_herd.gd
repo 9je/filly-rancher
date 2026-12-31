@@ -18,6 +18,7 @@ extends Node3D
 ## In the story: flag herd_done (a win); vars herd_days (days played), herd_best, herd_paid, herd_paid_had.
 ## world/apple_story.gd owns it.
 
+const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const Buffalo := preload("res://world/buffalo.gd")
@@ -139,7 +140,7 @@ func _files() -> void:
 		ReaderScript.ask(p)
 	for p in want:
 		while ReaderScript.status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await get_tree().process_frame
+			await HeldStill.frame(self)
 		_held.append(ReaderScript.take(p))
 
 
@@ -285,6 +286,8 @@ func _lay() -> void:
 
 func _bull(what: StringName, size: float, x: float, z: float) -> Node3D:
 	var b: Node3D = Buffalo.make(what, size)
+	# (So that whoever looks for the one who speaks finds him: systems/watch/rule_scene.gd.)
+	b.name = String(what).trim_prefix("bf_").capitalize()
 	_set.add_child(b)
 	b.global_position = at(x, z)
 	return b
@@ -459,8 +462,8 @@ func _you(delta: float) -> void:
 	player.global_position = at(px, YOU_Z)
 	var vis := player.get_node(^"Visuals") as Node3D
 	vis.rotation.y = lerp_angle(vis.rotation.y, PI + go * 0.9, 1.0 - exp(-12.0 * delta))
-	if _cool < 0.12 and _dizzy <= 0.0:
-		var an: AnimationPlayer = player.call("get_animation_player")
+	var an: AnimationPlayer = player.call("get_animation_player")
+	if _dizzy <= 0.0 and not throwing(an):
 		var clip := &"trot" if absf(go) > 0.2 else &"idle"
 		if an != null and an.has_animation(clip) and an.current_animation != clip:
 			an.play(clip, 0.1)
@@ -469,8 +472,21 @@ func _you(delta: float) -> void:
 		_throw()
 
 
+## A throw is seen through to its end, and is over by the time she can throw again. (At its own pace a fifth of it was seen: her
+## legs took over each time, clip watch 2026-12-31.)
+const SEEN := 0.92
+
+
+static func throwing(an: AnimationPlayer) -> bool:
+	return an != null and an.is_playing() and an.current_animation == "rear" and an.current_animation_position < an.current_animation_length * SEEN
+
+
 func _throw() -> void:
-	story.call("your_clip", &"rear")
+	var an: AnimationPlayer = player.call("get_animation_player")
+	if an != null and an.has_animation(&"rear"):
+		an.play(&"rear", 0.06, an.get_animation(&"rear").length * SEEN / AGAIN_IN)
+		# (play() of what is on already only lets it go on.)
+		an.seek(0.0)
 	var p: Node3D = story.call("_pie")
 	_set.add_child(p)
 	p.scale = Vector3.ONE * 1.25
@@ -1055,7 +1071,9 @@ func run_beside(line: Node3D) -> void:
 		b.call("dust", true)
 		_beside.append(b)
 	_beside_t = 0.0
-	var f := func() -> void: _beside_step(get_process_delta_time())
+	var f := func() -> void:
+		if not get_tree().paused:
+			_beside_step(get_process_delta_time())
 	_beside_call = f
 	get_tree().process_frame.connect(f)
 

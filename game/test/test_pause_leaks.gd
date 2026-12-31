@@ -12,8 +12,7 @@ const TIMERS := {
 	"ui/update_card.gd": 2, "world/stamp_baker.gd": 2,
 	# KNOWN, each with whoever has the file (2026-12-31): to be set right there.
 	"world/barrels.gd": 1, "world/smash.gd": 1, "world/pen.gd": 1, "world/tumble_tag.gd": 1,
-	"world/apple_hay.gd": 1, "world/apple_story.gd": 1, "world/cloud_stations.gd": 2, "world/cloud_shift.gd": 2,
-	"char_games/minuette.gd": 1, "char_games/derpyhooves.gd": 1, "char_games/rainbowdash.gd": 1, "char_games/rarity.gd": 2, "char_games/tumble_helper.gd": 1,
+	"char_games/tumble_helper.gd": 1,
 	# Three that must run on: your eyes opening behind the new day's card, the counter that closes itself, the camera's wait for the toasts.
 	"world/ranch.gd": 3,
 }
@@ -21,17 +20,15 @@ const TIMERS := {
 ## Loops that await frames and ask neither `paused` nor a process mode.
 const LOOPS := {
 	# They wait for a body, a file, a worker or a room to be ready, and move nothing.
-	"world/apple_herd.gd": 1, "world/heist_board.gd": 1, "world/night_heist.gd": 2, "world/pinkie_day.gd": 1, "world/rainboom_day.gd": 1, "world/sky_events.gd": 1, "world/stamp_baker.gd": 2,
+	"world/heist_board.gd": 1, "world/night_heist.gd": 2, "world/pinkie_day.gd": 1, "world/rainboom_day.gd": 1, "world/sky_events.gd": 1, "world/stamp_baker.gd": 2,
 	"world/tea_morning.gd": 1, "world/vegas_finds.gd": 1, "ui/portrait_baker.gd": 1, "world/the_fall.gd": 2, "world/beach_boat.gd": 3,
 	# They put a set up a piece a frame.
 	"world/caves_roll.gd": 2, "world/caves_run.gd": 2, "world/everfree_story.gd": 1, "world/gala_sitting.gd": 1, "world/gala_smooze.gd": 2, "ui/settings_menu.gd": 2,
-	"char_games/pinkiepie.gd": 1, "encounters/visits/_pen_setup.gd": 2, "world/cloud_ball.gd": 4,
+	"encounters/visits/_pen_setup.gd": 2,
 	# They wait for what stands still itself: a talk's end, a place she walks to, a carry of the tide, a guide's walk, a dream's own clock.
 	"world/factory_run.gd": 2, "world/sight_invited.gd": 1, "world/beach_story.gd": 1, "world/gala_story.gd": 1, "ui/dream.gd": 1,
 	# Loading, the door's black, and the checks that the ranch runs on itself.
 	"world/ranch.gd": 29,
-	# KNOWN, each with whoever has the file (2026-12-31).
-	"world/apple_fun.gd": 4, "world/apple_station.gd": 3, "world/apple_story.gd": 2, "world/apple_hay.gd": 1,
 }
 
 

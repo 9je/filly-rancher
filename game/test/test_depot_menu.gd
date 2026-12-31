@@ -317,7 +317,7 @@ func _deliver(who: String) -> void:
 func test_three_deliveries_roll_up_one_by_one_and_land_once_on_the_balance() -> void:
 	var state := _live_counter()
 	assert_true(_menu.open())
-	assert_eq(_menu.wallet_text(), "900 bits")
+	assert_eq(_menu.wallet_text(), "You have 900 bits")
 	assert_eq(_menu.owed_text(), "20000 owed")
 	watch_signals(_menu)
 	var paid := 0
@@ -332,7 +332,7 @@ func test_three_deliveries_roll_up_one_by_one_and_land_once_on_the_balance() -> 
 		paid += LedgerScript.handler_share(credit)
 		cleared += credit
 	assert_eq(_menu.payout_count(), 3, "three roll-ups queued, one per delivered tile")
-	assert_eq(_menu.wallet_text(), "900 bits", "nothing lands before the roll-ups run")
+	assert_eq(_menu.wallet_text(), "You have 900 bits", "nothing lands before the roll-ups run")
 	# One by one: the second has not started while the first is still counting.
 	_menu.advance_payout(DepotMenu.PAYOUT_ROLL * 0.5)
 	assert_gt(_menu.payout_figure(0), 0, "the first tile is counting up")
@@ -347,7 +347,7 @@ func test_three_deliveries_roll_up_one_by_one_and_land_once_on_the_balance() -> 
 	assert_signal_emit_count(_menu, "counter_ticked", 3, "one counter tick per tile")
 	assert_signal_emit_count(_menu, "balance_landed", 1, "the total lands once")
 	assert_signal_emitted_with_parameters(_menu, "balance_landed", [paid, cleared])
-	assert_eq(_menu.wallet_text(), "%d bits" % (900 + paid))
+	assert_eq(_menu.wallet_text(), "You have %d bits" % (900 + paid))
 	assert_eq(_menu.owed_text(), "%d owed" % (20000 - cleared))
 	assert_eq(int(state["bits"]), 900 + paid, "and that is what the wallet holds")
 

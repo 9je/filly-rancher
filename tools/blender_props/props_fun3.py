@@ -111,3 +111,51 @@ def _():
     for k in range(3):
         p.ball("lamp_red", .035, (0, .975 - .05 * k, .62 + .13 * k), seg=8, rings=5)
     return [p]
+
+
+@model("sf_shades")
+def _():
+    """Spitfire's own, as she drills the cadets ("Wonderbolts Academy"): a pale steel bar over big violet lenses, dark above. Round the
+    whole eye, sides too. 0 is between her eyes, -z ahead of her (gala_folk.WEAR "eyes"); measured on her: the ball stands .117 out."""
+    p = Part("Shades", sharp=70)
+    # x, how far out, top and bottom of the lens there.
+    cols = [(.035, -.165, .10, -.02), (.09, -.165, .135, -.105), (.16, -.152, .15, -.14), (.23, -.105, .15, -.145),
+            (.30, -.030, .14, -.115), (.36, .085, .12, -.05)]
+    keys = ["night_d", "violet_d", "violet", "violet_l"]
+    for s in (-1, 1):
+        v, f, m = [], [], []
+        for back in (0, .022):
+            for x, z, t, b in cols:
+                for r in range(5):
+                    k = r / 4
+                    v.append((s * x, t + (b - t) * k, z + back + .02 * k * k))
+        n = len(cols) * 5
+        for i in range(len(cols) - 1):
+            for r in range(4):
+                a, b, c, d = i * 5 + r, i * 5 + r + 1, i * 5 + r + 6, i * 5 + r + 5
+                q = [a, b, c, d] if s > 0 else [d, c, b, a]
+                f.append(q); m.append(keys[r])
+                f.append([n + e for e in q[::-1]]); m.append("night_d")
+        edge = [i * 5 for i in range(len(cols))] + [(len(cols) - 1) * 5 + r for r in range(1, 5)] + [i * 5 + 4 for i in range(len(cols) - 2, -1, -1)] + [3, 2, 1]
+        for a, b in zip(edge, edge[1:] + edge[:1]):
+            q = [a, n + a, n + b, b]
+            f.append(q[::-1] if s > 0 else q); m.append("steel")
+        p.add(v, f, m)
+        p.tube("steel", [(s * x, t + .008, z - .004) for x, z, t, b in cols], .024, 6, 2)
+        p.beam("steel", (s * .36, .12, .08), (s * .385, .13, .40), .035, .03)
+    p.tube("steel", [(-.05, .10, -.172), (-.025, .115, -.225), (.025, .115, -.225), (.05, .10, -.172)], .020, 6, 2)
+    return [p]
+
+
+@model("sf_whistle")
+def _():
+    """And her whistle on its red cord, round a neck, in her own space (Neck), as du_amulet."""
+    p = Part("Whistle", sharp=50)
+    p.tube("red", [(math.sin(math.tau * i / 24) * .225, 1.06 + (.06 if math.cos(math.tau * i / 24) > 0 else .15) * math.cos(math.tau * i / 24),
+                    -.42 + math.cos(math.tau * i / 24) * (.25 if math.cos(math.tau * i / 24) > 0 else .235)) for i in range(25)], .017, 6, 1)
+    c = Vector((0, .865, -.68))
+    p.ring("steel", .028, .010, tuple(c + Vector((0, .055, .015))), (0, 90, 0), 10, 5)
+    p.disc("steel", .055, .06, tuple(c + Vector((0, -.01, 0))), (0, 0, 90), 16, .01)
+    p.box("steel", (.05, .045, .11), tuple(c + Vector((0, .02, -.06))), (0, 0, 0), .01)
+    p.box("iron_d", (.052, .012, .03), tuple(c + Vector((0, .043, -.03))), (0, 0, 0), .002)
+    return [p]

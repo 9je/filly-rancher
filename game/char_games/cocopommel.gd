@@ -223,7 +223,7 @@ func _scarf(delta: float) -> void:
 				st = &"rest"
 				st_t = 0.0
 				rest_ring.visible = true
-				rest_ring.global_position = on_ground(scarf.global_position) + Vector3(0, 0.05, 0) + scarf.global_basis.z * 0.9
+				rest_ring.global_position = on_ground(scarf.global_position) + Vector3(0, 0.05, 0) + scarf.global_basis.z * 0.4
 		&"rest":
 			pass
 		&"kite":
@@ -568,6 +568,10 @@ func make_easier() -> void:
 	fly_len = 1.5
 
 
+func count() -> String:
+	return "%d/%d" % [mini(_on_you, by_tier(3, 4, 5)), by_tier(3, 4, 5)] if st == &"hats" else ""
+
+
 func task() -> String:
 	match st:
 		&"kite":
@@ -576,7 +580,7 @@ func task() -> String:
 			return "Stand under every falling hat"
 		&"yours", &"caught":
 			return "Take the scarf to her"
-	return "Run and catch her blue scarf"
+	return "Run and catch the flying scarf"
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -594,3 +598,7 @@ func bot(want_win: bool) -> Dictionary:
 			return {"to": shadow.global_position if st_t < RISE + fall_len * 0.5 else drift_to}
 		return {"to": drift_to + (drift_to - home).normalized() * 4.0}
 	return {"to": scarf.global_position}
+
+
+func play_shot() -> Array:
+	return LookHere.opening(self, scarf.global_position) if is_instance_valid(scarf) and st in [&"worn", &"fly", &"rest", &"warn"] else []

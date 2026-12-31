@@ -46,6 +46,8 @@ func test_a_walker_is_knee_deep_and_gets_out_every_way() -> void:
 			body.global_position = Vector3(at.x, floor_y + 0.1, at.y)
 			var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 8.0)
 			var out := false
+			# (Steps of a sixtieth only inside a physics frame: on a fast frame she got 17 m in her 700, tw59.)
+			await get_tree().physics_frame
 			for f in 700:
 				body.velocity = Vector3(dir.x * 5.0, body.velocity.y - 0.3, dir.z * 5.0)
 				body.move_and_slide()

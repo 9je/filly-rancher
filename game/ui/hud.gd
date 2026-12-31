@@ -772,6 +772,8 @@ func corner_rects() -> Array[Rect2]:
 
 ## YOU ARE IN A PONY'S GAME (ranch.gd _show_task): E has one place, low in the middle, not wherever there was room round your own
 ## pony ("E Push" hung in the grass behind her tail), and nopony's card is read out ("Marble Pie, loves hay"). Strangers, 2026-12-31.
+const NOT_IN_A_GAME: Array[NodePath] = [^"Bag", ^"BagCard", ^"Tasks", ^"TasksCard", ^"Compass"]
+var _aside: Tween
 var in_game := false:
 	set(on):
 		if on == in_game:
@@ -780,6 +782,15 @@ var in_game := false:
 		_prompt_spot = -1
 		if on:
 			set_target_info("")
+		# Nor is there a bag, a pantry, a compass or the first tasks then: nothing in her game asks for them, and of all that was on the
+		# screen they were what no stranger could explain (round 3, all 42 games).
+		if _aside != null and _aside.is_valid():
+			_aside.kill()
+		_aside = create_tween().set_parallel(true)
+		for n: NodePath in NOT_IN_A_GAME:
+			var c := get_node_or_null(n) as CanvasItem
+			if c != null:
+				_aside.tween_property(c, ^"modulate:a", 0.0 if on else 1.0, 0.25)
 
 
 func toast_rect() -> Rect2:
@@ -972,7 +983,7 @@ const TASK_TICK := Color(0.36, 0.68, 0.36)
 const TASK_CHIPS := {
 	"tutorial_catch": ["Catch", PlaceSign.Icon.STAR, "drifter"],
 	"tutorial_pen": ["Pen", PlaceSign.Icon.FENCE],
-	"tutorial_sell": ["Sell", PlaceSign.Icon.COIN],
+	"tutorial_home": ["Home", PlaceSign.Icon.SUN],
 }
 var _chips: Array[Dictionary] = []
 
@@ -1440,6 +1451,10 @@ func _draw_bag(r: Rect2) -> void:
 			Color(LEATHER.lightened(0.35), 0.7), 1.0)
 		if i < _rarities.size():
 			_gem(rect.get_center(), PIP_SIZE.x * 0.5, _rarities[i])
+		# WHAT IT COUNTS IS PONIES: her head in each place, faint while it is free (2026-12-31, two strangers took
+		# "0/2" on a bag for luggage).
+		_pips.draw_texture_rect(IconSet.texture("drifter", 64, false), rect.grow(0.0 if i < _rarities.size() else -2.0), false,
+			Color.WHITE if i < _rarities.size() else Color(1.0, 0.92, 0.8, 0.45))
 	# The flap over the pockets' tops, a tongue and the buckle with the count.
 	var flap := Rect2(body.position + Vector2(-2.0, -2.0), Vector2(body.size.x + 4.0, BAG_FLAP))
 	_pouch(flap, 10.0, 18.0, LEATHER_FLAP)
@@ -1505,16 +1520,12 @@ func _stitch(r: Rect2, top: float, foot: float) -> void:
 				left = 5.0
 
 
-## A pony in the bag: a cut gem in her rarity's colour in a gold bezel, lit at its top left,
-## her rarity's shape in white on it, so the tier never rests on colour alone (FS8.3).
+## A pony with you: a disc in her rarity's colour in a gold bezel, for her head to lie on (_draw_bag()).
 func _gem(c: Vector2, r: float, rarity: int) -> void:
 	var col: Color = RARITY_COLORS.get(rarity, RARITY_COLORS[PonyDataScript.Rarity.COMMON])
 	_pips.draw_circle(c, r, HouseStyleScript.GOLD)
 	_pips.draw_circle(c, r - 2.0, col.darkened(0.25))
 	_pips.draw_circle(c + Vector2(-0.8, -0.8), r - 3.4, col)
-	_pips.draw_circle(c + Vector2(-r * 0.32, -r * 0.36), r * 0.22, Color(1, 1, 1, 0.75))
-	_pips.draw_colored_polygon(RarityGlyph.outline(rarity, c + Vector2(0.5, 0.8), r * 0.42),
-		Color(1, 1, 1, 0.92))
 
 
 ## The wallet: a stack of bits (one coin, more as it grows) and the number in the casino's
@@ -1542,14 +1553,6 @@ func _draw_wallet(foot: Vector2) -> void:
 		BITS_PX, 8, HouseStyleScript.PLUM_DARK)
 	_pips.draw_string(font, base, str(_bits_total), HORIZONTAL_ALIGNMENT_LEFT, -1, BITS_PX,
 		HouseStyleScript.GOLD)
-
-
-## The rarity shapes the filled saddlebag slots carry (FS8.3), first slot first.
-func pip_shapes() -> Array[StringName]:
-	var out: Array[StringName] = []
-	for r: int in _rarities:
-		out.append(RarityGlyph.shape_of(r))
-	return out
 
 
 ## One ring, drawn twice: an outline pass and then the colour, so the reticle stays
@@ -1588,7 +1591,7 @@ func _build_pantry() -> void:
 	bale.kind = &"bale"
 	_pantry.add_child(bale)
 	var word := Label.new()
-	word.text = "Pantry"
+	word.text = "Food"
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Outlined: the row stands on the field now, not on a card (round 6).
 	HouseStyleScript.ink_label(word, 18, HouseStyleScript.CREAM)
@@ -1705,7 +1708,8 @@ func debt_state() -> Dictionary:
 func set_pantry(food: int, hungry: int) -> void:
 	if _pantry == null:
 		return
-	_pantry.visible = food >= 0
+	# (Nor while it is empty and nopony hungry: "Pantry 0" meant nothing to anyone on Day 1.)
+	_pantry.visible = food > 0 or food == 0 and hungry > 0
 	_pantry_food.text = str(maxi(0, food))
 	_pantry_face.visible = hungry > 0
 	_pantry_hungry.visible = hungry > 0

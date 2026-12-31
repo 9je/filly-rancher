@@ -396,11 +396,16 @@ func start_play() -> void:
 		bon.stop()
 		_bon_seated = true
 		puff(_seat_at(1.0) + Vector3(0, 0.6, 0), 1.2, Color(1.0, 0.9, 0.75, 0.7))
-	_way = -1.0 if _z(player.global_position) > 0.0 else 1.0
+	# (Not from between the two of them, through the bench: from one end of it, all five before you. 2026-12-31)
+	var near := absf(_z(player.global_position)) < END - 1.5
+	if near:
+		var end := -1.0 if _z(player.global_position) < 0.0 else 1.0
+		LookHere.stand(self, _at(0.0, END * end), home)
+	_way = -1.0 if _z(LookHere.stands(self, player)) > 0.0 else 1.0
 	_deal()
 	var z: float = strings[0 if _way < 0.0 else 4].z
 	for s in strings:
-		if absf(float(s.z) - _z(player.global_position)) < absf(z - _z(player.global_position)):
+		if absf(float(s.z) - _z(LookHere.stands(self, player))) < absf(z - _z(LookHere.stands(self, player))):
 			z = s.z
 	_first_cue = marker(_at(0.0, z))
 	LookHere.at(self, _at(0.0, z))
@@ -418,7 +423,7 @@ func _deal() -> void:
 	_undone = false
 	var p: Array = phrases[phrase]
 	# (Read from where you stand.)
-	_way = -1.0 if _z(player.global_position) > 0.0 else 1.0
+	_way = -1.0 if _z(LookHere.stands(self, player)) > 0.0 else 1.0
 	for i in 5:
 		var s := strings[i if _way < 0.0 else 4 - i]
 		_set_string(s, &"lit" if p[i] == 1 else &"dead")
@@ -846,7 +851,7 @@ func play_shot() -> Array:
 	if st == &"follow" and st_t < 1.35:
 		var look2 := bench.global_position + Vector3(0, 1.75, 0)
 		return [on_ground(bench.global_position - right * 5.2 - dir * 0.8) + Vector3(0, 1.9, 0), look2]
-	return []
+	return LookHere.opening(self, home) if st == &"play" and phrase == 0 else []
 
 
 func outro_step(delta: float) -> void:
@@ -868,6 +873,13 @@ func _exit_tree() -> void:
 
 # --- the bot -----------------------------------------------------------------------------
 
+func count() -> String:
+	if st != &"play" or phase != &"play" or phrase >= phrases.size():
+		return ""
+	var all := (phrases[phrase] as Array).count(1)
+	return "%d/%d" % [clampi(all - _count(&"lit"), 0, all), all]
+
+
 func task() -> String:
 	match st:
 		&"gap":
@@ -884,7 +896,7 @@ func task() -> String:
 
 
 func _strings_task() -> String:
-	return "Run through every glowing string" if phrase == 0 or phase == &"show" else "Run glowing ones, jump gray ones"
+	return "Run through all five strings" if phrase == 0 or phase == &"show" else "Run glowing ones, jump gray ones"
 
 
 func bot(want_win: bool) -> Dictionary:

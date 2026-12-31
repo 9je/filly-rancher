@@ -78,3 +78,30 @@ func test_the_hay_tower_stands_on_itself_and_grows_a_bale_at_a_time() -> void:
 	for z in range(20, 30):
 		for lane: float in [-4.0, 4.0]:
 			assert_gt(absf(Herd.lane_x(lane, z, 1.9) - Hay.SPOT.x), 3.0, "the herd runs through it")
+
+
+class Tosser extends Node3D:
+	var an: AnimationPlayer
+	func get_animation_player() -> AnimationPlayer: return an
+
+
+## Somepony who throws as fast as she may sees every throw through, and her legs never cut in on it.
+func test_a_throw_is_seen_through() -> void:
+	var you := Tosser.new()
+	add_child_autofree(you)
+	you.an = AnimationPlayer.new()
+	you.add_child(you.an)
+	var lib := AnimationLibrary.new()
+	for id: StringName in [&"idle", &"trot", &"rear"]:
+		var a := Animation.new()
+		a.length = 1.4
+		lib.add_animation(id, a)
+	you.an.add_animation_library(&"", lib)
+	you.an.play(&"rear", 0.0, 1.4 * Herd.SEEN / Herd.AGAIN_IN)
+	var t := 0.0
+	while Herd.throwing(you.an) and t < 2.0:
+		you.an.advance(1.0 / 60.0)
+		t += 1.0 / 60.0
+	assert_between(t, Herd.AGAIN_IN - 0.05, Herd.AGAIN_IN + 0.02)
+	you.an.play(&"trot")
+	assert_false(Herd.throwing(you.an))

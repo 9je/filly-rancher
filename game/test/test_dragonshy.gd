@@ -111,6 +111,8 @@ func test_the_smoke() -> void:
 func test_the_smoke_drifts_in_and_off() -> void:
 	w.set_process(false)
 	w.set("_day", 16)
+	w.set("_phase", w.WorldStateScript.Phase.DAWN)
+	w.call("_mind_the_smoke")
 	for on: bool in [true, false]:
 		w.set("_phase", w.WorldStateScript.Phase.DAY if on else w.WorldStateScript.Phase.DUSK)
 		w.call("_mind_the_smoke")
@@ -125,6 +127,12 @@ func test_the_smoke_drifts_in_and_off() -> void:
 				assert_lt(absf(float(w.get("_lid").there) - was), 0.02)
 				was = w.get("_lid").there
 	assert_null(w.get("_lid"), "and then it is")
+
+
+func test_a_day_loaded_in_the_middle_of_it_has_its_smoke() -> void:
+	w.set_process(false)
+	w.call("tick", w.WorldStateScript.Phase.DAY, 16)
+	assert_eq(float(w.get("_lid").there), 1.0)
 
 
 func test_where_the_pipe_is_is_asked_once() -> void:

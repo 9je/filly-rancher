@@ -28,5 +28,17 @@ nodes = Array[Dictionary]([{
 "text": "Every shade's named. Peach Sunrise. Bluebell Dusk. Little Sprout. A new one each time the rainbow brightens!",
 "who": "bramble",
 "mood": "happy",
-"anim": "nod"
+"anim": "nod",
+"choices": [{
+"text": "Pretty.",
+"next": ""
+}, {
+"text": "It smells like wet pony.",
+"next": "wet"
+}]
+}, {
+"id": "wet",
+"text": "That's the premium one!",
+"who": "bramble",
+"mood": "happy"
 }])

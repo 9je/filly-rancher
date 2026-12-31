@@ -9,6 +9,7 @@ extends Node3D
 ## gorge_paid_day, gorge_done_day, gorge_nest_day, gorge_gem_day.
 
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const Bark := preload("res://ui/bark.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
@@ -815,8 +816,10 @@ func _near_rock() -> bool:
 
 
 func _push() -> void:
-	player.call("play_once", &"buck")
-	_snd("push", _rock.global_position, 2.0)
+	Pose.kick_at(player, _rock.global_position, 1.55)
+	_after(Pose.HIT, func() -> void:
+		if is_instance_valid(_rock):
+			_snd("push", _rock.global_position, 2.0))
 	if _tank_m < 1.0:
 		_said.erase("push")
 		bark("push", ["Harder!", "That is not harder!", "Where's Tank?"][_pushed % 3])
@@ -833,6 +836,7 @@ func _push() -> void:
 func _shove(up: float, stays: bool) -> void:
 	var y := _rock.position.y
 	var tw := _rock.create_tween()
+	tw.tween_interval(Pose.HIT)
 	tw.tween_property(_rock, "position:y", y + up, 0.12)
 	tw.parallel().tween_property(_rock, "rotation:z", _rock.rotation.z + (0.10 if stays else 0.03), 0.12)
 	if not stays:

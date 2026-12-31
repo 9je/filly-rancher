@@ -23,7 +23,7 @@ const LookHere := preload("res://world/look_here.gd")
 const APART := 3.6
 const GOLD := Color(1.0, 0.8, 0.2)
 const RED := Color(1.0, 0.25, 0.2)
-const PROPS: Array[StringName] = [&"cone", &"cone_lamp", &"find_dizzy", &"cc_puff", &"sf_pin", &"vg_shades"]
+const PROPS: Array[StringName] = [&"cone", &"cone_lamp", &"find_dizzy", &"cc_puff", &"sf_pin", &"sf_shades", &"sf_whistle"]
 ## The line you are to run: how far to the end of it, cones either side, this far apart.
 const LINE := 9.6
 ## From the wheel to where the line begins: nearer, and your own lens had the wheel's rim in it all the way (film, 2026-12-31).
@@ -98,7 +98,9 @@ func _setup() -> void:
 	c = arena(arena_size())
 	dir = (player.global_position - c) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.5 else Vector3.BACK
-	wears(&"vg_shades")
+	# (Her own from "Wonderbolts Academy", not Las Pegasus's jeweled ones: those stood on the end of her nose.)
+	wears(&"sf_shades")
+	wears(&"sf_whistle")
 	# A bearing with room for both rows.
 	for k in 8:
 		var d := dir.rotated(Vector3.UP, 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
@@ -786,6 +788,10 @@ func can_ask() -> bool:
 	return part_now == &"drill" and super()
 
 
+func count() -> String:
+	return "%d/%d" % [mini(drill, need), need] if part_now == &"drill" and phase == &"play" else ""
+
+
 func task() -> String:
 	match part_now:
 		&"dizzy":
@@ -796,7 +802,10 @@ func task() -> String:
 			return "Jump into the small clouds"
 		&"pin":
 			return "Stand still for your wings"
-	return "Copy her: run, jump, stop"
+	# (The first is a cone. "Moves" alone had strangers look for keys to pose with: 2026-12-31.)
+	if phase == &"play" and drill == 0:
+		return "Run to the cone she lights"
+	return "Copy her: run, jump or freeze"
 
 
 func bot(want_win: bool) -> Dictionary:

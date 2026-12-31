@@ -165,7 +165,9 @@ func use() -> bool:
 
 func _dirt(at: Vector2) -> void:
 	if player.has_method("play_once"):
-		player.call("play_once", &"buck")
+		var way := at - Vector2(player.global_position.x, player.global_position.z)
+		player.call("face", atan2(-way.x, -way.y))
+		player.call("play_once", &"dig")
 	snd("beach/dig_1", g(at.x, at.y), 2.0, 0.9)
 	burst(&"puff", g(at.x, at.y) + Vector3(0, 0.25, 0), Color(0.48, 0.32, 0.20), 12, 1.3, 1.2, 0.7, 0.4)
 
