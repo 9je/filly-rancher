@@ -3182,6 +3182,9 @@ func _kept_ground() -> Array:
 		var lead: Node3D = k.call("lead") if is_instance_valid(k) else null
 		if lead != null:
 			out.append(Vector2(lead.global_position.x, lead.global_position.z))
+	# (And the mouth of the wood, till Angel has shown you his list: he sat beside you there for 16 s. Only there: he follows you about.)
+	if _deep != null and not get_story().has_flag("wood_met") and CalendarScript.is_open(get_story(), &"deep_everfree"):
+		out.append(Vector2(DeepEverfreeScript.MOUTH.x, DeepEverfreeScript.MOUTH.z))
 	return out
 
 

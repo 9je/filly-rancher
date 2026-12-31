@@ -44,3 +44,9 @@ func test_on_its_spot_a_story_waits_for_no_pause() -> void:
 	assert_true(came.contains("_kept_at"), "nor one of a pony you keep")
 	var free := src.substr(src.find("func scene_free"))
 	assert_true(free.substr(0, free.find("\n\n\n")).contains("_came_for_it()"))
+
+
+func test_the_mouth_of_the_wood_is_come_for() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var kept := src.substr(src.find("func _kept_ground"))
+	assert_true(kept.substr(0, kept.find("\n\n\n")).contains("DeepEverfreeScript.MOUTH"))
