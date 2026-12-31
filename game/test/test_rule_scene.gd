@@ -143,3 +143,27 @@ func test_begun_as_she_runs_by() -> void:
 	await _look(0.5)
 	assert_eq(r.lines.said.size(), 1)
 	assert_string_contains(r.lines.said[0], "as she runs by")
+
+
+func test_in_a_wall_and_under_an_arch() -> void:
+	rule._by = "x:_y"
+	for solid: Shape3D in [BoxShape3D.new(), BoxMesh.new().create_trimesh_shape()]:
+		r.lines.said.clear()
+		r.lines.held.clear()
+		if solid is BoxShape3D:
+			(solid as BoxShape3D).size = Vector3.ONE
+		var b := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = solid
+		b.collision_layer = Rule.CharShape.WORLD
+		b.add_child(cs)
+		r.add_child(b)
+		b.position = Vector3(3, 0.75, 0)
+		r.you.position = Vector3(3, 0, 0)
+		await wait_physics_frames(3)
+		rule.watch = r.lines
+		for i in 8:
+			r.lines.t += 0.1
+			rule._stands(r.you, "the player")
+		assert_eq(r.lines.said.size(), 1 if solid is BoxShape3D else 0, str(solid))
+		b.free()

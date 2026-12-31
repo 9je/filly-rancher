@@ -211,7 +211,7 @@ func _states() -> void:
 	for m: String in MENUS:
 		if not _wants("menu"):
 			break
-		if m in STATIONS and not bool(ranch.call("is_in_palace")):
+		if (m in STATIONS or m == "casino") and not bool(ranch.call("is_in_palace")):
 			ranch.call("get_story").call("set_flag", "palace_open")
 			ranch.call("enter_palace", true)
 			await _wait(1.0)
@@ -321,13 +321,8 @@ func _open(m: String) -> void:
 		"casino":
 			ranch.call("_open_palace_station", "cage")
 			await _wait(0.3)
-			up = bool(menu.call("open"))
-			for i in 10:
-				if bool(menu.call("is_open")):
-					break
-				ranch.get("prize_menu").call("close")
-				await _wait(0.2)
-				menu.call("open")
+			(ranch.get("prize_menu") as Object).emit_signal("lobby_requested")
+			up = bool(menu.call("is_open"))
 		_ when m in STATIONS:
 			up = bool(ranch.call("_open_palace_station", STATIONS[m]))
 		_:

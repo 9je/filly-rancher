@@ -270,7 +270,7 @@ func _live(secs: float) -> void:
 			h.let_go()
 			_count(&"scene", _scene_name(), DT)
 			var c := 0
-			while Cinematic.is_playing() and c < 200:
+			while Cinematic.is_playing() and c < (3600 if args.has("whole") else 200):
 				await physics_frame
 				c += 1
 			if Cinematic.is_playing():

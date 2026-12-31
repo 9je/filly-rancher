@@ -469,6 +469,8 @@ func _secs(s: float, may_go := true) -> bool:
 	var t := 0.0
 	while t < s:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return false
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()

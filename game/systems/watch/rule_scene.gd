@@ -101,7 +101,7 @@ func _begins(c: Cinematic) -> void:
 		var w: Object = ranch.get("_world")
 		var now := float(w.call("elapsed")) if w != null else 0.0
 		var key := _by + "|" + "|".join(c.shots_now.map(func(s: Dictionary) -> String: return "%s/%s/%s" % [s.get("caption", ""), s.get("time", 0.0), s.get("fov", 0.0)]))
-		if told.has(key) and now > float(told[key]):
+		if not asked and told.has(key) and now > float(told[key]):
 			watch.bad(self, "%s a second time" % _by, Vector3.INF, {"first": snappedf(told[key], 1.0), "now": snappedf(now, 1.0)})
 		told[key] = now
 
@@ -130,7 +130,7 @@ func _plays(c: Cinematic) -> void:
 	var home := not bool(ranch.call("in_another_place"))
 	for n: Node in c.get_tree().get_nodes_in_group(&"scene_cast"):
 		var a := n as Node3D
-		if a == null or not a.is_visible_in_tree() or a.global_position.distance_to(cam) > 30.0:
+		if a == null or not a.is_visible_in_tree() or a.global_position.distance_to(cam) > 30.0 or not c._camera.is_position_in_frustum(a.global_position + Vector3.UP * 0.6):
 			continue
 		var id := String(a.get("id")) if "id" in a else String(a.name)
 		var body: Variant = a.get("body") if "body" in a else null
@@ -168,15 +168,19 @@ func _stands(a: Node3D, id: String) -> void:
 	if Pony.ground_height.is_valid():
 		var h := float(Pony.ground_height.call(p.x, p.z))
 		if p.y < h - 0.45 and p.y > h - 25.0:
-			watch.bad(self, "%s is in the ground in %s" % [id, _by], p, {"m": snappedf(h - p.y, 0.1), "shot": _cuts}, 0.5)
+			# (Somepony comes up from behind a bush, three seconds and no more. The player never.)
+			watch.bad(self, "%s is in the ground in %s" % [id, _by], p, {"m": snappedf(h - p.y, 0.1), "shot": _cuts}, 0.5 if a == player else 3.2)
 			return
 	var q := PhysicsPointQueryParameters3D.new()
 	q.position = p + Vector3.UP * 0.75
 	q.collision_mask = CharShape.WORLD
 	for hit: Dictionary in a.get_world_3d().direct_space_state.intersect_point(q, 4):
-		var what := hit.collider as Node
+		var what := hit.collider as CollisionObject3D
+		# (Under an arch or a roof made of a mesh the engine counts one face over her, and calls that inside.)
+		if what != null and what.shape_owner_get_shape(what.shape_find_owner(hit.shape), 0) is ConcavePolygonShape3D:
+			continue
 		if what != null and not a.is_ancestor_of(what) and what != a:
-			watch.bad(self, "%s is inside something in %s" % [id, _by], p, {"what": String(what.name), "shot": _cuts}, 0.5)
+			watch.bad(self, "%s is inside something in %s" % [id, _by], p, {"what": "%s of %s" % [what.name, what.get_parent().name], "shot": _cuts}, 0.5)
 			return
 
 

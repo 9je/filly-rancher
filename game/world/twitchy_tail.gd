@@ -444,6 +444,8 @@ func _fall(id: StringName, hang: float) -> void:
 	var got := false
 	while t < hang:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 		if get_tree().paused:
 			continue
 		if not is_instance_valid(m) or state != PLAY:
