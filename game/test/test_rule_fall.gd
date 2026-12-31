@@ -9,6 +9,7 @@ class Farm:
 	extends Node3D
 	var boot_done := true
 	var player: CharacterBody3D
+	func blocking_menu() -> String: return ""
 
 
 var _had: Callable
