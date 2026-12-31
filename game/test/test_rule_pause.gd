@@ -216,14 +216,18 @@ func test_the_tide_stands_still_with_her_on_it() -> void:
 func _body(file: String, head: String) -> String:
 	var src := FileAccess.get_file_as_string("res://world/%s.gd" % file)
 	var at := src.find(head)
-	return src.substr(at, src.find("\nfunc ", at + 5) - at) if at >= 0 else ""
+	var end := src.find("\nfunc ", at + 5)
+	return "" if at < 0 else src.substr(at, end - at if end > 0 else -1)
 
 
 ## A flag that only says "seen" stands after the film: closed in the middle of it, it comes again.
 func test_a_scene_is_told_after_it_has_been_seen() -> void:
 	for row: Array in [["ranch", "func play_spike_bong(", "set_flag(SpikeBongScript.FLAG)", ".play(["], ["gorge_story", "func _first_look(", 'set_flag("gorge_seen")', "_scene(["], ["rainboom_day", "func _meet(", '_set_flag("boom_met")\n\tstate = WAIT', ".play(["],
 			["ranch", "func _yard_empty_beat(", 'set_flag("yard_empty_seen")', ".play(["], ["ranch", "func _arrival(", '\n\t\t], {"freeze": [player], "host": self})\n\t\t_game_state.story.set_flag("arrival_flyover")', "await Cinematic"], ["gala_story", "func _meeting(", 'set_flag("gala_sunset")', "film("],
-			["gorge_story", "func _meet(", 'set_flag("gorge_met")', "_scene(["], ["cider_race", "func _meet(", '_set_flag("cider_met")', ".play("], ["pump", "func _first_time(", "PRIMED)", ".play(["], ["pump", "func _first_time(", "\t_mark()", ".play(["], ["pump", "func _film(", "TUMBLES)", ".play("]]:
+			["gorge_story", "func _meet(", 'set_flag("gorge_met")', "_scene(["], ["cider_race", "func _meet(", '_set_flag("cider_met")', ".play("], ["pump", "func _first_time(", "PRIMED)", ".play(["], ["pump", "func _first_time(", "\t_mark()", ".play(["], ["pump", "func _film(", "TUMBLES)", ".play("],
+			["gray_pony", "func _meet(", 'set_flag", "gray_seen")', ".play(["], ["ursa_night", "func _boast(", '"ursa_boast")', "await _film("], ["ursa_night", "func _morning(", '"ursa_seen")', "await _film("],
+			["late_cart", "func _set_off(", '"set_flag", "late_cart_seen")', ".play(["], ["sick_barn", "func _meet(", '"sick_met")', ".play(["], ["open_house", "func _first(", '"came_back")', ".play(["],
+			["pinkie_day", "func _see(", '"pk_seen")', "await _film("], ["sky_events", "func sonic_rainboom(", '"set_flag", "sky_rainboom")', ".play("]]:
 		var body := _body(row[0], row[1])
 		assert_gt(body.find(row[3]), -1, "%s %s" % [row[0], row[1]])
 		assert_gt(body.find(row[2]), body.find(row[3]), "%s %s: told before it was seen" % [row[0], row[1]])

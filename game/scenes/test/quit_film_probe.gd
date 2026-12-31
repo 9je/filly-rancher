@@ -215,6 +215,19 @@ func _to_vegas(flags: Array) -> void:
 	t.call("_arrive")
 
 
+## Gladmane talks for as long as she holds E, and she nods when he asks: that part of it is hers.
+func _brags() -> void:
+	var b: Object = _tale().get("brag")
+	if not bool(b.get("on")):
+		RI.release(&"interact")
+		return
+	if b.get("phase") == "nod" and float(b.get("_t")) > 0.5:
+		RI.release(&"interact")
+		await _tap(KEY_S)
+	else:
+		RI.press(&"interact")
+
+
 func _come_back() -> void:
 	# (Else the ranch looks itself over, as it does with nobody there, and closes.)
 	(load("res://world/boot_intent.gd") as GDScript).set("driven", true)
@@ -251,6 +264,8 @@ func _come_back() -> void:
 		var on := Cinematic.is_playing()
 		n[0] += int(on and not n[1])
 		n[1] = on
+		if what == "con" and not on:
+			await _brags()
 	_say("%d scenes, seen %s after %.0f s, bits %+d" % [n[0], _seen(), secs, _bits() - had])
 	if not _seen() or n[0] == 0:
 		_bad("it did not come again")

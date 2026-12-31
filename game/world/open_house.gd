@@ -191,7 +191,6 @@ static func _inst(r: Dictionary) -> PonyInstance:
 
 ## Nopony ever had. The camera goes to the road before you know why.
 func _first(road: Array[Vector3]) -> void:
-	_story().call("set_flag", "came_back")
 	var spike := ranch.get("spike") as Node3D
 	var end: Vector3 = road[2]
 	var cin := Cinematic.shared(get_tree())
@@ -206,6 +205,7 @@ func _first(road: Array[Vector3]) -> void:
 					cin.line("One came back.", &"spike")
 					BarkScript.narrate(cin, &"spike", "One came back.")).set_delay(1.1)},
 	], {"freeze": [player], "host": ranch})
+	_story().call("set_flag", "came_back")
 	if is_instance_valid(spike):
 		spike.call("express", &"glad")
 

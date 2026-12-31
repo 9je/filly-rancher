@@ -459,7 +459,6 @@ func _clear_the_stage() -> void:
 func _boast() -> void:
 	state = FILM
 	_clear_the_stage()
-	_story().call("set_flag", "ursa_boast")
 	var cin := Cinematic.shared(get_tree())
 	var p := _g(POSTER, 1.45)
 	var out := Vector3(sin(0.35), 0, cos(0.35))
@@ -505,6 +504,7 @@ func _boast() -> void:
 				if trixie != null:
 					_after(1.4, func() -> void: trixie.express(&"worried", 0.4))}])
 	await _film(shots, _g(STAGE), 26.0)
+	_story().call("set_flag", "ursa_boast")
 	_home()
 
 
@@ -852,7 +852,6 @@ func _turn_mayor(to: Vector3) -> void:
 
 func _morning() -> void:
 	state = FILM
-	_story().call("set_flag", "ursa_seen")
 	var sq := _g(SQUARE)
 	var tag := _g(TAG)
 	var m := _mayor.global_position
@@ -870,6 +869,7 @@ func _morning() -> void:
 				Cinematic.shared(get_tree()).line("")
 				_after(1.2, func() -> void: SceneSound.play(_cues, &"acres_low", -12.0))}]
 	await _film(shots, sq, 16.0)
+	_story().call("set_flag", "ursa_seen")
 	# She goes on measuring till you have gone.
 	state = OFF
 	_leave_mayor()
