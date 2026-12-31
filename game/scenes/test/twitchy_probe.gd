@@ -70,7 +70,13 @@ func _run() -> void:
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
-	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down"]:
+	(load("res://world/kept_turns.gd") as Script).set("looked_at", "tail")
+	# (A new place that is waiting goes before her, on the card and in the day.)
+	for row: Dictionary in (load("res://systems/story_calendar.gd") as Script).get("ORDER"):
+		for f: String in row.begun:
+			story.call("set_flag", f)
+		story.call("set_flag", row.done)
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down", "ursa_seen"]:
 		story.call("set_flag", f)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"pinkiepie"))
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"fluttershy"))
@@ -131,7 +137,13 @@ func _run() -> void:
 				if anvil or args.has("--miss") and seen <= 3:
 					await _till(func() -> bool: return s.get("falling") == null, 6.0)
 					continue
+				var began: Vector3 = player.global_position
+				var way := [0.0, INF, (to - (s.get("bed_at") as Vector3)).length(), began, 0.0]
 				await _till(func() -> bool:
+					way[0] += player.global_position.distance_to(way[3])
+					way[3] = player.global_position
+					way[1] = minf(way[1], ((to - (s.get("bed_at") as Vector3)) * Vector3(1, 0, 1)).length())
+					way[4] += 1.0 / 60.0
 					var gap := (to - (s.get("bed_at") as Vector3)) * Vector3(1, 0, 1)
 					if s.get("falling") == null:
 						return true
@@ -148,7 +160,7 @@ func _run() -> void:
 					Input.action_press(&"move_forward")
 					return false, 6.0)
 				Input.action_release(&"move_forward")
-				print("TWP      %s: caught %d, broke %d" % [what, s.get("caught"), s.get("missed")])
+				print("TWP      %s: caught %d, broke %d | %.1f m off at first, %.1f at best, walked %.1f m in %.1f s" % [what, s.get("caught"), s.get("missed"), way[2], way[1], way[0], way[4]])
 			root.get_viewport().get_camera_3d().remove_meta(&"forward")
 			_ok(int(story.call("get_var", "tail_n", 0)) == d + 1, "day done: caught %d, broke %d" % [s.get("caught"), s.get("missed")])
 			_ok(int(s.get("caught")) >= 4 - 2 * d, "enough of them can be reached")

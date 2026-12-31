@@ -71,8 +71,13 @@ func _run() -> void:
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
 	(load("res://world/kept_turns.gd") as Script).set("looked_at", "dead")
-	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "mail_met", "mail_flown", "mail_dent", "mail_done", "cab_intro"]:
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "mail_met", "mail_flown", "mail_dent", "mail_done", "cab_intro", "ursa_seen"]:
 		story.call("set_flag", f)
+	# (A new place that is waiting goes before her on the card.)
+	for row: Dictionary in (load("res://systems/story_calendar.gd") as Script).get("ORDER"):
+		for f: String in row.begun:
+			story.call("set_flag", f)
+		story.call("set_flag", row.done)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"derpyhooves"))
 	story.call("set_var", "dead_n", first)
 	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)
