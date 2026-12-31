@@ -2032,3 +2032,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 
 ## 2026-12-31, morning: E at a kept pony's story is hers
 - A pony's game counts as "on" by its ground, not by whether you are playing. Sweetie Belle's rings lay beside Twilight's ink, so E did nothing there and no prompt was shown. Now, where a kept pony's story is what E would do, no game near it swallows the key; a key that the running game itself asks for still goes first, until you are in the story (ranch.gd `_kept_offers`).
+
+## 2026-12-31: Dragonshy (world/dragonshy.gd)
+- Day 17, pays 180. The dragon is built by our own script (tools/blender_props/build_dragon.py), so large that a pony is as high as his eye.
+- Smoke lies over the valley each day until the scene is done; if all six were sent, for one day only, and the scene never begins.
+- His pillow has the Sunny Acres sun on it. After he is gone one thin line of smoke stays over Sunny Acres. Neither is ever mentioned.
+- A sent pony is never in it. Without Fluttershy you stare him down yourself.
+- dragonshy.gd runs at process_priority 100: the sky sets its light each frame and undid the dimming.
+- A MultiMesh whose instances are far from its node needs the `budget_skip` meta, or render_budget.gd hides it.
+- The Collector says whose he is ("Sunny Acres thanks you.") and counts with his face to your pen.
