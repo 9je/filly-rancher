@@ -542,7 +542,7 @@ func _come_up(inside: bool) -> void:
 		if _todo.is_empty():
 			for id in MODELS:
 				ReaderScript.ask("res://assets/models/games/%s.glb" % id)
-			_sounds.ask(HEARD)
+			_sounds.ask(HEARD, HOSTS)
 			_todo = pieces()
 			return
 		if MODELS.any(func(id: StringName) -> bool: return ReaderScript.status("res://assets/models/games/%s.glb" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
