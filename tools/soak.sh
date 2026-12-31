@@ -39,6 +39,8 @@ if [ "${1:-}" = --one ]; then
 		unset DISPLAY WAYLAND_DISPLAY; mkdir -p "$home/compat"
 		wine_off() { WINEPREFIX=$home/compat/pfx "$PD/files/bin/wineserver" -k 2>/dev/null 9>&-; }
 		user=$home/compat/pfx/drive_c/users/steamuser/AppData/Roaming/Godot/app_userdata/"Filly Rancher"
+		# (Its first time: Proton makes its folders itself, before anything of ours lies in them.)
+		[ -d "$user" ] || { timeout -k 5 200 xvfb-run -a -s "-screen 0 1280x720x24" "$PD/proton" run cmd /c exit >/dev/null 2>&1 < /dev/null 9>&-; wine_off; }
 		eng=$home/engine.log
 		bin=(xvfb-run -a -s "-screen 0 1280x720x24" "$PD/proton" run "$B/bin_wine/FillyRancher.exe" --log-file "Z:$(printf %s "$eng" | tr / '\\')"); stopa=Z:$stopf
 	else

@@ -199,6 +199,7 @@ var _still_t := 0.0
 var _place_t := 0.0
 var _held := false
 var _stop_t := 2.0
+var _e_held := 0.0
 
 
 func _process(delta: float) -> void:
@@ -273,7 +274,12 @@ func _process(delta: float) -> void:
 		_held_at = p
 		_held_t = 0.0
 		_held = false
-	if _held_t > HELD_LONG and not _held:
+	# (Sat down in somepony's story, E is the way on: the mud bath, seed 11. Only what E does not end either is a finding.)
+	if _held_t > 6.0 and _prompt() != "" and t > _e_held:
+		_e_held = t + 3.0
+		did("held, E on '%s'" % _prompt())
+		_tap(&"interact", 0.1)
+	if _held_t > (HELD_LONG if _prompt() == "" else HELD_LONG * 2.0) and not _held:
 		_held = true
 		bad("nothing works: walks and stays where she is%s" % (", in a pony's game" if bool(ranch.call("at_a_game")) else ""), {"can": player.can_process(), "physics": player.is_physics_processing(), "floor": player.is_on_floor(),
 			"v": str(player.velocity.snapped(Vector3.ONE * 0.1)), "story": bool(ranch.call("mid_story")), "prompt": _prompt(), "against": _against()})
