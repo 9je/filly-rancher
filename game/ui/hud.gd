@@ -763,7 +763,22 @@ func corner_rects() -> Array[Rect2]:
 		if c == null or not c.is_visible_in_tree() or c.modulate.a < 0.05 or c == _toast and _toast.text.is_empty():
 			continue
 		out.append(c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size))
+	var task := get_node_or_null(^"TaskCard") as Control
+	if task != null and task.is_visible_in_tree():
+		out.append(task.call("rect"))
 	return out
+
+
+## YOU ARE IN A PONY'S GAME (ranch.gd _show_task): E has one place, low in the middle, not wherever there was room round your own
+## pony ("E Push" hung in the grass behind her tail), and nopony's card is read out ("Marble Pie, loves hay"). Strangers, 2026-12-31.
+var in_game := false:
+	set(on):
+		if on == in_game:
+			return
+		in_game = on
+		_prompt_spot = -1
+		if on:
+			set_target_info("")
 
 
 func toast_rect() -> Rect2:
@@ -2108,6 +2123,8 @@ var _target: Label
 
 
 func set_target_info(text: String) -> void:
+	if in_game:
+		text = ""
 	if _target == null:
 		_target = Label.new()
 		_target.name = "TargetInfo"
@@ -2197,6 +2214,9 @@ func _place_prompt_card() -> void:
 	var c := vp * 0.5
 	# Holding something you aim with (a cave's gem): the middle is what you are aiming at, so it keeps out.
 	# (And the sign you read as you kick its box, late_sign.gd: it lay on the letter that was out.)
+	if in_game:
+		_prompt_card.position = Vector2(c.x - s.x * 0.5, vp.y * 0.8)
+		return
 	if _prompt.text.to_lower().ends_with("let go") or _prompt.text.to_lower().ends_with("kick it"):
 		_prompt_spot = -1
 		_prompt_card.position = Vector2(c.x - s.x * 0.5, vp.y * 0.86)

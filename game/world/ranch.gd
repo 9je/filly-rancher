@@ -15976,6 +15976,7 @@ func _update_guide(delta: float) -> void:
 
 ## WHAT THIS PONY'S GAME WANTS OF YOU, while you play it (char_game.gd task(); owner 2026-12-31). Nowhere else: the valley's goals
 ## live in the world ("not in a quest line", 2026-12-18).
+const CatchMarkScript := preload("res://actors/player/catch_mark.gd")
 var _task_card: Control
 var _goal_words := ""
 func _show_task(g: Node3D) -> void:
@@ -15987,14 +15988,33 @@ func _show_task(g: Node3D) -> void:
 		_task_card.name = "TaskCard"
 		hud.add_child(_task_card)
 	var words := ""
+	var count := ""
+	get_node(^"HUD").set("in_game", g != null)
+	CatchMarkScript.hushed = g != null
 	if g != null and not Cinematic.is_playing() and _no_other_menu_open():
 		words = String(g.call("task"))
+		count = String(g.call("count")) if words != "" else ""
+	elif g == null and not Cinematic.is_playing() and _won_now() != null:
+		# (Nothing said so: "I think I won her".)
+		words = "%s is yours!" % _won_now().call("get_data").display_name
 	# THE FIRST TWO DAYS, WHAT IS NEXT AS WELL: with a pony just penned a stranger to the game saw nothing but "That sun again." and
 	# a price, and did not know what to do (2026-12-31). After that you know the round, and goals live in the world again.
 	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and _nothing_on() \
 			and not Cinematic.is_playing() and not _intro_on:
 		words = _goal_words
-	_task_card.call("say", words)
+	_task_card.call("say", words, count)
+
+
+## Whose game you have just won, while her ending plays.
+func _won_now() -> Node3D:
+	if hunt == null or not is_instance_valid(hunt) or hunt.encounters == null:
+		return null
+	for g: Variant in (hunt.encounters.get("_games") as Dictionary).values():
+		if g != null and is_instance_valid(g) and bool((g as Node).get(&"won")):
+			var her: Variant = (g as Node).get(&"pony")
+			if is_instance_valid(her) and (her as Node).call("get_data") != null and not (her as Node).has_meta(&"plays_again"):
+				return her
+	return null
 
 
 ## The game you are in, shown or being played: the nearest there is.

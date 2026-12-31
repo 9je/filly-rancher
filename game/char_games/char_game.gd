@@ -249,6 +249,11 @@ func task() -> String:
 	return ""
 
 
+## How far you are with it, beside that line: "2/5". Only of what the line itself asks for. Empty: nothing is counted.
+func count() -> String:
+	return ""
+
+
 func remind() -> void:
 	pony_face(player.global_position)
 	pony_act(&"nod")

@@ -10,6 +10,7 @@ const SIZE := 26
 var _panel := PanelContainer.new()
 var _row := HBoxContainer.new()
 var _said := ""
+var _count: Label
 var _pad := false
 var _tween: Tween
 
@@ -18,15 +19,26 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_theme_stylebox_override("panel", HouseStyleScript.pill_box(24, 0.92, Vector2(22, 7)))
+	var all := HBoxContainer.new()
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	all.add_theme_constant_override("separation", 14)
 	add_child(_panel)
+	_panel.add_child(all)
+	all.add_child(_row)
+	_count = Label.new()
+	HouseStyleScript.ink_label(_count, SIZE, HouseStyleScript.GOLD)
+	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	all.add_child(_count)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_theme_constant_override("separation", 9)
-	_panel.add_child(_row)
 	visible = false
 
 
-## "" puts it away.
-func say(words: String) -> void:
+## "" puts it away. `count`: "2/5", in gold behind it (char_game.gd count()).
+func say(words: String, count := "") -> void:
+	if _count.text != count:
+		_count.text = count
+		_count.visible = count != ""
 	var pad := InputDeviceScript.using_gamepad()
 	if words == _said and pad == _pad:
 		if visible:
@@ -52,6 +64,11 @@ func say(words: String) -> void:
 	_tween = create_tween().set_parallel(true)
 	_tween.tween_property(self, ^"modulate:a", 1.0, 0.2)
 	_tween.tween_property(_panel, ^"scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Where it is drawn: no spoken line runs under it (ui/hud.gd corner_rects).
+func rect() -> Rect2:
+	return _panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _panel.size)
 
 
 func words() -> String:
