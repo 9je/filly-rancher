@@ -460,7 +460,7 @@ func _follow() -> void:
 ## A turn or a step one way and back again, over and over.
 func _shaking() -> void:
 	for o in _close:
-		if not is_instance_valid(o.body):
+		if not is_instance_valid(o.body) or not o.body.is_inside_tree():
 			continue
 		# (You, going: to and fro is how you steer.)
 		if o.kind == &"you" and (o.owner as CharacterBody3D).velocity.length() > 1.0:
