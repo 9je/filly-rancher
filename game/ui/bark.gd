@@ -8,6 +8,8 @@ const MenuStyleScript := preload("res://ui/menu_style.gd")
 ## While somepony's own story is on (world/kept_story.gd), only those in it are heard: a passer-by
 ## does not talk over the pause in a joke.
 static var solo: Node = null
+## Others who are in it, wherever they hang in the tree (the pen and you, at the slumber party: world/home_slumber.gd).
+static var solo_too: Array[Node] = []
 
 
 ## `who`: whose voice it is, when `over` is not the pony herself (Trixie, inside her cabinet).
@@ -15,7 +17,8 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	if over == null or not is_instance_valid(over) or not over.is_inside_tree() \
 			or OS.get_cmdline_user_args().has("--no-text"):
 		return null
-	if is_instance_valid(solo) and solo.is_inside_tree() and not solo.is_ancestor_of(over):
+	if is_instance_valid(solo) and solo.is_inside_tree() and not solo.is_ancestor_of(over) \
+			and not solo_too.any(func(n: Variant) -> bool: return is_instance_valid(n) and (n == over or n.is_ancestor_of(over))):
 		return null
 	var id := _id_of(over, who)
 	var path := take_for(id, text) if id != &"" else ""

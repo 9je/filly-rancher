@@ -99,7 +99,7 @@ func _follow() -> void:
 	var apart := 0.21
 	for i in slices.size():
 		var s := -1.0 if i == 0 else 1.0
-		slices[i].global_transform = Transform3D(f.basis * Basis(Vector3.UP, s * 0.42) * Basis.from_scale(Vector3.ONE * 1.55), f * Vector3(s * (apart + 0.005), 0.0, 0.10))
+		slices[i].global_transform = Transform3D(f.basis * Basis(Vector3.UP, s * 0.42) * Basis.from_scale(Vector3.ONE * 1.25), f * Vector3(s * (apart - 0.01), 0.0, 0.10))
 	var inv := f.affine_inverse()
 	for row: Array in _mats:
 		if is_instance_valid(row[0]):

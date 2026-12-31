@@ -53,6 +53,44 @@ func _run() -> void:
 				var c := Time.get_ticks_usec()
 				who[k].call("_process", 1.0 / 60.0)
 				times[k].append([float(Time.get_ticks_usec() - c) / 1000.0, "phase %d frame %d" % [part[0], f]])
+	# THE SLUMBER PARTY, all six of them, and the small things of an evening: each frame's _process and _physics_process together.
+	var g: Node3D = ranch.call("home_slumber")
+	var ev: Node3D = ranch.call("home_evening")
+	for n: Node in [g, ev]:
+		n.set_process(false)
+		n.set_physics_process(false)
+	times["slumber"] = []
+	times["evening"] = []
+	for n in 6:
+		(ranch.call("get_story") as Object).call("set_var", "slumber_day", -9)
+		(ranch.call("get_story") as Object).call("set_var", "slumber_n", n)
+		for part: Array in [[1, 10], [2, 2400]]:
+			for other: String in ["lamps", "pass"]:
+				who[other].call("tick", part[0], 10 + n)
+			g.call("tick", part[0], 10 + n)
+			ev.call("tick", part[0], 10 + n)
+			var where := g.call("_where") as Node3D
+			player.global_position = (where.call("gate_point") as Vector3) + ((where.call("gate_point") as Vector3) - where.global_position).normalized() * 3.0 + Vector3(0, 0.3, 0)
+			# (With no picture StageActor.may_stand does not wait for her body to be put together on other threads; the game does.)
+			var waited := 0
+			while part[0] == 1 and not StageActor.at_hand(&"twilight") and waited < 1200:
+				waited += 1
+				await process_frame
+			if part[0] == 1:
+				print("COST twilight at hand after %d frames: %s" % [waited, waited < 1200])
+			for f in int(part[1]):
+				await process_frame
+				var c := Time.get_ticks_usec()
+				g.call("_process", 1.0 / 60.0)
+				g.call("_physics_process", 1.0 / 60.0)
+				if int(g.get("state")) == 1 and int(g.get("_done_day")) != 10 + n and part[0] == 2:
+					g.call("begin")
+				elif bool(g.get("busy")) and f % 20 == 0 and String(g.call("offer", player.global_position)) != "":
+					g.call("use")
+				times.slumber.append([float(Time.get_ticks_usec() - c) / 1000.0, "party %d %s frame %d made %s" % [n, g.get("step"), f, g.get("_made")]])
+				c = Time.get_ticks_usec()
+				ev.call("_process", 1.0 / 60.0)
+				times.evening.append([float(Time.get_ticks_usec() - c) / 1000.0, "frame %d" % f])
 	for k: String in times:
 		var a: Array = times[k]
 		a.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])

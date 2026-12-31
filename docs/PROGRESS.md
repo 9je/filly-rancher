@@ -2,6 +2,14 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
+## 2026-12-31, 05:45 -- newest (later than any "RESUME HERE" below)
+- Live: v0.1.12. NO BUILD until the owner says yes. Pushed: all of wt30-all, tests clean (tw49: the usual three; Octavia's test fixed after it and run alone).
+- In since 03:50: "Magic Duel" (Day 16, world/magic_duel.gd), the slumber party with the yard to itself (world/ slumber party, its last films still to be seen), a second day in the wood, crab day, the round one felt all the way, the camera in rooms below ground.
+- Helpers: wt30-lag (.worktrees/wild: every frame's cost; unseen ponies posed in full are the largest part), wt30-life (.worktrees/life), wt30-games (.worktrees/games: second rounds for Marble Pie and Milky Way).
+- Long life, seed 311, one save: six days, no script errors, nodes 7850 to 7950 after every load. Stopped for memory; its save is kept and can go on.
+- Films wait for 12 GB of free memory: one large headless probe at a time.
+- Next: films of the open 12-24 notes (07_45_*), lag on the GPU (08_5x_*), then beach, Cloudsdale, Appleloosa, caves. Jan 2 and 3: no new features.
+
 ## FRIENDS BUILD 2026-12-18 (branch core-loop; owner decisions in docs/DECISIONS.md, roster in docs/ROSTER_GAMES.md)
 - [x] Char game kit + harness (tools/char_game_test.sh <pony>); open_spot/arena so layouts avoid trees.
 - [x] All 34 games merged (A 12, B 10, C 12), every one CHAR_GAME_OK in the main checkout; contact sheets looked at.

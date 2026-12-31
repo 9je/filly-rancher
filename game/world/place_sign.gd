@@ -63,6 +63,9 @@ const WIDE_HALF := 1.6
 const FACE_ON := 0.5
 const LayersScript := preload("res://world/collision_layers.gd")
 static var subject: Node3D = null
+## Boards near here are gone while this is a place: a party is on (world/home_slumber.gd). INF for none.
+static var under := Vector3.INF
+const UNDER_M := 16.0
 
 var text := ""
 var icon := Icon.COIN
@@ -232,7 +235,8 @@ func update_fade(cam: Camera3D, at_once := true) -> void:
 	# (docs/MAP_AUDIT.md round 3, the spawn view): it steps aside sooner, by its size.
 	var hide_m := HIDE_M if _half.x < WIDE_HALF else maxf(HIDE_M, _half.x * 1.2)
 	var gone := _fade >= 1.0
-	if blocking or d < hide_m:
+	var party := under != Vector3.INF and is_inside_tree() and global_position.distance_to(under) < UNDER_M
+	if blocking or party or d < hide_m:
 		gone = true
 	elif d > hide_m + (SHOW_M - HIDE_M) - 0.001:
 		gone = false

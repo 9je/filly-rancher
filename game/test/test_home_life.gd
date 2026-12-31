@@ -391,6 +391,10 @@ func test_every_party_comes_to_its_end() -> void:
 		p.global_position = g.at(Slumber.BOOK) + Vector3(0, 0, 1)
 		assert_eq(g.offer(p.global_position), "open the book")
 		assert_true(g.use())
+		assert_true(pen.has_meta(&"party"), "no badge over a party")
+		var passer := Node3D.new()
+		ranch.add_child(passer)
+		assert_null((preload("res://ui/bark.gd") as GDScript).call("pop", passer, "Welcome home!"), "nopony else has a word")
 		var seen := {}
 		var secs := 0.0
 		while g.busy and secs < 240.0:
@@ -413,6 +417,8 @@ func test_every_party_comes_to_its_end() -> void:
 			assert_true(seen.has(step), "%s was done" % step)
 		assert_eq(ranch.paid, Slumber.PAY, "paid once")
 		assert_false(p.held, "on her own feet after it")
+		assert_false(pen.has_meta(&"party"))
+		assert_not_null((preload("res://ui/bark.gd") as GDScript).call("pop", passer, "Night."), "and then they have")
 		assert_eq(g.offer(p.global_position), "", "not twice in an evening")
 		assert_true((m.get("now") as Dictionary).is_empty(), "they are let go")
 		g.tick(0, 11 + n)

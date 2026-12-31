@@ -1251,7 +1251,8 @@ func _movement_basis() -> Basis:
 		if forward.length_squared() < 0.0001:
 			return global_transform.basis
 	forward = forward.normalized()
-	var right := Vector3.UP.cross(forward) * -1.0
+	# (And one that looks back at you how much left and right count: they are the other way round in its picture.)
+	var right := Vector3.UP.cross(forward) * -float(camera.get_meta(&"sideways", 1.0))
 	return Basis(right, Vector3.UP, -forward)
 
 

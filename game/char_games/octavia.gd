@@ -184,6 +184,7 @@ func _build() -> void:
 	var ps := CelloPlay.props(stand)
 	cello = ps[0]
 	bow = ps[1]
+	bow.visible = false
 	CelloPlay.lay_props(cello, bow, 0.0)
 	playing_it = CelloPlay.attach(pony.get(&"visuals") as Node, stand, cello, bow) if pony != null else null
 
@@ -242,7 +243,6 @@ func _build_light() -> void:
 	ToonStyler.style(lost, &"prop", {})
 	lost_at = _lost_spot()
 	lost.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z) + 0.5) * Basis(Vector3.BACK, 0.42), lost_at + Vector3(0, 0.26, 0)).scaled_local(Vector3.ONE * 1.6)
-	bow.visible = false
 
 
 func _build_row() -> void:

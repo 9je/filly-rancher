@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE KNOTTED RAIL and LAMPS OUT, looked at (world/home_knots.gd, world/home_lamps.gd), with ponies out of the generator.
-##   -- --frames=/abs/dir [--part=rail|lamps|pass|chores|beds|slumber0|slumber1|slumber2]      HOMEFILM_DONE
+##   -- --frames=/abs/dir [--part=rail|lamps|pass|chores|beds|slumber0|slumber1|slumber2|slumber_sent]      HOMEFILM_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Shot := preload("res://scenes/test/shot_image.gd")
 const Generator := preload("res://systems/pony_generator.gd")
@@ -87,6 +87,10 @@ func _run() -> void:
 		await _pass(gate, outw, side)
 	elif part == "beds":
 		await _beds(mid, gate, outw, side)
+	elif part == "slumber_sent":
+		# (Twilight was sent: her book, by itself.)
+		(ranch.call("get_story") as Object).call("set_var", ranch.get("DELIVERED_IDS_VAR"), ["twilight"])
+		await _slumber(0, gate, outw, side)
 	elif part.begins_with("slumber"):
 		await _slumber(int(part.substr(7)), gate, outw, side)
 	elif part == "chores":
@@ -257,6 +261,8 @@ func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 func _slumber(which: int, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	var g: Node3D = ranch.call("home_slumber")
 	(ranch.call("get_story") as Object).call("set_var", "slumber_n", which)
+	# (A fresh save: Marigold was still on her way over with the first day's welcome.)
+	ranch.call("finish_arrival")
 	var w: Object = ranch.get("_world")
 	w.set("_pinned", false)
 	w.set("evening_storm", 3)
@@ -271,6 +277,11 @@ func _slumber(which: int, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	_from(a.call(-1.2, 7.4, 2.3), a.call(-4.0, 2.4, 1.0))
 	await _wait(1.5)
 	await _snap("she waits, laid %s" % g.get("state"))
+	if bool(g.call("alone")):
+		_from(a.call(-2.6, 4.9, 1.7), a.call(-3.7, 2.7, 0.7))
+		await _wait(0.5)
+		await _snap("alone, offer '%s'" % g.call("offer", a.call(-3.7, 3.4)))
+		return
 	g.call("use")
 	player.global_position = a.call(0.4, 4.8, 0.2)
 	var every := 0.0
@@ -295,9 +306,10 @@ func _slumber(which: int, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 						player.global_position = (g.get("cast")[i] as Node3D).global_position + outw * 2.0
 						g.call("_lay_on", i)
 				if (g.get("masks") as Dictionary).has(player):
-					_from(player.global_position - outw * 1.4 + side * 1.5 + Vector3(0, 1.9, 0), player.global_position + Vector3(0, 1.3, 0))
+					var vis: Node3D = player.get_node(^"Visuals")
+					_from(player.global_position - vis.global_basis.z * 2.0 + vis.global_basis.x * 0.8 + Vector3(0, 1.8, 0), player.global_position + Vector3(0, 1.3, 0))
 			&"pillows":
-				_from(a.call(3.4, 8.6, 3.6), a.call(-0.6, 1.0, 1.0))
+				_from(a.call(-0.4, 8.4, 3.5), a.call(-0.8, 1.0, 1.0))
 				player.global_position = a.call(0.8 + 1.6 * sin(clock * 1.3), 4.4, 0.1)
 				if o.get("go", false) and float(o.load) <= 0.0 and fmod(clock, 1.1) < 0.017:
 					g.call("_throw")
