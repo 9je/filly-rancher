@@ -147,7 +147,7 @@ func _build() -> void:
 	holder.add_child(dome)
 	i += 1
 	# The crystal caves (world/crystal_caves.gd), the beach (world/tide_beach.gd) and the pump (world/pump.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "gorge_ground", "gorge_water", "paper_screen", "pump_fill", "color_run", "ursa", "smoke_puff", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame",
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "gorge_ground", "gorge_water", "paper_screen", "pump_fill", "color_run", "ursa", "smoke_puff", "cloud_white", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame",
 			"cave_niche", "cloud", "frosted_glass", "gild", "halo", "hill_gray", "rainbow", "rainbow_run", "region_veil", "spike_eye", "stonework", "twister", "underlay", "outline", "vegas_bulb", "smooze", "smooze_flood", "winsome_falls", "rail_knot", "mud_mask", "lightning_figure"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
