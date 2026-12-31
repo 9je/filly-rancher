@@ -1190,3 +1190,172 @@ def v_split(p):
 
 for _k in [k for k in BUILDERS if k.startswith("vp_")]:
     BUILDERS[_k] = (lambda fn=BUILDERS[_k]: [v_split(q) for q in fn()])
+
+
+# --- Rambling Rock Ridge ("A Dog and Pony Show", S1E19, its gallery looked at 2026-12-30): leaning gray-green slabs that end in
+# points, bare earth with holes in it, Spike's little red wagon; the dogs have gray fur and dark claws --------------------------
+
+def v_crag(p, at, h, w, lean, turn, seed):
+    """One slab of the ridge: a wedge that leans and ends in a point, its sunny side paler."""
+    rng = random.Random(seed)
+    M = xf(at, (0, turn, 0))
+    rows = []
+    for y, k in ((-.5, 1.0), (.0, 1.0), (.34, .86), (.68, .55), (.9, .24)):
+        z = lean * max(0, y) ** 1.3 * h
+        a, d = w * k * rng.uniform(.9, 1.1), w * .52 * k * rng.uniform(.85, 1.1)
+        rows.append([(-a, y * h, z - d * .5), (-a * .35, y * h + .05 * h * rng.random(), z + d), (a * .55, y * h, z + d * .8), (a, y * h + .06 * h * rng.random(), z - d * .2), (a * .2, y * h, z - d)])
+    v = [q for r in rows for q in r] + [(w * rng.uniform(-.15, .15), h, lean * h)]
+    f, ks = [], []
+    for j in range(len(rows) - 1):
+        for i in range(5):
+            m = (i + 1) % 5
+            f.append([j * 5 + i, j * 5 + m, j * 5 + 5 + m, j * 5 + 5 + i])
+            ks.append(["lime", "lime_l", "lime", "lime_d", "lime_d"][i])
+    n = (len(rows) - 1) * 5
+    for i in range(5):
+        f.append([n + i, n + (i + 1) % 5, n + 5])
+        ks.append(["lime", "lime_l", "lime", "lime_d", "lime_d"][i])
+    p.add(v, f, ks, M)
+
+
+@model("vp_ridge_a")
+def _():
+    """Three slabs, the tallest 4.6, leaning the one way; 5 across."""
+    p = Part("Rock", sharp=22)
+    v_crag(p, (0, 0, 0), 4.6, 1.35, .34, 8, 1)
+    v_crag(p, (1.9, 0, .5), 2.9, 1.0, .38, 24, 2)
+    v_crag(p, (-1.8, 0, .7), 2.1, .95, .30, -14, 3)
+    p.rock("lime_l", (1.0, .6, .8), (.9, .1, 1.7), (0, 30, 0), 9, 12)
+    return [p]
+
+
+@model("vp_ridge_b")
+def _():
+    """Two slabs, 3.2 high; 3.6 across."""
+    p = Part("Rock", sharp=22)
+    v_crag(p, (.4, 0, 0), 3.2, 1.15, .40, -10, 12)
+    v_crag(p, (-1.3, 0, .5), 1.8, .8, .34, 16, 13)
+    p.rock("lime", (.7, .45, .6), (1.5, .08, 1.0), (0, 10, 0), 19, 12)
+    return [p]
+
+
+@model("vp_hole")
+def _():
+    """A dog's hole: earth thrown up round it, black in the middle; 1.9 across, .3 high."""
+    p = Part("Hole", sharp=30)
+    p.lathe("soil", [(.99, -.12), (.95, .06), (.78, .24), (.62, .27), (.50, .16), (.44, -.02)], 18, wave=.07, waves=5, keys=["soil", "soil_l", "soil_l", "soil", "soil_d"])
+    p.disc("black", .56, .05, (0, 0, 0), seg=16, bevel=.01)
+    rng = random.Random(6)
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-.2, .2)
+        r = rng.uniform(.75, 1.15)
+        s = rng.uniform(.10, .22)
+        p.rock(rng.choice(["soil_l", "soil", "lime"]), (s, s * .75, s), (math.sin(a) * r, .1 if r > 1 else .2, math.cos(a) * r), (0, k * 40, 0), 60 + k, 9)
+    return [p]
+
+
+@model("vp_molehill")
+def _():
+    """What runs along over somedog who digs: a hump of earth, 1.1 long toward +z, with clods riding on it."""
+    p = Part("Hump", sharp=40)
+    p.ball("soil", (.46, .30, .62), (0, 0, 0), seg=14, rings=8)
+    rng = random.Random(3)
+    for k in range(10):
+        a = rng.uniform(0, math.tau)
+        t = rng.uniform(.1, .9)
+        s = rng.uniform(.10, .2)
+        p.rock(["soil_l", "soil_d", "leaf_d"][k % 3], (s, s * .8, s), (math.sin(a) * .4 * t, .28 * math.sqrt(1 - t * t) + .02, math.cos(a) * .5 * t), (0, k * 50, 10), 80 + k, 8)
+    return [p]
+
+
+@model("vp_paw")
+def _():
+    """A diamond dog's arm out of a hole, 1.25 high, its palm to +z: gray fur, a leather cuff with a stud, four thick fingers and dark claws.
+    Hand turns on the wrist (0, .72, 0)."""
+    a = Part("Arm", sharp=60)
+    a.tube("cloud_gd", [(0, -.3, 0), (.02, .25, .02), (0, .72, 0)], (.20, .17), 11, 3)
+    a.tube("mahog", [(0, .44, .005), (0, .60, 0)], .20, 14, 1)
+    for k in range(6):
+        t = math.tau * k / 6
+        a.ball("gold", .035, (math.sin(t) * .20, .52, math.cos(t) * .20), seg=8, rings=5)
+    h = Part("Hand", (0, .72, 0), sharp=60)
+    h.ball("cloud_gd", (.27, .24, .16), (0, .88, 0), seg=14, rings=9)
+    h.ball("cloud_g", (.17, .14, .07), (0, .87, .12), seg=12, rings=7)
+    for i, x in enumerate((-.19, -.065, .065, .19)):
+        h.tube("cloud_gd", [(x, .98, 0), (x * 1.35, 1.14, .03), (x * 1.4, 1.21, .10)], (.078, .068), 8, 3)
+        h.tube("black_l", [(x * 1.4, 1.20, .12), (x * 1.42, 1.25, .21), (x * 1.42, 1.21, .30)], (.045, .008), 7, 2)
+    h.tube("cloud_gd", [(.2, .84, .04), (.34, .90, .10), (.34, .97, .18)], (.075, .06), 8, 3)
+    h.tube("black_l", [(.34, .97, .18), (.33, .99, .28)], (.042, .008), 7, 1)
+    return [a, h]
+
+
+@model("vp_wagon")
+def _():
+    """The little red wagon, 1.5 long along z, its load; and what it has had put on in front since: two shafts and a collar, a pony's size."""
+    p = Part("Wagon", sharp=36)
+    p.box("red_d", (.94, .07, 1.44), (0, .40, 0), (0, 0, 0), .02)
+    for s in (-1, 1):
+        p.box("red", (.06, .32, 1.5), (s * .47, .56, 0), (0, 0, s * -5), .025)
+        p.box("red", (.96, .32, .06), (0, .56, s * .74), (s * 5, 0, 0), .025)
+        for z in (-.46, .46):
+            M = xf((s * .56, .24, z), (0, 0, 90))
+            p.lathe("rubber", [(.17, -.05), (.24, -.045), (.25, 0), (.24, .045), (.17, .05)], 18, M=M)
+            p.lathe("cream", [(0, -.035), (.17, -.04), (.17, .04), (.05, .05), (0, .06)], 14, M=M)
+        p.tube("wood_d", [(s * .40, .44, .74), (s * .46, .62, 1.5), (s * .42, .74, 2.25)], (.04, .032), 8, 3)
+    p.ring("mahog", .33, .065, (0, .80, 2.05), (84, 0, 0), 18, 8, 1.15)
+    p.tube("gold_d", [(-.1, 1.17, 2.02), (0, 1.22, 2.02), (.1, 1.17, 2.02)], .025, 6, 2)
+    for s in (-1, 1):
+        p.tube("mahog_d", [(s * .32, .8, 2.05), (s * .42, .74, 2.2)], .02, 5, 1)
+    rng = random.Random(21)
+    for k in range(17):
+        a = k * 2.4
+        r = .34 * math.sqrt((k + .5) / 17)
+        key = ["red", "sky", "leaf_l", "violet_l", "gold", "pink", "teal"][k % 7]
+        s = rng.uniform(.8, 1.25)
+        M = xf((math.sin(a) * r, .60 + .20 * (1 - r / .34), math.cos(a) * r * 1.7), (rng.uniform(-50, 50), k * 50, rng.uniform(-40, 40)))
+        p.lathe(key, [(0, -.13 * s), (.105 * s, .0), (.075 * s, .06 * s), (0, .065 * s)], 6, M=M)
+    return [p]
+
+
+@model("vp_notice")
+def _():
+    """A crooked board on a stick, 1.25 high, its words on +z (written in the game): (0, .93, .045), .82 by .5."""
+    p = Part("Board", sharp=36)
+    p.tube("wood_dd", [(0, -.3, 0), (.02, .5, 0), (-.01, 1.24, 0)], (.05, .04), 7, 2)
+    p.plate("plank", [(-.45, -.25), (.43, -.28), (.46, .22), (.10, .27), (-.43, .23)], .05, (0, .93, .02), (0, 0, 3), .02)
+    for s in (-1, 1):
+        p.ball("iron_d", .02, (s * .02, .93 + s * .13, .048), seg=6, rings=4)
+    return [p]
+
+
+# --- the frogs on their way to Froggy Bottom Bogg ("Feeling Pinkie Keen", S1E15, its gallery looked at 2026-12-30) -------------
+
+@model("vp_frogcart")
+def _():
+    """Fluttershy's cart for frogs, 2.2 long along z, its bed .62 up and open: planks, two wheels, a green lining, a puddle in it."""
+    p = Part("Cart", sharp=36)
+    p.box("wood_d", (1.30, .09, 2.1), (0, .56, 0), (0, 0, 0), .02)
+    for s in (-1, 1):
+        for k in range(2):
+            p.box(["wood", "wood_l"][k], (.06, .17, 2.14), (s * (.66 + .03 * k), .70 + .18 * k, 0), (0, 0, s * -7), .02)
+            p.box(["wood_l", "wood"][k], (1.30, .17, .06), (0, .70 + .18 * k, s * 1.05), (s * 7, 0, 0), .02)
+        for z in (-1.02, 1.02):
+            p.beam("wood_dd", (s * .66, .5, z), (s * .72, 1.04, z * 1.02), .08)
+        M = xf((s * .80, .44, -.1), (0, 0, 90))
+        p.lathe("wood_dd", [(.37, -.05), (.45, -.05), (.46, 0), (.45, .05), (.37, .05), (.37, -.05)], 22, M=M)
+        for k in range(6):
+            a = math.tau * k / 6
+            p.beam("wood", (s * .80, .44, -.1), (s * .80, .44 + math.sin(a) * .39, -.1 + math.cos(a) * .39), .05)
+        p.lathe("iron", [(0, -.09), (.09, -.08), (.09, .08), (0, .09)], 10, M=M)
+        p.tube("wood_d", [(s * .42, .56, 1.0), (s * .44, .60, 1.8), (s * .38, .70, 2.5)], (.045, .035), 8, 3)
+    p.tube("wood", [(-.38, .70, 2.5), (.38, .70, 2.5)], .035, 8, 1)
+    p.tube("wood_dd", [(0, .5, 1.5), (0, -.02, 1.55)], .04, 7, 1)
+    p.box("leaf_d", (1.22, .03, 2.0), (0, .62, 0), (0, 0, 0), .01)
+    p.disc("water", .44, .025, (.08, .63, -.2), seg=16, bevel=.01)
+    p.disc("leaf_l", .16, .02, (.2, .655, -.34), seg=10, bevel=.006)
+    # Her mark on the tailboard: three butterflies.
+    for x, y, r in ((-.18, .80, 14), (.18, .82, -12), (0, .68, 0)):
+        for s in (-1, 1):
+            p.plate("pink", [(0, 0), (s * .10, .07), (s * .115, .01), (s * .05, -.02), (s * .075, -.08), (s * .02, -.07)][::s], .012, (x, y, -1.115), (-7, 180, r), .003)
+        p.tube("teal", [(x, y - .06, -1.125), (x, y + .06, -1.135)], .011, 5, 1)
+    return [p]

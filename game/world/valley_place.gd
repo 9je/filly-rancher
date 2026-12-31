@@ -74,6 +74,25 @@ func put(id: StringName, at: Vector3, yaw := 0.0, hard := true, s := 1.0) -> Nod
 	return n
 
 
+## The hill as it is drawn (it is a thing that stands there, not the ground).
+func _on_hill(x: float, z: float) -> Vector3:
+	var p := g(x, z)
+	if world == null or not is_inside_tree():
+		return p
+	# (The hills round the valley are solid to the lens only: world/valley_frame.gd RimLensStop. Trees are, too: past them.)
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 40, 0), p, CollisionLayers.CANOPY)
+	var past: Array[RID] = []
+	for i in 6:
+		q.exclude = past
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if String((hit.collider as Node).name).begins_with("RimLensStop"):
+			return Vector3(x, maxf(hit.position.y, p.y), z)
+		past.append(hit.rid)
+	return p
+
+
 ## Not drawn from across the valley.
 static func small(n: Node3D, reach := 70.0) -> Node3D:
 	for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):

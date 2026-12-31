@@ -1,6 +1,6 @@
 # The places between the places
 
-Owner, 2026-12-27: "it feels bigger and better", "a bit boring", "clear references to iconic scenes are the best". Eight places where a walk used to pass nothing for up to 13 seconds. Nothing in them comes to you. Every wiki page and gallery was looked at on mlp.fandom.com before anything was built; what the pictures show is written at the top of each file.
+Owner, 2026-12-27: "it feels bigger and better", "a bit boring", "clear references to iconic scenes are the best". Eleven places (eight on 2026-12-27, three more on 2026-12-30, where the sums of `scenes/test/valley_sums.gd` found the emptiest ground one can walk to) where a walk used to pass nothing for up to 13 seconds. Nothing in them comes to you. Every wiki page and gallery was looked at on mlp.fandom.com before anything was built; what the pictures show is written at the top of each file.
 
 Code: `game/world/valley_places.gd` (which is near, what E does, what is paid) and one `place_*.gd` each. Models: `tools/blender_props/props_valley.py`, all `vp_*`. Tests: `game/test/test_valley_places.gd`. Films: `game/scenes/test/valley_probe.gd`.
 
@@ -14,8 +14,11 @@ Code: `game/world/valley_places.gd` (which is near, what E does, what is paid) a
 | Rainbow Dash's house | clouds from (100, 5), up to her lawn | Sonic Rainboom; Cloudominium | Bounce up, read her mail, taste the rainbow, hop off. |
 | The hill | behind the station, boards from (-55, -57) to (-68, -89) | Owl's Well That Ends Well | Look through the telescope. By night: meteors, and a wish. |
 | Tom | (109, -75) | The Return of Harmony, part 2 | Say hello. |
+| Winsome Falls | where the river leaves the valley, southeast: board at (122, 80), bank at (126, 79) | Sleepless in Ponyville | Three rainbow falls down the hill, seen from right across the meadow. Wash: for 90 s you leave Rainbow Dash's trail wherever you gallop. |
+| Rambling Rock Ridge | northwest, past the station's hill, (-106, -107) | A Dog and Pony Show | A gem looks out of the ground. Dig, and a paw takes it. Follow the hump of earth to the hole where it stops and dig again, three times; then whine. 25 bits a day. |
+| Moving day | by the river south of the Strip, (-8, 102) | Feeling Pinkie Keen | Five frogs have got off Fluttershy's cart. Walk up to one and it rides on your back; run and it hops off. The sixth falls on you. Put them in the cart: 20 bits a day. |
 
-The first E at each pays 30 bits ("Place 3 of 8"); the last pays 200. They are not among the secrets.
+The first E at each pays 30 bits ("Place 3 of 11"); the last pays 200. They are not among the secrets.
 
 ## The race
 
@@ -27,8 +30,13 @@ Rainbow Dash is 11, with a rope round her wings; Applejack is 8; Twilight is 42.
 - Steven himself, 7 m down the river: a house stood at his back.
 - The run's start, from the carrots at its west end to its east end. The new last leg is the top of the ridge, which no pony's game could use.
 
+- A fourth tree, from (-1.87, 48.69) to (-6.3, 76.4): from the path at (-6, 45) its crown was right before his face.
+
 ## Under it
 
+- The board at the falls says who makes the color.
+- The red wagon at the ridge has shafts and a collar on it now, a pony's size. The dogs are hiring. The last one was loud.
+- Once Fluttershy is sent, the frogs do not run about any more. They sit round her cart and wait.
 - The board at the run: those you sent are "withdrawn". The others are "running late".
 - Under the statue it says who it was made for.
 - One of the two glasses is always empty already.

@@ -1,5 +1,5 @@
 extends GutTest
-## THE PLACES BETWEEN THE PLACES (world/valley_places.gd): eight, each with one thing on E; paid for once; none on ground the ponies'
+## THE PLACES BETWEEN THE PLACES (world/valley_places.gd): eleven, each with one thing on E; paid for once; none on ground the ponies'
 ## games need; and whatever has hold of you lets go.
 
 const Valley := preload("res://world/valley_places.gd")
@@ -8,6 +8,8 @@ const Leaves := preload("res://world/place_leaves.gd")
 const Hearts := preload("res://world/place_hearts.gd")
 const Number := preload("res://world/flank_number.gd")
 const Ice := preload("res://world/place_ice.gd")
+const Dogs := preload("res://world/place_dogs.gd")
+const Frogs := preload("res://world/place_frogs.gd")
 
 
 class FakeStory extends RefCounted:
@@ -82,10 +84,11 @@ func _run(id: String, secs: float) -> void:
 				_place(id).call(f, 1.0 / 60.0)
 
 
-func test_there_are_eight_and_each_offers_one_thing() -> void:
-	assert_eq((v.get("up") as Dictionary).size(), 8)
+func test_there_are_eleven_and_each_offers_one_thing() -> void:
+	assert_eq((v.get("up") as Dictionary).size(), 11)
 	for at: Array in [[5.5, 53.5, "ask what's wrong"], [-69.0, 87.0, "take a number"], [59.5, -124.8, "skate"], [0.0, -119.0, "drink"],
-			[100.0, 5.0, "bounce"], [-72.4, -87.6, "look"], [109.0, -72.5, "say hello"], [-115.3, 109.5, "take it", 0.3]]:
+			[100.0, 5.0, "bounce"], [-72.4, -87.6, "look"], [109.0, -72.5, "say hello"], [-115.3, 109.5, "take it", 0.3],
+			[126.0, 79.0, "wash"], [-106.5, -106.0, "dig"], [-3.4, 101.0, "pick up"]]:
 		_at(at[0], at[1], at[3] if at.size() > 3 else 0.0)
 		assert_eq(String(v.call("offer", you.global_position)), at[2])
 
@@ -111,7 +114,7 @@ func test_a_place_is_paid_for_once() -> void:
 
 
 func test_the_last_one_pays_for_all() -> void:
-	ranch.tale.vars.valley_seen = ["river", "leaves", "temple", "ice", "hearts", "cloud", "star"]
+	ranch.tale.vars.valley_seen = ["river", "leaves", "temple", "ice", "hearts", "cloud", "star", "falls", "dogs", "frogs"]
 	_at(109.0, -72.5)
 	v.call("use")
 	assert_eq(ranch.paid, Valley.PAY_ALL)
@@ -378,3 +381,97 @@ func test_a_wish_is_for_the_night_and_one_a_day() -> void:
 	assert_eq(String(v.call("offer", you.global_position)), "make a wish")
 	v.call("use")
 	assert_eq(String(v.call("offer", you.global_position)), "")
+
+
+func test_three_times_he_is_dug_for_and_then_whined_at() -> void:
+	_at(-106.5, -106.0)
+	v.call("use")
+	var p := _place("dogs")
+	var had := ranch.paid
+	for n in 3:
+		var secs := 0.0
+		while String(v.call("offer", you.global_position)) != "dig":
+			_run("dogs", 0.1)
+			secs += 0.1
+			assert_lt(secs, 6.0, "he stops somewhere")
+			if secs > 6.0:
+				return
+			var h: Vector2 = Dogs.HOLES[int(p.get("_hole"))]
+			_at(h.x + 1.0, h.y)
+		v.call("use")
+	assert_eq(String(v.call("offer", you.global_position)), "whine")
+	v.call("use")
+	p.call("_yours")
+	assert_eq(ranch.paid - had, Dogs.PAY)
+	p.call("stop")
+	_at(-106.5, -106.0)
+	assert_eq(String(v.call("offer", you.global_position)), "", "one a day")
+	v.call("tick", 1, 1)
+	assert_eq(String(v.call("offer", you.global_position)), "dig")
+
+
+func test_too_slow_and_he_goes_on() -> void:
+	_at(-106.5, -106.0)
+	v.call("use")
+	_run("dogs", 40.0)
+	assert_eq(int(_place("dogs").get("caught")), 0)
+
+
+func test_you_can_get_from_hole_to_hole_before_he_leaves() -> void:
+	for a in Dogs.HOLES:
+		for b in Dogs.HOLES:
+			assert_lt(a.distance_to(b) / 5.2, Dogs.STAYS[Dogs.STAYS.size() - 1] + a.distance_to(b) / Dogs.PACE)
+
+
+func test_five_frogs_are_picked_up_and_the_sixth_comes_down() -> void:
+	var p := _place("frogs")
+	var had := ranch.paid
+	for q in Frogs.FROGS:
+		_at(q.x, q.y + 1.0)
+		assert_eq(String(v.call("offer", you.global_position)), "pick up")
+		v.call("use")
+	assert_eq(int(p.get("got")), 5)
+	_run("frogs", 2.6)
+	assert_eq(int(p.get("got")), 6)
+	_at(Frogs.CART.x + 2.0, Frogs.CART.y)
+	assert_eq(String(v.call("offer", you.global_position)), "all aboard")
+	v.call("use")
+	await get_tree().create_timer(2.4).timeout
+	assert_eq(ranch.paid - had, Valley.PAY + Frogs.PAY)
+	assert_eq(String(v.call("offer", you.global_position)), "")
+
+
+func test_a_frog_hops_for_a_run_and_not_for_a_walk() -> void:
+	var p := _place("frogs")
+	var q := Frogs.FROGS[0]
+	_at(q.x, q.y + 1.0)
+	you.velocity = Vector3(1.8, 0, 0)
+	_run("frogs", 0.1)
+	assert_eq((p.get("_is") as Array)[0], 0)
+	you.velocity = Vector3(6, 0, 0)
+	_run("frogs", 0.1)
+	assert_eq((p.get("_is") as Array)[0], 1)
+
+
+func test_you_leave_a_rainbow_only_at_a_gallop() -> void:
+	_at(126.0, 79.0)
+	v.call("use")
+	var w := ranch.find_child("RainbowWake*", true, false)
+	assert_not_null(w)
+	for i in 20:
+		you.global_position.x -= 0.03
+		you.velocity = Vector3(-1.8, 0, 0)
+		w.call("_process", 1.0 / 60.0)
+	assert_eq((w.get("_way") as Array).size(), 0)
+	for i in 60:
+		you.global_position.x -= 0.12
+		you.velocity = Vector3(-7.0, 0, 0)
+		w.call("_process", 1.0 / 60.0)
+	assert_gt((w.get("_way") as Array).size(), 8)
+	assert_lte((w.get("_way") as Array).size(), 31)
+
+
+func test_what_the_new_boards_say_is_short_and_plain() -> void:
+	for f: String in ["falls", "dogs", "frogs"]:
+		var src := FileAccess.get_file_as_string("res://world/place_%s.gd" % f)
+		assert_false(src.contains(char(0x2014)), f)
