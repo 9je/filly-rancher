@@ -15413,6 +15413,7 @@ func _guide_state() -> Dictionary:
 	s["pen_room"] = room
 	s["pens"] = _built_pen_count()
 	s["friends"] = RnlLayout.active
+	s["sent_none"] = get_story() != null and int(get_story().get("deliveries")) == 0
 	s["playing"] = hunt != null and hunt.encounters != null and hunt.encounters.any_live()
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
