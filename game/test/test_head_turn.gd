@@ -96,3 +96,58 @@ func test_at_the_edge_she_is_still() -> void:
 		r.set("_t", i / 60.0)
 		most = maxi(most, r.call("_to_and_fro", w, "yaw", f._look_yaw, 0.01, true))
 	assert_lt(most, Rule.SHAKES)
+
+
+## One who sleeps, lies, cowers or eats keeps her head where the clip has it while you stand by; and whoever has her head round to you lets
+## it go when her game takes her in hand (`posed`) or a film stops her: it stayed at your old place, 36 degrees round, with you 60 m off.
+func test_asleep_at_her_food_or_held_her_head_is_not_after_you() -> void:
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(400, 1, 400)
+	floor_body.add_child(shape)
+	floor_body.collision_layer = 0xFFFF
+	floor_body.position.y = -0.5
+	add_child_autofree(floor_body)
+	var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(you)
+	var cam: Camera3D = add_child_autofree(Camera3D.new())
+	var x := 0.0
+	for id: String in ["octavia", "fluttershy"]:
+		var said := "POSE %-11s" % id
+		for how: StringName in [&"", &"sit", &"sleep", &"lie", &"cower", &"graze", &"posed", &"film"]:
+			x += 9.0
+			var p: Pony = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+			p.setup(load("res://data/ponies/%s.tres" % id))
+			add_child_autofree(p)
+			p.position = Vector3(x, 0.05, 0)
+			p.scene_hold = true
+			p.scene_pose = &"" if how in [&"posed", &"film"] else how
+			you.global_position = Vector3(x + 2.2, 0.05, -2.2)
+			cam.look_at_from_position(Vector3(x, 2.5, -7), Vector3(x, 1, 0))
+			cam.make_current()
+			await wait_physics_frames(2)
+			p.set(&"_player", you)
+			p.calm = 999.0
+			p.face(Vector3(0, 0, -1))
+			var face := p.visuals.find_children("Face", "", true, false)[0] as PonyFace
+			await wait_seconds(6.0)
+			var near := absf(rad_to_deg(face._look_yaw))
+			if how == &"posed":
+				p.posed = true
+			elif how == &"film":
+				p.process_mode = Node.PROCESS_MODE_DISABLED
+			if how in [&"posed", &"film"]:
+				assert_gt(near, 15.0, "%s had her head round to you" % id)
+				you.global_position.z = -60.0
+				await wait_seconds(2.0)
+				# (A frozen one is drawn no further by herself; the film does it, by her skeleton.)
+				assert_almost_eq(face.look_weight, 0.0, 0.01, "%s %s: it lets go" % [id, how])
+				near = absf(rad_to_deg(face._look_yaw)) if how == &"posed" else 0.0
+			said += "  %s %.0f" % [how if how != &"" else &"stands", near]
+			if how in [&"", &"sit"]:
+				assert_gt(near, 15.0, "%s %s looks at you" % [id, how])
+			else:
+				assert_lt(near, 3.0, "%s %s" % [id, how])
+			p.queue_free()
+		gut.p(said)

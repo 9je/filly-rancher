@@ -933,6 +933,7 @@ func _physics_process(delta: float) -> void:
 	if posed:
 		# (Still hers to be played with: hunt.gd passes over a pony whose tick is off, and her game stopped with it.)
 		show_full()
+		_eyes_off_you()
 		return
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
@@ -1287,14 +1288,41 @@ func _update_gaze_target() -> void:
 	if face == null:
 		return
 	var calm := state == State.IDLE or state == State.GRAZE or state == State.WANDER or state == State.APPROACH
+	# (Asleep, lying, cowering or with her nose in the grass her head is the clip's. In a film her eyes are for whoever speaks, pony_life.gd.)
+	if state == State.GRAZE or scene_pose in HEAD_STAYS or Cinematic.is_playing():
+		calm = false
 	if calm and _player != null and is_instance_valid(_player) \
 			and (is_coy() or _player.global_position.distance_to(global_position) < GAZE_RADIUS):
 		face.gaze_at = _player.global_position + Vector3(0, 1.2, 0)
 		face.look_target = face.gaze_at
 		face.look_weight = move_toward(face.look_weight, 0.8, 0.05)
+		_eyes_on_you = true
 	else:
+		_eyes_off_you()
+
+
+## Clips in which her head is not turned after you.
+const HEAD_STAYS: Array[StringName] = [&"sleep", &"lie", &"cower", &"graze"]
+var _eyes_on_you := false
+
+
+## She lets you go: her neck comes back by itself (PonyFace eases it). Once, and only what was her own look at you: whoever holds her
+## then (a game, a film, her pen's moments) may turn her head after this and is not fought over it.
+func _eyes_off_you() -> void:
+	if not _eyes_on_you:
+		return
+	_eyes_on_you = false
+	var face := _face_ref()
+	if face != null:
 		face.gaze_at = Vector3.INF
-		face.look_weight = move_toward(face.look_weight, 0.0, 0.05)
+		face.look_target = Vector3.INF
+		face.look_weight = 0.0
+
+
+## (A film stops her where she stands, systems/cinematic.gd _freeze: her tick would never come to it.)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED:
+		_eyes_off_you()
 
 
 ## Within this many metres a calm pony who has noticed the player gives her the coy look.
