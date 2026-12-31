@@ -70,9 +70,9 @@ var ground_fn: Callable
 var phase := 1
 var day := -1
 var state := FREE
-## Any of it holds E.
+## E is hers till the blow has landed. Her leg coming down after it is nothing to wait for.
 var busy: bool:
-	get: return state != FREE
+	get: return state != FREE and not _struck
 ## For the probes: every burst, [spot, what was in it, where].
 var had: Array[Array] = []
 ## What it would be with nopony there to say (a test, a probe): &"" asks the player's own look.
@@ -125,6 +125,7 @@ const MODELS: Array[StringName] = [BARREL, CRATE, &"sm_bit", &"apple", &"ursa_ha
 	&"dr_chicken", &"wind_curl"]
 var _ready_n := 0
 var _is_ready := false
+var _hulls: Array[Mesh] = []
 
 
 ## All that the first blow needs, one thing at a time as you play: read and made at the blow itself it was a hitch. True when it is all there.
@@ -143,6 +144,10 @@ func _make_ready() -> bool:
 		_sounds[SOUNDS[n]] = load("res://assets/audio/scenes/%s.wav" % SOUNDS[n])
 		return false
 	n -= SOUNDS.size()
+	if n < 2:
+		_hulls.append(load(HornGlow.HULLS % [BARREL, CRATE][n]))
+		return false
+	n -= 2
 	if n == 0:
 		_make_star()
 		GroundCueScript.picture(&"puff")
@@ -181,12 +186,28 @@ func tick(phase_: int, day_: int) -> void:
 		return
 	var first := day < 0
 	day = day_
+	_nopony_hides()
 	_hider = {}
+	# (Yesterday's small ones, left lying: gone when you are not there to see it.)
+	for u: Dictionary in _up.duplicate():
+		if u.big < 1.0 and player != null and _flat(player.global_position, u.at) > UNSEEN:
+			_up.erase(u)
+			(u.n as Node).queue_free()
 	for i in SPOTS.size():
-		if _is_whole(i) and not _todo.has(i) and not _up.any(func(u: Dictionary) -> bool: return u.i == i):
+		# (One that is held up or in the air has its place still, or is broken in a moment. A small one out of another does not count.)
+		var same := func(u: Dictionary) -> bool: return u.i == i and u.big == 1.0
+		if _is_whole(i) and not _todo.has(i) and not _up.any(same) and not _loose.any(same) and not (not _it.is_empty() and same.call(_it)):
 			_todo.append(i)
 	if first:
 		set_process(true)
+
+
+## Whoever waits in one is let go. Every way out of _hider comes through here, but for the one where she comes out of it.
+func _nopony_hides() -> void:
+	var her: Variant = _hider.get("her")
+	if is_instance_valid(her):
+		(her as Node).queue_free()
+	_hider = {"i": -1, "id": &"", "her": null}
 
 
 func _stand_up(i: int) -> void:
@@ -238,8 +259,8 @@ static func round_of(kind: StringName) -> float:
 # --- what E does ------------------------------------------------------------------------------------------------------
 
 func _may() -> bool:
-	if player == null or state != FREE or Cinematic.is_playing() or not player.is_on_floor() or bool(player.call("is_carrying")) \
-			or player.process_mode == Node.PROCESS_MODE_DISABLED or player.get("carried") != Vector3.INF:
+	if player == null or busy or Cinematic.is_playing() or not player.is_on_floor() or bool(player.call("is_carrying")) \
+			or player.process_mode == Node.PROCESS_MODE_DISABLED or state == FREE and player.get("carried") != Vector3.INF:
 		return false
 	return ranch == null or not ranch.has_method("_nothing_on") or bool(ranch.call("_nothing_on")) and String(ranch.call("blocking_menu")) == ""
 
@@ -281,6 +302,11 @@ func race() -> StringName:
 
 
 func _begin(u: Dictionary) -> void:
+	if state != FREE:
+		# (The next one, before her leg is down from the last.)
+		_let_go()
+	if _nodding != null:
+		_nodding.kill()
 	_it = u
 	_race = race()
 	if _race == &"unicorn" and HornGlow.horn_of(player) == null:
@@ -295,18 +321,17 @@ func _begin(u: Dictionary) -> void:
 	_way = (u.at - _from) * Vector3(1, 0, 1)
 	_way = _way.normalized() if _way.length() > 0.05 else -v.global_basis.z
 	if _pose != null:
+		_pose.set("toss", 0.0)
 		_pose.call("begin")
 	match _race:
 		&"earth":
-			_way = _open_way(u.at, _way, 0.9)
 			# Her tail to it, as far off as her legs are long.
-			_stand = g(u.at - _way * (round_of(u.kind) * u.big + 0.92 * v.scale.x * _tall()))
+			_open_way(u, _way, 0.9, round_of(u.kind) * u.big + 0.92 * v.scale.x * _tall())
 			_yaw_to = atan2(_way.x, _way.z)
 			_pose.set("look", 1.0 if _rng.randf() < 0.5 else -1.0)
 			_snd("derpy/spin_swish", player.global_position, -8.0, 1.25)
 		&"pegasus":
-			_way = _open_way(u.at, _way, 0.5)
-			_stand = g(u.at - _way * maxf(_flat(_from, u.at), round_of(u.kind) * u.big + 0.95))
+			_open_way(u, _way, 0.5, maxf(_flat(_from, u.at), round_of(u.kind) * u.big + 0.95))
 			_yaw_to = atan2(-_way.x, -_way.z)
 			PonyWings.set_spread(_body(), true)
 		&"unicorn":
@@ -325,21 +350,56 @@ func _tall() -> float:
 	return sk.global_basis.get_scale().y if sk != null else 1.0
 
 
-## As near as may be to the way you came at it, one with room behind it: a wall at its back would be all it ever met.
-func _open_way(at: Vector3, way: Vector3, most: float) -> Vector3:
-	var best := way
-	var far := 0.0
+## Sets _way and _stand. As near as may be to the way you came at it, one with room behind it (a wall at its back would be all it ever
+## met) and with room for her where she does it, `off` from it. With no such place she does it as near that as she can get.
+func _open_way(u: Dictionary, way: Vector3, most: float, off: float) -> void:
+	var at: Vector3 = u.at
+	var far := -INF
 	for a: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.7, -0.7, 0.9, -0.9]:
 		if absf(a) > most:
 			continue
 		var w := way.rotated(Vector3.UP, a)
+		var stand := g(at - w * off)
+		if not _gets_to(stand, u):
+			continue
 		var room := minf(_wall(at + Vector3(0, 0.7, 0), w, 5.0), minf(_wall(at + Vector3(0, 0.3, 0), w, 5.0), _wall(at + Vector3(0, 1.4, 0), w, 5.0)))
 		if room > far + 0.7:
 			far = room
-			best = w
+			_way = w
+			_stand = stand
 		if far >= 4.4:
 			break
-	return best
+	if far > -INF:
+		return
+	_way = way
+	_stand = _from
+	for k: float in [0.8, 0.6, 0.4, 0.2]:
+		var p := g(_from.lerp(at - way * off, k))
+		if _gets_to(p, u):
+			_stand = p
+			return
+
+
+static var _her_shape: CapsuleShape3D
+
+
+## She is carried there, and what is carried goes through walls: so it is looked at first, all the way.
+func _gets_to(to: Vector3, u: Dictionary) -> bool:
+	if _her_shape == null:
+		# (player.tscn's, a finger slimmer and off the ground: leaning on a wall is not being in it.)
+		_her_shape = CapsuleShape3D.new()
+		_her_shape.radius = 0.38
+		_her_shape.height = 1.1
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _her_shape
+	q.collision_mask = CollisionLayers.WORLD | CollisionLayers.PROPS
+	q.exclude = [player.get_rid(), (u.body as StaticBody3D).get_rid()]
+	var n := maxi(1, ceili(_flat(_from, to) / 0.2))
+	for k in range(1, n + 1):
+		q.transform = Transform3D(Basis.IDENTITY, g(_from.lerp(to, float(k) / n), 0.87))
+		if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			return false
+	return true
 
 
 ## How far till something hard, that way.
@@ -401,6 +461,9 @@ func _place(k: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if state == WINDS and _struck and _flat(player.global_position, _stand) > 0.5:
+		# (Somewhere else in the meantime: a door, the bed.)
+		_let_go()
 	if state == WINDS and _race != &"unicorn":
 		_place(smoothstep(0.0, 1.0, clampf(_t / (0.15 if _race == &"earth" else 0.12), 0.0, 1.0)))
 
@@ -568,6 +631,7 @@ func _hold(_delta: float) -> void:
 
 func _carry(k: float, over: float) -> void:
 	if not is_instance_valid(_it.n):
+		HornGlow.fade(player)
 		_let_go()
 		return
 	var n: Node3D = _it.n
@@ -1064,11 +1128,11 @@ func _open(i: int, kind: StringName, big: float, at: Vector3, push: Vector3, off
 		if _may_hide(_hider.id):
 			what = [&"pony", _hider.id]
 		else:
-			(_hider.her as Node).queue_free()
-			_hider = {"i": -1, "id": &"", "her": null}
+			_nopony_hides()
 	had.append([i, what[0], at])
 	match what[0]:
 		&"bits":
+			_pay(&"bits", what[1])
 			for k in int(what[1]):
 				_find(&"sm_bit", at, push, &"bits", 1, 1.25)
 		&"pony":
@@ -1080,6 +1144,7 @@ func _open(i: int, kind: StringName, big: float, at: Vector3, push: Vector3, off
 		&"again":
 			_smaller(i, kind, big, at)
 		_:
+			_pay(what[0], what[1])
 			_find(FOOD_MODEL[what[0]], at, push, what[0], 1, 0.5 if what[0] == &"hay" else 1.5)
 
 
@@ -1123,20 +1188,23 @@ func _move_finds(delta: float) -> void:
 			_bill_t = 0.45
 
 
+## Yours from the moment it bursts: what flies to you after is only to look at.
+func _pay(kind: StringName, n: int) -> void:
+	if kind == &"bits":
+		if ranch.has_method("_pay_winnings"):
+			ranch.call("_pay_winnings", n)
+		return
+	var inv: Variant = ranch.call("_current_inventory") if ranch.has_method("_current_inventory") else null
+	if inv != null:
+		(inv as Object).call("add", kind, n)
+
+
 ## One line for all of it.
 func _settle() -> void:
 	var said: PackedStringArray = []
 	for k: StringName in _bill:
 		var n: int = _bill[k]
-		if k == &"bits":
-			if ranch.has_method("_pay_winnings"):
-				ranch.call("_pay_winnings", n)
-			said.append("+%d bit%s" % [n, "" if n == 1 else "s"])
-		else:
-			var inv: Variant = ranch.call("_current_inventory") if ranch.has_method("_current_inventory") else null
-			if inv != null:
-				(inv as Object).call("add", k, n)
-			said.append("+%d %s" % [n, k])
+		said.append("+%d bit%s" % [n, "" if n == 1 else "s"] if k == &"bits" else "+%d %s" % [n, k])
 	_bill = {}
 	if ranch.has_method("_toast"):
 		ranch.call("_toast", ", ".join(said))

@@ -209,3 +209,131 @@ func test_they_stand_against_a_wall_and_nothing_loose_is_solid() -> void:
 	await wait_physics_frames(3)
 	for c: CollisionObject3D in b.find_children("*", "CollisionObject3D", true, false):
 		assert_eq(c.collision_layer, 0, "solid, and in the way")
+
+
+# --- what a reviewer found, 2026-12-31 ---------------------------------------------------------------------------------
+
+## A dawn while you stand by her barrel: she was forgotten there, whole, till the ranch closed.
+func test_whoever_hid_yesterday_is_let_go_at_dawn() -> void:
+	b.call("tick", 1, 1)
+	var her := Node3D.new()
+	b.add_child(her)
+	b.set("_hider", {"i": 3, "id": &"berrypunch", "her": her})
+	b.call("tick", 0, 2)
+	assert_true(her.is_queued_for_deletion(), "she is still in there")
+
+
+## A dawn while one is held up, or in the air: its place is not empty, and there are not two of it to be paid for.
+func test_a_dawn_while_one_is_up_does_not_make_two_of_it() -> void:
+	b.set("day", 1)
+	b.call("_stand_up", 3)
+	b.call("_stand_up", 4)
+	var held: Dictionary = (b.get("_up") as Array)[0]
+	(b.get("_up") as Array).erase(held)
+	b.set("_it", held)
+	b.set("state", 2)
+	b.call("_send", (b.get("_up") as Array)[0], Vector3(5, 3, 0), Vector3(0, 0, -8), &"air")
+	b.call("tick", 0, 2)
+	assert_false((b.get("_todo") as Array).has(3), "the one she holds")
+	assert_false((b.get("_todo") as Array).has(4), "the one in the air")
+	b.set("_it", {})
+	b.set("state", 0)
+
+
+## The small one out of another lies about under the same number: the place is empty all the same.
+func test_a_small_one_lying_about_does_not_keep_the_place() -> void:
+	b.set("day", 1)
+	b.call("_smaller", 3, &"sm_barrel", 1.0, Vector3(4, 0.6, 4))
+	b.call("tick", 0, 3)
+	assert_true((b.get("_todo") as Array).has(3))
+
+
+func _solid(at: Vector3, size: Vector3) -> void:
+	var s := StaticBody3D.new()
+	s.collision_layer = CollisionLayers.WORLD
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	(c.shape as BoxShape3D).size = size
+	s.add_child(c)
+	ranch.add_child(s)
+	s.global_position = at
+
+
+func _in_something(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = 0.36
+	c.height = 1.1
+	q.shape = c
+	q.transform = Transform3D(Basis.IDENTITY, at + Vector3(0, 0.85, 0))
+	q.collision_mask = CollisionLayers.WORLD
+	return not b.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## She is moved for a buck or a wing beat: never into a wall. By one wall; and with walls so near that there is no good place at all.
+func test_she_is_never_put_into_a_wall() -> void:
+	b.set("day", 1)
+	b.call("_stand_up", 3)
+	var u: Dictionary = (b.get("_up") as Array)[0]
+	var at: Vector3 = u.at
+	var sk := Skeleton3D.new()
+	you.add_child(sk)
+	for walls: Array in [[[Vector3(2.15, 1, 0), Vector3(1, 2, 12)]],
+			[[Vector3(2.0, 1, 0), Vector3(1, 2, 12)], [Vector3(0, 1, 1.35), Vector3(12, 2, 1)], [Vector3(0, 1, -1.35), Vector3(12, 2, 1)]]]:
+		for w: Array in walls:
+			_solid(at + w[0], w[1])
+		await wait_physics_frames(3)
+		var from := at + Vector3(1.0, 0, 0)
+		assert_false(_in_something(from), "she can stand there to begin with")
+		for race: StringName in [&"earth", &"pegasus"]:
+			you.global_position = from
+			b.set("race_of", race)
+			b.call("_begin", u)
+			for k in 11:
+				var p := from.lerp(b.get("_stand"), k / 10.0)
+				if _in_something(p):
+					fail_test("%s: into the wall at %s" % [race, p - at])
+					break
+			pass_test("looked")
+			b.call("_let_go")
+
+
+func test_the_first_lift_reads_nothing() -> void:
+	for k in 100:
+		if b.call("_make_ready"):
+			break
+	for id: String in ["sm_barrel", "sm_crate"]:
+		assert_true(ResourceLoader.has_cached("res://data/magic_hulls/%s.res" % id), id)
+
+
+## Once the blow has landed E is anypony's again.
+func test_e_is_held_only_till_the_blow_lands() -> void:
+	b.set("state", 1)
+	b.set("_struck", false)
+	assert_true(b.get("busy"))
+	b.set("_struck", true)
+	assert_false(b.get("busy"))
+	b.set("state", 2)
+	b.set("_struck", false)
+	assert_true(b.get("busy"))
+	b.set("state", 0)
+
+
+## Quit with the bits still in the air: they are yours already.
+func test_it_is_paid_when_it_bursts() -> void:
+	b.set("day", 1)
+	for i in Barrels.SPOTS.size():
+		var w := Barrels.inside(i, 1)
+		if w[0] in Barrels.SILLY:
+			continue
+		ranch.paid = 0
+		ranch.pouch.has = {}
+		b.call("_open", i, &"sm_barrel", 1.0, Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ZERO)
+		if w[0] == &"bits":
+			assert_eq(ranch.paid, w[1])
+		else:
+			assert_eq(ranch.pouch.has, {w[0]: w[1]})
+	var all := ranch.paid
+	for k in 200:
+		b.call("_process", 1.0 / 60.0)
+	assert_eq(ranch.paid, all, "and not once more when they reach you")

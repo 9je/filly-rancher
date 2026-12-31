@@ -1,6 +1,6 @@
 extends SceneTree
 ## BARRELS, PLAYED WITH THE REAL KEYS (world/barrels.gd) in the real ranch, no screen:
-##   tools/slot.sh tools/bin/godot-4.7.2 --headless --audio-driver Dummy --fixed-fps 60 --path game -s res://scenes/test/smash_play.gd -- [--part=ways,not,paths,hold]
+##   tools/slot.sh tools/bin/godot-4.7.2 --headless --audio-driver Dummy --fixed-fps 60 --path game -s res://scenes/test/smash_play.gd -- [--part=paths,stand,ways,not,hold,pieces]
 ## ways: each of the three walks up, smashes one, and walks on through where it stood.   not: E by a barrel in a talk, a scene, a pony's
 ## game and a menu does nothing to it.   paths: nowhere you could walk to without them is shut off by them.   hold: a unicorn holding one
 ## up when a scene or a menu comes.      PLAY <ok|BAD> ...   SMASHPLAY_DONE <bad>
@@ -12,7 +12,7 @@ var player: CharacterBody3D
 var b: Node3D
 var rig: Object
 var bad := 0
-var parts: PackedStringArray = ["paths", "ways", "not", "hold"]
+var parts: PackedStringArray = ["paths", "stand", "ways", "not", "hold"]
 
 
 func _initialize() -> void:
@@ -134,9 +134,7 @@ func _part_ways() -> void:
 	for i in n:
 		var race: String = races[i % 3]
 		await _be(race)
-		if not _whole(i):
-			print("PLAY      spot %d went with its neighbor" % i)
-			continue
+		await _fresh(i)
 		if not await _walk_up(i):
 			say(false, "%s spot %d: no way up to it" % [race, i])
 			continue
@@ -436,3 +434,71 @@ func _part_pieces() -> void:
 				print("PLAY      %s: %.1f s after, %d pieces, %d on the ground, the farthest %.1f m off" % [kind, frames / 60.0, (b.get("_bits") as Array).size(), lying, far])
 		gone[kind] = frames / 60.0
 		say(many >= 14 and frames > 180, "%s: its last piece went after %.1f s" % [kind, frames / 60.0])
+
+
+## The player's own capsule a tenth slimmer, at `p`: what she would be in.
+func _in(p: Vector3, slack: float) -> Array:
+	var cs := player.get_node(^"CollisionShape3D") as CollisionShape3D
+	var c := (cs.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+	c.radius -= slack
+	c.height -= slack * 2.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = c
+	q.transform = Transform3D(Basis.IDENTITY, p + cs.position + Vector3(0, 0.2, 0))
+	q.collision_mask = CollisionLayers.WORLD | CollisionLayers.PROPS
+	q.exclude = [player.get_rid()]
+	return player.get_world_3d().direct_space_state.intersect_shape(q, 4).map(func(h: Dictionary) -> String: return str((h.collider as Node).name))
+
+
+## From all round each, near and far: where an earth pony and a pegasus are put for it is never in anything. Then with the key, twice each.
+func _part_stand() -> void:
+	for race: String in ["earth", "pegasus"]:
+		await _be(race)
+		await _clear_herd()
+		for i in (b.get("SPOTS") as Array).size():
+			await _fresh(i)
+			var u: Dictionary = (b.get("_up") as Array).filter(func(x: Dictionary) -> bool: return x.i == i and x.big == 1.0)[0]
+			var ways := 0
+			var into := 0
+			var moved := 0
+			var short := 0
+			var from_all: Array[Vector3] = []
+			for a in 24:
+				for d: float in [1.4, 2.2]:
+					var from: Vector3 = b.call("g", u.at + Vector3(sin(TAU * a / 24), 0, cos(TAU * a / 24)) * d)
+					if not _in(from, 0.0).is_empty() or not (b.call("_ray", from + Vector3(0, 0.7, 0), u.at + Vector3(0, 0.7, 0)) as Dictionary).is_empty():
+						continue
+					ways += 1
+					player.global_position = from
+					player.velocity = Vector3.ZERO
+					b.call("_begin", u)
+					var stand: Vector3 = b.get("_stand")
+					b.call("_let_go")
+					if not _in(stand, 0.1).is_empty():
+						into += 1
+					var off := stand.distance_to(u.at)
+					moved += 1 if from.distance_to(stand) > 0.05 else 0
+					short += 1 if race == "earth" and off > 1.8 else 0
+					from_all.append(from)
+			say(ways > 0 and into == 0, "stand %s spot %d: from %d places, %d put into something, %d too far off to touch it" % [race, i, ways, into, short])
+			for k in 2:
+				if from_all.is_empty():
+					break
+				await _fresh(i)
+				player.global_position = from_all[k * (from_all.size() - 1)] + Vector3(0, 0.1, 0)
+				player.velocity = Vector3.ZERO
+				await ticks(20)
+				if String(b.call("offer", player.global_position)) != "smash" or not (ranch.get("_on_offer") as Dictionary).is_empty():
+					continue
+				var had: int = (b.get("had") as Array).size()
+				RI.press(&"interact")
+				var held := 0
+				var worst: Array = []
+				for t in 60:
+					await physics_frame
+					held += 1 if bool(b.get("busy")) else 0
+					if worst.is_empty():
+						worst = _in(player.global_position, 0.1)
+				RI.release(&"interact")
+				await ticks(60)
+				say(worst.is_empty() and (b.get("had") as Array).size() > had and held <= 20, "   played: in %s, E hers for %d ticks" % [worst, held])
