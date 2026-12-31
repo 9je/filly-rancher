@@ -63,8 +63,7 @@ func story(id: StringName) -> bool:
 	# (Whoever it is about is somepony you know: ranch.gd _may_begin.)
 	for who in [&"fluttershy", &"trixie", &"octavia", &"rainbowdash", &"twilight", &"applejack", &"derpyhooves", &"pinkiepie", &"maudpie"]:
 		tale.call("set_flag", CanonSpotsScript.flag(who))
-	for f: Node in ranch.call("get_region_fences"):
-		f.call("set_open", true)
+	_gates()
 	tale.call("set_var", Cal.key(id), day)
 	(ranch.get("_world") as Object).call("set_elapsed", day * DAY_S + (700.0 if id in EVENING else 260.0))
 	# (The boast on the stage is only stood up with you in the town.)
@@ -102,8 +101,7 @@ func game(id: StringName) -> bool:
 	(ranch.get("_world") as Object).call("set_elapsed", (ranch.get("_world").call("cycle_index") as int) * DAY_S + (720.0 if id == &"twilight" else 200.0))
 	enc.set("_rest_at", Vector3.INF)
 	# (Behind a shut fence the ground is asleep, and so is she: Apple Bloom.)
-	for f: Node in ranch.call("get_region_fences"):
-		f.call("set_open", true)
+	_gates()
 	var h := func(x: float, z: float) -> float: return float(ranch.get("terrain").call("height_at", x, z))
 	var at := player.global_position
 	if CanonSpotsScript.has(id):
@@ -156,6 +154,17 @@ func place(at: Vector3, d: float) -> void:
 			break
 	var to := at - from
 	ranch.call("_place_player", (ranch.call("_ground_point", from) as Vector3) + Vector3(0, 0.2, 0), atan2(-to.x, -to.z))
+
+
+## Every fence open, and yours to have open: ranch.gd _apply_permits() shuts those whose permit you have not got again at the next new day
+## (the lake, and the hurricane with it: the soak bot, twice, 2026-12-31).
+func _gates() -> void:
+	var state: Object = ranch.get("_game_state")
+	for f: Node in ranch.call("get_region_fences"):
+		var land: Object = f.call("region")
+		if state != null and land != null and not (state.get("unlocks") as Array).has(String(land.call("permit_id"))):
+			(state.get("unlocks") as Array).append(String(land.call("permit_id")))
+		f.call("set_open", true)
 
 
 func hour(s: float) -> void:

@@ -36,6 +36,11 @@ func _run() -> void:
 			var ok: bool = await j.call("story", id)
 			for i in 120:
 				await physics_frame
+			# (The gates are set by what you own again at each purchase and each new day: the lake shut, and no hurricane, 2026-12-31.)
+			ranch.call("_apply_permits")
+			if ok and id != &"canterlot" and id != &"ursa_night" and ranch.call("_valley_place", id, ranch.get("_world").call("phase")) == Vector3.INF:
+				print("  shut again behind a fence")
+				ok = false
 			print("JUMP story %s %s at %s day %d, paused %s, menu '%s', scene %s" % [id, "ok" if ok else "BAD no place", player.global_position.round(), int(ranch.get("_world").call("cycle_index")) + 1, paused, ranch.call("blocking_menu"), Cinematic.is_playing()])
 			bad += int(not ok)
 	if not all.has("--only=stories"):
@@ -49,8 +54,7 @@ func _run() -> void:
 			var began := false
 			for i in 720:
 				await physics_frame
-				for g: Variant in (enc.get("_games") as Dictionary).values():
-					began = began or is_instance_valid(g) and String((g.get_script() as Script).resource_path).get_file().get_basename() == String(id)
+				began = _hers(enc, id) != null
 				if began:
 					break
 			if not began:
@@ -87,20 +91,26 @@ func _pen(ranch: Node, id: StringName) -> void:
 
 func _hers(enc: Object, id: StringName) -> Node:
 	for g: Variant in (enc.get("_games") as Dictionary).values():
-		if is_instance_valid(g) and String((g.get_script() as Script).resource_path).get_file().get_basename() == String(id):
+		# (Not of the one the jump has just taken away: Carrot Top was waving by the orchard already.)
+		if is_instance_valid(g) and is_instance_valid(g.get("pony")) and not (g.get("pony") as Node).is_queued_for_deletion() and String((g.get_script() as Script).resource_path).get_file().get_basename() == String(id):
 			return g
 	return null
 
 
 func _left(ranch: Node, j: RefCounted, enc: Object, id: StringName) -> bool:
 	var g := _hers(enc, id)
+	var p0: Variant = g.get("pony")
+	var last := ""
 	for i in 900:
 		if not is_instance_valid(g) or StringName(g.get("phase")) == &"play":
 			break
+		last = "%s, won %s, done %s, tick %d, she is %.1f m off" % [g.get("phase"), g.get("won"), g.get("done"), i,
+			(p0 as Node3D).global_position.distance_to((ranch.get("player") as Node3D).global_position) if is_instance_valid(p0) else -1.0]
 		await physics_frame
 	for i in 90:
 		await physics_frame
-	var part := String(g.get("phase")) if is_instance_valid(g) else "gone"
+	var part := String(g.get("phase")) if is_instance_valid(g) else "gone: %s, she is there %s, on now %s" % [last, is_instance_valid(p0),
+		(enc.get("_games") as Dictionary).values().filter(func(o: Variant) -> bool: return is_instance_valid(o)).map(func(o: Node) -> String: return String((o.get_script() as Script).resource_path).get_file())]
 	var pony: Variant = g.get("pony") if is_instance_valid(g) else null
 	if pony == null or not is_instance_valid(pony):
 		print("LEFT %s BAD she is gone (%s)" % [id, part])
