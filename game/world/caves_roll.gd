@@ -236,7 +236,7 @@ func go() -> void:
 	to.y = 0.0
 	to = to.normalized() if to.length() > 0.1 else Vector3(0, 0, 1)
 	# Her tail to it, as far off as her legs are long.
-	p = Vector3(b.x, p.y, b.z) - to * (R + 0.85)
+	p = Vector3(b.x, p.y, b.z) - to * (R + 0.58)
 	ranch.call("_place_player", p, atan2(to.x, to.z))
 	var side := to.cross(Vector3.UP)
 	var out := _w(along(9.0), 0.1)
