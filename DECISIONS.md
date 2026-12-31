@@ -2070,3 +2070,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Bots play headless: they find crashes, stuck states and broken rules, not drawing cost. Lag is measured apart, with nobody else running.
 - Judging by hand: `./play.sh jump`, F10: stories, pony's games, places, hours, new sounds, in a save of its own.
 
+
+- 2026-12-31: A pony's game is never laid more than 16 m from her. A 34 m search found more open ground, but games then began 23 to 37 m away from the player. Room comes from where the spawner stands her; where none fits she offers no game.
