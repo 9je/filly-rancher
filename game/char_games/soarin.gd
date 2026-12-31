@@ -195,7 +195,7 @@ func _put_garden() -> void:
 			solid(model(&"so_column", up, 1.0, face), 0.6)
 	var sign_at := on_ground(home - face * 1.7 + side * 1.75)
 	if is_open(sign_at, 0.4):
-		model(&"so_sign", sign_at, 1.0, -face)
+		sign_n = model(&"so_sign", sign_at, 1.0, -face)
 
 
 func _put_pie(k: int, along: float) -> void:
@@ -473,6 +473,10 @@ func _go(to: StringName) -> void:
 	_at_t = 0.0
 
 
+## His sign on the way home: out of the picture while the lens is on what is behind it (the giant pie, 1.4 s of him behind it).
+var sign_n: Node3D = null
+
+
 func _look(at: Vector3, to: Vector3, secs: float) -> void:
 	_shot = [at, to]
 	_shot_until = t + secs
@@ -489,6 +493,8 @@ func can_ask() -> bool:
 func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	_fly(delta, player)
+	if sign_n != null:
+		sign_n.visible = play_shot().is_empty()
 	if done:
 		return
 	match st:
