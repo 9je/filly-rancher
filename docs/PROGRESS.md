@@ -11,7 +11,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | Agent | Worktree, branch | Its files |
 |---|---|---|
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
-| soak: MERGED 45ef6fab, on its second part (jumps, debug build, report) by 17:00 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
+| soak: MERGED 27d52912, both parts; now what the bot found (a skin without its bones, a freed lambda, three jumps, boarding by E), due 16:30 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
 | ponies (rules 2, 8): 9a48f6f5 SENT BACK 13:10 (dash given up far off, followers left at doorways, sleepers turn their heads). Due 15:30; shaking and the 42 games after it | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
 | tumble + game spots (3, 6): 7a39a199 SENT BACK 13:05 (games began 23-37 m from you; two ponies jump in view; Tumble beats other townsponies for E). Reach goes back to 16 m, room comes from where she stands. Due 16:00 | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
 | scenes, stuck, pause (5, 7, 11): MERGED at 84183931 (12:20); goes on with whole days under the watch, and quitting in the middle of a film (25 scenes) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, bark.gd, pause_menu, stage_actor, heist_board, human_days, story timers |
