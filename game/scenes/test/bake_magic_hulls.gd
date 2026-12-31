@@ -3,7 +3,7 @@ extends SceneTree
 ## mesh, its corners welded so that nothing opens when it is drawn bigger. Run again when one of these models changes, or
 ## for a new one:   tools/bin/godot-4.7.2 --headless --path game -s res://scenes/test/bake_magic_hulls.gd
 const IDS: Array[String] = ["cloth_bolt", "chaise", "magic_ball", "tw_diary", "lyre", "note", "lantern", "turntable", "apple", "daffodil",
-	"rr_spool", "odd_smarty", "moon_swing", "barrel"]
+	"rr_spool", "odd_smarty", "moon_swing", "barrel", "sm_barrel", "sm_crate"]
 const DIR := "res://data/magic_hulls/"
 
 

@@ -228,6 +228,10 @@ func _morning() -> void:
 	_ok(n.get("_town").find_children("*", "Node3D", false, false).size() >= 5, "the print, the tag, the tank")
 	_stand(-13.0, -29.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 3, 20.0), "she measures it")
+	if int(n.get("state")) != 3:
+		var h: Object = ranch.get("happenings")
+		print("URSA WHY state %s far %.1f floor %s film %s scene_free %s out %s sleeping %s phase %s at %s" % [n.get("state"), n.call("_far", n.SQUARE), player.is_on_floor(),
+			Cinematic.is_playing(), ranch.call("scene_free"), h.call("out_and_free"), ranch.get("_sleeping"), world.call("phase"), player.global_position])
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 0 and not Cinematic.is_playing(), 30.0), "and goes on with it")
 	_ok(bool(story.call("has_flag", "ursa_seen")), "ursa_seen")
 	_stand(60.0, 20.0)

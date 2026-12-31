@@ -21,6 +21,11 @@ var _worst := 0.0
 var _draws := 0
 
 
+## Milliseconds of the game, not of the wall: a headless run goes at a pace of its own.
+static func ms() -> int:
+	return int(Engine.get_physics_frames() * 1000.0 / Engine.physics_ticks_per_second)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -58,7 +63,7 @@ func _run() -> void:
 	town.call("tick", 0, 3)
 	(ranch.get("_economy") as Object).call("grant", 1000)
 	await create_timer(1.0).timeout
-	t0 = Time.get_ticks_msec()
+	t0 = ms()
 	_film()
 	var order := ["ticket", "duel", "run", "cart", "roofs", "end", "back"]
 	var i := order.find(from)
@@ -87,7 +92,7 @@ func _run() -> void:
 
 
 func mark(s: String) -> void:
-	print("APP %6.1f s  #%d %s" % [(Time.get_ticks_msec() - t0) / 1000.0, _n, s])
+	print("APP %6.1f s  #%d %s" % [(ms() - t0) / 1000.0, _n, s])
 
 
 func _film() -> void:
@@ -100,8 +105,8 @@ func _film() -> void:
 			if d > _draws + 40:
 				mark("draws %d" % d)
 			_draws = maxi(_draws, d)
-		if every > 0.0 and Time.get_ticks_msec() >= next:
-			next = Time.get_ticks_msec() + int(every * 1000.0)
+		if every > 0.0 and ms() >= next:
+			next = ms() + int(every * 1000.0)
 			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			img.resize(wide, wide * 9 / 16)
 			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
@@ -131,9 +136,9 @@ func here() -> Vector2:
 
 ## Hold forward toward a place in the town until there (or `stop` says so).
 func walk(to: Vector2, near := 0.8, stop := Callable(), limit := 40.0, sprint := false) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	var end := ms() + int(limit * 1000.0)
 	var o: Vector3 = town.get("o")
-	while Time.get_ticks_msec() < end:
+	while ms() < end:
 		await physics_frame
 		if stop.is_valid() and bool(stop.call()):
 			hold(&"move_forward", false)
@@ -155,8 +160,8 @@ func walk(to: Vector2, near := 0.8, stop := Callable(), limit := 40.0, sprint :=
 
 
 func until(f: Callable, limit := 60.0) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
-	while Time.get_ticks_msec() < end:
+	var end := ms() + int(limit * 1000.0)
+	while ms() < end:
 		await process_frame
 		if bool(f.call()):
 			return true
@@ -286,11 +291,11 @@ func _roofs() -> void:
 		chase.call("_catch_up")
 		await until(func() -> bool: return tale.get("mode") == "roofs" and not bool(tale.get("_busy")), 20.0)
 	var L: Vector3 = (town.get("line") as Node3D).global_position
-	var end := Time.get_ticks_msec() + 150000
+	var end := ms() + 150000
 	var car := 0
 	var falls := 0
 	var was := false
-	while not bool(chase.call("at_pin")) and Time.get_ticks_msec() < end:
+	while not bool(chase.call("at_pin")) and ms() < end:
 		await physics_frame
 		var p := player.global_position - L
 		if bool(chase.get("_down")) != was:

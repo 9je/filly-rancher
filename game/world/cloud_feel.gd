@@ -595,11 +595,14 @@ func buck(l: Loose) -> void:
 	way.y = 0.0
 	way = way.normalized() if way.length() > 0.1 else -player.global_basis.z
 	# Turned round: it is the hind legs that do it.
-	player.call("face", atan2(way.x, way.z))
+	# (In an eighth of a second, before the hooves go: about face in one frame her head jumped 0.7 m.)
+	var from: float = (player.get("visuals") as Node3D).rotation.y
+	var to := atan2(way.x, way.z)
 	player.velocity = Vector3(0, player.velocity.y, 0)
 	player.call("play_once", &"buck")
 	var tw := create_tween()
-	tw.tween_interval(0.30)
+	tw.tween_method(func(k: float) -> void: player.call("face", lerp_angle(from, to, k)), 0.0, 1.0, 0.13)
+	tw.tween_interval(0.17)
 	tw.tween_callback(func() -> void:
 		if not is_instance_valid(l):
 			return
@@ -947,9 +950,13 @@ static func path_of(id: String) -> String:
 	return "res://assets/audio/scenes/%s.wav" % (id if "/" in id else "cloud/" + id)
 
 
+## Kept once heard: read from the disk again for every hoof and bounce it was a file read in the middle of play.
+var _heard := {}
 func snd(id: String, at: Vector3, db := 0.0, reach := 9.0, pitch := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load(path_of(id))
+	if not _heard.has(id):
+		_heard[id] = load(path_of(id))
+	p.stream = _heard[id]
 	p.volume_db = db
 	p.unit_size = reach
 	p.max_distance = reach * 8.0
