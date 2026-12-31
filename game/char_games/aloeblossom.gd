@@ -368,6 +368,8 @@ func step(delta: float, _dist: float) -> void:
 func _launch() -> void:
 	_blow()
 	flying = true
+	if part_now == &"bath" and lit < 4:
+		LookHere.at(self, c)  # (Up in the air the bath was behind you, and where it wants foam with it.)
 	air_t = 0.0
 	_up_y = 0.0
 	var body := player as CharacterBody3D

@@ -329,6 +329,11 @@ func demo_focus() -> Vector3:
 	return at + Vector3(0, 0.9, 0)
 
 
+## Across the way she pushes it: from behind, she was all there was to see of the ball.
+func show_from() -> Vector3:
+	return LookHere.over(self, home + Vector3(0, 0.9, 0), 8.0, 3.4) if _built else Vector3.INF
+
+
 ## She puts her shoulder to it, over one, over two: it grows. "Your turn."
 func demo(delta: float, s: float) -> void:
 	if not _built:
@@ -877,7 +882,8 @@ func bot(want_win: bool) -> Dictionary:
 	if st == &"pack":
 		var near := INF
 		for p in puffs:
-			var d := flat(p.at, at)
+			# (One ahead of the ball, not one abeam of it: that it went round and round, half a minute long.)
+			var d := flat(p.at, at) + (2.0 * absf(((at - me) * Vector3(1, 0, 1)).signed_angle_to((p.at - at) * Vector3(1, 0, 1), Vector3.UP)) if _held else 0.0)
 			if p.t > 0.4 and d < near:
 				near = d
 				goal = p.at
