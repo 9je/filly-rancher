@@ -137,13 +137,13 @@ func test_asleep_at_her_food_or_held_her_head_is_not_after_you() -> void:
 				p.posed = true
 			elif how == &"film":
 				p.process_mode = Node.PROCESS_MODE_DISABLED
+				Cinematic._stand(p) # (As its _freeze does: her clip runs on.)
 			if how in [&"posed", &"film"]:
 				assert_gt(near, 15.0, "%s had her head round to you" % id)
 				you.global_position.z = -60.0
 				await wait_seconds(2.0)
-				# (A frozen one is drawn no further by herself; the film does it, by her skeleton.)
 				assert_almost_eq(face.look_weight, 0.0, 0.01, "%s %s: it lets go" % [id, how])
-				near = absf(rad_to_deg(face._look_yaw)) if how == &"posed" else 0.0
+				near = absf(rad_to_deg(face._look_yaw))
 			said += "  %s %.0f" % [how if how != &"" else &"stands", near]
 			if how in [&"", &"sit"]:
 				assert_gt(near, 15.0, "%s %s looks at you" % [id, how])
