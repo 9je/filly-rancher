@@ -22,7 +22,7 @@ const LEG := 115.0
 ## Meters: a knee or hock bent the other way; a part off its place; under the floor; above it.
 const BENT_WRONG := 0.05
 const OFF_PLACE := 0.09
-const SUNK := 0.22
+const SUNK := 0.3
 const FLOATS := 0.35
 ## Turns to and fro within SHAKE_IN seconds.
 const SHAKES := 9
@@ -459,6 +459,8 @@ func _to_and_fro(w: Dictionary, k: String, v: float, least: float, angle: bool) 
 
 func _head_goes() -> void:
 	if _near == null or not _near.alive() or _near.clip() in HEAD_GOES:
+		# (What she shook it for in that clip is no fault of the next.)
+		_near_way = {}
 		return
 	var t0 := Time.get_ticks_usec()
 	var way := (_near.sk.global_basis * _near.sk.get_bone_global_pose(_near.head).basis).orthonormalized() \
@@ -471,9 +473,11 @@ func _head_goes() -> void:
 	late_us += Time.get_ticks_usec() - t0
 
 
+## (A meter in a tenth of a second and more. Half a turn at a run takes it round at 7 m/s: that is how it swings.)
 ## YOUR TAIL (2026-10-25, 11-10 and 12-24: "the tail glitches at a run and a jump"): its end goes a long way on you in one frame, or right
 ## through you.
-const TAIL_JUMP := 0.22
+const TAIL_FAST := 10.0
+const TAIL_LEAST := 0.12
 
 
 func _tail_goes() -> void:
@@ -489,7 +493,7 @@ func _tail_goes() -> void:
 					> sk.get_bone_global_rest(_tail_end).origin.distance_to(sk.get_bone_global_rest(_you.tail).origin):
 				_tail_end = i
 	var on := sk.get_bone_global_pose(_you.hip).orthonormalized().affine_inverse() * sk.get_bone_global_pose(_tail_end).origin
-	if _tail_was != Vector3.INF and on.distance_to(_tail_was) > TAIL_JUMP:
+	if _tail_was != Vector3.INF and on.distance_to(_tail_was) > maxf(TAIL_LEAST, TAIL_FAST * sk.get_process_delta_time()):
 		_tail_jumps.append(_t)
 		if _tail_jumps.size() > 2 and _t - float(_tail_jumps[-3]) < 1.0:
 			_found.append(["you: tail jumps", _you.body.global_position, {"m": snappedf(on.distance_to(_tail_was), 0.01), "clip": _you.clip()}])

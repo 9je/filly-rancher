@@ -149,3 +149,12 @@ func test_two_who_both_wait_for_you() -> void:
 	b.pony.position = Vector3(-3, 0, 0)
 	_run(2.0)
 	assert_eq(int(w.count.pulled), 1)
+
+
+func test_a_key_for_something_else_is_not_for_her() -> void:
+	_talk(&"octavia")
+	_run(0.5)
+	await _press()
+	_game(&"cloudancer", Vector3(11, 0, 0))
+	_run(1.0)
+	assert_eq(int(w.count.pulled), 1)

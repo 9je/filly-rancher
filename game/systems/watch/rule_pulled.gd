@@ -9,6 +9,8 @@ const SOON := 5.0
 ## A key counts for what begins within this of it.
 const ASKED := 1.5
 const NEAR := 14.0
+## And a key is for the one you stand by: E pressed at a gate does not ask for the game of somepony across the road.
+const BY_HER := 6.0
 const CharGame := preload("res://char_games/char_game.gd")
 
 var _t := 0.0
@@ -23,6 +25,8 @@ var _film: Array = []
 ## Who was in the last film.
 var _cast := {}
 var _look_cast := 0
+## A game that is on -> how far from its pony you are.
+var _far := {}
 
 
 func called() -> String:
@@ -61,7 +65,7 @@ func look(dt: float) -> void:
 func _began(what: String, whose: StringName, at: float, last: String, last_whose: StringName, last_t: float, pressed: float) -> void:
 	if last == "" or at - last_t > SOON or whose != &"" and whose == last_whose:
 		return
-	if pressed > last_t + 0.03 and at - pressed <= ASKED:
+	if pressed > last_t + 0.03 and at - pressed <= ASKED and float(_far.get(what, 0.0)) <= BY_HER:
 		return
 	# (One pony's talk before her own game, a scene and what it hands you over to, are one thing.)
 	if last_whose == &"" and whose == &"" or last.begins_with("scene") and _cast.has(whose):
@@ -97,6 +101,7 @@ func _things() -> Dictionary:
 		var her: Node3D = g.get("pony")
 		if CharGame.flat(her.global_position, player.global_position) < NEAR or _on.has("game of %s" % _id(her)):
 			out["game of %s" % _id(her)] = _id(her)
+			_far["game of %s" % _id(her)] = CharGame.flat(her.global_position, player.global_position)
 	return out
 
 
