@@ -10,6 +10,8 @@ class Farm:
 	var boot_done := true
 	var player: CharacterBody3D
 	func blocking_menu() -> String: return ""
+	func at_a_game() -> bool: return false
+	func mid_story() -> bool: return false
 
 
 var _had: Callable
