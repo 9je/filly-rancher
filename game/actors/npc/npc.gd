@@ -505,6 +505,14 @@ var _rescue_check := 0.5
 var hold_still := false
 
 
+const HELD_OFF := 0.35
+const HELD_SECONDS := 0.8
+const BESIDE := 2.2
+const CROWDED_SECONDS := 1.5
+const NUDGE := 1.3
+var _held_off := 0.0
+var _crowded := 0.0
+
 ## Two heads and a hand's breadth between them; and once she has it she does not creep.
 const TALK_APART := 1.85
 const TALK_SLACK := 0.12
@@ -601,8 +609,11 @@ func _physics_process(delta: float) -> void:
 		Mode.STAND:
 			var back := home + _yield - global_position
 			back.y = 0.0
-			if back.length() > 0.6:
+			# (Back once nobody has been in her for a while, and not a step in for every step out.)
+			if back.length() > 0.6 and _crowded <= 0.0:
 				desired = back.normalized() * walk_speed
+	var goal := desired
+	_crowded = maxf(0.0, _crowded - delta)
 	var apart := _separation()
 	if apart.length_squared() > 0.0004:
 		desired += apart
@@ -614,8 +625,28 @@ func _physics_process(delta: float) -> void:
 		desired += room
 		if mode == Mode.STAND:
 			_yield += room * delta
+			_crowded = CROWDED_SECONDS
 	else:
 		_yield = _yield.move_toward(Vector3.ZERO, YIELD_RETURN * delta)
+	# UP TO WHOEVER IS ON HER SPOT IS THERE (rule_body.gd, 2026-12-31: she shook on the spot): what she keeps clear of holds her off
+	# as hard as she makes for it, and never lets her there. Then she stands, for good if she was sent, for a while at your heels.
+	# (Not while you walk on: at your heels it made a stop and a start of every step past somepony.)
+	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target) and "velocity" in follow_target \
+			and _flat(follow_target.get("velocity")).length() > 0.4:
+		_held_off = 0.0
+	elif goal != Vector3.ZERO and desired.length() < goal.length() * HELD_OFF:
+		_held_off = HELD_SECONDS
+		if mode == Mode.WALK_TO and _flat(walk_target - global_position).length() < BESIDE:
+			if walk_route.is_empty():
+				set_mode_stand(global_position)
+				_face_open()
+			else:
+				walk_target = walk_route.pop_front()
+				_held_off = 0.0
+	_held_off = maxf(0.0, _held_off - delta)
+	if _held_off > 0.0:
+		goal = Vector3.ZERO
+		desired = Vector3.ZERO
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	if hold_still:
@@ -642,7 +673,8 @@ func _physics_process(delta: float) -> void:
 		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
 		_settled_at = global_position
 	# (She backs off with her eyes on you.)
-	_turn(Vector3.ZERO if hold_still else desired, delta)
+	# (Nudged aside she steps aside, and does not turn about for it either.)
+	_turn(Vector3.ZERO if hold_still or goal == Vector3.ZERO and desired.length() <= NUDGE else desired, delta)
 	_animate()
 
 
