@@ -477,13 +477,21 @@ func _collector_visit() -> void:
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n):
 			if pen != null and is_instance_valid(pen):
-				var to: Vector3 = pen.global_position - n.global_position
-				n.rotation.y = atan2(-to.x, -to.z)
-				BarkScript.pop(n, count_words((pen.call("ponies") as Array).size()), 3.2)
-			n.act(&"neutral", &"nod"))
-	t.tween_interval(3.8)
+				# (His facing lives on his body: a turn of the node came on top of it, and he counted with his back to them.)
+				n.stare_at = pen.global_position + Vector3.UP
+				n.staring = true
+				BarkScript.pop(n, count_words((pen.call("ponies") as Array).size()), 3.0))
+	# AND WHOSE HE IS (owner 2026-12-24: "it's not clear why he's there").
+	t.tween_interval(3.4)
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n):
+			if pen != null and is_instance_valid(pen):
+				BarkScript.pop(n, "Sunny Acres thanks you." if not (pen.call("ponies") as Array).is_empty() else "Sunny Acres can wait.", 2.8)
+			n.act(&"neutral", &"nod"))
+	t.tween_interval(3.2)
+	t.tween_callback(func() -> void:
+		if is_instance_valid(n):
+			n.staring = false
 			n.set_mode_walk_to(gone))
 	t.tween_interval(by_fence.distance_to(gone) / COLLECTOR_SPEED + 1.0)
 	t.tween_callback(func() -> void:

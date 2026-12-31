@@ -63,7 +63,11 @@ func _run() -> void:
 		rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-d.x, -d.z), 0.1)
 		if him.global_position.distance_to(stops) < 1.2:
 			stood += 1.0 / 60.0
-		if stood > 1.6 and stood < 3.6:
+		if stood > 2.4 and stood < 2.42:
+			var body := him.get_node(^"Visuals") as Node3D
+			var pens := ((pen.global_position - him.global_position) * Vector3(1, 0, 1)).normalized()
+			print("COLF he looks %.0f degrees off the pen" % rad_to_deg((-body.global_basis.z).angle_to(pens)))
+		if stood > 1.6 and stood < 6.6:
 			if not near.current:
 				near.global_position = him.global_position + off * 1.2 + side * 3.6 + Vector3.UP * 1.7
 				near.look_at(him.global_position + Vector3.UP * 1.15 - off * 0.5)
