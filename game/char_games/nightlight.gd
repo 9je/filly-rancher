@@ -15,6 +15,7 @@ extends "res://char_games/char_game.gd"
 ## he is a tall green saguaro with a yellow flower on it in an orange pot, Twilight Velvet a smaller plant; put right again,
 ## the two of them sit there dazed. Ours: Velvet is not here (there is no model of her), and he tells you not to tell her.
 
+const LookHere := preload("res://world/look_here.gd")
 const L := 5.04
 const SEAT := 0.78
 ## The swing's own pull (rad/s2 for each radian): three seconds there and back.
@@ -264,6 +265,40 @@ func _lines() -> int:
 	return LINES.filter(func(l: Array) -> bool: return l.all(func(i: int) -> bool: return cells[i].on)).size()
 
 
+## WHERE YOU WOULD GO: the square you sail into if you let go at the front of the swing as it is now (strangers: "every square is
+## blank: which one would I hit?", 2026-12-31). The same leap as _jump_off() makes. -1: none, or you are not on it.
+const AIM := Color(0.55, 0.95, 1.0)
+var _aim := -1
+var _aim_for := -1.0
+
+
+func _aim_at() -> void:
+	if not riding:
+		_aim = -1 if not flying else _aim
+		_aim_for = -1.0
+		return
+	var amp := _amp()
+	if absf(amp - _aim_for) < 0.04:
+		return
+	_aim_for = amp
+	_aim = -1
+	var p := clampf(amp / MAX_A, 0.0, 1.0)
+	var at := _seat_at(minf(amp, 0.75)) + Vector3(0, 1.0, 0)
+	var v := Vector2(lerpf(1.4, 4.3, p), lerpf(2.4, 7.9, p))
+	var pull := absf((player as CharacterBody3D).get_gravity().y) if player is CharacterBody3D else 9.8
+	var near := reach
+	for k in 36:
+		at += (dir * v.x + Vector3(0, v.y, 0)) / 30.0
+		v.y = maxf(v.y - pull / 30.0, -5.5)
+		for i in cells.size():
+			var far := (cells[i].at as Vector3).distance_to(at)
+			if not cells[i].on and far < near:
+				near = far
+				_aim = i
+		if _aim >= 0 and near < reach * 0.5:
+			return
+
+
 ## The squares that want one more for a line.
 func _wanted() -> Array[int]:
 	var out: Array[int] = []
@@ -278,14 +313,17 @@ func _mind_the_card() -> void:
 	if cells.is_empty():
 		return
 	var want := _wanted()
+	if card == 0:
+		_aim_at()
 	for i in cells.size():
 		var o := cells[i]
 		if o.on:
 			continue
 		var hot := want.has(i)
-		if hot != bool(o.get("hot", false)):
-			o.hot = hot
-			tint(o.card, GOLD if hot else CARD, 0.4 if hot else 0.1)
+		var look := 2 if i == _aim else (1 if hot else 0)
+		if look != int(o.get("look", 0)):
+			o["look"] = look
+			tint(o.card, [CARD, GOLD, AIM][look], [0.1, 0.4, 0.7][look])
 
 
 func _bingo(l: Array) -> void:
@@ -535,6 +573,7 @@ func start_play() -> void:
 	_deal(0)
 	th *= 0.3
 	om = 0.0
+	LookHere.at(self, c + dir * 2.0)
 
 
 # --- play -----------------------------------------------------------------------------
@@ -781,6 +820,12 @@ func _exit_tree() -> void:
 			if _afloat > 0.0:
 				v.position.y = 0.0
 				v.rotation.x = 0.0
+
+
+func task() -> String:
+	if surge >= 0.0 or _end >= 0.0:
+		return "Hold on tight"
+	return "Swing higher, jump at the squares" if phase == &"play" and (riding or flying) else "Climb on the moon swing"
 
 
 func bot(want_win: bool) -> Dictionary:

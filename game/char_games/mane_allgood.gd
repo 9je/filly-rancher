@@ -10,6 +10,7 @@ extends "res://char_games/char_game.gd"
 ## THE RIDE STAYS ON GROUND THAT WAS LOOKED AT (owner: "tough to beat with environment"): straight in from its
 ## bush, then round the middle, on a ring as wide as there is room for; with no room it bucks on the spot.
 
+const LookHere := preload("res://world/look_here.gd")
 const PicturesScript := preload("res://systems/pictures.gd")
 const Wolf := preload("res://world/timber_wolf.gd")
 
@@ -340,6 +341,9 @@ func _run(delta: float) -> bool:
 			_shiver(in_i)
 			return true
 		_stamp(q[0], q[1])
+		if is_instance_valid(_print_cue):
+			_print_cue.visible = finds == 0
+			_print_cue.global_position = on_ground(q[0])
 	return false
 
 
@@ -391,12 +395,20 @@ func demo(delta: float, s: float) -> void:
 
 # --- play ---------------------------------------------------------------------------------
 
+## The newest print, lit: that way (the first time only; after that you know).
+var _print_cue: Node3D
+
+
 func start_play() -> void:
 	finds = 0
 	if _show < 4:
 		_bolt()
 	elif st != &"run":
 		st = &"hid"
+	var q := _along(_gone) if st == &"run" else []
+	_print_cue = marker(q[0] if not q.is_empty() else c)
+	_print_cue.visible = not q.is_empty()
+	LookHere.at(self, _print_cue.global_position)
 
 
 func step(delta: float, _dist: float) -> void:
@@ -641,6 +653,12 @@ func hint_point() -> Vector3:
 
 
 # --- bot ----------------------------------------------------------------------------------
+
+func task() -> String:
+	if st in [&"up", &"ride", &"calm"]:
+		return "Lean away from the tilt"
+	return "Follow the paw prints" if phase == &"show" or st == &"run" else "Find the bush with eyes"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if not _built or phase != &"play":

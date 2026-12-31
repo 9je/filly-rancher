@@ -4302,6 +4302,11 @@ func _bind_pause_menu() -> void:
 	add_child(pl)
 	# THE GAME WATCHES ITSELF, for us and never for a player (systems/watch/watch.gd; docs/WORK_RULES.md).
 	(load("res://systems/watch/watch.gd") as GDScript).call("begin", self)
+	# (./play.sh jump: every story and game one click away, on F10.)
+	if OS.get_cmdline_user_args().has("--jumps"):
+		var jp: Node = (load("res://ui/jump_panel.gd") as GDScript).new()
+		jp.set("ranch", self)
+		add_child(jp)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.
@@ -8864,9 +8869,19 @@ static func group_thousands(n: int) -> String:
 	return ("-" if n < 0 else "") + digits + out
 
 
+## Day 1, and you have not been shown the Market yet, the last of the three (the first letter is posted before the tour is even on).
+func _touring() -> bool:
+	return _game_state != null and _world != null and _world.cycle_index() == 0 and not _game_state.story.flags.has("tour_market")
+
+
+var _mail_unsaid := false
 func _toast(text: String) -> void:
 	# (Nopony hears the mailbox from inside the works.)
 	if text == MAIL_ARRIVED and in_factory():
+		return
+	# (Nor while Tumble shows you round: "Follow me!" and "Post!" came in one breath. It is said when the tour is over.)
+	if text == MAIL_ARRIVED and _touring():
+		_mail_unsaid = true
 		return
 	var hud := get_node_or_null(^"HUD")
 	if hud != null and hud.has_method("toast"):
@@ -13758,7 +13773,7 @@ func _tour_tick() -> void:
 
 
 ## THE FIRST PONY IS NEVER FAR (first_minutes.gd, 2026-12-22: after the Market every pony in open
-## country was 95 m off, past the guide's reach, so "Find a pony" pointed nowhere). While the tour
+## country was 95 m off, past the guide's reach, so "Find a pony, win her over" pointed nowhere). While the tour
 ## runs, Carrot Top grazes in the home pasture between the pens and the Market. She comes with the
 ## Market's beat, behind the camera: earlier, her game took the player off the walk to the pens.
 const FIRST_PONY := &"carrottop"
@@ -15424,6 +15439,7 @@ func _guide_state() -> Dictionary:
 	s["pen_room"] = room
 	s["pens"] = _built_pen_count()
 	s["friends"] = RnlLayout.active
+	s["sent_none"] = get_story() != null and int(get_story().get("deliveries")) == 0
 	s["playing"] = hunt != null and hunt.encounters != null and hunt.encounters.any_live()
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
@@ -15845,7 +15861,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 	if spawner == null or player == null:
 		return null
 	var best: Node3D = null
-	# The nearest, however far: a cap of 70 m left "Find a pony" pointing at nothing right after
+	# The nearest, however far: a cap of 70 m left "Find a pony, win her over" pointing at nothing right after
 	# the first delivery, the next pony in open country being 95 m off (first_minutes.gd).
 	var best_d := INF
 	for p: Node3D in spawner.call("get_spawned"):
@@ -15911,8 +15927,13 @@ func _update_guide(delta: float) -> void:
 	_note_place(there)
 	var away := there != null
 	# (Nor through a slumber party: world/home_slumber.gd.)
-	_guide_trail.visible = not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
+	var playing := _game_on()
+	_guide_trail.visible = playing == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
+	_show_task(playing)
+	if _mail_unsaid and playing == null and scene_free() and not _touring():
+		_mail_unsaid = false
+		_toast(MAIL_ARRIVED)
 	_guide_t -= delta
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
@@ -15926,10 +15947,11 @@ func _update_guide(delta: float) -> void:
 		_guide_goal = goal if place[0] != null else &""
 		_guide_node = Alive.or_null(place[0]) as Node3D
 		if compass != null:
-			compass.call("set_goal", _guide_node, int(place[1]))
+			# (Not while you play somepony's game: the arrow pulled you out of it. A stranger to the game, 2026-12-31.)
+			compass.call("set_goal", _guide_node if playing == null else null, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
-			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
+			# (In the clouds or the caves the valley's chores wait: "Walk her to a pen" stood over Cloudsdale, 2026-12-27.)
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
 				if on and not _in_palace and not away else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
@@ -15970,11 +15992,54 @@ func _update_guide(delta: float) -> void:
 			# GOALS LIVE IN THE WORLD (owner 2026-12-18: "not in a quest line"): the compass,
 			# the trail and the ponies themselves; the card stays hidden.
 			card.call("show_objective", {}, d)
+			_goal_words = String(o.get("words", ""))
 			_explain_once(String(o.get("words", "")))
 			_say_step(o)
 	var target := guide_target()
 	_guide_trail.point(player.global_position,
 		walkable_aim(player.global_position, target.global_position) if target != null else Vector3.INF)
+
+
+## WHAT THIS PONY'S GAME WANTS OF YOU, while you play it (char_game.gd task(); owner 2026-12-31). Nowhere else: the valley's goals
+## live in the world ("not in a quest line", 2026-12-18).
+var _task_card: Control
+var _goal_words := ""
+func _show_task(g: Node3D) -> void:
+	if _task_card == null:
+		var hud := get_node_or_null(^"HUD")
+		if hud == null:
+			return
+		_task_card = (load("res://ui/task_card.gd") as GDScript).new()
+		_task_card.name = "TaskCard"
+		hud.add_child(_task_card)
+	var words := ""
+	if g != null and not Cinematic.is_playing() and _no_other_menu_open():
+		words = String(g.call("task"))
+	# THE FIRST TWO DAYS, WHAT IS NEXT AS WELL: with a pony just penned a stranger to the game saw nothing but "That sun again." and
+	# a price, and did not know what to do (2026-12-31). After that you know the round, and goals live in the world again.
+	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and _nothing_on() \
+			and not Cinematic.is_playing() and not _intro_on:
+		words = _goal_words
+	_task_card.call("say", words)
+
+
+## The game you are in, shown or being played: the nearest there is.
+func _game_on() -> Node3D:
+	if hunt == null or not is_instance_valid(hunt) or hunt.encounters == null or not at_a_game():
+		return null
+	var best: Node3D = null
+	var near := 30.0
+	for g: Variant in (hunt.encounters.get("_games") as Dictionary).values():
+		if g == null or not is_instance_valid(g) or bool((g as Node).call("waiting")) or bool((g as Node).get(&"won")):
+			continue
+		var her: Variant = (g as Node).get(&"pony")
+		if not is_instance_valid(her):
+			continue
+		var d := player.global_position.distance_to((her as Node3D).global_position)
+		if d < near:
+			near = d
+			best = g
+	return best
 
 
 ## THROUGH THE GATE, NOT OVER THE FENCE (P8 S7, playtest 2026-11-08 item 27: "a sighting trail

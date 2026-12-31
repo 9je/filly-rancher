@@ -1,0 +1,176 @@
+extends GutTest
+## EVERY PONY'S GAME SAYS WHAT TO DO, in a few plain words, in her show and in every part of it (owner 2026-12-31: "Unclear what to do or
+## how things work"). char_game.gd task(), shown by ui/task_card.gd.
+
+const Reg := preload("res://char_games/registry.gd")
+const PonyScene := preload("res://actors/pony/pony.tscn")
+const Traits := preload("res://systems/pony_traits.gd")
+const NOT_GAMES: Array[String] = ["char_game", "registry", "tumble_helper", "kerfuffle"]
+const MOST_WORDS := 6
+const MOST_LETTERS := 34
+
+
+class Meadow extends Node3D:
+	func height_at(_x: float, _z: float) -> float:
+		return 0.0
+	func tree_near(_p: Vector3, _r: float) -> Vector3:
+		return Vector3.INF
+
+
+class You extends CharacterBody3D:
+	func play_once(_c: StringName) -> void:
+		pass
+
+
+func _ids() -> Array[String]:
+	var out: Array[String] = []
+	for f in DirAccess.get_files_at("res://char_games"):
+		if f.ends_with(".gd") and f.get_basename() not in NOT_GAMES:
+			out.append(f.get_basename())
+	return out
+
+
+## The words of task() and of what it calls, out of the file.
+func _lines_of(id: String) -> Array[String]:
+	var src := FileAccess.get_file_as_string("res://char_games/%s.gd" % id)
+	var out: Array[String] = []
+	var said := RegEx.create_from_string("(?<!&)\"([^\"]*)\"")
+	for fn: String in ["func task() -> String:", "func _strings_task() -> String:"]:
+		var at := src.find("\n" + fn)
+		if at < 0:
+			continue
+		var end := src.find("\nfunc ", at + 5)
+		for line in src.substr(at + fn.length() + 1, (end if end > 0 else src.length()) - at - fn.length() - 1).split("\n"):
+			if not line.strip_edges().begins_with("#") and (line.contains("return") or line.contains(" if ")):
+				for m in said.search_all(line):
+					out.append(m.get_string(1))
+	return out
+
+
+func _fits(id: String, line: String) -> void:
+	var words := line.split(" ", false)
+	assert_between(words.size(), 1, MOST_WORDS, "%s: \"%s\"" % [id, line])
+	assert_lte(line.length(), MOST_LETTERS, "%s: \"%s\"" % [id, line])
+	assert_false(line.contains(char(0x2014)), "%s: \"%s\"" % [id, line])
+
+
+## Whatever E does at this moment has a word beside it, two at most.
+func _says_what_e_does(id: String, g: Node3D) -> void:
+	if not bool(g.call("can_act")):
+		return
+	var w := String(g.call("act_word"))
+	if w == "" or w.split(" ", false).size() > 2 or w.length() > 12:
+		assert_between(w.split(" ", false).size(), 1, 2, "%s: E does \"%s\"" % [id, w])
+
+
+## Every game with an E of its own has that word, whatever part it is for.
+func test_every_e_has_a_word() -> void:
+	var n := 0
+	for id in _ids():
+		var src := FileAccess.get_file_as_string("res://char_games/%s.gd" % id)
+		var at := src.find("\nfunc can_act()")
+		if at < 0:
+			continue
+		var body := src.substr(at, src.find("\nfunc ", at + 5) - at)
+		if body.count("return") == 1 and body.contains("return false"):
+			continue
+		n += 1
+		assert_true(src.contains("\nfunc act_word() -> String:"), id + " has an E with no word")
+	assert_gt(n, 15)
+
+
+func test_every_line_there_is_fits() -> void:
+	assert_gt(_ids().size(), 35)
+	for id in _ids():
+		var lines := _lines_of(id)
+		assert_gt(lines.size(), 0, id + " says nothing")
+		for l in lines:
+			_fits(id, l)
+
+
+## Set up in an empty meadow, shown, and then your turn with nobody doing anything.
+func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
+	var was_night: bool = Traits.night
+	for id in _ids():
+		var world: Node3D = add_child_autofree(Meadow.new())
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(200, 1, 200)
+		shape.shape = box
+		shape.position.y = -0.5
+		body.add_child(shape)
+		world.add_child(body)
+		var you := You.new()
+		world.add_child(you)
+		you.global_position = Vector3(0, 0.05, 6)
+		var pony: Node3D = PonyScene.instantiate()
+		world.add_child(pony)
+		pony.call("setup", load("res://data/ponies/%s.tres" % ("pinkiepie" if id == "pinkamena" else id)))
+		pony.set(&"trust_engaged", true)
+		pony.set(&"scene_hold", true)
+		var g: Node3D = Reg.make(StringName(id))
+		g.set(&"pony", pony)
+		g.set(&"player", you)
+		g.set(&"world", world)
+		world.add_child(g)
+		Traits.night = id == "twilight"  # (Her stars are out at night only.)
+		g.call("begin")
+		var was := ""
+		var held := 0.0
+		var dt := 1.0 / 60.0
+		var in_play := 0.0
+		var short := 0
+		for i in 60 * 24:
+			if i % 6 == 0:
+				await get_tree().physics_frame
+			var off := (pony.global_position - you.global_position) * Vector3(1, 0, 1)
+			if off.length() > 6.5 and g.get(&"phase") == &"show":
+				you.global_position += off.normalized() * 0.1  # (Over to her: her show waits for you.)
+			g.call("_process_game", dt, off.length())
+			var line := String(g.call("task"))
+			if line == "":
+				assert_ne(line, "", "%s says nothing in its %s" % [id, g.get(&"phase")])
+				break
+			if line != was:
+				_fits(id, line)
+				# (Once a second at most; the end of her show is a change of its own.)
+				if was != "" and held < 1.0 and in_play > 1.0:
+					short += 1
+				held = 0.0
+				was = line
+			held += dt
+			_says_what_e_does(id, g)
+			if g.get(&"phase") == &"play":
+				in_play += dt
+				if in_play > 8.0:
+					break
+		assert_gt(in_play, 0.0, "%s never got to your turn (%s, %s s)" % [id, g.get(&"phase"), g.get(&"t")])
+		assert_lte(short, 0, "%s changes its mind: last \"%s\"" % [id, was])
+		world.free()
+	Traits.night = was_night
+
+
+## The parts a game has, by the names it gives them: each set by hand, and it still says something that fits.
+func test_every_part_has_a_line() -> void:
+	var gone := RegEx.create_from_string("\\b_(?:go|to|to_state|go_on|go_sub|enter)\\(&\"(\\w+)\"\\)")
+	var put := RegEx.create_from_string("(?m)^\\t+(\\w+) = &\"(\\w+)\"")
+	var parts := 0
+	for id in _ids():
+		var src := FileAccess.get_file_as_string("res://char_games/%s.gd" % id)
+		var where: Dictionary = {}
+		for m in gone.search_all(src):
+			for v: String in ["st", "sub"]:
+				where["%s %s" % [v, m.get_string(1)]] = true
+		for m in put.search_all(src):
+			where["%s %s" % [m.get_string(1), m.get_string(2)]] = true
+		for w: String in where:
+			var v := w.get_slice(" ", 0)
+			var g: Node3D = Reg.make(StringName(id))
+			if v in g and g.get(v) is StringName and v != "phase":
+				g.set(&"phase", &"play")
+				g.set(v, StringName(w.get_slice(" ", 1)))
+				_fits(id + " " + w, String(g.call("task")))
+				parts += 1
+			g.free()
+	assert_gt(parts, 150)

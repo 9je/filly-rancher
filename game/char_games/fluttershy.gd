@@ -33,6 +33,7 @@ extends "res://char_games/char_game.gd"
 ## a red burst; Fluttershy behind her own mane; then her face right up to the glass, eyes wide, brows down, on violet and
 ## white rays; her hindquarters gone gray as she walks at it; and it, small, looking up at her.
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const Kit := preload("res://systems/game_kit.gd")
 const NEED := 3
@@ -675,6 +676,7 @@ func start_play() -> void:
 	if _demo < 5:
 		_climb_on(bunnies[0], pony, 0)
 	_her_place()
+	LookHere.at(self, (_nearest().get("node", pony) as Node3D).global_position)
 
 
 ## How far out she has come: behind her bush, peeping round it, right out in front.
@@ -1507,6 +1509,26 @@ func _bot_round_it(want_win: bool) -> Dictionary:
 func ending(s: float, d: float) -> void:
 	super(s, d)
 	_live(d)
+
+
+func act_word() -> String:
+	return "Calm it"
+
+
+func task() -> String:
+	if sub == &"round":
+		return "Reach her, hide when it looks"
+	if sub == &"walk":
+		return "Walk forward with her"
+	if sub != &"" or safe >= NEED:
+		return "Watch the bush"
+	if phase == &"show":
+		return "Reach bunnies, stop at yellow"
+	if got > safe:
+		return "Carry the bunny to her"
+	if _nearest().is_empty():
+		return "Give the bunny his treat" if _has_treat else "Fetch what the bunny wants"
+	return "Reach bunnies, stop at yellow"
 
 
 func bot(want_win: bool) -> Dictionary:

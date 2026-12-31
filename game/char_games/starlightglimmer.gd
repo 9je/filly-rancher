@@ -532,9 +532,19 @@ func _make_room(delta: float) -> void:
 	player.global_position = p
 
 
+var _open_way := Vector3.ZERO
+
+
 func play_shot() -> Array:
 	var up := Vector3.UP
 	shot_fades = false
+	if _mode == &"tag" and hits + misses == 0:
+		# (Her five places are all round you: strangers saw two rings, no pony and no trail, 2026-12-31.)
+		if _open_way == Vector3.ZERO:
+			_open_way = ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
+			if _open_way == Vector3.ZERO:
+				_open_way = Vector3.BACK
+		return [on_ground(c + _open_way * 10.5) + up * 7.0, c + up * 0.5]
 	if _mode == &"spell":
 		var way := ((c - _her) * Vector3(1, 0, 1)).normalized()
 		if sub == &"rises" or sub == &"hush" and sub_t > 0.5:
@@ -606,6 +616,19 @@ func _exit_tree() -> void:
 			fly.done()
 		pony.visible = true
 	super()
+
+
+func task() -> String:
+	match _mode:
+		&"two":
+			return "Follow color, not the gray trail"
+		&"spell":
+			return "Watch her spell"
+		&"again":
+			return "Run where she went before"
+		&"kite":
+			return "Look at her kite"
+	return "Run where her star trail ends"
 
 
 func bot(want_win: bool) -> Dictionary:

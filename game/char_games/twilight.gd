@@ -410,6 +410,10 @@ func start_play() -> void:
 	pony_to(on_ground(player.global_position + _bearing.cross(Vector3.UP) * 3.4 + _bearing * 2.6), 3.0)
 	_clear()
 	next = 0
+	# Your eyes come down near the first of them, not on it: finding it is the game.
+	var r := _find_rig()
+	if r != null and r.has_method("glance"):
+		r.call("glance", (stars[0] as Node3D).global_position, 1.4, 0.16)
 
 
 ## The star to look for next beats, and calls out if you are a while about it.
@@ -657,6 +661,10 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	aim_deg = AIM_DEG * 1.6
+
+
+func task() -> String:
+	return "Follow the shooting star" if comet != null and comet.visible else "Look right at the brightest star"
 
 
 func bot(want_win: bool) -> Dictionary:

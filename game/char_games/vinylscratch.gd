@@ -957,6 +957,12 @@ func hint_point() -> Vector3:
 	return home
 
 
+func task() -> String:
+	if st in [&"drop", &"fly", &"roll"]:
+		return "Hold on tight"
+	return "Light every pad, jump the arm"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _built or st == &"drop" or st == &"fly" or st == &"roll" or riding:
 		return {"still": true, "to": Vector3.INF, "watch": true}

@@ -3,6 +3,7 @@
 ##
 ##   ./play.sh          fresh start -- stashes the current save, then launches
 ##   ./play.sh keep     continue the existing save untouched
+##   ./play.sh jump     a save of its own, and F10 lists every story, pony's game, place and new sound: click, and you are there
 ##
 ## "Fresh" never deletes: the saves folder is MOVED to
 ## scratchpad/save-backups/auto/<timestamp>/ (the newest 10 are kept), so any
@@ -32,8 +33,14 @@ case "$MODE" in
 	keep)
 		echo "Keeping the existing save"
 		;;
+	jump)
+		mkdir -p "$ROOT/scratchpad/jump_save"
+		export FILLY_TEST_SAVE_DIR="$ROOT/scratchpad/jump_save"
+		EXTRA=(-- --jumps)
+		echo "F10 in the ranch: the list. Your own save is not touched."
+		;;
 	*)
-		echo "usage: $(basename "$0") [fresh|keep]   (default: fresh)" >&2
+		echo "usage: $(basename "$0") [fresh|keep|jump]   (default: fresh)" >&2
 		exit 2
 		;;
 esac
@@ -43,4 +50,4 @@ esac
 if [ "$(python3 "$ROOT/tools/fix_stale_imports.py" | awk '{print $2}')" != "0" ]; then
   "$ROOT/tools/bin/godot" --headless --path "$ROOT/game" --import > /dev/null 2>&1
 fi
-exec "$ROOT/tools/bin/godot" --path "$ROOT/game"
+exec "$ROOT/tools/bin/godot" --path "$ROOT/game" ${EXTRA[@]+"${EXTRA[@]}"}

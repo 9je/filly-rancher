@@ -1611,6 +1611,21 @@ func _in_side() -> Vector3:
 	return side if side.dot(c - gates[GATES - 1]) > 0.0 else -side
 
 
+func act_word() -> String:
+	return "Kick"
+
+
+func task() -> String:
+	match _mode:
+		&"bell":
+			return "Run at the tower, press E" if sub in [&"you", &"short"] else "Watch the tower"
+		&"rope":
+			return "Pull toward the light" if sub in [&"pull", &"mine", &"boast", &"mud"] else "Stand at your rope end"
+		&"last":
+			return "Race her past every flag" if sub in [&"up", &"race"] else "Hold on tight"
+	return "Race her past every flag"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _set or phase != &"play" or _mode == &"":
 		return {}

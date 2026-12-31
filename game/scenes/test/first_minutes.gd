@@ -5,7 +5,7 @@ extends SceneTree
 ## Past the first pony it plays on by the goal card: her game (game.bot), home to the pens, Sunny
 ## Acres (E at each place, E again on whatever menu opens), until two ponies have been sent.
 ##   run with --fixed-fps 30   -- --out=<abs> [--secs=200] [--skip]     FIRST <t> <what>    FIRST_DONE
-## --skip leaves the welcome out.
+## --skip leaves the welcome out. (Not headless: nobody opens the creator there.)
 const BootIntentScript := preload("res://world/boot_intent.gd")
 const RealInputScript := preload("res://test_input/real_input.gd")
 var out := ""
@@ -47,10 +47,13 @@ func _frame() -> void:
 		return
 	_n += 1
 	if _n % maxi(roundi(30.0 * every), 1) == 0:
-		await RenderingServer.frame_post_draw
-		var img := root.get_texture().get_image()
-		img.resize(640, 360)
-		img.save_jpg(out.path_join(("f_%04d.jpg" if film else "%04d.jpg") % roundi(_n / (30.0 * every))), 0.88)
+		# (Without a screen, --headless -- --people: the words alone.)
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+			var img := root.get_texture().get_image()
+			if every < 3.0:
+				img.resize(640, 360)
+			img.save_jpg(out.path_join(("f_%04d.jpg" if film else "%04d.jpg") % roundi(_n / (30.0 * every))), 0.88)
 		print("ASK %04d %s" % [roundi(_n / (30.0 * every)), JSON.stringify((load("res://scenes/test/screen_text.gd") as GDScript).call("of", self))])
 
 
@@ -121,6 +124,7 @@ func _run() -> void:
 		Cinematic.shared(self).skip()
 	var story: Object = ranch.call("get_story")
 	var rig: Node3D = ranch.get("_rig")
+	var seen_line := ""
 	var was := ""
 	var scene := true
 	var stuck := 0.0
@@ -156,6 +160,12 @@ func _run() -> void:
 		if words != was:
 			was = words
 			_say("goal '%s'" % words)
+		# What the screen itself says to do: the goal was set and the line stood empty all the same (2026-12-31).
+		var card: Control = ranch.get("_task_card")
+		var line := String(card.call("words")) if card != null and card.is_visible_in_tree() else ""
+		if line != seen_line:
+			seen_line = line
+			_say("line '%s'" % line)
 		if int(story.get("deliveries")) != sent:
 			sent = int(story.get("deliveries"))
 			_say("SENT %d, bits %s" % [sent, ranch.call("_current_bits")])

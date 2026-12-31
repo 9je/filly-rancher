@@ -189,6 +189,19 @@ func demo_focus() -> Vector3:
 	return ((pads[1] as Node3D).global_position + pony.global_position) * 0.5 + Vector3(0, 0.9, 0)
 
 
+## Your first go begins on all three pads and her, from your side of them.
+const OPENS := 2.4
+
+
+func play_shot() -> Array:
+	if stage > 0 or play_t > OPENS:
+		return []
+	shot_fades = false
+	var mid := (pads[1] as Node3D).global_position
+	var way := ((mid - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	return [on_ground(mid + way * 5.5) + Vector3(0, 4.2, 0), mid.lerp(pony.global_position, 0.25) + Vector3(0, 0.6, 0)]
+
+
 func start_play() -> void:
 	for k in 3:
 		_lit(k, false)
@@ -374,6 +387,12 @@ func reset_round() -> void:
 func make_easier() -> void:
 	pad_r = PAD_R * 1.25
 	beat_len *= 1.4
+
+
+func task() -> String:
+	if phase == &"show" or replay_t >= 0.0:
+		return "Watch which notes she sings"
+	return "Step on the note that lights" if stage == 2 else "Step on them in her order"
 
 
 func bot(want_win: bool) -> Dictionary:

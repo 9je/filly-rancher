@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## Redheart": impatient with troublemakers and gentle with the sick; Ponyville Hospital's nurse for "sudden stampedes to baking gone
 ## awry". (2026-12-30: it was the first part, the same three patients, and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const ITEMS: Array[StringName] = [&"bandage", &"medicine", &"splint"]
 const NAMES := ["Bandage!", "Medicine!", "Splint!"]
@@ -154,6 +155,10 @@ func _patient(secs: float, asks := true) -> void:
 	patients.append(p)
 	if asks:
 		_wants(p)
+		if phase == &"play" and not _shown_one:
+			# Your first one, wherever it lies.
+			_shown_one = true
+			LookHere.at(self, at)
 
 
 ## Up comes the picture of what it needs, and the light it lies in.
@@ -261,6 +266,9 @@ func show_from() -> Vector3:
 
 
 var _lens_spot := Vector3.INF
+
+
+var _shown_one := false
 
 
 func start_play() -> void:
@@ -418,6 +426,19 @@ func hop_once(n: Node3D) -> void:
 	var tw := n.create_tween()
 	tw.tween_property(n, "global_position:y", y + 0.6, 0.16).set_ease(Tween.EASE_OUT)
 	tw.tween_property(n, "global_position:y", y, 0.16).set_ease(Tween.EASE_IN)
+
+
+func act_word() -> String:
+	return "Take"
+
+
+func task() -> String:
+	match part_now:
+		&"hush":
+			return "Push the pink pony away"
+		&"dose":
+			return "Get the mattress under them"
+	return "Take the matching cure with E" if held < 0 or phase == &"show" else "Run it to the sick patient"
 
 
 func bot(want_win: bool) -> Dictionary:

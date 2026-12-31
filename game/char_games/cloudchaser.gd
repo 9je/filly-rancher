@@ -14,6 +14,7 @@ extends "res://char_games/char_game.gd"
 ## into the clouds, stuck, and takes the balloon with five friends in it; Rainbow Dash packs the loose clouds into one big one, and they land in it.
 ## In "Hurricane Fluttershy" she is the one who catches Fluttershy, and is cross when Fluttershy remembers her wings.
 
+const LookHere := preload("res://world/look_here.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const FlightScript := preload("res://actors/pony/pony_flight.gd")
 const Accessories := preload("res://systems/accessories.gd")
@@ -353,12 +354,19 @@ func demo(delta: float, s: float) -> void:
 				say("Pack it BIGGER!" if turn_kind == &"pink" else "It's a live one! Pack it!")
 
 
+var _mine_cue: Node3D
+
+
 func start_play() -> void:
 	_held = false
+	# The ball is the thing: lit till you have a shoulder to it.
+	_mine_cue = marker(at)
+	_mine_cue.scale = Vector3(2.0, 1.0, 2.0)
 	vel = Vector3.ZERO
 	pony_to(_g(4.4, -4.4), 6.0)
 	_to(&"pack")
 	_charge = 5.0
+	LookHere.at(self, at)
 
 
 func _to(s: StringName) -> void:
@@ -394,6 +402,8 @@ func _push(p: Vector3, v: Vector3, delta: float) -> bool:
 
 func step(delta: float, _dist: float) -> void:
 	st_t += delta
+	if is_instance_valid(_mine_cue) and (_held or st != &"pack"):
+		_mine_cue.queue_free()
 	if _zapped > 0.0:
 		_fly_off(delta)
 	elif not riding and _up < 0.0:
@@ -842,6 +852,14 @@ func _exit_tree() -> void:
 
 
 # --- the bot -----------------------------------------------------------------------------
+
+func task() -> String:
+	if st in [&"pack", &"twin"]:
+		if turn_kind == &"storm" and phase == &"play" and (_charge < WARN or _live > 0.0):
+			return "Get away, it's about to zap!"
+		return "Push the cloud over pink puffs"
+	return "Catch them on your cloud"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if not _built or st in [&"twin", &"burst", &"down", &"hover", &"end"] or _zapped > 0.0:

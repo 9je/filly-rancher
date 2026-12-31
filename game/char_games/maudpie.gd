@@ -712,6 +712,36 @@ func hint_point() -> Vector3:
 	return boulder.global_position if st == &"lie" and good > 0 else Vector3.INF
 
 
+func act_word() -> String:
+	if _can_look_up():
+		return "Look up"
+	match st:
+		&"back":
+			return "Put down"
+		&"up", &"wait":
+			return "Take"
+		&"down":
+			return "Kick"
+	return "Pick up"
+
+
+func task() -> String:
+	if phase == &"show":
+		return "Pick up the rock with E"
+	match st:
+		&"lie":
+			return "Pick up the rock with E" if good == 0 else "Find the collared rock, press E"
+		&"back":
+			return "Put him on the cushion: E"
+		&"up", &"wait":
+			return "Take the cushion with E" if not has_cushion else ("Look up with E" if _can_look_up() else "Watch for his shadow")
+		&"fall", &"hop":
+			return "Stand under the falling rock"
+		&"down":
+			return "Kick him up again with E"
+	return "Follow the thrown rock"
+
+
 func bot(want_win: bool) -> Dictionary:
 	if boulder == null:
 		return {"to": Vector3.INF}

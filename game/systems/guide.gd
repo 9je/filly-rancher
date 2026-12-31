@@ -81,6 +81,10 @@ static func pick(s: Dictionary) -> StringName:
 		return &"pens"
 	if open.has("tutorial_sell") and int(s.get("gems", 0)) > 0:
 		return &"market"
+	# THE FIRST ROUND WHOLE: found, won, penned, and then Sunny Acres. "Read your new letter" stood there instead the moment the first
+	# pony was penned (first_minutes.gd, 2026-12-31).
+	if bool(s.get("friends", false)) and bool(s.get("sent_none", false)) and story == &"depot":
+		return story
 	if bool(s.get("mail", false)):
 		return &"mail"
 	if news:
