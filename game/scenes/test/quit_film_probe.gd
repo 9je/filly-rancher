@@ -3,13 +3,13 @@ extends SceneTree
 ##   --quit=<case>: the scene begins, Esc comes up over it, the Quit row is taken with keys, the game writes its save and is gone.
 ##   --back=<case>: Continue's way in. She goes back there and touches nothing: the scene has to come by itself, to its end, once, and the purse stay.
 ##   XDG_DATA_HOME=<the same both times> tools/bin/godot-4.7.2 --headless --audio-driver Dummy --fixed-fps 30 --path game -s res://scenes/test/quit_film_probe.gd -- --people --quit=gorge
-## Cases: gorge beach cider vegas last con meet debt.     QUITFILM <case> ... / QUITFILM BAD <case> why / QUITFILM_DONE
+## Cases: gorge beach sea cord cider vegas last con meet debt.     QUITFILM <case> ... / QUITFILM BAD <case> why / QUITFILM_DONE
 const RI := preload("res://test_input/real_input.gd")
 const TrueSave := preload("res://scenes/test/true_save.gd")
-const PLACES := {"gorge": "ghastly_gorge", "meet": "ghastly_gorge", "beach": "tide_beach", "vegas": "las_pegasus", "last": "las_pegasus", "con": "las_pegasus", "cider": "cider_race"}
-const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "vegas": 6, "last": 9, "con": 6, "cider": 4, "debt": 3}
+const PLACES := {"gorge": "ghastly_gorge", "meet": "ghastly_gorge", "beach": "tide_beach", "sea": "tide_beach", "cord": "tide_beach", "vegas": "las_pegasus", "last": "las_pegasus", "con": "las_pegasus", "cider": "cider_race"}
+const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "sea": 4, "cord": 4, "vegas": 6, "last": 9, "con": 6, "cider": 4, "debt": 3}
 ## What the book says once it is over: a scene seen, or a flag that is only of the scene.
-const KEYS := {"gorge": "gorge_win", "beach": "beach_laid", "cider": "cider_word", "vegas": "vegas_flim", "last": "vegas_last", "debt": "debt_cleared"}
+const KEYS := {"gorge": "gorge_win", "beach": "beach_laid", "sea": "beach_let_go", "cord": "beach_knot", "cider": "cider_word", "vegas": "vegas_flim", "last": "vegas_last", "debt": "debt_cleared"}
 const FLAGS := {"meet": "gorge_met", "con": "vegas_out"}
 
 var ranch: Node
@@ -156,15 +156,22 @@ func _begin() -> void:
 			place.call("show_for_probe", 0.0, 44.0)
 			await _until(func() -> bool: return t.get("her") != null and t.get("_set") != null, 30.0)
 			t.call("_win")
-		"beach":
-			t.call("set_v", "beach_step", 5)
+		"beach", "sea", "cord":
 			for f in ["beach_open", "beach_met"]:
 				t.call("set_flag", f)
 			t.call("set_v", "beach_step", int(t.get("Step").CHOICE))
 			place.call("show_for_probe")
 			await _until(func() -> bool: return t.get("her") != null and bool(t.get("_laid")), 30.0)
 			await _wait(1.0)
-			t.call("_show_her")
+			match what:
+				"beach":
+					t.call("_show_her")
+				"cord":
+					t.call("_show_cord")
+				"sea":
+					ranch.call("_place_player", place.call("at", 2.0, 50.0, 0.2), PI)
+					await _wait(0.5)
+					t.call("_let_go")
 		_:
 			await _to_vegas({"vegas": ["vegas_met", "vegas_hi"], "con": ["vegas_met", "vegas_hi", "vegas_flim", "vegas_flam", "vegas_flitter", "vegas_rode"],
 				"last": ["vegas_met", "vegas_hi", "vegas_flim", "vegas_flam", "vegas_flitter", "vegas_rode", "vegas_told", "vegas_out", "vegas_box", "vegas_done", "vegas_cut"]}[what])
@@ -214,7 +221,7 @@ func _come_back() -> void:
 			place.call("show_for_probe", 0.0, 44.0)
 		"meet":
 			await _begin()
-		"beach":
+		"beach", "sea", "cord":
 			place.call("show_for_probe")
 		"cider":
 			ranch.call("_place_player", place.call("at", place.get("PRESS") + Vector2(3.0, 4.0)) + Vector3(0, 0.3, 0), 0.0)
@@ -236,11 +243,11 @@ func _come_back() -> void:
 	await _wait(1.0)
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	var again := await _until(func() -> bool: return Cinematic.is_playing(), 8.0)
-	if again and what in ["gorge", "beach", "cider", "debt"]:
+	if again and what in ["gorge", "beach", "sea", "cord", "cider", "debt"]:
 		_bad("a scene comes after it")
 	if _bits() != had:
 		_bad("the purse moved by %+d" % (_bits() - had))
-	if what in ["gorge", "beach", "cider", "debt"] and (paused or not player.is_physics_processing()):
+	if what in ["gorge", "beach", "sea", "cord", "cider", "debt"] and (paused or not player.is_physics_processing()):
 		_bad("not free after it")
 	_say("purse %d, free %s" % [_bits(), player.is_physics_processing()])
 	print("QUITFILM_DONE bad=%d" % bad)

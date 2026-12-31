@@ -247,6 +247,12 @@ func _left_off() -> String:
 
 
 func _see_it_out() -> void:
+	if _left_off() == "beach_let_go":
+		# At the edge of the water, wherever that is now.
+		var q := Vector2(2.0, 38.5)
+		while q.y < 90.0 and float(tide.call("depth", q.x, q.y + 1.6)) <= 0.0:
+			q.y += 0.5
+		ranch.call("_place_player", _w(q, 0.05), beach.call("yaw_to", q, q + Vector2(0, 9)))
 	_have_moon()
 	match _left_off():
 		"beach_laid":
