@@ -2041,3 +2041,14 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - dragonshy.gd runs at process_priority 100: the sky sets its light each frame and undid the dimming.
 - A MultiMesh whose instances are far from its node needs the `budget_skip` meta, or render_budget.gd hides it.
 - The Collector says whose he is ("Sunny Acres thanks you.") and counts with his face to your pen.
+
+### 2026-12-31, 08:45: the hills' light, and the wait on the wreck
+- The rim's corners take the mean light of the faces around them, twice blended; a corner pressed under the valley's floor takes the hill's above it.
+- On the wreck the sea comes in 2.2 times as fast while she waits on the deck: she has nothing to do there. Anywhere else the tide keeps its pace.
+
+### 2026-12-31, 09:15: after the owner saw NotTrixie's pony game (@PonyGameDev on X)
+- Wanted: a big view over the valley; barrels and crates that smash; a few rude replies, only where funny. NOT wanted: a mirror-beam puzzle.
+- Owner: "Idk how the magic elements will work if you're a pegasus we might have to force you to be a unicorn". Call: nopony is forced. One key,
+  three ways, as in the show: a unicorn lifts it in her horn's glow and throws it, an earth pony bucks it, a pegasus knocks it over with a gust of her wings.
+  The same barrel breaks the same way and holds the same things for all three.
+- Our own models and staging; their pictures are only for looking at (scratchpad, not in git).

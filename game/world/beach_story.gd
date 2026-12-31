@@ -823,8 +823,12 @@ func _process(delta: float) -> void:
 		# Up on the wreck, waiting for it: it does not keep her waiting.
 		var up := (beach.call("local", player.global_position) as Vector3) - (beach.get("wreck") as Node3D).position
 		_deck_t = _deck_t + delta if load_.is_empty() and up.y > 1.6 and Vector2(up.x, up.z).length() < 7.0 else 0.0
-		if _deck_t > 4.0:
+		# (Filmed 2026-12-31: 43 s on the deck with nothing to do. Now about 18: the bell, and it comes in twice as fast.)
+		if _deck_t > 1.0:
 			tide.call("turn_soon")
+		tide.set("hurry", 2.2 if _deck_t > 1.0 else 1.0)
+	elif float(tide.get("hurry")) != 1.0:
+		tide.set("hurry", 1.0)
 	if running:
 		_run(delta)
 	if _bank_on:

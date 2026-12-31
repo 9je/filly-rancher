@@ -1,5 +1,5 @@
 extends SceneTree
-## Words that would lie under the prompt card go up over it (ui/hud.gd _clear_of_prompt).   BARKCARD how many of the heights tried were covered     BARKCARD_DONE
+## Words that would lie under the prompt card go up over it (ui/bark.gd _kept_in).   BARKCARD how many of the heights tried were covered     BARKCARD_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Bark := preload("res://ui/bark.gd")
 

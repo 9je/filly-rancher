@@ -33,7 +33,7 @@ var _rainbow_mat: ShaderMaterial
 const BAKE := "rim"
 const BakeScript := preload("res://world/valley_bake.gd")
 const BAKED_BY := {
-	"res://world/valley_frame.gd": ["_press_rim", "_lens_faces", "_ridge_rows", "_rim_sectors", "_pick3"],
+	"res://world/valley_frame.gd": ["_press_rim", "_lens_faces", "_ridge_rows", "_rim_sectors", "_soft_normals", "_pick3"],
 	"res://world/rnl_world.gd": ["_grid_at", "_padded", "_level_pads", "height_at"],
 }
 
@@ -784,6 +784,17 @@ func _rim_sectors(rim: Node3D, mi: MeshInstance3D) -> Array:
 			break
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var soft := PackedVector3Array()
+		if arr[Mesh.ARRAY_NORMAL] != null:
+			var foot := {}
+			var back := mi.global_basis.inverse()
+			for i in verts.size():
+				var w := mi.global_transform * verts[i]
+				var q := Vector2(w.x, w.z)
+				if _rnl_bounds.has_point(q):
+					var way := (_rnl_bounds.get_center() - q).normalized() * 0.36
+					foot[i] = (back * Vector3(way.x, 0.93, way.y)).normalized()
+			soft = _soft_normals(verts, idx, arr[Mesh.ARRAY_NORMAL], foot)
 		var tris: Array[PackedInt32Array] = []
 		for k in RIM_SECTORS:
 			tris.append(PackedInt32Array())
@@ -816,7 +827,7 @@ func _rim_sectors(rim: Node3D, mi: MeshInstance3D) -> Array:
 			out[Mesh.ARRAY_INDEX] = nidx
 			out[Mesh.ARRAY_VERTEX] = _pick3(verts, used)
 			if arr[Mesh.ARRAY_NORMAL] != null:
-				out[Mesh.ARRAY_NORMAL] = _pick3(arr[Mesh.ARRAY_NORMAL], used)
+				out[Mesh.ARRAY_NORMAL] = _pick3(soft, used)
 			if arr[Mesh.ARRAY_TANGENT] != null:
 				var src: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
 				var dst := PackedFloat32Array()
@@ -852,6 +863,61 @@ func _rim_sectors(rim: Node3D, mi: MeshInstance3D) -> Array:
 		sectors[k].generate_lods(25.0, 60.0, [])
 		rows.append([k, sectors[k].get_mesh(), from[k]])
 	return rows
+
+
+## THE HILLS ARE LIT AS HILLS (playtest 2026-12-24 P133: "weird cliffs"). Each big triangle had its own light, and one that lay a
+## little turned from the sun went dark from corner to corner: a slab leaning in the grass (by the pump, film 2026-12-31).
+## So each corner takes the mean of all the faces that meet there, by their size, and then twice that of its neighbors.
+## A corner pressed under the valley's floor (`foot`: vertex -> its light) has none of its own: pulled down it lay flat or faced
+## sideways, and at dusk bright and dark wedges stood at the hill's foot. It has a gentle slope's, down into the valley.
+const SOFT_PASSES := 2
+
+
+static func _soft_normals(verts: PackedVector3Array, idx: PackedInt32Array, was: PackedVector3Array,
+		foot: Dictionary) -> PackedVector3Array:
+	var spot := {}
+	var at := PackedInt32Array()
+	at.resize(verts.size())
+	for i in verts.size():
+		var key := Vector3i((verts[i] * 50.0).round())
+		if not spot.has(key):
+			spot[key] = spot.size()
+		at[i] = spot[key]
+	var sum := PackedVector3Array()
+	sum.resize(spot.size())
+	for t in range(0, idx.size(), 3):
+		var a := idx[t]
+		var b := idx[t + 1]
+		var c := idx[t + 2]
+		if foot.has(a) or foot.has(b) or foot.has(c):
+			continue
+		var n := (verts[c] - verts[a]).cross(verts[b] - verts[a])
+		if n.dot(was[a] + was[b] + was[c]) < 0.0:
+			n = -n
+		for v: int in [a, b, c]:
+			sum[at[v]] += n
+	for v: int in foot:
+		sum[at[v]] += foot[v]
+	for i in sum.size():
+		sum[i] = sum[i].normalized()
+	for pass_n in SOFT_PASSES:
+		var next := sum.duplicate()
+		for t in range(0, idx.size(), 3):
+			var a := at[idx[t]]
+			var b := at[idx[t + 1]]
+			var c := at[idx[t + 2]]
+			var all := sum[a] + sum[b] + sum[c]
+			next[a] += all
+			next[b] += all
+			next[c] += all
+		for i in next.size():
+			next[i] = next[i].normalized()
+		sum = next
+	var out := PackedVector3Array()
+	out.resize(verts.size())
+	for i in verts.size():
+		out[i] = sum[at[i]] if sum[at[i]] != Vector3.ZERO else was[i]
+	return out
 
 
 static func _pick3(src: PackedVector3Array, used: PackedInt32Array) -> PackedVector3Array:

@@ -95,6 +95,11 @@ static func asks(world: Node) -> StringName:
 	return &"twilight"
 
 
+## Whose bodies run() stands up, and which: put together before it may begin (visit_scenes.gd).
+static func cast(world: Node) -> Array:
+	return [[&"applejack", ""], [asks(world), ""]]
+
+
 static func dress(s: VisitSet) -> void:
 	_pile(s, 0.95, 1.5)
 	s.hold(HER.x, HER.y, s.side)

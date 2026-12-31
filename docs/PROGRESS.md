@@ -585,7 +585,19 @@ Left: every film (night_films.sh), lag on the GPU (night_lag.sh), the calendar s
 **2026-12-30, 06:40.** Suite tw40 at 0fe6e2d2: 430 of 433, nothing failed. Since: the Mayor's side from Day 8 to both endings, the ground of ten more stories kept from ponies' games, faces that were none, the boat says what to fish out, and scenes/test/starts_probe.gd: every story walked up to from 35 m off, on two or three sides, with the ponies standing about. All of it headless.
 Left besides the films: Last One and Spike's hoard not walked up to; the Everfree's mouth can wait 16 s after a film.
 
-## RESUME HERE (2026-12-31, 03:50)
+## RESUME HERE (2026-12-31, 08:45)
+Pushed 3242391f (full suite tw53: 446 files, the usual three with nothing failed). Not released: v0.1.13 waits for the owner's yes.
+In wt30-all since, full suite tw54 running on a910b6ef:
+- **Dragonshy** (Day 17): smoke over the valley, the climb, the dragon. Filmed whole. Not checked: a running player's lens in the fight.
+- **Twilight's ink** (P24) and **the Collector** (P51): done, filmed. E at a kept pony's story is hers.
+- **The beach** filmed from the toll to the spring tide: good. On the wreck she waited 43 s for the case; now about 18 (not filmed again).
+- **The pony creator**: a color let go no longer stops the game.
+- **The hills**: whole triangles went dark (P133). Soft normals: good by day; at dusk bright wedges at the foot, second fix being filmed (d31_slab3).
+  After it: run scenes/test/bake_valley.gd again (rim.res) before a release.
+- Slumber party's shots (wt30-life) and clips cut off, things never drawn (wt30-dragon): merged; the party's new films (06_life_p3_*) are running.
+Next: films of Cloudsdale, Appleloosa, the caves (07_5*, in halves: a film stops at 15 minutes), the bank (P34), lag (08_5x), then the sky, days, games.
+
+## Before that (2026-12-31, 03:50)
 Pushed: life at home (strips, lamps, Pass It On, hay, gem heap), the slumber party's first form, places to sleep, the manticore and the
 hydra where they can be seen, pony games' first-time stutters (452 ticks over 6 ms to 23, headless), Spitfire's line clear of the wheel,
 no spoken line out of the picture. Full suite tw46 (442 files): the usual three with only pending tests, and two shaders missing from the

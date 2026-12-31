@@ -53,7 +53,7 @@ static func put_up(v: Dictionary, r: Node3D, p: Pen, body: Node3D, a_uid: String
 	var hinge := p.get("_gate_hinge") as Node3D
 	if hinge != null and s.side.dot(hinge.global_position - p.gate_point()) > 0.0:
 		s.side = -s.side
-	(load("res://encounters/visits/%s.gd" % String(v["scene"])) as GDScript).call("dress", s)
+	(load("res://actors/player/visit_scenes.gd") as GDScript).call("_script_of", v).call("dress", s)
 	return s
 
 

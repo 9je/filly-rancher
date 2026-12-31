@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Dialogue" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/dialogue.gd" id="1_dlg"]
+
+[resource]
+script = ExtResource("1_dlg")
+id = &"bramble_smoke"
+speaker = &"bramble"
+priority = 62
+once = true
+bark = false
+when = {
+"flags_all": ["smoke_in_air"]
+}
+nodes = Array[Dictionary]([{
+"id": "start",
+"text": "Everything on the rack is smoked now! I've put the prices up.",
+"who": "bramble",
+"mood": "happy"
+}])

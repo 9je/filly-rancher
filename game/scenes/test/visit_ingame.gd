@@ -100,6 +100,11 @@ func _boot() -> void:
 	root.get_window().size = Vector2i(1280, 720)
 	BootIntentScript.driven = true
 	BootIntentScript.request_new_game()
+	# (--as-seen --hitches=16, without a screen: as in ps_boot.gd.)
+	var drawn := func() -> void: RenderingServer.frame_post_draw.emit()
+	var unseen: bool = DisplayServer.get_name() == "headless" and not preload("res://systems/reader.gd").no_picture
+	if unseen:
+		process_frame.connect(drawn)
 	change_scene_to_file("res://world/ranch.tscn")
 	for i in 3000:
 		await process_frame
@@ -120,6 +125,9 @@ func _boot() -> void:
 			lp.call("close")
 		if bool(ranch.get("boot_done")) and i > 120:
 			break
+	if unseen:
+		process_frame.disconnect(drawn)
+	preload("res://scenes/test/frame_book.gd").begin(self)
 	var w: Object = ranch.get("_world")
 	if w != null:
 		w.call("pin", WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
@@ -224,7 +232,7 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 	# Your back to it, till its set is up (it goes up only unseen); then you turn round and see.
 	_aim(from + way * 10.0)
 	vs.get("_together")[id] = 999.0
-	for i in 240:
+	for i in 1800:
 		await process_frame
 		vs.get("_together")[id] = 999.0
 		if (vs.get("_sets") as Dictionary).has(id):

@@ -148,3 +148,16 @@ func test_what_is_left() -> void:
 	w.call("tick", w.WorldStateScript.Phase.DAY, 17)
 	assert_null(w.get("_mark"))
 	assert_null(w.get("_lid"))
+
+
+## While it lies there the town talks of it, each once; on the Factory's side Pip has nothing to joke about.
+func test_the_town_talks_of_the_smoke() -> void:
+	var lib := TalkLibrary.new()
+	lib.load_all()
+	for who: StringName in [&"pip", &"fennel", &"bramble"]:
+		var d := lib.by_id(StringName("%s_smoke" % who))
+		assert_not_null(d, "%s has a word on it" % who)
+		assert_true(d.once)
+		assert_true(DialogueRunner.matches(d, {"path": "rescue", "flags": {"smoke_in_air": true}}))
+		assert_false(DialogueRunner.matches(d, {"path": "rescue", "flags": {}}), "no smoke, no word")
+	assert_false(DialogueRunner.matches(lib.by_id(&"pip_smoke"), {"path": "factory", "flags": {"smoke_in_air": true}}))

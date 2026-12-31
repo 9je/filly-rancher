@@ -395,10 +395,13 @@ func test_every_party_comes_to_its_end() -> void:
 		ranch.add_child(passer)
 		assert_null((preload("res://ui/bark.gd") as GDScript).call("pop", passer, "Welcome home!"), "nopony else has a word")
 		var seen := {}
+		var glass := {}
 		var secs := 0.0
 		while g.busy and secs < 240.0:
 			secs += STEP
 			seen[g.step] = true
+			for s: String in g.on_the_glass():
+				glass[s.get_slice(" ", 0) + " " + s.get_slice(" ", 1)] = "%s at %.1f s of %s, party %d" % [s, secs, g.step, n]
 			if secs > 12.0 and int(m.get("_phase")) == 2:
 				# (Night falls in the middle of it.)
 				m.call("tick", 3, 10 + n)
@@ -416,6 +419,7 @@ func test_every_party_comes_to_its_end() -> void:
 		assert_false(g.busy, "party %d is over (%.0f s, at %s)" % [n, secs, g.step])
 		for step: StringName in Slumber.PARTIES[n % 6]:
 			assert_true(seen.has(step), "%s was done" % step)
+		assert_eq(glass, {}, "nothing is on the lens, so nothing is dots")
 		assert_eq(ranch.paid, Slumber.PAY, "paid once")
 		assert_false(p.held, "on her own feet after it")
 		assert_false(pen.has_meta(&"party"))

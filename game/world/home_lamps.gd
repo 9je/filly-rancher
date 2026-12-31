@@ -390,7 +390,43 @@ func _quilt(l: Dictionary, s: Dictionary) -> void:
 	s["quilt"] = n
 
 
+## ASLEEP IS ASLEEP: lids shut. (Whoever a scene holds is not asked how she feels, pony.gd, so nopony told her eyes.)
+func _lids(s: Dictionary, delta: float) -> void:
+	s["lid_t"] = float(s.get("lid_t", 0.0)) - delta
+	var shut: bool = s.pose == &"sleep"
+	if float(s.lid_t) > 0.0 and shut == bool(s.get("shut", false)):
+		return
+	s["lid_t"] = 0.3
+	if shut or s.get("shut", false):
+		shut_eyes(s.p, shut)
+	s["shut"] = shut
+
+
+## Her own lids when you are near (Pony wears them only then), the painted ones when you are not.
+static func shut_eyes(p: Node3D, shut: bool) -> void:
+	var f := p.call("_face_ref") as PonyFace if p.has_method("_face_ref") else null
+	if f == null:
+		return
+	if f.eyes_closed != shut:
+		f.eyes_closed = shut
+		if not f.active:
+			f.settle()
+	if shut:
+		p.call("show_face", &"asleep", 0.6)
+
+
+## Is somepony asleep in a pen you stand at? (Then nopony who stands about behind you has E: ranch.gd.)
+func sleeps_by(at: Vector3) -> bool:
+	for l: Dictionary in lamps.values():
+		if is_instance_valid(l.pen) and _flat(l.pen.global_position, at) < 9.0 and (l.sleepers as Array).any(func(s: Dictionary) -> bool: return s.pose == &"sleep"):
+			return true
+	return false
+
+
 func _bare(s: Dictionary) -> void:
+	if is_instance_valid(s.get("p")) and s.get("shut", false):
+		s["shut"] = false
+		shut_eyes(s.p, false)
 	for k: String in ["quilt", "has"]:
 		if is_instance_valid(s.get(k)):
 			(s[k] as Node).queue_free()
@@ -600,6 +636,7 @@ func _sleep_on(l: Dictionary, delta: float) -> void:
 		elif s.pose == &"lie" and s != l.who and s.t > float(s.at) + 1.6:
 			s.pose = &"sleep"
 		_quilt(l, s)
+		_lids(s, delta)
 		if s.has("thing") and s.pose != &"" and ResourceLoader.has_cached("res://assets/models/games/%s.glb" % s.thing[0]):
 			_beside(l, s)
 		var p: Node3D = s.p

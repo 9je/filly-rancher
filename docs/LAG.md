@@ -9,6 +9,8 @@ main thread's own time in a headless run with `--as-seen`. Before and after are 
 | What | Before | After | Where |
 |---|---|---|---|
 | First game on a PC, the first look across the valley (GPU, cold) | one picture stood still for 490 to 710 ms, in 3 places of 3 | 0 of 3 | `systems/shader_warmup.gd` `_alone` |
+| APPLE.MOV begins at Applejack's pen, first frame | 163 to 227 ms | under 16, three runs of three | `actors/player/visit_scenes.gd` `_cast_ready` |
+| Maud and Pinkie's visit begins, first frame | 62 ms | under 16 to 20 | the same |
 | Canterlot built for the Gala, longest piece | 68 to 80 ms | 9 to 12 ms | `world/gala_folk.gd`, `world/gala_story.gd` |
 | Spike's yard set, one frame | 86 ms | not measured again | `systems/same_paint.gd` |
 | A material tinted that has been tinted before | 0.45 ms (a bow 0.92) | 0.05 to 0.1 (0.1 to 0.19) | `systems/same_paint.gd` |
@@ -40,6 +42,17 @@ What did it, in one line each:
 - **Which function.** `tools/frame_profile.py` around any of them.
 - **Laid out is not drawn:** `test/test_warm_shaders.gd` fails if a shader of ours is in neither the book nor the tour.
 
+- **A visit's start.** `scenes/test/visit_ingame.gd` with `--as-seen --hitches=16 --only=seagulls,applemov`.
+- **A long life.** `scenes/test/human_days.gd --keep=<file> --as-seen`, once a day, each run going on from the last save.
+  `KEPT loaded` and `KEPT saved` print nodes and orphans.
+
+## A long life
+
+One save, days 3 to 10, 2026-12-31: no script error. The ranch grew from 9 ponies to 20. Nodes just after loading: 8,390 to
+9,180, no rise from day to day. By evening 11,110 to 13,310 (places built on the way), and gone again with the next load.
+Orphans 75 to 128 after loading, 128 to 274 by evening. Each day was a process of its own: many days without quitting were
+not tried.
+
 Not the game, though it looks like it:
 - Without `--as-seen` a headless run loads and builds in other places than a PC with a screen does. Film starts of 150 to 590
   ms were that, and were never there for a player.
@@ -48,8 +61,9 @@ Not the game, though it looks like it:
 
 ## Left, worst first
 
-- Visits: the bodies of the ponies who come by are loaded on the spot, 62 to 67 ms (`visit_scenes.gd`, `visit_set.gd`). Cure:
-  order them ahead, as the canon scenes do.
+- A visit's set goes up behind your back in one frame of 40 to 65 ms (`visit_set.gd` `put_up`; headless, where its script
+  is read on the spot; with a screen that is read ahead, and it was still 59 and 51 ms on a loaded PC, under 25 on a calmer one).
+- The visits' first frames with a screen: 47 and 79 ms on a loaded PC, 36 and under 25 on a calmer one. No body is made in them.
 - A game's first tick: 59 to 66 ms where Minuette's begins (GPU), 20 to 23 of it her body loading.
 - The casino's race floor 31 ms, the Jackpot sign 43, a gray pony's coat 30, a jump 46: once each, with the profiler on.
 - The first tick of the pump 13 ms, the recital 8 to 11, the mail round 7. Only when all stories open on one day.
