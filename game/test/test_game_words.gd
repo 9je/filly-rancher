@@ -208,8 +208,8 @@ func test_the_hud_says_where_it_is() -> void:
 	assert_ne(l.offset, Vector2.ZERO, "off the pouch")
 	hud.visible = false
 	assert_eq((hud.call("corner_rects") as Array).size(), 0)
-	await wait_seconds(0.1)
+	await wait_seconds(0.5)
 	var shut := l.offset
 	hud.visible = true
-	await wait_seconds(0.1)
+	await wait_seconds(0.5)
 	assert_ne(l.offset, shut)

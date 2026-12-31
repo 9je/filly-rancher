@@ -786,7 +786,12 @@ func _rim_sectors(rim: Node3D, mi: MeshInstance3D) -> Array:
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var soft := PackedVector3Array()
 		if arr[Mesh.ARRAY_NORMAL] != null:
-			soft = _soft_normals(verts, idx, arr[Mesh.ARRAY_NORMAL])
+			var under := PackedByteArray()
+			under.resize(verts.size())
+			for i in verts.size():
+				var w := mi.global_transform * verts[i]
+				under[i] = int(_rnl_bounds.has_point(Vector2(w.x, w.z)))
+			soft = _soft_normals(verts, idx, arr[Mesh.ARRAY_NORMAL], under)
 		var tris: Array[PackedInt32Array] = []
 		for k in RIM_SECTORS:
 			tris.append(PackedInt32Array())
@@ -860,10 +865,13 @@ func _rim_sectors(rim: Node3D, mi: MeshInstance3D) -> Array:
 ## THE HILLS ARE LIT AS HILLS (playtest 2026-12-24 P133: "weird cliffs"). Each big triangle had its own light, and one that lay a
 ## little turned from the sun went dark from corner to corner: a slab leaning in the grass (by the pump, film 2026-12-31).
 ## So each corner takes the mean of all the faces that meet there, by their size, and then twice that of its neighbors.
+## A corner pressed under the valley's floor (`under`) has no light of its own: it lay flat, and at dusk a bright wedge stood
+## on every one of them at the hill's foot. It takes the hill's above it.
 const SOFT_PASSES := 2
 
 
-static func _soft_normals(verts: PackedVector3Array, idx: PackedInt32Array, was: PackedVector3Array) -> PackedVector3Array:
+static func _soft_normals(verts: PackedVector3Array, idx: PackedInt32Array, was: PackedVector3Array,
+		under: PackedByteArray) -> PackedVector3Array:
 	var spot := {}
 	var at := PackedInt32Array()
 	at.resize(verts.size())
@@ -878,6 +886,8 @@ static func _soft_normals(verts: PackedVector3Array, idx: PackedInt32Array, was:
 		var a := idx[t]
 		var b := idx[t + 1]
 		var c := idx[t + 2]
+		if under[a] + under[b] + under[c] > 0:
+			continue
 		var n := (verts[c] - verts[a]).cross(verts[b] - verts[a])
 		if n.dot(was[a] + was[b] + was[c]) < 0.0:
 			n = -n
@@ -898,6 +908,23 @@ static func _soft_normals(verts: PackedVector3Array, idx: PackedInt32Array, was:
 		for i in next.size():
 			next[i] = next[i].normalized()
 		sum = next
+	# Those deep under, ring by ring, till the last has some: one that kept its old light stood dark behind the pump's tree.
+	for ring in 24:
+		var fill := {}
+		for t in range(0, idx.size(), 3):
+			var a := at[idx[t]]
+			var b := at[idx[t + 1]]
+			var c := at[idx[t + 2]]
+			var all := sum[a] + sum[b] + sum[c]
+			if all == Vector3.ZERO:
+				continue
+			for v: int in [a, b, c]:
+				if sum[v] == Vector3.ZERO:
+					fill[v] = (fill.get(v, Vector3.ZERO) as Vector3) + all
+		if fill.is_empty():
+			break
+		for v: int in fill:
+			sum[v] = (fill[v] as Vector3).normalized()
 	var out := PackedVector3Array()
 	out.resize(verts.size())
 	for i in verts.size():

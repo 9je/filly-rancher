@@ -142,6 +142,8 @@ func smoky() -> bool:
 
 func _mind_the_smoke() -> void:
 	var on := smoky()
+	if bool(_flag("smoke_in_air")) != on:
+		_story().call("set_flag", "smoke_in_air", on)  # the town talks of it (data/dialogue_src/act3.txt)
 	if on and _lid == null:
 		_lid = Smoke.lid(430.0, 42.0)
 		add_child(_lid)

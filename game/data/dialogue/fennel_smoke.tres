@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Dialogue" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/dialogue.gd" id="1_dlg"]
+
+[resource]
+script = ExtResource("1_dlg")
+id = &"fennel_smoke"
+speaker = &"fennel"
+priority = 62
+once = true
+bark = false
+when = {
+"path": "rescue",
+"flags_all": ["smoke_in_air"]
+}
+nodes = Array[Dictionary]([{
+"id": "start",
+"text": "Chimney smoke goes up. That's lying down. Something's having a nap in it.",
+"who": "fennel",
+"mood": "neutral",
+"anim": "look"
+}])

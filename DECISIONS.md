@@ -2041,3 +2041,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - dragonshy.gd runs at process_priority 100: the sky sets its light each frame and undid the dimming.
 - A MultiMesh whose instances are far from its node needs the `budget_skip` meta, or render_budget.gd hides it.
 - The Collector says whose he is ("Sunny Acres thanks you.") and counts with his face to your pen.
+
+### 2026-12-31, 08:45: the hills' light, and the wait on the wreck
+- The rim's corners take the mean light of the faces around them, twice blended; a corner pressed under the valley's floor takes the hill's above it.
+- On the wreck the sea comes in 2.2 times as fast while she waits on the deck: she has nothing to do there. Anywhere else the tide keeps its pace.

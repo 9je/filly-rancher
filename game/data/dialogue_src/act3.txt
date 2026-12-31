@@ -120,3 +120,26 @@ priority: 40
 when: {"path": "factory", "min": {"rank": 3}}
 
 start [bramble happy] Cloudsdale Provisions! Rainbow Dye, a new shade every morning! Lovely. Lovely.
+
+# ----- Smoke over the valley (world/dragonshy.gd: flag smoke_in_air while it lies there, Day 17). Each says it once. -----
+
+=== pip_smoke
+speaker: pip
+priority: 62
+when: {"path": "rescue", "flags_all": ["smoke_in_air"]}
+
+start [pip neutral look] I flew through that. It's not a cloud. Clouds don't snore.
+
+=== fennel_smoke
+speaker: fennel
+priority: 62
+when: {"path": "rescue", "flags_all": ["smoke_in_air"]}
+
+start [fennel neutral look] Chimney smoke goes up. That's lying down. Something's having a nap in it.
+
+=== bramble_smoke
+speaker: bramble
+priority: 62
+when: {"flags_all": ["smoke_in_air"]}
+
+start [bramble happy] Everything on the rack is smoked now! I've put the prices up.
