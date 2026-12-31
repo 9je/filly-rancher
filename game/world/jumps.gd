@@ -87,6 +87,9 @@ func game(id: StringName) -> bool:
 	var data: PonyData = load("res://data/ponies/%s.tres" % (&"pinkiepie" if id == &"pinkamena" else id))
 	(ranch.get("_world") as Object).call("set_elapsed", (ranch.get("_world").call("cycle_index") as int) * DAY_S + (720.0 if id == &"twilight" else 200.0))
 	enc.set("_rest_at", Vector3.INF)
+	# (Behind a shut fence the ground is asleep, and so is she: Apple Bloom.)
+	for f: Node in ranch.call("get_region_fences"):
+		f.call("set_open", true)
 	var h := func(x: float, z: float) -> float: return float(ranch.get("terrain").call("height_at", x, z))
 	var at := player.global_position
 	if CanonSpotsScript.has(id):
