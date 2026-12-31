@@ -8,6 +8,8 @@ extends RefCounted
 ## rest= what is neither: the wait for the screen or the graphics card, and the engine's own work.
 ## A frame that built pipelines and stood still for them (draw over 30) also says, with --looks, what came into the picture
 ## since the last one that no earlier thing looked like: shader, vertex format (f), many at once (mm), casts a shadow (sh).
+## And CAME: what was in the lens in that very frame and in none before it (--looks counts all there is, seen or not; this
+## only what is in the picture), with the lights and the sky's switches that changed. Whatever built the pipeline is on it.
 ## Which function it was: GPU_WRAP="python3 <abs tools/frame_profile.py>" (tools/frame_profile.py).
 static var part := ""
 static var on := false
@@ -59,6 +61,7 @@ func _start(t: SceneTree, ms: float) -> void:
 	_which()
 	if OS.get_cmdline_user_args().has("--looks"):
 		_new_looks()
+		_watch = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--looks-noted="):
 			_note_looks(a.get_slice("=", 1))
@@ -82,7 +85,55 @@ func _on_node(n: Node) -> void:
 
 
 func _on_pre() -> void:
+	if _watch:
+		_look_round()
 	_pre = Time.get_ticks_usec()
+
+
+var _watch := false
+var _met := {}
+var _came: Array[String] = []
+var _state := {}
+
+
+## Before a frame is drawn: what is in the lens that no frame before had in it.
+func _look_round() -> void:
+	_came.clear()
+	var cam := tree.root.get_camera_3d()
+	if cam == null or tree.root.disable_3d:
+		return
+	var o := cam.global_position
+	for id in RenderingServer.instances_cull_convex(cam.get_frustum(), cam.get_world_3d().scenario):
+		var g := instance_from_id(id) as GeometryInstance3D
+		if g == null or not g.is_visible_in_tree():
+			continue
+		var d := o.distance_to(g.global_position)
+		if g.visibility_range_end > 0.0 and d > g.visibility_range_end + 2.0 or d < g.visibility_range_begin - 2.0:
+			continue
+		for look in _looks_of(g):
+			if not _met.has(look):
+				_met[look] = true
+				_came.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(60)])
+	var now := {}
+	for l: Light3D in tree.root.find_children("*", "Light3D", true, false):
+		if l.is_visible_in_tree():
+			var k := "%s shadow %s soft %s cookie %s" % [l.get_class(), l.shadow_enabled, l.light_size > 0.0 or l.light_angular_distance > 0.0, l.light_projector != null]
+			if l is DirectionalLight3D:
+				k += " mode %d blend %s sky %d" % [l.directional_shadow_mode, l.directional_shadow_blend_splits, l.sky_mode]
+			now[k] = int(now.get(k, 0)) + 1
+	var env := cam.environment if cam.environment != null else cam.get_world_3d().environment
+	if env != null:
+		for k: String in ["ssao_enabled", "ssil_enabled", "ssr_enabled", "sdfgi_enabled", "glow_enabled", "fog_enabled", "volumetric_fog_enabled", "adjustment_enabled", "background_mode", "tonemap_mode"]:
+			now[k] = env.get(k)
+	var lens := cam.attributes as CameraAttributesPractical
+	now["dof"] = lens != null and (lens.dof_blur_far_enabled or lens.dof_blur_near_enabled)
+	for k: String in now:
+		if _state.get(k) != now[k]:
+			_came.append("STATE %s: %s -> %s" % [k, _state.get(k), now[k]])
+	for k: String in _state:
+		if not now.has(k):
+			_came.append("STATE %s: gone" % k)
+	_state = now
 
 
 func _on_post() -> void:
@@ -204,40 +255,42 @@ func _new_looks() -> Array[String]:
 	for g: GeometryInstance3D in tree.root.find_children("*", "GeometryInstance3D", true, false):
 		if not g.is_visible_in_tree():
 			continue
-		if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
-			var kind: String = str(preload("res://systems/std_looks.gd").of_flat(g))
-			if not _looks.has(kind):
-				_looks[kind] = true
-				out.append("%s <- %s" % [kind, str(tree.root.get_path_to(g)).right(50)])
-			continue
-		var mesh: Mesh = null
-		if g is MeshInstance3D:
-			mesh = (g as MeshInstance3D).mesh
-		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
-			mesh = (g as MultiMeshInstance3D).multimesh.mesh
-		for i in (mesh.get_surface_count() if mesh != null else 0):
-			var m: Material = g.material_override
-			if m == null and g is MeshInstance3D:
-				m = (g as MeshInstance3D).get_active_material(i)
-			elif m == null:
-				m = mesh.surface_get_material(i)
-			var pass_n := 0
-			while m != null:
-				var sh := "?"
-				if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
-					sh = (m as ShaderMaterial).shader.resource_path.get_file() + str((m as ShaderMaterial).shader.get_instance_id() % 1000)
-				elif m is BaseMaterial3D:
-					var b := m as BaseMaterial3D
-					sh = "std x%s %s" % [b.albedo_texture != null, JSON.stringify(preload("res://systems/std_looks.gd").of(b))]
-				var look := "%s f%d%s%s%s" % [sh, (int((mesh as ArrayMesh).surface_get_format(i)) & 0xfffffff if mesh is ArrayMesh else -1), " mm" if g is MultiMeshInstance3D else "",
-					" sh" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", " skin" if g is MeshInstance3D and (g as MeshInstance3D).skin != null else ""]
-				# (Turned inside out, or fading: pipelines of their own that Godot does not make ahead.)
-				look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" fades" if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED else "")
-				if not _looks.has(look):
-					_looks[look] = true
-					out.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(50)])
-				m = m.next_pass
-				pass_n += 1
+		for look in _looks_of(g):
+			if not _looks.has(look):
+				_looks[look] = true
+				out.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(50)])
+	return out
+
+
+static func _looks_of(g: GeometryInstance3D) -> Array[String]:
+	var out: Array[String] = []
+	if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
+		out.append(str(preload("res://systems/std_looks.gd").of_flat(g)))
+		return out
+	var mesh: Mesh = null
+	if g is MeshInstance3D:
+		mesh = (g as MeshInstance3D).mesh
+	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+		mesh = (g as MultiMeshInstance3D).multimesh.mesh
+	for i in (mesh.get_surface_count() if mesh != null else 0):
+		var m: Material = g.material_override
+		if m == null and g is MeshInstance3D:
+			m = (g as MeshInstance3D).get_active_material(i)
+		elif m == null:
+			m = mesh.surface_get_material(i)
+		while m != null:
+			var sh := "?"
+			if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+				sh = (m as ShaderMaterial).shader.resource_path.get_file() + str((m as ShaderMaterial).shader.get_instance_id() % 1000)
+			elif m is BaseMaterial3D:
+				var b := m as BaseMaterial3D
+				sh = "std x%s %s" % [b.albedo_texture != null, JSON.stringify(preload("res://systems/std_looks.gd").of(b))]
+			var look := "%s f%d%s%s%s" % [sh, (int((mesh as ArrayMesh).surface_get_format(i)) & 0xfffffff if mesh is ArrayMesh else -1), " mm" if g is MultiMeshInstance3D else "",
+				" sh" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", " skin" if g is MeshInstance3D and (g as MeshInstance3D).skin != null else ""]
+			# (Turned inside out, or fading: pipelines of their own that Godot does not make ahead.)
+			look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" fades" if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED else "")
+			out.append(look)
+			m = m.next_pass
 	return out
 
 
@@ -297,6 +350,8 @@ func _on_frame() -> void:
 				if draw > 30.0 and OS.get_cmdline_user_args().has("--looks"):
 					for l in _new_looks():
 						print("   LOOK ", l)
+					for l in _came:
+						print("   CAME ", l)
 			if draw > 100.0 and OS.has_environment("FILLY_HITCH_SHOTS"):
 				# (What it was that was seen for the first time.)
 				tree.root.get_texture().get_image().save_jpg("%s/hitch_%d.jpg" % [OS.get_environment("FILLY_HITCH_SHOTS"), Engine.get_process_frames() - 1])
