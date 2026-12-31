@@ -178,3 +178,25 @@ func test_a_film_sees_everypony_shown() -> void:
 	await _frames(2)
 	assert_eq(mind.get("resting"), 0)
 	cin.playing = false
+
+
+## A scene's ponies shed their ink line far off (systems/render_budget.gd), and have it again in the frame of the cut to them.
+func test_cut_to_a_scenes_pony_has_her_line_at_once() -> void:
+	const ReaderScript := preload("res://systems/reader.gd")
+	var had: bool = ReaderScript.no_picture
+	ReaderScript.no_picture = false
+	var a := StageActor.new()
+	stage.add_child(a)
+	a.body = Node3D.new()
+	a.add_child(a.body)
+	a.add_to_group(StageActor.CAST)
+	a.global_position = Vector3(200, 0, 0)
+	var rb: Node = preload("res://systems/render_budget.gd").new()
+	stage.add_child(rb)
+	rb._process(0.016)
+	assert_true(rb._plain_folk.has(a.get_instance_id()), "far off she is plain")
+	rb._process(0.016)
+	cam.global_position = Vector3(198, 1, 3)
+	rb._process(0.016)
+	assert_false(rb._plain_folk.has(a.get_instance_id()), "cut to, she has her line in that very frame")
+	ReaderScript.no_picture = had

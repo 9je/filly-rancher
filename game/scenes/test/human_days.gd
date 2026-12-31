@@ -191,6 +191,11 @@ func _go_on() -> void:
 	gs.set("autosave_enabled", false)
 	gs.set("world_sync", Callable())
 	paused = false
+	# (--as-seen without a screen: the loading screen's tour waits for pictures nobody draws. As in ps_boot.gd.)
+	var drawn := func() -> void: RenderingServer.frame_post_draw.emit()
+	var unseen: bool = DisplayServer.get_name() == "headless" and not preload("res://systems/reader.gd").no_picture
+	if unseen:
+		process_frame.connect(drawn)
 	change_scene_to_file("res://world/ranch.tscn")
 	ranch = null
 	for i in 5:
@@ -198,6 +203,8 @@ func _go_on() -> void:
 	while ranch == null or ranch.get("boot_done") != true:
 		await process_frame
 		ranch = current_scene
+	if unseen:
+		process_frame.disconnect(drawn)
 
 
 ## To bed, up in the morning, and saved the way the game saves.
