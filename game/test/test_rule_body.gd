@@ -225,3 +225,28 @@ func test_a_mesh_gone_does_not_end_the_watch_on_her() -> void:
 	gone.free()
 	o.body.get_meta(&"watch_meshes")[0] = o.sk.get_child_count() + o.body.get_child_count()
 	assert_has(Rule.parts(o).map(func(f: Array) -> String: return f[0]), "no tail")
+
+
+## Put away whole by her game (Starlight's, Sunset's, Vinyl's; days and games, 2026-12-31), a unicorn has not lost her horn, nor a pegasus
+## her wings: nothing is said of the parts of one who is not drawn. Her horn alone gone is still told.
+func test_put_away_whole_she_has_lost_nothing() -> void:
+	for id: String in ["starlightglimmer", "twilight", "rainbowdash", "vinylscratch"]:
+		var body := PonyVisuals.build(load("res://data/ponies/%s.tres" % id))
+		add_child_autofree(body)
+		await wait_process_frames(2)
+		var o := Bodies.one(body)
+		Bodies.name_of(o)
+		var said := func() -> Array: return Rule.parts(o).map(func(w: Array) -> String: return w[0])
+		assert_eq(said.call(), [], id)
+		body.visible = false
+		assert_eq(said.call(), [], "%s hidden" % id)
+		body.visible = true
+		body.scale = Vector3.ONE * 0.01
+		assert_eq(said.call(), [], "%s shrunk away" % id)
+		body.scale = Vector3.ONE
+		# (The Mane Six have no race in the donors' table: of them the rule does not ask it.)
+		if id in ["starlightglimmer", "vinylscratch"]:
+			for m in body.find_children("*", "MeshInstance3D", true, false):
+				if "horn" in String(m.name).to_lower():
+					(m as MeshInstance3D).visible = false
+			assert_eq(said.call(), ["no horn"], id)

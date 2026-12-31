@@ -238,8 +238,10 @@ static func parts(o: Bodies.One) -> Array:
 			if here and (c - at.origin).dot(fwd) < 0.1 * at.basis.get_scale().y / maxf(0.01, rest.basis.get_scale().y):
 				out.append(["eye on the wrong side", {"mesh": mi.name}, 0.0])
 	# (Not a one of them drawn: she is put away whole, as in a camera's way.)
+	if not want.values().has(true):
+		return []
 	for k: String in want:
-		if not want[k] and want.values().has(true):
+		if not want[k]:
 			out.append(["no " + k, {}, 0.3])
 	# (Her eyes are shut: pony_acting.gd takes them off then.)
 	var acting := o.body.get_node_or_null(^"Acting")
