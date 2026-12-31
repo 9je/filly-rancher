@@ -8,8 +8,13 @@ extends "res://char_games/char_game.gd"
 ##      and it comes; when they pop up all round it and glare, they are pulling, and the vine is as
 ##      tight as it goes: stand still, or it snaps and you sit down.
 ##      It comes out with the bunnies still on it. They leave with the basket.
+##      Or, the next time (turn_kind, never the same one twice running), DOWN THEY GO: the bunnies have dug along under the row.
+##      A carrot shivers, and sinks. Get there and hold on to it (E), and up it comes with whoever was on the other end. One
+##      that goes under is gone. Then the ground takes the whole basket, and what comes up with that is all of them.
+## THE WIKI ("Golden Harvest", looked at 2026-12-30): carrot orange mane, three carrots with their greens for a mark; in "Applebuck
+## Season" she runs from the bunny stampede, and takes her mat in first; her toy's card says she loves sharing treats.
 ## SHOW: she tugs the first one, waits for the gold flash, pop, into the basket.
-## (2026-12-22: it was the row and no more.)
+## (2026-12-22: it was the row and no more. 2026-12-30: and the same four bunnies on the same vine every time.)
 
 const Critters := preload("res://encounters/critters.gd")
 const NEED := 2
@@ -64,8 +69,15 @@ var _set_up := false
 var _mid := Vector3.ZERO
 
 
+static var _last_turn := -1
+var turn_kind: StringName = &"vine"
+var part_now: StringName:
+	get: return &"row" if big == &"" else turn_kind
+
+
 func begin() -> void:
-	pass
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"vine", &"under"][_last_turn]
 
 
 func arena_size() -> float:
@@ -185,6 +197,8 @@ func can_act() -> bool:
 		return false
 	if cool > 0.0:
 		return false
+	if big == &"under":
+		return _sinking_by_you() >= 0
 	if big != &"":
 		return big == &"free" and flat(player.global_position, big_at) < NEAR + 1.0
 	if cur >= 0:
@@ -196,6 +210,9 @@ func act() -> void:
 	if big == &"free":
 		_take_vine()
 		return
+	if big == &"under":
+		_hold_on(_sinking_by_you())
+		return
 	if cur < 0:
 		_grab(_near())
 		if player.has_method("play_once"):
@@ -204,7 +221,7 @@ func act() -> void:
 	if _sweet():
 		_pop()
 		if got >= NEED:
-			big = &"rise"
+			big = &"rise" if turn_kind == &"vine" else &"under"
 			big_t = -0.8
 		else:
 			pony_act(&"hop")
@@ -244,6 +261,8 @@ func make_easier() -> void:
 func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}
+	if big == &"under":
+		return _bot_under(want_win)
 	if big != &"":
 		if big == &"tug":
 			# Back while they rest; planted while they pull (the wrong one never lets up).
@@ -326,6 +345,8 @@ func _big(delta: float) -> void:
 			_tug_big(delta)
 		&"out":
 			_out_flight(delta)
+		&"under":
+			_under(delta)
 
 
 func _make_big() -> void:
@@ -635,3 +656,292 @@ func _slip() -> void:
 	sound(&"ui_back", spots[cur])
 	pony_act(&"shake")
 	fail()
+
+
+# --- down they go ------------------------------------------------------------------------------
+
+const HOLES := 6
+## {"at", "n" (carrot), "st" (up, shiver, sink, gone, flung), "t", "cue"}
+var rows: Array[Dictionary] = []
+var saved := 0
+var save_need := 6
+var lost := 0
+var _next_pull := 1.0
+var _told := 0
+var _last_row := -1
+var _basket_y := 0.0
+
+
+func stands_back() -> float:
+	return 5.5 if big == &"under" else 0.0
+
+
+func _under(delta: float) -> void:
+	if big_t < 0.0:
+		return
+	if rows.is_empty():
+		_plant()
+	match _told:
+		0:
+			if big_t > 1.3:
+				_told = 1
+				say("Something's pulling them DOWN!")
+				pony_act(&"startle")
+		1:
+			_rows(delta)
+		_:
+			_basket_goes(delta)
+
+
+## The row full again, and two more in front of it.
+func _plant() -> void:
+	save_need = by_tier(5, 6, 7)
+	var across := toward.cross(Vector3.UP)
+	for i in HOLES:
+		var at: Vector3 = spots[i] if i < 4 else open_spot(_mid + toward * 2.7 + across * (1.7 if i == 4 else -1.7), 0.7, 1.5)
+		var n := carrots[i] if i < 4 and not pulled[i] else _fresh(at)
+		n.global_position = at
+		rows.append({"at": at, "n": n, "st": &"up", "t": 0.0, "cue": ground_cue(at, GOLD, 0.95, 1.4)})
+		(rows[i].cue as Node3D).visible = false
+	# (She keeps out of it, by the basket. It is hers.)
+	pony_to(on_ground(basket + (basket - _mid).normalized() * 0.9), 4.0)
+
+
+func _fresh(at: Vector3) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = at
+	part(&"carrot", root, Vector3(0, -0.16, 0), 1.15).rotation.y = randf() * TAU
+	tint(root, ORANGE)
+	root.scale = Vector3.ONE * 0.1
+	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return root
+
+
+func _going() -> int:
+	return rows.filter(func(q: Dictionary) -> bool: return q.st in [&"shiver", &"sink"]).size()
+
+
+func _rows(delta: float) -> void:
+	_next_pull -= delta
+	var most := 1 if saved < 2 else 2
+	if _next_pull <= 0.0 and _going() < most and saved + _going() < save_need:
+		var may := range(rows.size()).filter(func(i: int) -> bool: return rows[i].st == &"up" and i != _last_row)
+		if not may.is_empty():
+			_last_row = may.pick_random()
+			rows[_last_row].st = &"shiver"
+			rows[_last_row].t = 0.0
+			_next_pull = by_tier(2.1, 1.7, 1.4)
+			sound(&"hoof_dirt", rows[_last_row].at)
+	for q in rows:
+		q.t = float(q.t) + delta
+		var n: Node3D = q.n
+		var at: Vector3 = q.at
+		var cue := q.cue as Decal
+		match q.st:
+			&"shiver", &"sink":
+				# Long enough to get there from anywhere on the bed, and no longer.
+				var secs: float = by_tier(2.7, 2.3, 2.0) * (1.4 if eased else 1.0)
+				var k := clampf(float(q.t) / secs, 0.0, 1.0)
+				q.st = &"shiver" if k < 0.25 else &"sink"
+				n.global_position = at + Vector3(0.05 * sin(t * 45.0), -0.75 * smoothstep(0.25, 1.0, k), 0.03 * sin(t * 38.0))
+				cue.visible = true
+				GroundCueScript.set_color(cue, GOLD if k < 0.6 else Color(1.0, 0.3, 0.2))
+				cue.emission_energy = 1.4 + (1.6 * absf(sin(t * 10.0)) if k >= 0.6 else 0.0)
+				if int(t / 0.2) != int((t - delta) / 0.2):
+					puff(at + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), 0.7, Color(0.6, 0.45, 0.3, 0.85), 0.3, 0.4)
+				if k >= 1.0:
+					_gone_under(q)
+			&"gone":
+				if float(q.t) > 1.4:
+					n.visible = true
+					n.global_position = at
+					n.scale = Vector3.ONE * 0.1
+					n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK)
+					q.st = &"up"
+			&"flung":
+				if float(q.t) > 1.6:
+					q.n = _fresh(at)
+					q.st = &"up"
+	if saved >= save_need and _going() == 0 and big_t > 2.0:
+		_told = 2
+		big_t = 0.0
+
+
+func _gone_under(q: Dictionary) -> void:
+	q.st = &"gone"
+	q.t = 0.0
+	(q.n as Node3D).visible = false
+	(q.cue as Node3D).visible = false
+	lost += 1
+	sound(&"scoop_pop", q.at)
+	scene_cue(&"lb_gulp", -4.0, 1.2)
+	puff((q.at as Vector3) + Vector3(0, 0.2, 0), 1.4, Color(0.6, 0.45, 0.3, 0.9), 0.5, 0.5)
+	pony_act(&"sad")
+	if misses < 2:
+		say("They're eating UNDER us!")
+	fail()
+
+
+func _sinking_by_you() -> int:
+	var best := -1
+	var near := 1.35
+	for i in rows.size():
+		var d := flat(player.global_position, rows[i].at)
+		if rows[i].st in [&"shiver", &"sink"] and d < near:
+			near = d
+			best = i
+	return best
+
+
+## Got it; and got him as well.
+func _hold_on(i: int) -> void:
+	if _told >= 2:
+		_heave()
+		return
+	if i < 0:
+		return
+	var q := rows[i]
+	var at: Vector3 = q.at
+	saved += 1
+	q.st = &"flung"
+	q.t = 0.0
+	(q.cue as Node3D).visible = false
+	if player.has_method("play_once"):
+		player.call("play_once", &"struggle")
+	sound(&"scoop_pop", at)
+	sound(StringName("dig_gem_%d" % clampi(saved + 1, 1, 9)), at)
+	scene_cue(&"pinkie_boing", -8.0, 1.3)
+	puff(at + Vector3(0, 0.2, 0), 1.5, Color(0.6, 0.45, 0.3, 0.9), 0.6, 0.6)
+	var c: Node3D = q.n
+	var top := basket + Vector3(randf_range(-0.25, 0.25), 0.55 + 0.04 * saved, randf_range(-0.25, 0.25))
+	var tw := c.create_tween()
+	tw.tween_property(c, "global_position", at + Vector3(0, 2.0, 0), 0.28).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "global_position", top, 0.45)
+	tw.parallel().tween_property(c, "rotation", Vector3(0.3, 0.0, randf_range(-0.6, 0.6)), 0.45)
+	tw.tween_property(c, "scale", Vector3.ONE * 0.7, 0.1)
+	c.set_meta(&"kept", true)
+	# Him: up with it, a look at you, and off.
+	var b := Critters.bunny()
+	add_child(b)
+	b.scale = Vector3.ONE * 1.3
+	b.global_position = at
+	var away := ((at - _mid) * Vector3(1, 0, 1)).normalized() if flat(at, _mid) > 0.3 else -toward
+	b.look_at(at + (player.global_position - at) * Vector3(1, 0, 1) + away * 0.01, Vector3.UP)
+	bunnies.append(b)
+	var bt := b.create_tween()
+	bt.tween_property(b, "global_position", at + Vector3(0, 1.7, 0), 0.26).set_ease(Tween.EASE_OUT)
+	bt.tween_property(b, "global_position", on_ground(at + away * 0.9), 0.24).set_ease(Tween.EASE_IN)
+	bt.tween_interval(0.35)
+	bt.tween_callback(func() -> void: b.look_at(b.global_position + away, Vector3.UP))
+	_hops(bt, b, at + away * 0.9, at + away * 4.6, 5, 0.16)
+	bt.tween_property(b, "scale", Vector3.ONE * 0.01, 0.12)
+	bt.tween_callback(b.hide)
+
+
+## All of it at once. Hold on.
+func _basket_goes(delta: float) -> void:
+	match _told:
+		2:
+			if big_t > 0.7:
+				_told = 3
+				big_t = 0.0
+				say("My BASKET! Hold on to it!")
+				show_mood(&"oh", 2.0)
+				scene_cue(&"boulder_plonk", -4.0, 0.7)
+				rows.append({"at": basket, "n": basket_node, "st": &"shiver", "t": 0.0, "cue": ground_cue(basket, GOLD, 1.5, 2.0)})
+				_basket_y = basket_node.global_position.y
+		3:
+			var k := clampf(big_t / (by_tier(4.2, 3.7, 3.3) * (1.4 if eased else 1.0)), 0.0, 1.0)
+			var y := -1.0 * smoothstep(0.1, 1.0, k)
+			_sink_basket(y, 0.05)
+			(rows[-1].cue as Decal).emission_energy = 1.5 + 1.5 * absf(sin(t * 9.0))
+			if int(t / 0.16) != int((t - delta) / 0.16):
+				puff(basket + Vector3(randf_range(-0.6, 0.6), 0.1, randf_range(-0.6, 0.6)), 1.1, Color(0.6, 0.45, 0.3, 0.9), 0.4, 0.5)
+				jolt(0.03)
+			if k >= 1.0:
+				# (Half of it is in the ground: they stop for breath.)
+				big_t = 0.0
+				if misses < 3:
+					say("Pull! PULL!")
+				fail()
+		4:
+			var k := clampf(big_t / 0.9, 0.0, 1.0)
+			_sink_basket(sin(k * PI) * 2.4, 0.0)
+			basket_node.rotation.y += delta * 7.0 * (1.0 - k)
+			if k >= 1.0:
+				_told = 5
+				big_t = 0.0
+				jolt(0.3)
+				scene_cue(&"cc_poomf", -2.0)
+				_all_of_them()
+		5:
+			if big_t > 1.1 and big_t - delta <= 1.1:
+				# They are very small, and there are a lot of them.
+				show_mood(&"deadpan" if lost < 2 else &"sad", 1.6)
+				pony_face(basket)
+			if big_t > 2.4 and big_t - delta <= 2.4:
+				say("...One each. ONE." if lost < 2 else "...They left us one. Halves?")
+				show_mood(&"happy", 3.0)
+				for b in bunnies:
+					if is_instance_valid(b) and b.visible:
+						var by := b.global_position
+						var tw := b.create_tween()
+						tw.tween_property(b, "global_position:y", by.y + 0.5, 0.13)
+						tw.tween_property(b, "global_position:y", by.y, 0.13)
+			if big_t > 4.0:
+				win()
+
+
+func _sink_basket(y: float, shake: float) -> void:
+	var lift := y - (basket_node.global_position.y - _basket_y)
+	basket_node.global_position = Vector3(basket.x + shake * sin(t * 40.0), _basket_y + y, basket.z)
+	for n in get_children():
+		if n is Node3D and (n.has_meta(&"kept") or n in carrots and flat((n as Node3D).global_position, basket) < 0.6):
+			(n as Node3D).global_position.y += lift
+
+
+func _heave() -> void:
+	cool = 0.0
+	_told = 4
+	big_t = 0.0
+	(rows[-1].cue as Node3D).visible = false
+	rows[-1].st = &"flung"
+	if player.has_method("play_once"):
+		player.call("play_once", &"struggle")
+	scene_cue(&"party_pop", 0.0, 0.7)
+	sound(&"bloom_fanfare", basket)
+	for i in 6:
+		var a := TAU * i / 6.0
+		puff(basket + Vector3(cos(a), 0.3, sin(a)) * 0.7, 1.7, Color(0.6, 0.45, 0.3, 0.9), 0.9, 0.8)
+
+
+## Round the basket in a ring, looking up at her.
+func _all_of_them() -> void:
+	for i in bunnies.size():
+		var b := bunnies[i]
+		var a := TAU * i / bunnies.size()
+		var at := on_ground(basket + Vector3(cos(a), 0, sin(a)) * 1.25)
+		b.visible = true
+		b.scale = Vector3.ONE * 1.3
+		b.global_position = basket + Vector3(0, 0.9, 0)
+		b.look_at(b.global_position + (pony.global_position - at) * Vector3(1, 0, 1) + Vector3(0.01, 0, 0), Vector3.UP)
+		var tw := b.create_tween()
+		tw.tween_property(b, "global_position", basket.lerp(at, 0.5) + Vector3(0, 1.7, 0), 0.18).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "global_position", at, 0.2).set_ease(Tween.EASE_IN)
+
+
+func _bot_under(want_win: bool) -> Dictionary:
+	if rows.is_empty():
+		return {"to": Vector3.INF}
+	if not want_win:
+		return {"to": _mid + toward * 5.0}
+	var best := {}
+	for q in rows:
+		if q.st in [&"shiver", &"sink"] and (best.is_empty() or float(q.t) > float(best.t)):
+			best = q
+	if best.is_empty():
+		return {"to": Vector3.INF}
+	var at: Vector3 = best.at
+	var by := at + ((player.global_position - at) * Vector3(1, 0, 1)).normalized() * 0.95
+	return {"to": by, "act": _sinking_by_you() >= 0 and Engine.get_process_frames() % 2 == 0, "eyes": at}

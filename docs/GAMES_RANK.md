@@ -16,13 +16,13 @@ Columns: **clear** within 3 s, something to get **better** at, a **surprise**, a
 | 7 | Aloe | + | + | - | - | o | o | 0 s, 1 / 0 s, 0 | good toy, no turn in it. **Made over** |
 | 8 | Limestone Pie | + | + | - | - | o | + | 4 / 33 misses, never won | the stack before Holder's Boulder could not be hit cleanly. **Mended** |
 | 9 | Coco Pommel | + | o | + | - | + | o | 0.7 s, 0 / 0.9 s, 0 | the wind has one way of doing it. **Made over** |
-| 10 | Apple Bloom | o | + | + | - | + | o | 1 / 0 misses | the tower is good; nothing after it on a rematch |
-| 11 | Redheart | + | + | - | - | o | o | 8.8 s, 4 / 2.6 s, 0 | same three patients; the cart start is approved |
-| 12 | Cheerilee | + | o | o | o | o | o | 0 s, 2 / 0 s, 0 | five kinds of question, always in one order |
-| 13 | Scootaloo | + | + | - | - | + | + | 13.8 s, 3 / 5.6 s, 0 | crates grow, that is all; ramp and hen approved |
-| 14 | Berry Punch | + | + | + | - | + | o | 2.1 s, 3 / 1.4 s, 0 | hiccups are a surprise once |
-| 15 | Carrot Top | + | + | + | - | + | o | 2.0 s, 1 / 1.9 s, 0 | same bunnies on a rematch |
-| 16 | Caramel | o | + | + | - | + | o | 5.8 s, 1 / 4.3 s, 1 | same Gladys on a rematch |
+| 10 | Apple Bloom | o | + | + | - | + | o | 1 / 0 misses | the tower is good; nothing after it on a rematch. **Made over** |
+| 11 | Redheart | + | + | - | - | o | o | 8.8 s, 4 / 2.6 s, 0 | same three patients; the cart start is approved. **Made over** |
+| 12 | Cheerilee | + | o | o | o | o | o | 0 s, 2 / 0 s, 0 | five kinds of question, always in one order. **Made over** |
+| 13 | Scootaloo | + | + | - | - | + | + | 13.8 s, 3 / 5.6 s, 0 | crates grow, that is all; ramp and hen approved. **Made over** |
+| 14 | Berry Punch | + | + | + | - | + | o | 2.1 s, 3 / 1.4 s, 0 | hiccups are a surprise once. **Made over** |
+| 15 | Carrot Top | + | + | + | - | + | o | 2.0 s, 1 / 1.9 s, 0 | same bunnies on a rematch. **Made over** |
+| 16 | Caramel | o | + | + | - | + | o | 5.8 s, 1 / 4.3 s, 1 | same Gladys on a rematch. **Made over** |
 | 17 | Marble Pie | + | o | + | - | + | + | 4.3 s, 0 / 3.3 s, 0 | short and sweet; fine once |
 | 18 | Milky Way | + | + | + | - | + | o | 0 s, 0 / 0 s, 0 | approved without rocks; same heart each time |
 | 19 | Sweetie Belle | o | + | + | o | + | + | 6.1 s, 1 / 0.8 s, 0 | song differs; approved |
@@ -51,10 +51,17 @@ Each: the old game, shorter, then one of two turns, never the same one twice run
 | Lightning Dust | it walks off with somepony in it: unwind it | strapped to the rocket, between the fires | "Okay, but it was AWESOME." / it goes up |
 | Pokey | the big balloon goes round the meadow with you | a stair of balloons up to a hen | it comes down on his horn / he pops hers too |
 | Aloe | three guests from very high up | the plug is out: rump first | a full bath |
+| Redheart | nap time: Pinkie and her horn, and you shove her out, or on to the beds | smelly medicine: a mattress under whoever faints | "SHHHH!" wakes them all, or Pinkie sleeps too / she faints last |
+| Apple Bloom | the Cutie Pox: plates on sticks and a hoop that will not stop | off the bough and off your back, higher each time | the truth, and a neat stack or a broom / she brings a cloud down |
+| Cheerilee | you are the chalk: her shapes, run on the grass | love poison: stay between the two of them | "It's ME!" or a potato, A plus / "Not a word to the class." |
+| Scootaloo | half pipe on her scooter; the last star is her, off the ground | she is the ball: buck her into the pins | two whole seconds / a turkey, which the hen hears |
+| Berry Punch | hiccups, as it was | do what I do, and she nods off before "two bits" | the tubs go up, with her asleep |
+| Carrot Top | the big one, as it was | they pull the row down from under you, then the basket | one each. ONE. |
+| Caramel | Gladys and the coop, as it was | her head is in the seed sack and she runs at what she hears | she has to sit on something |
 | Coco | as it was | the hats too, one on another on your head | she winds it on |
 
 ## What to do next, in this order
 
-1. Apple Bloom, Redheart, Cheerilee: a second turn of events each (`next_visit()` in `char_game.gd` picks it).
-2. Scootaloo, Berry Punch, Carrot Top, Caramel: something new on the rematch only; the first go is good.
+1. Look at the films of the made-over ones (`65_games_*`, `08_games_*`), faces above all.
+2. Marble Pie and Milky Way: something new on the rematch only; the first go is good.
 3. The rest: leave.
