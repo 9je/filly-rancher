@@ -1216,6 +1216,12 @@ func _jump_on() -> void:
 	# Out of where it is first, as a player would: a place is not left by being put down elsewhere.
 	if not await _outside():
 		return
+	# (Just loaded, the scenes of the known ponies have not been handed the player yet: jumps.gd's game() asks them.)
+	var canon := func() -> bool:
+		var hunt: Variant = ranch.get("hunt")
+		return is_instance_valid(hunt) and (hunt as Object).get("canon") is Object and is_instance_valid(((hunt as Object).get("canon") as Object).get("player"))
+	if not await _until(canon, 20.0):
+		return
 	var j: RefCounted = (load("res://world/jumps.gd") as GDScript).new(ranch)
 	var kind := ""
 	var id := ""
@@ -1226,7 +1232,15 @@ func _jump_on() -> void:
 	else:
 		var r := rng.randf()
 		kind = "place" if r < 0.4 else ("story" if r < 0.7 else "game")
-		id = _pick(kind, PLACES.keys() if kind == "place" else (j.call("stories") if kind == "story" else j.call("games")))
+		var ids: Array = PLACES.keys() if kind == "place" else j.call("games")
+		if kind == "story":
+			# (Only those not over yet in this save: the others do not come again.)
+			var tale: Object = ranch.call("get_story")
+			ids = ((load("res://systems/story_calendar.gd") as GDScript).get_script_constant_map()["ORDER"] as Array).filter(func(o: Dictionary) -> bool: return not bool(tale.call("has_flag", o.done))).map(func(o: Dictionary) -> StringName: return o.id)
+			if ids.is_empty():
+				kind = "game"
+				ids = j.call("games")
+		id = _pick(kind, ids)
 	_jumped["%s %s" % [kind, id]] = int(_jumped.get("%s %s" % [kind, id], 0)) + 1
 	_let_go()
 	doing("jumps to the %s %s (by hand)" % [kind, id])
@@ -1245,11 +1259,13 @@ func _jump_on() -> void:
 	_jump_at += t - float(_jump.t)
 	if ok:
 		_jump["at"] = player.global_position
+	else:
+		_jump_at = minf(_jump_at, t + 40.0)
 	_place_t = t
 	_held_at = Vector3.INF
 	_stuck_for_good = false
 	count(("jumps " + kind) if ok else "jumps that did not land")
-	# (A story whose end is told already in this save does not come again: not a fault of the game's.)
+	# (A story whose end is told already in this save does not come again, nor a pony who lives with you: not a fault of the game's.)
 	print("SOAK_JUMPED %.1f %s %s %s" % [t, kind, id, "ok" if ok else "did not land"] + " " + JSON.stringify(_here()))
 
 

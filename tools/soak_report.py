@@ -49,7 +49,7 @@ class Run:
 
 
 ends, secs, seen, builds, talked, days = (collections.Counter() for _ in range(6))
-won, lost, landed, missed = (collections.Counter() for _ in range(4))
+won, lost, landed, missed, entered = (collections.Counter() for _ in range(5))
 found, growth, short, peak, game_s, watched, running, starts, jumpers = {}, [], 0, (0, ""), 0.0, 0.0, 0, 0, 0
 
 
@@ -80,6 +80,8 @@ for log in sorted(logs):
         elif l.startswith("SOAK_DID"):
             w = l.split(" ", 2)
             did = w[2] if len(w) > 2 else ""
+            if did[:3] == "in " and did[3:] in PLACES:
+                entered[did[3:]] += 1
             m = re.match(r"(?:watches|skips|mashes) a scene \((.*)\)", did)
             scene = m.group(1) if m else ("" if not did.startswith(("holds Escape", "presses pause in")) else scene)
             m = re.match(r"(?:plays|quits midway|mashes at|stands about in) (\S+)'s game", did)
@@ -124,9 +126,14 @@ for log in sorted(logs):
             watched += js(l).get("seconds", 0)
         elif ERR.match(l) and "SOAK" not in l and not any(h in l + (lines[i + 1] if i + 1 < len(lines) else "") for h in HEADLESS):
             script = "SCRIPT" in l
-            at = next((m.group(1) for x in lines[i + 1:i + 12] for m in [re.search(r"((?:res://|/)[^\s():]+\.gd:\d+)", x)] if m), lines[i + 1].strip()[:90] if i + 1 < len(lines) else "")
+            own = []
+            for x in lines[i + 1:i + 14]:
+                if re.match(r"[A-Z]", x):
+                    break
+                own.append(x)
+            at = next((m.group(1) for x in own for m in [re.search(r"((?:res://|/)[^\s():]+\.gd:\d+)", x)] if m), lines[i + 1].strip()[:90] if i + 1 < len(lines) else "")
             # (The engine names no time: the last minute's line and the last thing done do.)
-            note(1 if script else 3, "script error" if script else "engine", re.sub(r"0x[0-9a-f]+|\b\d{4,}\b", "#", l)[:140] + "  " + at, run, dict(last_min, about=True), scene, did, jump)
+            note(1 if script else 3, "script error" if script else "engine", re.sub(r"0x[0-9a-f]+|\b\d{4,}\b" if script else r"0x[0-9a-f]+|\d+", "#", l)[:140] + "  " + at, run, dict(last_min, about=True), scene, did, jump)
         elif l.startswith("SOAK_END"):
             d, pend = js(l), False
             how = d.get("how", "?")
@@ -181,12 +188,13 @@ for n, ((rule, what), f) in enumerate(rows[:cut], 1):
 if cut and len(rows) > cut:
     print("\n... and %d more (--all)" % (len(rows) - cut))
 
-if seen:
+if starts:
     s = lambda pre: sum(v for k, v in seen.items() if k.startswith(pre))
     print("\nPLACES reached")
     for x in PLACES:
-        n, j = seen["place " + x], landed["place " + x]
-        print("  %-15s %s" % (x, ("%d times" % n if n != 1 else "once") + (" (%d by a jump)" % j if j else "") if n else ("a jump landed %d times, no more is known" % j if j else "NEVER")))
+        j = landed["place " + x]
+        n = max(j, entered[x])
+        print("  %-15s %s" % (x, "%d time%s%s" % (n, "s" * (n > 1), ", %d by a jump" % j if j else "") if n else "NEVER"))
     other = sorted(k[6:] for k in seen if k.startswith("place ") and k[6:] not in PLACES)
     if other:
         print("  also " + ", ".join(other))

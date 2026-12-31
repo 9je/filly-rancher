@@ -119,6 +119,9 @@ hours=${1:?usage: soak.sh <hours> [bots] [linux|wine|debug|mix]}; bots=${2:-3}; 
 [ -s "$B/patch.pck" ] || "$T/tools/soak_build.sh" "$T" || exit 1
 [ -e "$STOP" ] && { echo "$STOP is there: take it away first"; exit 1; }
 mkdir -p "$RUNS" "$SAVES"
+# (Two of these with bots of the same kind would share homes: one waits for nothing and says so. linux beside wine is fine.)
+[ "$kind" = mix ] && kinds="linux debug wine" || kinds=$kind; fd=20
+for o in $kinds; do eval "exec $fd>\"$S/lock_$o\""; flock -n $fd || { echo "a soak of $o bots runs already"; exit 1; }; fd=$((fd + 1)); done
 # (The bot as it is now: an edit in the middle of the night must not reach the next start.)
 cp "$T/tools/gate/soak.gd" "$S/soak.gd"; cp "$T/tools/soak.sh" "$S/run.sh.new"; mv -f "$S/run.sh.new" "$S/run.sh"
 for o in linux debug wine; do
@@ -153,7 +156,7 @@ one_bot() { # number platform
 		# ONE BOT IN THREE JUMPS straight to stories, places and games (world/jumps.gd); each in its turn. It never begins at the very beginning.
 		jumps=${SOAK_JUMPS:-$(( ($1 + run) % 3 == 0 ))}; run=$((run + 1)); from=$(start_from "$seed")
 		[ "$jumps" = 1 ] && [ "$from" = new ] && from=day2
-		SOAK_JUMPS=$jumps "$T/tools/slot.sh" "$S/run.sh" --one "$2" "$1" "$seed" "$secs" "$from" "$log" 2>/dev/null
+		SOAK_JUMPS=$jumps "$T/tools/slot.sh" "$S/run.sh" --one "$2" "$1" "$seed" "$secs" "$from" "$log" 2>/dev/null 20>&- 21>&- 22>&-
 		# (Three runs in a row that are over at once: something is wrong with the build, not with the game.)
 		if [ $(( $(now) - t )) -lt 60 ]; then bad=$((bad + 1)); else bad=0; fi
 		[ $bad -ge 3 ] && { echo "SOAK bot $1: three runs over at once, see $log"; break; }
