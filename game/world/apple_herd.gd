@@ -21,6 +21,7 @@ extends Node3D
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const Buffalo := preload("res://world/buffalo.gd")
+const ReaderScript := preload("res://systems/reader.gd")
 const DayPay := preload("res://systems/day_pay.gd")
 const AppleFun := preload("res://world/apple_fun.gd")
 
@@ -120,7 +121,26 @@ static func worth(fed_: int, bales_: int, won: bool, first: bool) -> int:
 # --- laid out with the town ------------------------------------------------------------------------
 
 func pieces() -> Array[Callable]:
-	return [_stand_bell, dress]
+	return [_files, _stand_bell, dress]
+
+
+## Kept for as long as the town is: a buffalo who has eaten and gone was read off the disk again for the next (60 ms).
+var _held: Array[Resource] = []
+func _files() -> void:
+	if not _held.is_empty():
+		return
+	var want: Array[String] = []
+	for id: String in ["bf_bark", "bf_soil", "bf_brick", "bf_chief", "bf_heart", "bf_bale", "bf_triangle", "ap_splat", "ap_table"]:
+		want.append(GameProps.DIR + id + ".glb")
+	for id: String in ["roar", "huff", "gulp", "hay", "crash", "far_step", "sniff"]:
+		want.append("res://assets/audio/scenes/ursa/%s.wav" % id)
+	want.append("res://assets/audio/scenes/gorge/cheer.wav")
+	for p in want:
+		ReaderScript.ask(p)
+	for p in want:
+		while ReaderScript.status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		_held.append(ReaderScript.take(p))
 
 
 ## By the hotel's corner: the bell, the bales it is about, and something on the table.

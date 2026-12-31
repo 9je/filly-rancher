@@ -20,6 +20,7 @@ const SaltBarScript := preload("res://world/salt_bar.gd")
 const FunScript := preload("res://world/apple_fun.gd")
 const DaysScript := preload("res://world/apple_station.gd")
 const HerdScript := preload("res://world/apple_herd.gd")
+const HayScript := preload("res://world/apple_hay.gd")
 
 const HOST := &"braeburn"
 const HER := &"scootaloo"
@@ -56,6 +57,8 @@ var salt: Node3D
 var fun: Node3D
 ## The herd, and its dinner bell (world/apple_herd.gd).
 var herd: Node3D
+## The tower of bales by the corral (world/apple_hay.gd).
+var hay: Node3D
 ## The day of the judge, and the day of the names (world/apple_station.gd).
 var days: Node3D
 var host: StageActor
@@ -96,6 +99,9 @@ func setup(town_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	herd = HerdScript.new()
 	add_child(herd)
 	herd.call("setup", self)
+	hay = HayScript.new()
+	add_child(hay)
+	hay.call("setup", self)
 
 
 func _story() -> Object:
@@ -268,6 +274,7 @@ func arrived() -> void:
 	falling.clear()
 	_say_t = 0.0
 	herd.call("dress")
+	hay.call("dress")
 	if flag("apple_done"):
 		# There is no 4:10 any more, for whoever threw the lever.
 		mode = "" if flag("apple_dust") else "wait"
@@ -1106,6 +1113,7 @@ func home() -> void:
 	fun.call("leave")
 	days.call("home")
 	herd.call("home")
+	hay.call("home")
 	if host != null:
 		host.visible = false
 		if host.is_in_group(&"has_his_job"):

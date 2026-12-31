@@ -61,3 +61,20 @@ func test_every_bark_is_short() -> void:
 			assert_lt(m.get_string(1).length(), 33, m.get_string(1))
 	for h: String in Herd.HECKLES:
 		assert_lt(h.length(), 33, h)
+
+
+func test_the_hay_tower_stands_on_itself_and_grows_a_bale_at_a_time() -> void:
+	const Hay := preload("res://world/apple_hay.gd")
+	assert_eq(Hay.how_many(0), Hay.LEAST)
+	assert_eq(Hay.how_many(3), Hay.LEAST + 3)
+	assert_eq(Hay.how_many(99), Hay.MOST)
+	for i in range(6, Hay.MOST):
+		var a: Vector3 = Hay.slot(i)[0]
+		var b: Vector3 = Hay.slot(i - 1)[0]
+		assert_almost_eq(a.y - b.y, Hay.TALL, 0.001)
+		assert_lt(Vector2(a.x - b.x, a.z - b.z).length(), 0.6, "bale %d lies on nothing" % i)
+	for t: String in Hay.SAYS:
+		assert_lt(t.length(), 33, t)
+	for z in range(20, 30):
+		for lane: float in [-4.0, 4.0]:
+			assert_gt(absf(Herd.lane_x(lane, z, 1.9) - Hay.SPOT.x), 3.0, "the herd runs through it")
