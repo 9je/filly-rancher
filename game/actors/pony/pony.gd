@@ -1019,7 +1019,10 @@ func _physics_process(delta: float) -> void:
 	# through her faster than the two can ease apart.
 	# And not up to one she is about to touch (PS1 item 17b): the step toward a body within
 	# BodySpace.CLEARANCE is dropped too, so a walker turns aside rather than nosing in.
-	var touching := BodySpaceScript.push_on(self) + BodySpaceScript.aside_on(self)
+	var touching := BodySpaceScript.push_on(self)
+	# (The last step to a spot at somebody's side she takes till they touch: with a hand's breadth between, she hung just out of reach.)
+	if state != State.DASH or _flat2(global_position, _dash_point) > 1.7:
+		touching += BodySpaceScript.aside_on(self)
 	var wished := desired.length()
 	if touching != Vector3.ZERO and desired != Vector3.ZERO:
 		var out_of := touching.normalized()
@@ -3244,6 +3247,8 @@ const GOES_ROUND := 1.5
 ## Only this near it does it matter who stands on her spot: asked from anywhere, somepony in the way 4 m off had her give up 10 m short.
 const BY_HER_SPOT := 2.2
 const TRIES_AGAIN := 120
+## Flank to flank with one who stands on it.
+const BESIDE := 0.88
 var _round_side := 0.0
 var _round_tick := -1000
 var _near_spot := INF
@@ -3315,7 +3320,10 @@ var _wall_for := 0.0
 
 func _round_them(out_of: Vector3, wished: float, delta: float) -> Vector3:
 	var step := _step_round(_dash_point, out_of, wished, delta)
-	if ((_dash_point - global_position) * Vector3(1, 0, 1)).length() < BY_HER_SPOT and (_taken(_dash_point) or _no_nearer > GOES_ROUND):
+	# (Round you to your side, where her nose comes down by an apple at your hooves; end on to you, a body's length off, it is out of her
+	# reach: 2 of 18 came to eat it, encounters.gd buck_eat.)
+	var far := ((_dash_point - global_position) * Vector3(1, 0, 1)).length()
+	if far < BESIDE or far < BY_HER_SPOT and _no_nearer > GOES_ROUND:
 		_state_timer = 0.0
 		_beside_from = global_position
 		_beside_tick = Engine.get_physics_frames()

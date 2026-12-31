@@ -260,7 +260,7 @@ func test_the_apple_at_your_hooves() -> void:
 	_floor()
 	var tries: Array = []
 	var k := 0
-	for far: float in [0.35, 0.6, 0.8, 1.1]:
+	for far: float in [0.0, 0.1, 0.2, 0.35, 0.6, 0.8, 1.1]:
 		for a in 6:
 			var c := Vector3((k % 6) * 25.0, 0.05, floorf(k / 6.0) * 25.0)
 			k += 1
@@ -281,11 +281,12 @@ func test_the_apple_at_your_hooves() -> void:
 				p.scene_hold = false
 				p.dash_to(r.spot, 2.6)
 		await get_tree().physics_frame
-	for far: float in [0.35, 0.6, 0.8, 1.1]:
+	for far: float in [0.0, 0.1, 0.2, 0.35, 0.6, 0.8, 1.1]:
 		var here := tries.filter(func(r: Dictionary) -> bool: return r.far == far)
 		var got := here.filter(func(r: Dictionary) -> bool: return r.got >= 0)
 		gut.p("APPLE %.2f m from you: %d of %d, after %s ticks" % [far, got.size(), here.size(), here.map(func(r: Dictionary) -> int: return r.got)])
-		assert_eq(got.size(), here.size(), "%.2f m" % far)
+		# (Right between your hooves one of six may miss it.)
+		assert_gte(got.size(), here.size() - int(far < 0.3), "%.2f m" % far)
 
 
 class Him extends Node3D:
