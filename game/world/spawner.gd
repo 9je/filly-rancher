@@ -1502,6 +1502,26 @@ func footing_near(centre: Vector3, within: float) -> Vector3:
 	return _field_near(centre, &"ranch", 1.4, within)
 
 
+## BY A SHUT GATE, TO BE SEEN FROM THE OTHER SIDE OF IT (ranch.gd _gate_lures). She was set down 3 m to the left or the right of it,
+## whoever stood there: two by every gate 6 m apart, each in the other's game, and once two on one spot (scenes/test/spawn_apart.gd,
+## 2026-12-31; owner 2026-12-24: "spawned ponies piling up on each other"). So far to either side, on open ground a game's range from
+## anypony, and her stroll cut to her half of the way. False: there is no such place now, and she stays where she is.
+const LURE_ASIDE := 7.5
+
+
+func stand_by_gate(pony: Node3D, gate: Vector3, along: Vector3) -> bool:
+	for way: float in [1.0, -1.0]:
+		var at := footing_near(gate + along * LURE_ASIDE * way, 6.0)
+		if at == Vector3.INF:
+			continue
+		pony.global_position = at + Vector3(0, 0.1, 0)
+		pony.set(&"_home", at)
+		pony.set(&"velocity", Vector3.ZERO)
+		pony.set(&"roam_radius", maxf(ROAM_LEAST, minf(float(pony.get(&"roam_radius")), apart_from(at, pony) * 0.5 - 3.5)))
+		return true
+	return false
+
+
 func _cramped(pony: Node3D, data: PonyData) -> bool:
 	var m := marker_of(pony)
 	if m == null or m.zone_id == &"ranch" or not open_zone.is_valid() or not _is_open(m.zone_id) or not RnlLayout.active:
