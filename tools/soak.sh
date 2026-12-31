@@ -85,7 +85,7 @@ if [ "${1:-}" = --one ]; then
 			# NOTHING SAID FOR SO LONG (it says something every minute): it has frozen. SEGV first: the engine then writes down where it was.
 			if [ $((t - quiet)) -gt "$STALL" ] || [ $((t - t0)) -gt $((left + 300)) ]; then
 				how=freeze; echo "SOAK_FROZEN after $((t - t0)) s" >> "$log"
-				for th in /proc/${game:-0}/task/*; do echo "SOAK_THREAD $(cat "$th/comm") $(awk '{print $3}' "$th/stat" 2>/dev/null) $(cat "$th/wchan" 2>/dev/null)"; done 2>/dev/null | sort | uniq -c >> "$log"
+				for th in /proc/${game:-0}/task/*; do echo "SOAK_THREAD $(cat "$th/comm") $(sed 's/.*) \(.\).*/\1/' "$th/stat" 2>/dev/null) $(cat "$th/wchan" 2>/dev/null)"; done 2>/dev/null | sort | uniq -c >> "$log"
 				[ -n "$game" ] && { kill -SEGV "$game"; sleep 15; kill -9 "$game"; } 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null
 			fi
 		done

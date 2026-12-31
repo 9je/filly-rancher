@@ -15,7 +15,7 @@ a = p.parse_args()
 logs = a.logs or [f for f in glob.glob(RUNS + "/*.log") if time.time() - os.path.getmtime(f) < a.hours * 3600]
 
 # Lines the engine or the game says on the way: errors, but not the ones that only having no screen makes.
-ERR = re.compile(r"^(?:SCRIPT ERROR|USER ERROR|USER SCRIPT ERROR|ERROR|Unhandled exception|handle_crash|malloc|free\(\)|corrupted|double free)", re.I)
+ERR = re.compile(r"^(?:SCRIPT ERROR|USER ERROR|USER SCRIPT ERROR|ERROR|Unhandled exception|malloc|free\(\)|corrupted|double free)", re.I)
 HEADLESS = ("texture_2d_get", "Parameter \"t\" is null", "mode_get", "servers/rendering/dummy", "Not supported by this display server")
 NAMES = {"linux": "Linux", "wine": "Windows (under Proton)", "debug": "Linux, debug (names script errors)"}
 PLACES = ["Palace", "Cloudsdale", "Appleloosa", "CrystalCaves", "DeepEverfree", "TideBeach", "GhastlyGorge", "LasPegasus", "Canterlot", "RainbowFactory"]
@@ -39,7 +39,7 @@ class Run:
         # A save it went on from lies beside the log; the one it came from may be gone by now.
         save = log[:-4] + ".save.json"
         if os.path.exists(save):
-            self.start = save
+            self.start = os.path.abspath(save)
 
     def again(self):
         out = "SOAK_SEED=%s SOAK_SECS=%s SOAK_JUMPS=%s SOAK_FROM=%s" % (self.seed, self.secs, self.jumps or 0, self.start)
@@ -50,7 +50,7 @@ class Run:
 
 ends, secs, seen, builds, talked, days = (collections.Counter() for _ in range(6))
 won, lost, landed, missed, entered = (collections.Counter() for _ in range(5))
-found, growth, short, peak, game_s, watched, running, starts, jumpers = {}, [], 0, (0, ""), 0.0, 0.0, 0, 0, 0
+found, growth, short, peak, game_s, watched, running, starts, jumpers, tried, read = {}, [], 0, (0, ""), 0.0, 0.0, 0, 0, 0, 0, 0
 
 
 def clock(day, hour):
@@ -71,6 +71,11 @@ for log in sorted(logs):
     run = Run(log, lines)
     if a.build and not run.build.startswith(a.build):
         continue
+    # (Broken on purpose, to try the watch itself: only when asked for by name.)
+    if not a.logs and any("breaks on purpose" in l for l in lines):
+        tried += 1
+        continue
+    read += 1
     jumpers += run.jumps == "1"
     mem, last_min, did, scene, jump, pend, counted, playing = [], {}, "", "", "", False, False, ""
     for i, l in enumerate(lines):
@@ -143,8 +148,13 @@ for log in sorted(logs):
             if not counted:
                 game_s += last_min.get("t", 0)
             if how != "ok":
-                tail = [x.strip() for x in lines[max(0, i - 80):i] if re.search(r"handle_crash|signal|SOAK_THREAD|exception|corrupted|\.gd:\d+|free\(\)", x) and "binding_name" not in x]
-                note(0, how.upper(), "code %s %s" % (d.get("code"), d.get("signal")), run, dict(last_min, about=True, secs=d.get("secs")), scene, did, jump, " / ".join(tail[:4]))
+                # (What the engine wrote as it went down: from handle_crash on, the script's own lines of it.)
+                last = lines[max(0, i - 120):i]
+                down = next((k for k, x in enumerate(last) if x.startswith(("handle_crash", "SOAK_FROZEN"))), None)
+                last = last[down:] if down is not None else last[-20:]
+                tail = [x.strip() for x in last if re.match(r"handle_crash|SOAK_FROZEN|Unhandled|malloc|free\(\)|corrupted|double free", x) or re.search(r"\.gd:\d+", x)]
+                tail += [x.strip() for x in last if "SOAK_THREAD" in x][:4]
+                note(0, how.upper(), "code %s %s" % (d.get("code"), d.get("signal")), run, dict(last_min, about=True, secs=d.get("secs")), scene, did, jump, " / ".join(tail[:6]))
             if d.get("secs", 0) <= MEM_MIN * 60:
                 short += 1
             else:
@@ -163,7 +173,9 @@ print("\nPLAYED %.1f hours in %d starts" % (total / 3600, starts))
 for k, v in secs.most_common():
     print("  %5.1f h  %s" % (v / 3600, NAMES.get(k, k)))
 print("  ended: %s%s%s" % (", ".join("%d %s" % (v, "as it should" if k == "ok" else k) for k, v in ends.most_common()) or "none",
-      "; %d still going, or cut off" % running if running else "", "; %d of %d runs jump about" % (jumpers, len(logs)) if jumpers else ""))
+      "; %d still going, or cut off" % running if running else "", "; %d of %d runs jump about" % (jumpers, read) if jumpers else ""))
+if tried:
+    print("  (%d runs broken on purpose, to try the watch, are left out)" % tried)
 if game_s > 60 and not watched:
     print("  WARNING: the game was not watching itself in any of these (no WATCH_SUM)")
 
@@ -182,7 +194,7 @@ for n, ((rule, what), f) in enumerate(rows[:cut], 1):
     said = d["scene"] if isinstance(d.get("scene"), str) and d["scene"] else (f["scene"] if d.get("scene") is True or not d.get("scene") and d.get("about") else "")
     print("   scene: %s; the bot: %s%s%s" % (said or "none", f["did"][:90], "; menu " + d["menu"] if d.get("menu") else "", "; it had jumped to the %s" % f["jump"] if f["jump"] else ""))
     if f["more"]:
-        print("   more: %s" % f["more"][:300])
+        print("   more: %s" % f["more"][:420])
     print("   again: %s" % run.again())
     print("   log: %s" % os.path.basename(run.log))
 if cut and len(rows) > cut:
