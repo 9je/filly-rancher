@@ -8843,9 +8843,14 @@ static func group_thousands(n: int) -> String:
 	return ("-" if n < 0 else "") + digits + out
 
 
+var _mail_unsaid := false
 func _toast(text: String) -> void:
 	# (Nopony hears the mailbox from inside the works.)
 	if text == MAIL_ARRIVED and in_factory():
+		return
+	# (Nor while Tumble shows you round: "Follow me!" and "Post!" came in one breath. It is said when the tour is over.)
+	if text == MAIL_ARRIVED and _game_state != null and not TourScript.step(_game_state.story.flags.keys()).is_empty():
+		_mail_unsaid = true
 		return
 	var hud := get_node_or_null(^"HUD")
 	if hud != null and hud.has_method("toast"):
@@ -13737,7 +13742,7 @@ func _tour_tick() -> void:
 
 
 ## THE FIRST PONY IS NEVER FAR (first_minutes.gd, 2026-12-22: after the Market every pony in open
-## country was 95 m off, past the guide's reach, so "Find a pony" pointed nowhere). While the tour
+## country was 95 m off, past the guide's reach, so "Find a pony, win her over" pointed nowhere). While the tour
 ## runs, Carrot Top grazes in the home pasture between the pens and the Market. She comes with the
 ## Market's beat, behind the camera: earlier, her game took the player off the walk to the pens.
 const FIRST_PONY := &"carrottop"
@@ -15824,7 +15829,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 	if spawner == null or player == null:
 		return null
 	var best: Node3D = null
-	# The nearest, however far: a cap of 70 m left "Find a pony" pointing at nothing right after
+	# The nearest, however far: a cap of 70 m left "Find a pony, win her over" pointing at nothing right after
 	# the first delivery, the next pony in open country being 95 m off (first_minutes.gd).
 	var best_d := INF
 	for p: Node3D in spawner.call("get_spawned"):
@@ -15894,6 +15899,9 @@ func _update_guide(delta: float) -> void:
 	_guide_trail.visible = playing == null and not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
 	_show_task(playing)
+	if _mail_unsaid and playing == null and scene_free() and TourScript.step(_game_state.story.flags.keys()).is_empty():
+		_mail_unsaid = false
+		_toast(MAIL_ARRIVED)
 	_guide_t -= delta
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
@@ -15911,7 +15919,7 @@ func _update_guide(delta: float) -> void:
 			compass.call("set_goal", _guide_node if playing == null else null, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
-			# (In the clouds or the caves the valley's chores wait: "Walk her home" stood over Cloudsdale, 2026-12-27.)
+			# (In the clouds or the caves the valley's chores wait: "Walk her to a pen" stood over Cloudsdale, 2026-12-27.)
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
 				if on and not _in_palace and not away else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
@@ -15952,6 +15960,7 @@ func _update_guide(delta: float) -> void:
 			# GOALS LIVE IN THE WORLD (owner 2026-12-18: "not in a quest line"): the compass,
 			# the trail and the ponies themselves; the card stays hidden.
 			card.call("show_objective", {}, d)
+			_goal_words = String(o.get("words", ""))
 			_explain_once(String(o.get("words", "")))
 			_say_step(o)
 	var target := guide_target()
@@ -15962,6 +15971,7 @@ func _update_guide(delta: float) -> void:
 ## WHAT THIS PONY'S GAME WANTS OF YOU, while you play it (char_game.gd task(); owner 2026-12-31). Nowhere else: the valley's goals
 ## live in the world ("not in a quest line", 2026-12-18).
 var _task_card: Control
+var _goal_words := ""
 func _show_task(g: Node3D) -> void:
 	if _task_card == null:
 		var hud := get_node_or_null(^"HUD")
@@ -15973,6 +15983,10 @@ func _show_task(g: Node3D) -> void:
 	var words := ""
 	if g != null and not Cinematic.is_playing() and _no_other_menu_open():
 		words = String(g.call("task"))
+	# THE FIRST TWO DAYS, WHAT IS NEXT AS WELL: with a pony just penned a stranger to the game saw nothing but "That sun again." and
+	# a price, and did not know what to do (2026-12-31). After that you know the round, and goals live in the world again.
+	elif g == null and _goal_words != "" and _world != null and _world.cycle_index() < 2 and scene_free() and not in_another_place():
+		words = _goal_words
 	_task_card.call("say", words)
 
 
