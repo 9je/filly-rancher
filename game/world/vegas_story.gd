@@ -232,7 +232,8 @@ func use() -> bool:
 			con.use()
 		"look behind it":
 			enter(&"back", 0.0, -97.4, 0.0, -108.0)  # (Nearer the door, and the lens was in the wall.)
-			guide.visible = false
+			if guide != null:
+				guide.visible = false
 		"pull it down":
 			_pull()
 		"leave it on":
@@ -569,9 +570,10 @@ func _home() -> void:
 	mode = ""
 	var p: Vector3 = place.call("valley_at", 0.1, Vector2(3.6, 3.6))
 	ranch.call("_place_player", p, yaw_to(p, place.call("valley_at", 0.0, Vector2(12.0, 8.0))))
-	guide.visible = true
-	guide.global_position = place.call("valley_at", 0.0, Vector2(2.9, 1.7))
-	guide.face(player.global_position)
+	if guide != null:
+		guide.visible = true
+		guide.global_position = place.call("valley_at", 0.0, Vector2(2.9, 1.7))
+		guide.face(player.global_position)
 	no_lens()
 	_busy = false
 
