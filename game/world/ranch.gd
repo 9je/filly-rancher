@@ -3305,6 +3305,9 @@ func mid_story() -> bool:
 			return true
 	if _our_town != null and bool(_our_town.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")):
 		return true
+	# (Night fell in the middle of the slumber party, and a film of the night's began over the branch.)
+	if _home_slumber != null and bool(_home_slumber.get("busy")):
+		return true
 	if _heist != null and bool(_heist.call("at_a_job")):
 		return true
 	if _runaway != null and bool(_runaway.call("chased")):

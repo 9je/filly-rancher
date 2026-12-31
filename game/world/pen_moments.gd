@@ -151,7 +151,7 @@ func _physics_process(delta: float) -> void:
 ## Two or three times a second: who is home, where you are, and what comes of it.
 func _mind(your_speed: Vector3) -> void:
 	var you := player.global_position
-	if not now.is_empty() and not _quiet():
+	if not now.is_empty() and now.kind != &"party" and not _quiet():
 		stop()
 	var pens := _all_pens()
 	var hush: Array[Node3D] = []
