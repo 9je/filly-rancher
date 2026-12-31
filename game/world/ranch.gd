@@ -8127,7 +8127,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
 		door = _runaway.call("offer", player.global_position)
-	if door == "" and _home_lamps != null and player != null:
+	# (Not with somepony behind you: at a gate she comes first.)
+	if door == "" and _home_lamps != null and player != null and _next_in_the_bag() == "":
 		door = _home_lamps.call("offer", player.global_position)
 	if door == "" and _balloon != null and player != null:
 		door = _balloon.call("offer", player.global_position)
