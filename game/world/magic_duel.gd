@@ -458,7 +458,7 @@ func _comes_back() -> Array:
 
 
 static func coat_of(id: StringName) -> Color:
-	return {&"pinkiepie": Color("f7ced9")}.get(id, Color.WHITE)
+	return {&"pinkiepie": Color("e6bccb")}.get(id, Color.WHITE)
 
 
 ## One on the other's head, horn to horn, and upside down.

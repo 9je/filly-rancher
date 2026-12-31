@@ -132,8 +132,12 @@ func arena_size() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
-		_built = true
-		_build()
+		# (A part of it a frame: all of it in one was 20 to 44 ms.)
+		[_build, _build_score, _build_light, _build_row][_step].call()
+		_step += 1
+		_built = _step > 3
+		super(delta, INF)
+		return
 	_hold(delta)
 	_listen(delta)
 	_hold_lost(delta)
@@ -143,6 +147,8 @@ func _process_game(delta: float, dist: float) -> void:
 	_pace()
 	_draw_thread()
 
+
+var _step := 0
 
 func _build() -> void:
 	if pony != null:
@@ -180,6 +186,9 @@ func _build() -> void:
 	bow = ps[1]
 	CelloPlay.lay_props(cello, bow, 0.0)
 	playing_it = CelloPlay.attach(pony.get(&"visuals") as Node, stand, cello, bow) if pony != null else null
+
+
+func _build_score() -> void:
 	# Her score, over her: a note lights for every bit of it you play.
 	staff_c = on_ground(home - dir * 0.9) + Vector3(0, 3.0, 0)
 	_no_shadow(model(&"staff", staff_c, 1.0, dir))
@@ -202,6 +211,9 @@ func _build() -> void:
 			leaf.position.y += 0.06
 			_no_shadow(desk)
 			break
+
+
+func _build_light() -> void:
 	light = ground_cue(_spot(0, 0.0), GOLD, pool / RIM, 2.2)
 	light.visible = false
 	for i in 3:
@@ -231,6 +243,9 @@ func _build() -> void:
 	lost_at = _lost_spot()
 	lost.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z) + 0.5) * Basis(Vector3.BACK, 0.42), lost_at + Vector3(0, 0.26, 0)).scaled_local(Vector3.ONE * 1.6)
 	bow.visible = false
+
+
+func _build_row() -> void:
 	# Four listeners, by invitation: at her two sides, where you see them go one by one, and clear of the light.
 	var seats: Array[float] = []
 	for deg: float in [-66.0, 66.0, -90.0, 90.0, 114.0, -114.0, 134.0, -134.0]:
