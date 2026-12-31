@@ -47,6 +47,8 @@ var _near_way := {}
 var _you: Bodies.One
 var _tail_was := Vector3.INF
 var _tail_jumps: Array = []
+var _tail_before: Array = []
+var _yaw_was := 0.0
 ## Microseconds spent in the skeletons' own turn, which watch.gd does not see.
 var late_us := 0
 
@@ -536,10 +538,19 @@ func _tail_goes() -> void:
 					> sk.get_bone_global_rest(_tail_end).origin.distance_to(sk.get_bone_global_rest(_you.tail).origin):
 				_tail_end = i
 	var on := sk.get_bone_global_pose(_you.hip).orthonormalized().affine_inverse() * sk.get_bone_global_pose(_tail_end).origin
+	# (What led up to it goes in the line: on an empty floor the end never goes over 7 m/s, and in the ranch it did 194 times in an hour,
+	# scenes/test/tail_run.gd, 2026-12-31. A smooth swing, a lone leap, a turn, a long frame?)
+	var dt := sk.get_process_delta_time()
+	var yaw := _you.body.global_rotation.y
+	_tail_before.append([snappedf(on.distance_to(_tail_was) if _tail_was != Vector3.INF else 0.0, 0.01), roundi(dt * 1000.0), roundi(rad_to_deg(angle_difference(_yaw_was, yaw)))])
+	_yaw_was = yaw
+	if _tail_before.size() > 6:
+		_tail_before.pop_front()
 	if _tail_was != Vector3.INF and on.distance_to(_tail_was) > maxf(TAIL_LEAST, TAIL_FAST * sk.get_process_delta_time()):
 		_tail_jumps.append(_t)
 		if _tail_jumps.size() > 2 and _t - float(_tail_jumps[-3]) < 1.0:
-			_found.append(["you: tail jumps", _you.body.global_position, {"m": snappedf(on.distance_to(_tail_was), 0.01), "clip": _you.clip()}])
+			_found.append(["you: tail jumps", _you.body.global_position, {"m": snappedf(on.distance_to(_tail_was), 0.01), "clip": _you.clip(),
+				"m_ms_deg": _tail_before.duplicate(), "floor": (_you.owner as CharacterBody3D).is_on_floor(), "v": snappedf((_you.owner as CharacterBody3D).velocity.length(), 0.1)}])
 	_tail_was = on
 
 
