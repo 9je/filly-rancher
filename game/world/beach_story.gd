@@ -1708,7 +1708,9 @@ func _hold(delta: float) -> void:
 ## SHE PACKS THE EAST END HERSELF: trots to a soft length, stands to it, pats it with a hoof till it is whole, and
 ## goes to the next. One thing at a time (owner 2026-12-24: "her animation was bugged": she took a tiny step to
 ## the side after each pat, and so stopped and started every other frame).
-const HER_PAT := 0.85
+const HER_PAT := 0.95
+const REAR_PACE := 1.45
+const LANDS := 1.1 / REAR_PACE
 var _hers: Dictionary = {}
 var _hers_t := 0.0
 func _her_share(delta: float) -> void:
@@ -1738,11 +1740,13 @@ func _her_share(delta: float) -> void:
 	if _hers_t <= 0.0:
 		_hers_t = HER_PAT
 		_clip = &"rear"
+		# (Up, and down on it: 1.25 s, and begun anew each 0.85 it was cut off with her hooves 0.6 m in the air. They never
+		# came down. At this pace it is over before the next, and they land after LANDS.)
 		her.anim.stop()
-		her.clip(&"rear")
+		her.anim.play(&"rear", -1, REAR_PACE)
 		her.anim.queue(&"idle")
 		var b := _hers
-		_after(0.3, func() -> void:
+		_after(LANDS, func() -> void:
 			if _bank_on:
 				_pat(b))
 
