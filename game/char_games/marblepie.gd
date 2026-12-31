@@ -7,6 +7,7 @@ extends "res://char_games/char_game.gd"
 ## SHOW: she plays it with a bunny. No button: be where it is going (the ring).
 ## (Rewritten 2026-12-22: it was seven seconds of standing still and looking away.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 ## (2026-12-31: seen from high up, the stones were a hand's breadth and she was a speck. A meter nearer, the lens low, the
 ## stones as large as a bucket; the time you have is what it was.)
@@ -412,15 +413,24 @@ func demo_reset() -> void:
 	_demo = 0
 
 
+## Where you play from: lit till a stone has a ring of its own.
+var _place: Node3D
+
+
 func start_play() -> void:
 	_clear()
 	pause = 0.4
+	_place = marker(home + dir * REACH, LILAC)
+	LookHere.at(self, home)
 
 
 # --- play ---------------------------------------------------------------------------------
 
 func step(delta: float, _dist: float) -> void:
 	var near := flat(player.global_position, home) < TOO_NEAR
+	# (Strangers saw no light at all as their turn began, and walked up to her: 2026-12-31.)
+	if is_instance_valid(_place):
+		_place.visible = balls.is_empty() and geode == null
 	if geode != null:
 		_geode(delta)
 		return
@@ -529,6 +539,12 @@ func hint_point() -> Vector3:
 		if b["st"] != &"back":
 			return b["to"]
 	return Vector3.INF
+
+
+func task() -> String:
+	if phase == &"play" and _hiding:
+		return "Step back, she is shy"
+	return "Wait for the big stone" if geode != null else "Stand in the ring, stop stones"
 
 
 func bot(want_win: bool) -> Dictionary:

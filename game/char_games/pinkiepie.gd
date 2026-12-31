@@ -17,6 +17,7 @@ extends "res://char_games/char_game.gd"
 ## (2026-12-22: it was the peek-a-boo and no more. 2026-12-25: her head comes out of the things and she no longer
 ## stands beside them; the cups, the head and the cake are new.)
 
+const LookHere := preload("res://world/look_here.gd")
 const Kit := preload("res://systems/game_kit.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const TAGS := 3
@@ -271,6 +272,7 @@ func can_ask() -> bool:
 func start_play() -> void:
 	up = false
 	_pop(_next_spot())
+	LookHere.at(self, spots[at])
 
 
 ## Never where she just was, nor beside you: one of the far ones, picked at random.
@@ -1058,6 +1060,30 @@ func hint_point() -> Vector3:
 	if stage == &"shake" and shake_t > 0.0:
 		return spots[at]
 	return cannon_at if stage == &"cannon" and shot == &"wait" else Vector3.INF
+
+
+func act_word() -> String:
+	match stage:
+		&"shake":
+			return "Open"
+		&"cups":
+			return "Lift"
+		&"cannon":
+			return "Fire" if shot == &"aim" else "Climb in"
+	return "Tag"
+
+
+func task() -> String:
+	match stage:
+		&"shake":
+			return "E at the one with confetti"
+		&"cups":
+			return "Pick her cup with E" if cup == &"pick" else "Watch which cup hides her"
+		&"under":
+			return "Hold on tight"
+		&"cannon":
+			return "Fire at the cake with E" if shot in [&"aim", &"fly", &"splat"] else "Climb into the cannon with E"
+	return "Run to her, press E"
 
 
 func bot(want_win: bool) -> Dictionary:

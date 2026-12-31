@@ -273,16 +273,39 @@ func demo(delta: float, st: float) -> void:
 
 # --- play ---------------------------------------------------------------------------------
 
+## Your turn begins on the whole table and whoever has got down from it (her head filled the picture, 2026-12-31).
+const OPENS := 2.4
+## A light under each that is out.
+var _lights: Array[Decal] = []
+
+
+func play_shot() -> Array:
+	if play_t > OPENS or _sat >= 0.0:
+		return []
+	shot_fades = false
+	return [on_ground(c + dir * 6.4) + Vector3(0, 4.4, 0), c + Vector3(0, 0.4, 0)]
+
+
+func _light_them() -> void:
+	for i in guests.size():
+		if _lights.size() <= i:
+			_lights.append(ground_cue(c, Color(1.0, 0.85, 0.3), 0.75, 1.8))
+		_lights[i].visible = guests[i].st == &"out"
+		if _lights[i].visible:
+			_lights[i].global_position = on_ground((guests[i].node as Node3D).global_position)
+
+
 func start_play() -> void:
 	pony_to(_her_place(), 3.4)
 	_deal()
-	say("Leaving already?")
+	say("My guests! They're leaving!")
 
 
 func step(delta: float, _dist: float) -> void:
 	if _sat >= 0.0:
 		_take_tea(delta)
 		return
+	_light_them()
 	var at := player.global_position
 	var out := 0
 	for g in guests:
@@ -494,6 +517,14 @@ func hint_point() -> Vector3:
 # --- bot ----------------------------------------------------------------------------------
 
 var _bot_on := -1
+
+func task() -> String:
+	if phase == &"show":
+		return "Bring back her runaway guests"
+	if riding_i >= 0:
+		return "Carry it to the empty chair"
+	return "Sit on the glowing chair" if cue != null or _sat >= 0.0 else "Bring back her runaway guests"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if guests.is_empty() or phase != &"play":
