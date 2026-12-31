@@ -3026,6 +3026,28 @@ func pen_moments() -> Node3D:
 	return _pen_moments
 
 
+## THE KNOTTED RAIL (world/home_knots.gd) and LAMPS OUT (world/home_lamps.gd): what those you keep make over the days, and what there is to do
+## at their gates on the way to bed.
+var _home_knots: Node3D = null
+var _home_lamps: Node3D = null
+
+
+func home_knots() -> Node3D:
+	if _home_knots == null and player != null and _game_state != null and not has_meta(&"no_home_life"):
+		_home_knots = preload("res://world/home_knots.gd").new()
+		add_child(_home_knots)
+		_home_knots.call("setup", self, player)
+	return _home_knots
+
+
+func home_lamps() -> Node3D:
+	if _home_lamps == null and player != null and _game_state != null and not has_meta(&"no_home_life"):
+		_home_lamps = preload("res://world/home_lamps.gd").new()
+		add_child(_home_lamps)
+		_home_lamps.call("setup", self, player)
+	return _home_lamps
+
+
 func in_the_balloon() -> bool:
 	return _balloon != null and bool(_balloon.call("riding"))
 
@@ -8105,6 +8127,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
 		door = _runaway.call("offer", player.global_position)
+	if door == "" and _home_lamps != null and player != null:
+		door = _home_lamps.call("offer", player.global_position)
 	if door == "" and _balloon != null and player != null:
 		door = _balloon.call("offer", player.global_position)
 	if door == "" and _valley != null and player != null:
@@ -8376,6 +8400,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use")) \
+				or _home_lamps != null and bool(_home_lamps.call("use")) \
 				or _balloon != null and bool(_balloon.call("use")) \
 				or _valley != null and bool(_valley.call("use"))
 		InteractionScript.Kind.PALACE:
@@ -13102,7 +13127,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"rematch", &"valley_places"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"coming_over", &"balloon_ride", &"pen_habits", &"pen_moments", &"home_knots", &"home_lamps", &"rematch", &"valley_places"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

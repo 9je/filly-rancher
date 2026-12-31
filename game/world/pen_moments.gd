@@ -62,7 +62,7 @@ const ANY := {
 	&"side": [[], 1.1, 17.0, [Vector2(0.46, 0.0), Vector2(-0.46, 0.0)], []],
 	&"trough": [[], 1.5, 13.0, [Vector2(0.0, 1.12), Vector2(0.0, -1.12)], [&"ap_trough"]],
 }
-const YOU := {&"hello": 4.6, &"meet": 5.5, &"race": 5.0, &"sit_by": 9.0, &"lie_by": 12.0, &"two_look": 7.0, &"look_road": 7.5, &"half": 45.0}
+const YOU := {&"hello": 4.6, &"meet": 5.5, &"race": 5.0, &"sit_by": 9.0, &"lie_by": 12.0, &"two_look": 7.0, &"look_road": 7.5, &"half": 45.0, &"knot": 9.0}
 const PASSING: Array[StringName] = [&"race", &"heads"]
 const STANDING: Array[StringName] = [&"sit_by", &"two_look", &"lie_by"]
 const VAR := "pen_sent"
@@ -156,7 +156,11 @@ func _mind(your_speed: Vector3) -> void:
 	var pens := _all_pens()
 	var hush: Array[Node3D] = []
 	var near: Array[Node3D] = []
-	var ready := now.is_empty() and _phase < 3 and _quiet()
+	# (After dark too, till their lamp is turned down: world/home_lamps.gd. Nothing at all went on in a pen for the 420 s of a night.)
+	var ready := now.is_empty() and _quiet()
+	var lamps: Node = ranch.call("home_lamps") if ranch.has_method("home_lamps") else null
+	if _phase >= 3 and lamps == null:
+		ready = false
 	for pen in pens:
 		var far := _flat(pen.global_position, you)
 		var id := pen.get_instance_id()
@@ -174,7 +178,7 @@ func _mind(your_speed: Vector3) -> void:
 				row.gone_at = _clock
 			row.near_at = INF
 			continue
-		if far > NEAR or uids.is_empty():
+		if far > NEAR or uids.is_empty() or lamps != null and bool(lamps.call("dark", pen)):
 			continue
 		near.append(pen)
 		row.near_at = minf(row.near_at, _clock)
@@ -1164,6 +1168,45 @@ func _do_race(t: float, _delta: float) -> void:
 		if t > float(now.t0) + 0.5 and _once(0.001):
 			_clip(0, &"hop")
 			_face(0, &"grin", 2.0)
+
+
+
+## A strip of cloth on the rail (world/home_knots.gd): she ties it; or it slips, and she does it over. Another comes to look.
+func _do_knot(_t: float, _delta: float) -> void:
+	var spot: Vector3 = now.spot
+	var off := (spot - (now.pen as Node3D).global_position) * Vector3(1, 0, 1)
+	if _once(0.0):
+		_walk(0, (now.pen as Node3D).global_position + Vector3(clampf(off.x, -2.6, 2.6), 0, clampf(off.z, -2.6, 2.6)), 1.5)
+	if now.acts[0].goal != Vector3.INF:
+		if now.t > 4.5:
+			stop()
+		return
+	now.acts[0].look = spot
+	now.acts[0].head = spot
+	if not now.did.has("there"):
+		now.did["there"] = now.t
+	var t: float = now.t - float(now.did.there)
+	var tied := 2.6 if now.slips else 1.1
+	if _later(0.1, t, "one"):
+		_clip(0, &"nod")
+	if now.slips and _later(1.2, t, "slip"):
+		_face(0, &"oh", 0.9)
+	if now.slips and _later(1.7, t, "two"):
+		_clip(0, &"nod")
+	if _later(tied, t, "tied"):
+		(now.tie as Callable).call()
+		SceneSound.play(self, &"rope_strain", -16.0)
+		_face(0, &"happy", 2.4)
+		if now.acts.size() > 1:
+			now.acts[1].look = spot
+			now.acts[1].head = spot
+			_face(1, &"grin", 2.0)
+	if _later(tied + 0.7, t, "glad"):
+		now.acts[0].look = player.global_position
+		now.acts[0].head = _yours()
+		_clip(0, &"hop")
+	if t > tied + 2.2:
+		stop()
 
 
 ## You stand about.
