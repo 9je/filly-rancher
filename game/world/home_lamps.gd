@@ -11,6 +11,7 @@ extends Node3D
 ##
 ## They are held as in pen_moments.gd (scene_hold, posed) and given back at dawn, or when somepony wants them (let_go).
 
+const BodySpaceScript := preload("res://systems/body_space.gd")
 const GameProps := preload("res://world/game_props.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const NightLights := preload("res://world/night_lights.gd")
@@ -24,7 +25,15 @@ const HAPPY := 0.05
 ## What she takes to bed: her own thing out of pen_habits.gd OF, if it is small enough to lie beside her.
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const Habits := preload("res://world/pen_habits.gd")
-const TO_BED: Array[StringName] = [&"open_book", &"apple", &"scooter", &"muffin", &"hourglass", &"maud_boulder", &"cmc_hammer", &"sprinkle_jar", &"rr_spool", &"ga_helm", &"pie", &"rock_a"]
+const TO_BED: Array[StringName] = [&"open_book", &"apple", &"scooter", &"muffin", &"hourglass", &"maud_boulder", &"cmc_hammer", &"sprinkle_jar", &"rr_spool", &"ga_helm", &"pie", &"rock_a",
+	&"hf_whistle", &"ribbon_bow", &"milk_bottle", &"carrot", &"basket", &"md_mic"]
+## A PLACE OF HER OWN TO SLEEP: [along the fence from the gate's middle, out from the pen's middle, how she is turned from looking out at the gate].
+## Eight, for the Grand Pen; every pen is as large (Pen.HALF_EXTENT). Heads to the gate, where you stand. The first four are the front row, and 0-1,
+## 2-3, 4-5, 6-7 are side by side and turned to each other: best friends (Habits.PAIRS). Nopony touches another, measured lying (home_beds.gd).
+const PLACES: Array[Vector3] = [Vector3(-2.85, 1.55, 0.16), Vector3(-1.05, 1.35, -0.16), Vector3(1.0, 1.5, 0.14), Vector3(2.85, 1.3, -0.18),
+	Vector3(-2.75, -1.95, 0.15), Vector3(-0.95, -1.75, -0.12), Vector3(1.0, -2.0, 0.15), Vector3(2.8, -1.8, -0.14)]
+## With the lamp down there is the moon, so that they can be seen.
+const MOON := Color(0.62, 0.74, 1.0)
 ## How often it is lit again.
 const AGAIN := 2
 
@@ -128,8 +137,14 @@ func _process(delta: float) -> void:
 			if l.lit and (best.is_empty() or _flat(l.root.global_position, player.global_position) < _flat(best.root.global_position, player.global_position)):
 				best = l
 	if best.is_empty():
-		_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 4.0)
+		_moon(delta)
 	else:
+		if _light.light_color != WARM:
+			_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 8.0)
+			if _light.light_energy > 0.0:
+				return
+			_light.light_color = WARM
+			_light.omni_range = 6.5
 		# (A good step out from the post: beside it, the post and its rail burned out to flat white.)
 		var o := ((best.root as Node3D).global_position - (best.pen as Node3D).global_position) * Vector3(1, 0, 1)
 		var at: Vector3 = (best.root as Node3D).global_position + o.normalized() * 1.25 + Vector3(0, -0.2, 0)
@@ -139,6 +154,23 @@ func _process(delta: float) -> void:
 				_light.global_position = at
 		else:
 			_light.light_energy = move_toward(_light.light_energy, 1.2 * float(best.k), delta * 5.0)
+
+
+## The same one light, over the nearest pen that is in bed.
+func _moon(delta: float) -> void:
+	var over: Dictionary = {}
+	for l: Dictionary in lamps.values():
+		if int(l.downs) > 0 and _here(l) and (over.is_empty() or _flat(l.root.global_position, player.global_position) < _flat(over.root.global_position, player.global_position)):
+			over = l
+	var at: Vector3 = (over.pen as Node3D).global_position + Vector3(0, 5.5, 0) if not over.is_empty() else Vector3.INF
+	if over.is_empty() or _light.light_color != MOON or _light.global_position.distance_to(at) > 0.1:
+		_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 4.0)
+		if _light.light_energy <= 0.0 and not over.is_empty():
+			_light.light_color = MOON
+			_light.omni_range = 11.0
+			_light.global_position = at
+	else:
+		_light.light_energy = move_toward(_light.light_energy, 1.5, delta * 0.8)
 
 
 ## Down is dark: the glass shone on over a pen that was asleep.
@@ -273,7 +305,98 @@ func use() -> bool:
 	return true
 
 
-## All who are free lie down, the nearest first.
+## Where in the pen a place is, and which way she looks there.
+static func place(pen: Node3D, k: int) -> Vector3:
+	var o := _out_of(pen)
+	var at := pen.global_position + Vector3(-o.z, 0, o.x) * PLACES[k].x + o * PLACES[k].y
+	var g: Variant = pen.get("ground_sampler")
+	at.y = float(pen.call("_ground", at.x, at.z)) if g is Callable and (g as Callable).is_valid() else pen.global_position.y
+	return at
+
+
+static func place_yaw(pen: Node3D, k: int) -> float:
+	var way := _out_of(pen).rotated(Vector3.UP, PLACES[k].z)
+	return atan2(-way.x, -way.z)
+
+
+static func _out_of(pen: Node3D) -> Vector3:
+	var o := ((pen.call("gate_point") as Vector3) - pen.global_position) * Vector3(1, 0, 1)
+	return o.normalized() if o.length() > 0.1 else Vector3.BACK
+
+
+## Who sleeps where: best friends beside each other, a loner at the end of the back row, and everypony else at the nearest that is free.
+static func share(pen: Node3D, who: Array) -> Array[int]:
+	var out: Array[int] = []
+	out.resize(who.size())
+	out.fill(-1)
+	var free: Array = range(PLACES.size())
+	var ids := who.map(func(s: Dictionary) -> StringName: return s.id)
+	var far := func(i: int, k: int) -> float: return _flat((who[i].p as Node3D).global_position, place(pen, k)) + (0.0 if k < 4 else 1.2)
+	for i in who.size():
+		if out[i] >= 0:
+			continue
+		for f: StringName in Habits.friend_of(ids[i]):
+			var j := ids.find(f)
+			if j < 0 or out[j] >= 0:
+				continue
+			var best := -1
+			for k in range(0, PLACES.size(), 2):
+				if free.has(k) and free.has(k + 1) and (best < 0 or far.call(i, k) < far.call(i, best)):
+					best = k
+			if best >= 0:
+				var turn: int = 0 if far.call(i, best) + far.call(j, best + 1) <= far.call(j, best) + far.call(i, best + 1) else 1
+				out[i] = best + turn
+				out[j] = best + 1 - turn
+				free.erase(best)
+				free.erase(best + 1)
+			break
+	for alone: bool in [true, false]:
+		for i in who.size():
+			if out[i] >= 0 or alone and who[i].like != &"loner" or free.is_empty():
+				continue
+			var best: int = free[0]
+			for k: int in free:
+				if alone and k in [4, 7] and not best in [4, 7] or (not alone or (k in [4, 7]) == (best in [4, 7])) and far.call(i, k) < far.call(i, best):
+					best = k
+			out[i] = best
+			free.erase(best)
+	return out
+
+
+## Her way there. True once she stands on it, looking out.
+func _goes(l: Dictionary, s: Dictionary, delta: float) -> bool:
+	var p: Node3D = s.p
+	var vis := p.get(&"visuals") as Node3D
+	var at := p.global_position
+	var goal := place(l.pen, s.place)
+	var to := (goal - at) * Vector3(1, 0, 1)
+	s["way"] = float(s.get("way", 0.0)) + delta
+	var yaw := place_yaw(l.pen, s.place)
+	var there := to.length() < 0.06
+	var v := 0.0
+	if not there:
+		v = minf(1.9, maxf(0.4, to.length() * 3.0))
+		at += to.normalized() * minf(to.length(), v * delta)
+		# (Round the others, but not when she is nearly there: nopony is pushed out of her own bed.)
+		if p is CharacterBody3D and to.length() > 0.9 and float(s.way) < 7.0:
+			at += (BodySpaceScript.push_on(p) * Vector3(1, 0, 1)).limit_length(1.0) * delta
+		if to.length() > 0.35:
+			yaw = atan2(-to.x, -to.z)
+		at.y = lerpf(p.global_position.y, goal.y, minf(1.0, delta * 6.0))
+		p.global_position = at
+	var turned := true
+	if vis != null:
+		vis.rotation.y = lerp_angle(vis.rotation.y, yaw, 1.0 - exp(-8.0 * delta))
+		p.set(&"_visual_yaw", vis.rotation.y)
+		turned = absf(angle_difference(vis.rotation.y, yaw)) < 0.06
+	p.set(&"velocity", Vector3.ZERO)
+	p.set(&"scene_pose", &"")
+	if p.has_method("_update_animation"):
+		p.call("_update_animation", v, delta, 0.0 if there else -1.0)
+	return there and turned
+
+
+## All who are free go to their places and lie down.
 func _to_bed(l: Dictionary) -> void:
 	var m: Node3D = ranch.call("pen_moments") if ranch.has_method("pen_moments") else null
 	if m != null and not (m.get("now") as Dictionary).is_empty() and m.get("now").pen == l.pen:
@@ -288,7 +411,8 @@ func _to_bed(l: Dictionary) -> void:
 		p.set(&"scene_pose", &"")
 		# HER OWN WAY TO BED, by what she is like (pony_traits.gd).
 		var like := PonyTraitsScript.quirk_of(inst)
-		var s := {"p": p, "at": wait, "pose": &"", "t": 0.0, "like": like, "sits": 0.0}
+		var d: Variant = p.call("get_data")
+		var s := {"p": p, "at": wait, "pose": &"", "t": 0.0, "like": like, "sits": 0.0, "id": StringName(d.id) if d != null else &"", "place": -1, "there": false}
 		match like:
 			&"sleepy":
 				s.at = 0.15
@@ -307,7 +431,12 @@ func _to_bed(l: Dictionary) -> void:
 		if float(s.sits) > 0.0:
 			s.at = wait + float(s.sits)
 		l.sleepers.append(s)
-		wait += randf_range(0.5, 1.3)
+		wait += randf_range(0.2, 0.7)
+	var places := share(l.pen, l.sleepers)
+	for i in places.size():
+		l.sleepers[i].place = places[i]
+		l.sleepers[i].there = places[i] < 0
+	(l.pen as Node3D).set_meta(&"in_bed", true)
 
 
 func _sleep_on(l: Dictionary, delta: float) -> void:
@@ -322,6 +451,9 @@ func _sleep_on(l: Dictionary, delta: float) -> void:
 				_free(s.p)
 		l.sleepers = here
 	for s: Dictionary in here:
+		if not s.there:
+			s.there = _goes(l, s, delta)
+			continue
 		s.t += delta
 		if s.pose == &"" and s != l.who and float(s.get("sits", 0.0)) > 0.0 and s.t > float(s.at) - float(s.sits):
 			s.pose = &"sit"
@@ -359,11 +491,23 @@ func _beside(l: Dictionary, s: Dictionary) -> void:
 	var vis: Node3D = s.p.get(&"visuals")
 	var n := GameProps.make(row[0])
 	(l.root as Node3D).add_child(n)
-	var at: Vector3 = (s.p as Node3D).global_position + (vis.global_basis.x * 0.85 if vis != null else Vector3.RIGHT * 0.85)
+	# (Before her nose, a little to one side: beside her it lay under her neighbor, or behind her.)
+	var at: Vector3 = (s.p as Node3D).global_position + (vis.global_basis.x * 0.42 - vis.global_basis.z * 1.2 if vis != null else Vector3.RIGHT * 0.85)
 	var g: Variant = l.pen.get("ground_sampler")
 	at.y = float(l.pen.call("_ground", at.x, at.z)) if g is Callable and (g as Callable).is_valid() else (s.p as Node3D).global_position.y
-	n.global_position = at
 	n.scale = Vector3.ONE * float(row[2]) * 0.8
+	n.global_position = at
+	if vis != null:
+		n.global_rotation.y = vis.global_rotation.y + deg_to_rad(float(row[6]))
+	if Habits.COLORS.has(s.id):
+		GameProps.tint(n, Habits.COLORS[s.id])
+	# (On the grass, wherever its own middle is.)
+	var low := INF
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		low = minf(low, (mi.global_transform * mi.get_aabb()).position.y)
+	if low < INF:
+		n.global_position.y += at.y - low
+	s["has"] = n
 
 
 ## You have gone a little way, and are not looking.
@@ -478,6 +622,8 @@ func let_go(p: Node3D) -> void:
 
 
 func _give_back(l: Dictionary) -> void:
+	if is_instance_valid(l.pen):
+		(l.pen as Node3D).remove_meta(&"in_bed")
 	for s: Dictionary in l.sleepers:
 		if is_instance_valid(s.p):
 			_free(s.p)

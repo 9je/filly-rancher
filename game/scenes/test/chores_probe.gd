@@ -105,7 +105,7 @@ func _run() -> void:
 	pen.call("add_pony", _pony(1))
 	ranch.set("_interactive", true)
 	await _clock(2, 300.0)
-	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber"]:
+	for name: String in ["lamp", "bed", "upgrade", "market", "pen", "feed", "gems", "edge", "pass", "slumber", "beds"]:
 		if only.is_empty() or only.has(name):
 			Cinematic.shared(self).skip()
 			await _shut()
@@ -484,3 +484,95 @@ func _slumber() -> void:
 		_say("slumber", "party %d %s, '%s'" % [n, "standing about" if lazy else "played", said], "%.0f s, %s, hit %d times, still on %s, on her feet %s, masks %d, lamp after '%s', %s" % [s, steps, hits, g.get("busy"),
 			player.get("carried") == Vector3.INF, (g.get("masks") as Dictionary).size(), ranch.call("home_lamps").call("offer", ranch.call("home_lamps").call("hook", pen)), heard])
 	print("CHORE slumber | day after: open again %s" % g.call("evening", int(g.get("_day")) + 1))
+
+
+## PUT TO BED: how far those lying in a full pen are from each other, from the rails, and what each took with her. Every vertex counts (one in a few),
+## as her bones carry it, seen from above.
+func _beds() -> void:
+	var l: Node3D = ranch.get("_home_lamps")
+	var sets: Array = [["small", 3, [&"applejack", &"rarity", &"derpyhooves"]],
+		["big", 6, [&"applejack", &"octavia", &"vinylscratch", &"derpyhooves", &"twilight", &"scootaloo"]],
+		["big", 6, [&"bonbon", &"lyra", &"maudpie", &"pinkiepie", &"spitfire", &"soarin"]],
+		["big, not canon", 6, []],
+		["grand", 8, [&"shiningarmor", &"fluttershy", &"rainbowdash", &"scootaloo", &"trixie", &"starlightglimmer", &"cheerilee", &"milkyway"]]]
+	for n in sets.size():
+		var row: Array = sets[n]
+		for inst: Variant in (pen.call("ponies") as Array).duplicate():
+			pen.call("remove_pony", inst.uid)
+		pen.set("capacity", row[1])
+		if (row[2] as Array).is_empty():
+			await _fill(row[1])
+		for id: StringName in row[2]:
+			var inst := PonyInstance.create(id)
+			(ranch.get("_game_state") as Object).call("add_pony", inst)
+			pen.call("add_pony", inst)
+		await _clock(20 + n, 400.0)
+		await _clock(20 + n, 860.0)
+		await _stand(pen.global_position + (_dirs().gate as Vector3) * 7.0)
+		await _wait(6.0)
+		l.call("stirred", pen)
+		await _stand(l.call("hook", pen) * Vector3(1, 0, 1) + (_dirs().gate as Vector3) * 0.9 + Vector3(0, pen.global_position.y, 0))
+		var used: bool = l.call("use")
+		await _stand(pen.global_position + (_dirs().gate as Vector3) * 7.0)
+		await _wait(28.0)
+		var beds: Array = []
+		for s: Dictionary in ((l.get("lamps") as Dictionary).get(pen.get_instance_id(), {"sleepers": []}).sleepers as Array):
+			beds.append({"id": s.id, "pose": s.pose, "place": s.place, "like": s.like, "way": s.get("way", 0.0), "hull": _outline(s.p), "has": is_instance_valid(s.get("has")), "p": s.p})
+		var least := INF
+		var who := ""
+		var inside := 0
+		var rail := INF
+		for i in beds.size():
+			for v: Vector2 in beds[i].hull:
+				rail = minf(rail, 3.9 - maxf(absf(v.x), absf(v.y)))
+			for j in range(i + 1, beds.size()):
+				if not Geometry2D.intersect_polygons(beds[i].hull, beds[j].hull).is_empty():
+					inside += 1
+					print("CHORE beds | INSIDE EACH OTHER: %s %s" % [beds[i].id, beds[j].id])
+				var d := _apart(beds[i].hull, beds[j].hull)
+				if d < least:
+					least = d
+					who = "%s %s" % [beds[i].id, beds[j].id]
+		_say("beds", "%s pen %d/%d, used %s" % [row[0], (pen.call("ponies") as Array).size(), row[1], used], "%d lie, %d pairs overlap, least gap %.2f m (%s), rail %.2f m, badge %s, %s" % [
+			beds.size(), inside, least, who, rail, (pen.get_node_or_null(^"PenReadout") != null and pen.get_node(^"PenReadout").call("badge").visible),
+			beds.map(func(b: Dictionary) -> String: return "%s:%s@%d%s %.1fs %s" % [b.id, b.pose, b.place, "+thing" if b.has else "", b.way, b.like])])
+
+
+func _outline(p: Node3D) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree() or mi.skin == null or mi.mesh == null:
+			continue
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if sk == null:
+			continue
+		var bones: Array[Transform3D] = []
+		for b in mi.skin.get_bind_count():
+			var id := mi.skin.get_bind_bone(b)
+			if id < 0:
+				id = sk.find_bone(mi.skin.get_bind_name(b))
+			bones.append(sk.global_transform * sk.get_bone_global_pose(maxi(id, 0)) * mi.skin.get_bind_pose(b))
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if vs.is_empty() or a[Mesh.ARRAY_BONES] == null:
+				continue
+			var per: int = (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size()
+			for i in range(0, vs.size(), 3):
+				var at := Vector3.ZERO
+				for k in per:
+					var w: float = a[Mesh.ARRAY_WEIGHTS][i * per + k]
+					if w > 0.0:
+						at += bones[a[Mesh.ARRAY_BONES][i * per + k]] * vs[i] * w
+				var o := at - pen.global_position
+				pts.append(Vector2(o.x, o.z))
+	return Geometry2D.convex_hull(pts)
+
+
+func _apart(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var best := INF
+	for i in a.size() - 1:
+		for j in b.size() - 1:
+			var c := Geometry2D.get_closest_points_between_segments(a[i], a[i + 1], b[j], b[j + 1])
+			best = minf(best, c[0].distance_to(c[1]))
+	return best

@@ -112,8 +112,8 @@ func refresh() -> void:
 	if pen == null:
 		return
 	_place()
-	# (Nor in a scene: no badge floats in a film.)
-	var shown := in_range() and not _in_top_band() and not Cinematic.is_playing()
+	# (Nor in a scene: no badge floats in a film. Nor over a pen that has been put to bed: home_lamps.gd.)
+	var shown := in_range() and not _in_top_band() and not Cinematic.is_playing() and not pen.has_meta(&"in_bed")
 	if _sprite != null:
 		_sprite.visible = shown
 	var state := badge_state(pen)

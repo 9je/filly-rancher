@@ -6,7 +6,7 @@ extends Node3D
 
 const Bark := preload("res://ui/bark.gd")
 const REST := Vector2(8.0, 13.0)
-const NEAR := 24.0
+const NEAR := 34.0
 ## [when, which of them, words ("" for none), face, clip]
 const AWAKE: Array[Array] = [
 	[[0.0, 0, "", "sing", ""], [1.1, 0, "", "asleep", ""], [1.9, 1, "", "sing", ""], [3.0, 1, "Don't. Now I'm...", "asleep", ""]],
@@ -89,8 +89,8 @@ func _process(delta: float) -> void:
 
 
 func _begin() -> void:
-	_still = 0.0
-	_wait = randf_range(REST.x, REST.y)
+	# (Nopony free, or none near: she looks again in a second, not after another whole rest.)
+	_still = _wait - 1.0
 	var best: Node3D = null
 	var least := NEAR
 	for slot: Node in ranch.call("_plot_slots"):
@@ -127,6 +127,8 @@ func _begin() -> void:
 	_now = (from[(_order[key] as Array).pop_back()] as Array).duplicate()
 	_pen = best
 	_t = 0.0
+	_still = 0.0
+	_wait = randf_range(REST.x, REST.y)
 
 
 func _go(delta: float) -> void:
