@@ -144,6 +144,7 @@ func _setup() -> void:
 		rims.append([1.16, 1.12, 1.08][k])
 		solid(n, 0.75)  # (You stood inside the present. Only while they stand still: see step().)
 		_peek_boxes.append(get_child(-1))
+		LookHere.give_way(self, get_child(-1))
 	# And the one she cannot be in.
 	var t0: Array = TINY[turn % TINY.size()]
 	var tp := open_spot(base + Vector3(1.6, 0, 0).rotated(Vector3.UP, turn * 1.9), 0.8, 3.0)

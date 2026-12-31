@@ -386,6 +386,7 @@ func _put_board() -> void:
 func solid_model(id: StringName, at: Vector3, size: float, front: Vector3) -> Node3D:
 	var n := model(id, at, size, front)
 	solid(n)
+	LookHere.give_way(self, get_child(-1))
 	return n
 
 
