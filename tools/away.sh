@@ -38,7 +38,10 @@ fi
 
 exec 7>"$S/away.lock"; flock -n 7 || { echo "a watcher is already up"; exit 1; }
 mkdir -p "$Q/done" "$Q/failed" "$S/loud"
-job=; name=; was=; before=0; touches=0; since=0
+job=; name=; was=; before=0; touches=0; since=0; quiet=; ended=-99
+# A FILM'S END SETS THE IDLE CLOCK BACK (2026-12-31: that was the "touch" after each film). So when STAY_QUIET is lifted and the last
+# touch is only the end of the film that it stopped, nobody came: on at once.
+only_our_end() { local at=$(( SECONDS - $(idle_s) )); [ -n "$quiet" ] && [ $at -ge $(( ended - 3 )) ] && [ $at -le $(( ended + 4 )) ]; }
 # ONE TOUCH IS NOBODY (2026-12-31): the idle clock went back to 0 a second or two after three films had ended, the mouse where it was,
 # and every film after it waited seven minutes. Somebody at the desk touches things again and again: three times in 30 s.
 still_away() {
@@ -54,12 +57,15 @@ say() { echo "$(date '+%m-%d %T') $*" | tee -a "$S/away.log"; }
 halt() {   # the film under way, and all it started
 	[ -n "$job" ] || return
 	local all; all=$(family "$job"); kill $all 2>/dev/null; sleep 1; kill -9 $all 2>/dev/null; wait "$job" 2>/dev/null
-	say "STOPPED $name, back in the queue"; job=
+	say "STOPPED $name, back in the queue"; job=; ended=$SECONDS
 }
 trap 'halt; touch "$S/OWNER_PLAYING"; exit 0' TERM INT
 while [ ! -e "$S/AWAY_STOP" ]; do
 	w=$(why_here)
 	[ "$was" = away ] && [[ "$w" == "a key"* ]] && still_away && w=
+	[ "$was" = here ] && [[ "$w" == "a key"* ]] && only_our_end && w=
+	[ "$was" = away ] && [ "$w" = STAY_QUIET ] && quiet=1
+	[[ "$w" == "a key"* ]] && quiet=
 	if [ -n "$w" ]; then
 		if [ "$was" != here ]; then
 			touch "$S/OWNER_PLAYING"; halt; was=here; say "HERE: $w"
@@ -71,7 +77,7 @@ while [ ! -e "$S/AWAY_STOP" ]; do
 			done
 		fi
 	else
-		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; before=$(idle_s); touches=0; since=-99; say "AWAY"; }
+		[ "$was" != away ] && { rm -f "$S/OWNER_PLAYING"; was=away; quiet=; before=$(idle_s); touches=0; since=-99; say "AWAY"; }
 		if [ -n "$job" ] && ! kill -0 "$job" 2>/dev/null; then
 			wait "$job"; c=$?; [ $c = 0 ] && mv "$Q/$name" "$Q/done/" || mv "$Q/$name" "$Q/failed/"
 			say "DONE $name exit $c"; job=

@@ -65,6 +65,10 @@ func _run() -> void:
 		for n: Node3D in get_nodes_in_group(&"acres_suns"):
 			if not there.is_ancestor_of(n) or (story.call("get_var", "suns_seen", []) as Array).has(n.get_meta(&"sun_place")):
 				continue
+			# (The freight train is not there every day: a lens on a hidden one stands under the hills.)
+			if not n.is_visible_in_tree():
+				print("CONCERNS %s is not out today" % n.get_meta(&"sun_place"))
+				continue
 			var eye := Camera3D.new()
 			root.add_child(eye)
 			var at := n.global_position + Vector3(0, 2.4, 0)
