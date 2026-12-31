@@ -427,6 +427,8 @@ func _over(secs: float, f: Callable) -> bool:
 	var u := 0.0
 	while u < 1.0:
 		await get_tree().process_frame
+		if get_tree().paused:
+			continue
 		if state != PLAY or _loop == null or not is_instance_valid(_loop):
 			return false
 		u = minf(1.0, u + get_process_delta_time() / secs)

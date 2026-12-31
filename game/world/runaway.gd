@@ -254,7 +254,7 @@ func _tracks(from: Vector3, to: Vector3, secs := 0.0) -> void:
 		if secs <= 0.0:
 			_print_at(p, way)
 		else:
-			get_tree().create_timer(secs * i / n).timeout.connect(func() -> void:
+			get_tree().create_timer(secs * i / n, false).timeout.connect(func() -> void:
 				if state != OFF and is_instance_valid(_set):
 					_print_at(p, way))
 
@@ -301,7 +301,7 @@ func _to_bush(from: Vector3, k: int, first := false) -> void:
 
 ## "Over here!" It is not.
 func _throw_voice() -> void:
-	get_tree().create_timer(2.2).timeout.connect(func() -> void:
+	get_tree().create_timer(2.2, false).timeout.connect(func() -> void:
 		if state != HIDES or stage != 1:
 			return
 		var other := _bushes[1][(_bush + 2) % BUSHES] as Node3D
@@ -376,7 +376,7 @@ func _send() -> void:
 	# You put it over her ears, and she lets you.
 	her.clip(&"idle")
 	Worn.put_on(her).call("fly_on", player.global_position + Vector3(0, 1.0, 0), 1.0, func() -> void: SceneSound.play(ranch, &"bonk", -12.0, 1.4))
-	await get_tree().create_timer(1.35).timeout
+	await get_tree().create_timer(1.35, false).timeout
 	if not is_instance_valid(her):
 		return
 	her.clip(&"walk")

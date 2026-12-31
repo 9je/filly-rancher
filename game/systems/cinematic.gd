@@ -87,6 +87,15 @@ static var cuts := 0
 static var _cut_frame := 0
 
 var playing := false
+## What is on, for whoever looks (systems/watch/rule_scene.gd): who asked for it, all its shots, which, and who speaks.
+var by := ""
+var shots_now: Array = []
+var shot_now := {}
+var shot_no := -1
+var said_by: StringName = &""
+## THE PAUSE MENU IS UP OVER IT (ui/pause_menu.gd; owner: "Pause works in every state"). This layer runs through every pause, as it has to
+## over a menu that holds the world still, so it is told: no shot goes on, nothing fades, and no scene begins.
+static var held := false
 ## What measures a scene as it plays (scenes/test/stage_watch.gd), only when FILLY_STAGE_WATCH is set.
 var _watch: Node
 var _clear: RefCounted
@@ -220,10 +229,10 @@ func _bar() -> ColorRect:
 
 ## Play `shots`; resolves when the scene ends (or is skipped). See the class comment.
 func play(shots: Array, opts: Dictionary = {}) -> bool:
-	var by := _called_by() if _watch != null or name_callers else ""
+	var asked_by := _called_by() if _watch != null or name_callers or WatchScript.wanted() else ""
 	# (Asked again each time: with two of them waiting, both began at once when the first was over.)
 	var can_start: Callable = opts.get("can_start", Callable())
-	while playing or can_start.is_valid() and not bool(can_start.call()):
+	while playing or held or can_start.is_valid() and not bool(can_start.call()):
 		if playing:
 			await finished
 			# Not inside that one's own end: whoever staged it strikes the set first (you were still hidden for it).
@@ -232,8 +241,12 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		else:
 			await get_tree().process_frame
 	if _watch != null:
-		_watch.call(&"scene_starts", by)
-	now_from = by
+		_watch.call(&"scene_starts", asked_by)
+	now_from = asked_by
+	by = asked_by
+	shots_now = shots
+	shot_no = -1
+	said_by = &""
 	playing = true
 	_skip = false
 	_skip_held = 0.0
@@ -316,6 +329,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
+	while held:
+		await get_tree().process_frame
 	# AFTER THE FRAME'S LAST TWEEN, AND BEFORE THE ENGINE FREES WHAT IS QUEUED: _hand_back() below. Whoever staged this
 	# strikes the set the moment play() returns, and no tween of it takes a step after that (skipped, half of them still run).
 	_seen_off = false
@@ -408,10 +423,13 @@ static func _door(film: bool) -> void:
 
 
 const InputDeviceScript := preload("res://systems/input_device.gd")
+const WatchScript := preload("res://systems/watch/watch.gd")
 const PlacedScript := preload("res://systems/placed.gd")
 
 
 func _shot(shot: Dictionary) -> void:
+	shot_no += 1
+	shot_now = shot
 	# `setup` frames a shot at the moment it starts (where an actor has ended up): it returns
 	# keys that override the shot's own.
 	var setup: Callable = shot.get("setup", Callable())
@@ -472,6 +490,7 @@ func _shot(shot: Dictionary) -> void:
 	var caption := String(shot.get("caption", ""))
 	# `speaker` colors a shot's caption the way line() does; without it, the house plum.
 	if caption != "":
+		said_by = StringName(shot.get("speaker", &""))
 		_caption.add_theme_color_override(&"font_outline_color",
 			SPEAKER_COLORS.get(StringName(shot.get("speaker", &"")), DEFAULT_SPEAKER))
 	# An empty caption fades out what was showing rather than flashing an empty box.
@@ -526,6 +545,9 @@ func _shot(shot: Dictionary) -> void:
 	var until: Callable = shot.get("until", Callable())
 	# (And the film is not over in the middle of a word.)
 	while (e < t or _last_shot and not until.is_valid() and e < t + 5.0 and float(_bark().call("talk_left")) > 0.0) and not _skip and not (until.is_valid() and bool(until.call())):
+		if held:
+			await get_tree().process_frame
+			continue
 		var dt := get_process_delta_time()
 		e += dt
 		_film_t += dt
@@ -752,6 +774,9 @@ func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if held:
+		_skip_held = 0.0
+		return
 	_busy_left -= delta
 	if _aside_left > 0.0:
 		_aside_left -= delta
@@ -791,6 +816,7 @@ func line(text: String, speaker: StringName = &"", size := 1.0) -> void:
 	_just_said = text != ""
 	if text != "":
 		_heard(text)
+		said_by = speaker
 		_cap_scale = size
 		_caption.add_theme_color_override(&"font_outline_color", SPEAKER_COLORS.get(speaker, DEFAULT_SPEAKER))
 		_caption.text = text
@@ -843,6 +869,11 @@ func kick(amount: float) -> void:
 	if amount >= 0.04:
 		get_tree().call_group(PonyLifeScript.GROUP, &"jolt", amount)
 	_kick_t = 0.0
+
+
+## Is Esc held its skip? (Else a press of it is the pause menu's at once.)
+func may_be_skipped() -> bool:
+	return playing and _skip_hint.visible and not _skip
 
 
 func skip() -> void:

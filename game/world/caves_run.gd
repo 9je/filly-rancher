@@ -657,7 +657,7 @@ func go() -> void:
 	# Back where you got on: they pull it up again on a rope.
 	var l: Vector3 = Vector3(CART.x + 2.4, 0, CART.y + 0.6)
 	ranch.call("_place_player", caves.call("at", l.x, l.z, 0.1), PI * 0.5)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	player.set_physics_process(true)
 	player.call("swallow_jump")
 	await ranch.call("_palace_fade_to", 0.0, 0.5)

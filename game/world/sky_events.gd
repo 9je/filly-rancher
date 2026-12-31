@@ -262,9 +262,9 @@ func _flop(derpy: Node3D, land: Vector3, facing: Vector3) -> void:
 	add_child(puff)
 	puff.global_position = land + Vector3.UP * 0.3
 	puff.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(puff.queue_free)
+	get_tree().create_timer(1.6, false).timeout.connect(puff.queue_free)
 	# A second, smaller bounce as she settles, for the joke.
-	get_tree().create_timer(0.7).timeout.connect(func() -> void:
+	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
 		if is_instance_valid(derpy):
 			RumpBounce.kick_on(derpy, 1.0))
 
@@ -396,9 +396,9 @@ func _rainboom_overhead(player: Node3D) -> void:
 	var dash := _flying_dash(a, b)
 	var trail := _trail()
 	_streak(dash, trail, a, b, 2.6)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	_ring(mid, fwd)
-	await get_tree().create_timer(3.2).timeout
+	await get_tree().create_timer(3.2, false).timeout
 	_wind_up(dash, trail)
 
 

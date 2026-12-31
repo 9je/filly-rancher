@@ -293,7 +293,7 @@ func _drops(at: Vector3, n: int, up: float) -> void:
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.6, false).timeout.connect(p.queue_free)
 
 
 # --- the bell and the gulls --------------------------------------------------------------------------

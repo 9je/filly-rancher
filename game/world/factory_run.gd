@@ -732,10 +732,10 @@ func _grand_spectrum(up: bool) -> void:
 			sound.call("play", &"sparkle" if up else &"ui_denied")
 		i += 1
 		if not skip_waits:
-			await get_tree().create_timer(0.45).timeout
+			await get_tree().create_timer(0.45, false).timeout
 	tone.set_target(0.85 if up else 0.0)
 	if not skip_waits:
-		await get_tree().create_timer(2.5).timeout
+		await get_tree().create_timer(2.5, false).timeout
 
 
 func _climax_done() -> void:

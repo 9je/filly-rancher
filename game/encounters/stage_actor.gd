@@ -222,7 +222,7 @@ func _speak_now(path: String, env: PackedFloat32Array, text: String, cin: Cinema
 	if cin != null:
 		cin.line(text, id)
 		cin.speaking = text
-		get_tree().create_timer(seconds + 0.35).timeout.connect(func() -> void:
+		get_tree().create_timer(seconds + 0.35, false).timeout.connect(func() -> void:
 			# Only her own line: a later one is not hers to clear.
 			if cin.speaking == text:
 				cin.speaking = ""

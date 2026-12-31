@@ -361,7 +361,7 @@ func _from_below(text: String) -> void:
 	add_child(at)
 	at.global_position = _floor(Vector2(SALT.x - 0.5, 1.5)) - Vector3(0, 0.75, 0)
 	Bark.pop(at, text, 2.2)
-	get_tree().create_timer(3.4).timeout.connect(at.queue_free)
+	get_tree().create_timer(3.4, false).timeout.connect(at.queue_free)
 
 
 ## Straight down where she stood.
@@ -469,6 +469,8 @@ func _secs(s: float, may_go := true) -> bool:
 	var t := 0.0
 	while t < s:
 		await get_tree().process_frame
+		if get_tree().paused:
+			continue
 		t += get_process_delta_time()
 		if not _here() or may_go and act == "contest" and Input.is_action_just_pressed(&"move_back"):
 			return false

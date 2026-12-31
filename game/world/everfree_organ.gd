@@ -665,7 +665,7 @@ func _known() -> void:
 		r_.call("glance", _r(0, 2.0, ORGAN_Z), 1.6)
 	if _here():
 		(func() -> void:
-			await get_tree().create_timer(3.0).timeout
+			await get_tree().create_timer(3.0, false).timeout
 			if _here() and state == HERS:
 				say(pinkie, "Now you! Hop on the keys!" if twist == PLAIN else "Keys? They like to dance!", 2.8)).call()
 
@@ -775,7 +775,7 @@ func _over() -> void:
 		ranch.call("_toast", "%d notes%s  +%d bits" % [notes, "  Best yet!" if best > 0 and notes > best else "", bits])
 	var all := _round >= ROUNDS.size()
 	(func() -> void:
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 		if state != REST:
 			return
 		if _here():
@@ -800,7 +800,7 @@ func _climb_out() -> void:
 	if bool(deep.get("inside")):
 		ranch.call("_place_player", deep.call("at", HATCH.x + 2.4, HATCH.y - 1.6, 0.1), PI * 0.75)
 	_shut()
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	await ranch.call("_palace_fade_to", 0.0, 0.5)
 	tale.set("_busy", false)
 
