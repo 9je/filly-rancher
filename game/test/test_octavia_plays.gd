@@ -98,7 +98,9 @@ func test_in_her_own_game() -> void:
 	g.player = player
 	add_child_autofree(g)
 	g.begin()
-	g._build()
+	for part: Callable in [g._build, g._build_score, g._build_light, g._build_row]:
+		part.call()
+	g._built = true
 	pony.visuals.global_basis = Basis.looking_at(g.dir, Vector3.UP)
 	pony.global_position = g.home
 	assert_not_null(g.playing_it)
@@ -133,7 +135,9 @@ func test_the_rules_of_her_game() -> void:
 	g.player = player
 	add_child_autofree(g)
 	g.begin()
-	g._build()
+	for part: Callable in [g._build, g._build_score, g._build_light, g._build_row]:
+		part.call()
+	g._built = true
 	g.found = true
 	g.st = &"play"
 	g.phase = &"play"
