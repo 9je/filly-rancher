@@ -101,10 +101,38 @@ static func you_dir(id: StringName) -> Vector3:
 	return Vector3(y.x, 0, y.y).normalized()
 
 
+## Its script read and made ready on a worker as you walk up (canon_scenes.gd _body_ahead): here it was 15 to 30 ms of the
+## film's first frame. Asked again till it is there; then it is kept.
+static var _asked := {}
+static var _script := {}
+
+
+static func _file(id: StringName) -> String:
+	return "res://encounters/scenes/%s.gd" % String(entry(id)["scene"])
+
+
+static func read_ahead(id: StringName) -> void:
+	const Reader := preload("res://systems/reader.gd")
+	if Reader.no_picture or _script.has(id) or not SCENES.has(id):
+		return
+	var file := _file(id)
+	if not _asked.has(id):
+		_asked[id] = Reader.ask(file) == OK
+	elif _asked[id] and Reader.status(file) == ResourceLoader.THREAD_LOAD_LOADED:
+		_script[id] = Reader.take(file)
+
+
+static func _script_of(id: StringName) -> GDScript:
+	if not _script.has(id):
+		# (Asked for and not taken yet: what is on its way is waited for, not read a second time.)
+		_script[id] = (preload("res://systems/reader.gd")).take(_file(id)) if _asked.get(id, false) else load(_file(id))
+	return _script[id]
+
+
 ## Play her scene where she stands. Returns when it is over (or skipped).
 static func play(id: StringName, ranch: Node, player: Node3D) -> void:
 	var e := entry(id)
-	var script := load("res://encounters/scenes/%s.gd" % String(e["scene"])) as GDScript
+	var script := _script_of(id)
 	var s: Vector2 = e["spot"]
 	if e.has("water"):
 		var w: Vector2 = e["water"]

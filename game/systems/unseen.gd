@@ -39,6 +39,8 @@ class Body:
 	var life: Node
 	## Her clips are somepony else's business (pony.gd).
 	var herd := false
+	## Who has her detail to mind (pony.gd _update_detail), if anypony.
+	var minder: Node
 	var springs: Array[Node] = []
 	var out := 0.0
 	var rests := false
@@ -93,11 +95,14 @@ func _meet() -> void:
 			continue
 		var up := body.get_parent()
 		var herd := false
+		var minder: Node = null
 		var yours := false
 		for i in 3:
 			if up == null:
 				break
 			herd = herd or up.has_method(&"show_full")
+			if minder == null and (up.has_method(&"_update_detail") or up.has_method(&"_update_far")):
+				minder = up
 			yours = yours or up.is_in_group(&"player") or up.has_method(&"get_magic_beam")
 			up = up.get_parent()
 		if yours:
@@ -109,6 +114,7 @@ func _meet() -> void:
 		b.root = body
 		b.sk = sks[0]
 		b.herd = herd
+		b.minder = minder
 		var aps := body.find_children("*", "AnimationPlayer", true, false)
 		b.anim = aps[0] if not aps.is_empty() else null
 		_all.append(b)
@@ -234,6 +240,9 @@ func _clip_back(b: Body) -> void:
 func _wake(b: Body, delta: float) -> void:
 	b.rests = false
 	b.out = 0.0
+	# (Her ink line goes by how far the lens is, looked at a few times a second: after a cut she stood without it for a frame.)
+	if is_instance_valid(b.minder) and b.minder.is_physics_processing():
+		b.minder.call(&"_update_detail" if b.herd else &"_update_far")
 	if b.clip_rests:
 		_clip_back(b)
 	if b.sk.modifier_callback_mode_process != Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL:

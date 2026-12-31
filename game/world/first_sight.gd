@@ -158,7 +158,7 @@ var _asked := ""
 
 
 func _read(id: String) -> bool:
-	if mode != null or DisplayServer.get_name() == "headless":
+	if mode != null or ReaderScript.no_picture:
 		return true
 	var path: String = MODES[id]
 	if _asked != path:

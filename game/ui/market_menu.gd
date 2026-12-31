@@ -985,7 +985,7 @@ func refresh() -> void:
 				StringName("gem_%d" % clampi(rarity, 0, 3)), "", &"gem")
 	else:
 		# (A row a frame, faster than they are dealt out: all of it at once, and its pictures, were 100 ms of two frames.)
-		_more = FIRST_CARDS if Engine.get_process_frames() - _deal <= 1 and DisplayServer.get_name() != "headless" else _catalogue.size()
+		_more = FIRST_CARDS if Engine.get_process_frames() - _deal <= 1 and not preload("res://systems/reader.gd").no_picture else _catalogue.size()
 		for i in range(mini(_more, _catalogue.size())):
 			_buy_row(i)
 	_fill_detail()
