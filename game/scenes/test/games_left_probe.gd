@@ -494,6 +494,7 @@ const FINE := {
 	"derpyhooves you": "the parcel on your back is bigger than you: the joke", "pokeypierce her": "the balloon he is after",
 	"cloudchaser her": "the ball of cloud, by the end as big as a house", "caramel look": "hens behind hens",
 	"caramel her": "round the coop's corner", "sunsetshimmer you": "a wood of mirrors", "sunsetshimmer look": "a wood of mirrors",
+	"rarity you out": "the picture is of her, whining",
 	"drwhooves her": "round the machine", "redheart her": "the bottle she holds up",
 }
 ## Even so, no longer than this (Vinyl's bot plays on for ever here).
