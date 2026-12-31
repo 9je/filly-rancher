@@ -87,7 +87,7 @@ func _wagon() -> void:
 func _board() -> void:
 	var b := put(&"vp_notice", g(WAGON.x + 1.9, WAGON.y + 2.6), 0.35, true, 1.1)
 	small(b)
-	letters(b, "PONY WANTED\nto pull. Quiet one.\nLast one was loud.", Vector3(0, 0.93, 0.052), 0.10, Color(0.24, 0.13, 0.10), 0.05)
+	letters(b, "PONY WANTED\nto pull. Quiet one.\nLast one was loud.", Vector3(0, 0.93, 0.052), 0.10, Color(0.24, 0.13, 0.10), 0.05, 0.0, 0.78)
 
 
 func _way_there() -> void:
