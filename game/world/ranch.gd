@@ -1943,7 +1943,8 @@ func _on_menu_closed() -> void:
 		if talk != null and people.is_talking():
 			# Back on screen; a conversation does not pause the world, so neither does this
 			# (checkpoint review: returning here left the ranch frozen after the talk ended).
-			talk.visible = true
+			# (Not over a film that began on top of it: that one gives it back at its end, cinematic.gd _show_layers.)
+			talk.visible = not Cinematic.is_playing()
 	get_tree().paused = false
 	_set_cursor_captured(true)
 	_set_hud_overlay(false)
@@ -13064,10 +13065,11 @@ func _clear_for_shot(body: Node3D, flank: Vector3, side: Vector3, lift: float) -
 	var lenses: Array[Vector3] = []
 	for stop: Array in BLOOM_STOPS:
 		lenses.append(flank + side * float(stop[0]) + Vector3.UP * (float(stop[1]) + lift))
-	var started := Time.get_ticks_msec()
+	# (The film's own time, not the wall's: under a pause menu the film stood still, and they came back into it.)
+	var gone_by := {"t": 0.0}
 	var tree := get_tree()
 	var watch := func() -> void:
-		var done := Time.get_ticks_msec() - started > int((BLOOM_SHOT_SECONDS + 0.3) * 1000.0)
+		var done := float(gone_by.t) > BLOOM_SHOT_SECONDS + 0.3
 		if not done:
 			for o: Node3D in _shot_candidates(body):
 				if o.visible and _in_shot(o, lenses, flank):
@@ -13080,8 +13082,11 @@ func _clear_for_shot(body: Node3D, flank: Vector3, side: Vector3, lift: float) -
 		gone.clear()
 	var holder := {"cb": Callable()}
 	holder["cb"] = func() -> void:
+		if Cinematic.held:
+			return
+		gone_by.t += tree.root.get_process_delta_time()
 		watch.call()
-		if Time.get_ticks_msec() - started > int((BLOOM_SHOT_SECONDS + 0.3) * 1000.0):
+		if float(gone_by.t) > BLOOM_SHOT_SECONDS + 0.3:
 			if tree.process_frame.is_connected(holder["cb"]):
 				tree.process_frame.disconnect(holder["cb"])
 	tree.process_frame.connect(holder["cb"])
@@ -14234,7 +14239,6 @@ func _out_of_shot(at: Vector3, r: float) -> Array:
 
 ## SPIKE'S BONG (world/spike_bong.gd): once, the first time she asks him after dark.
 func play_spike_bong() -> void:
-	_game_state.story.set_flag(SpikeBongScript.FLAG)
 	spike.staged = true
 	var c := spike.global_position
 	var fwd := spike.global_basis.z
@@ -14242,7 +14246,7 @@ func play_spike_bong() -> void:
 	var face := c + Vector3.UP * 0.6
 	# Bowed over the piece: his mouth on it is at about knee height to a pony.
 	var low := c + fwd * 0.3 + Vector3.UP * 0.38
-	var later := func(sec: float, f: Callable) -> void: get_tree().create_timer(sec).timeout.connect(f)
+	var later := func(sec: float, f: Callable) -> void: get_tree().create_timer(sec, false).timeout.connect(f)
 	# Nopony between him and the lens (owner 2026-12-24: "my character standing in front, blocking it").
 	var gone := _out_of_shot(c, 5.0)
 	await Cinematic.shared(get_tree()).play([
@@ -14280,8 +14284,10 @@ func play_spike_bong() -> void:
 			(n as Node3D).visible = true
 	spike.bong_away()
 	spike.staged = false
+	# Told once it has been seen: with the game quit in the middle of it, it never came again.
+	_game_state.story.set_flag(SpikeBongScript.FLAG)
 	# Red-eyed till he sleeps it off.
-	get_tree().create_timer(90.0).timeout.connect(func() -> void:
+	get_tree().create_timer(90.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(spike):
 			spike.red_eyes(false))
 var _spike_asks := 0
@@ -14291,7 +14297,7 @@ func ask_spike() -> bool:
 	if spike == null:
 		return false
 	var dark := _world != null and _world.phase() in [WorldStateScript.Phase.DUSK, WorldStateScript.Phase.NIGHT]
-	if SpikeBongScript.due(_game_state.story, dark) and not Cinematic.shared(get_tree()).playing:
+	if SpikeBongScript.due(_game_state.story, dark) and not spike.staged and not Cinematic.shared(get_tree()).playing:
 		play_spike_bong()
 		return true
 	spike.asked()

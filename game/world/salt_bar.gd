@@ -256,6 +256,8 @@ func _step_up() -> bool:
 		await get_tree().process_frame
 		if not _here():
 			return false
+		if get_tree().paused:
+			continue
 		var d := get_process_delta_time()
 		t += d
 		var gone := smoothstep(0.0, 1.0, minf(t / secs, 1.0)) * long
@@ -324,6 +326,9 @@ func _contest() -> void:
 		_t = 0.0
 		while _t < ROUND_SECS and how == "":
 			await get_tree().process_frame
+			# (The key back is the pause menu's own while it is up.)
+			if is_inside_tree() and get_tree().paused:
+				continue
 			if not _here() or Input.is_action_just_pressed(&"move_back"):
 				how = "left"
 			elif absf(lean) >= 1.0:
@@ -442,7 +447,7 @@ func _from_below(text: String) -> void:
 	add_child(at)
 	at.global_position = _floor(Vector2(SALT.x - 0.5, 1.5)) - Vector3(0, 0.75, 0)
 	Bark.pop(at, text, 2.2)
-	get_tree().create_timer(3.4).timeout.connect(at.queue_free)
+	get_tree().create_timer(3.4, false).timeout.connect(at.queue_free)
 
 
 ## Straight down where she stood.
@@ -557,6 +562,10 @@ func _secs(s: float, may_go := true) -> bool:
 	var t := 0.0
 	while t < s:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return false
+		if get_tree().paused:
+			continue
 		t += get_process_delta_time()
 		if not _here() or may_go and act == "contest" and Input.is_action_just_pressed(&"move_back"):
 			return false

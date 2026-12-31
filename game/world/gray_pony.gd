@@ -320,7 +320,7 @@ func _spawn(at: Vector2) -> void:
 	_paint()
 	# Her body is put together over a few frames.
 	for i in 12:
-		get_tree().create_timer(0.08 * i).timeout.connect(_paint)
+		get_tree().create_timer(0.08 * i, false).timeout.connect(_paint)
 
 
 ## Color up her to `_color` metres over her hooves.
@@ -404,7 +404,7 @@ func _meet() -> void:
 		return
 	_busy = true
 	_story().call("set_flag", "gray_seen")
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	var h := hollow()
 	var back := _at(TRAIL[-1])
 	var way := (h - back).normalized()
@@ -420,7 +420,7 @@ func _meet() -> void:
 		# The gray one in the row, and her past it; she looks up, and sees you.
 		{"from": low, "to": low + side * 0.3, "look": gap + Vector3(0, 0.35, 0), "look_to": her.global_position + Vector3(0, 1.1, 0),
 			"time": 3.6, "fov": 40.0, "call": func() -> void:
-				get_tree().create_timer(1.7).timeout.connect(func() -> void:
+				get_tree().create_timer(1.7, false).timeout.connect(func() -> void:
 					if her != null:
 						_face(player.global_position))},
 		{"from": wide + way * 1.3, "to": wide + way * 1.3, "look": h + Vector3(0, 0.8, 0), "look_to": _at(LOOKOUT) + Vector3(0, 0.8, 0),
@@ -630,7 +630,7 @@ func _bloom(hold: float) -> void:
 	her.call("play_action", &"hop") if hold > 2.0 else her.set(&"scene_pose", &"")
 	_sound(&"sparkle", her.global_position)
 	var tw := create_tween()
-	get_tree().create_timer(1.3).timeout.connect(func() -> void:
+	get_tree().create_timer(1.3, false).timeout.connect(func() -> void:
 		if her != null and is_instance_valid(her):
 			her.call("show_face", &"happy", hold + 2.0))
 	tw.tween_method(_set_color, 0.0, COLOR_H, 2.2).set_trans(Tween.TRANS_SINE)
@@ -640,7 +640,7 @@ func _bloom(hold: float) -> void:
 	add_child(p)
 	p.global_position = her.global_position + Vector3(0, 0.5, 0)
 	p.emitting = true
-	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.5, false).timeout.connect(p.queue_free)
 
 
 ## And away again, from her ears down: in small lights to the card, which shines while it drinks, and clicks shut.
@@ -704,7 +704,7 @@ static func _mote_paint(c: Color) -> StandardMaterial3D:
 
 
 func _says(words: String, after: float) -> void:
-	get_tree().create_timer(after).timeout.connect(func() -> void:
+	get_tree().create_timer(after, false).timeout.connect(func() -> void:
 		if her != null and is_instance_valid(her):
 			BarkScript.pop(her, words, 2.6))
 

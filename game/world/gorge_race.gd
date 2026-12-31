@@ -466,9 +466,13 @@ func start() -> void:
 		_pop(_big)
 		snd("tick", player.global_position, 0.0)
 		var hold := player.global_position
-		var till := Time.get_ticks_msec() + 700
-		while Time.get_ticks_msec() < till:
+		var left := 0.7
+		while left > 0.0:
 			await get_tree().physics_frame
+			# (Paused at "2", it had begun without her.)
+			if get_tree().paused:
+				continue
+			left -= get_physics_process_delta_time()
 			if on != 1 or not is_instance_valid(root):
 				return
 			if player.global_position.distance_to(hold) > 0.35:

@@ -1152,7 +1152,7 @@ func _fall(l: Vector3) -> void:
 	player.velocity = Vector3.ZERO
 	var to: Vector3 = caves.call("at", _safe.x, _safe.z, 0.1)
 	ranch.call("_place_player", to, -PI * 0.5)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	player.set_physics_process(true)
 	await ranch.call("_palace_fade_to", 0.0, 0.4)
 	_busy = false
@@ -1212,7 +1212,7 @@ func _ride(far_in: bool) -> void:
 	else:
 		caves.call("step_in", false)
 		ranch.call("_place_player", _out(0.0, -3.0, 0.1), PI * 0.5)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	player.set_physics_process(true)
 	await ranch.call("_palace_fade_to", 0.0, 0.5)
 	_busy = false

@@ -192,6 +192,51 @@ func test_whoever_you_come_up_to_is_there() -> void:
 	StageActor.one_each(get_tree(), Vector3.ZERO, false)
 
 
+## Apple Bloom by her wagon and Apple Bloom on the green, 90 m apart and you between them (the watch, 2026-12-31): one of her, the one
+## you are nearer to, and she never goes from in front of you for a story's sake.
+func test_one_of_her_from_wherever_you_look() -> void:
+	var wild := Penned.new()
+	wild.data_.id = &"applebloom"
+	add_child_autofree(wild)
+	wild.position.x = 90.0
+	var crew := _actor(&"applebloom", 0)
+	crew.add_to_group(StageActor.THE_ONE)
+	StageActor.one_each(get_tree(), Vector3(30, 0, 0), false)
+	assert_true(crew.body.visible)
+	assert_false(wild.visible, "nor on the green")
+	StageActor.one_each(get_tree(), Vector3(65, 0, 0), false)
+	assert_true(wild.visible, "you have come up to her")
+	assert_false(crew.body.visible)
+	StageActor.one_each(get_tree(), Vector3(-60, 0, 0), false)
+	assert_true(crew.body.visible)
+	assert_true(wild.visible, "too far off to be seen")
+	assert_true(StageActor.about(get_tree(), &"applebloom", Vector3.ZERO), "and her seat in the stands is empty")
+	assert_false(StageActor.about(get_tree(), &"lyra", Vector3.ZERO))
+	crew.free()
+
+
+## At her own story she is the one, wherever the camera goes: Dash on her rope, and the Dash of the cloud lift beside her.
+class Tale extends Node3D:
+	var state := 1
+	var her: StageActor
+
+
+func test_the_one_whose_story_you_are_at_keeps_her_body() -> void:
+	var tale: Tale = add_child_autofree(Tale.new())
+	var lift := _actor(&"rainbowdash", 0)
+	tale.her = _actor(&"rainbowdash", 12)
+	tale.her.reparent(tale)
+	tale.state = 3
+	for x: float in [12.0, 1.0, -5.0]:
+		StageActor.one_each(get_tree(), Vector3(x, 0, 0), false)
+		assert_true(tale.her.body.visible, "from %d" % int(x))
+		assert_false(lift.body.visible)
+	tale.state = 1
+	StageActor.one_each(get_tree(), Vector3(1, 0, 0), false)
+	assert_true(lift.body.visible, "not begun: whoever you are nearer to")
+	lift.free()
+
+
 ## The one behind you is the one you see; in a film the story's own is.
 func test_the_one_you_lead_home_is_the_one() -> void:
 	var hers := Penned.new()

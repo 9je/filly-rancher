@@ -493,7 +493,7 @@ func _land(i: int, me: Vector2) -> void:
 		var g: Node3D = (crowd.get("who") as Array)[f[2]]
 		Folk.gone(g.get_child(0), Folk.GUESTS[f[2]][0])
 		Crowd.clip(g, &"sit", 0.05)
-		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(g) and g.visible:
 				Bark.pop(g, ["I'm fine. Is it on me?", "Lovely. Just lovely.", "Who turned the color off?"][i % 3], 2.6))
 	if strip(f[0], f[1]).has_point(me):

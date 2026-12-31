@@ -311,7 +311,7 @@ func after(s: float, f: Callable) -> void:
 
 
 func secs(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout
 
 
 var _dipped := false

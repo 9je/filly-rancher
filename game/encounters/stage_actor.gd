@@ -12,8 +12,46 @@ const CAST := &"scene_cast"
 const PlacedScript := preload("res://systems/placed.gd")
 
 
+const SolidScript := preload("res://encounters/actor_solid.gd")
+## Off the ground by this much she takes no room on it.
+const UP_THERE := 1.2
+
+
 func _enter_tree() -> void:
 	add_to_group(CAST)
+	BodySpace.join(self)
+	if _solid == null:
+		_solid = SolidScript.new()
+		add_child(_solid, false, INTERNAL_MODE_BACK)
+
+
+func _exit_tree() -> void:
+	BodySpace.leave(self)
+
+
+var _solid: Node3D = null
+
+
+## The room she takes: the herd goes round her, and she is never slid off her mark (weight 0). None while she is out of
+## the picture, up in the air, or with somepony she is meant to touch.
+func body_footprint() -> Dictionary:
+	if body == null or not is_instance_valid(body) or not body.is_visible_in_tree() or has_meta(&"meant_to_touch"):
+		return {}
+	var at := global_position
+	if Pony.ground_height.is_valid():
+		if at.distance_squared_to(_floor_at) > 0.04:
+			_floor_at = at
+			_floor_y = float(Pony.ground_height.call(at.x, at.z))
+		if at.y - _floor_y > UP_THERE:
+			return {}
+	var s := absf(global_basis.get_scale().x)
+	var on := global_basis.z * Vector3(1, 0, 1)
+	return {"at": Vector3(at.x, 0.0, at.z), "y": at.y, "heading": on.normalized() if on.length_squared() > 1e-6 else Vector3.FORWARD,
+		"half": BodySpace.HALF * s, "radius": BodySpace.RADIUS * s, "weight": 0.0, "id": get_instance_id()}
+
+
+var _floor_at := Vector3.INF
+var _floor_y := 0.0
 
 var id: StringName
 var body: Node3D
@@ -222,7 +260,7 @@ func _speak_now(path: String, env: PackedFloat32Array, text: String, cin: Cinema
 	if cin != null:
 		cin.line(text, id)
 		cin.speaking = text
-		get_tree().create_timer(seconds + 0.35).timeout.connect(func() -> void:
+		get_tree().create_timer(seconds + 0.35, false).timeout.connect(func() -> void:
 			# Only her own line: a later one is not hers to clear.
 			if cin.speaking == text:
 				cin.speaking = ""
@@ -410,6 +448,9 @@ static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
 ## times a second, round the camera, one of the two goes (_goes_first), and is back as soon as the other is gone.
 const NEAR_US := 80.0
 const BOTH_IN := 60.0
+## Farther apart than BOTH_IN and both still to be seen from where you are (Apple Bloom by her wagon and Apple Bloom on the green, 84 m): the
+## nearer one is the one, whoever she is, so that nopony goes from in front of you.
+const BOTH_SEEN := 2.0 * NEAR_US
 const LOOK_EVERY := 0.25
 ## She is meant to be seen twice: in a mirror (world/caves_story.gd). Or she is somepony else, painted on a body of
 ## that name (systems/pony_paint.gd says so).
@@ -434,7 +475,8 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 		var by: Variant = _doubles[i][1]
 		if is_instance_valid(gone):
 			if is_instance_valid(by) and not (by as Node).is_queued_for_deletion() and ((by as Node3D).is_visible_in_tree() or at_her_game(by)) \
-					and (by as Node3D).global_position.distance_to((gone as Node3D).global_position) < BOTH_IN * 1.2 \
+					and (by as Node3D).global_position.distance_to((gone as Node3D).global_position) < BOTH_SEEN * 1.2 \
+					and (gone as Node3D).global_position.distance_to(eye) < NEAR_US * 1.2 \
 					and not (playing and by is Pony) and not _goes_first(gone, by, eye, CLOSER):
 				continue
 			if gone is StageActor:
@@ -449,7 +491,7 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 		all.sort_custom(func(a: StageActor, b: StageActor) -> bool: return _goes_first(a, b, eye, 1.0))
 		# (Whoever has been put away for another says nothing here: she is not the one.)
 		for i in range(1, all.size()):
-			if (all[i] as Node3D).global_position.distance_to((all[0] as Node3D).global_position) < BOTH_IN and not _is_away(all[0]):
+			if (all[i] as Node3D).global_position.distance_to((all[0] as Node3D).global_position) < BOTH_SEEN and not _is_away(all[0]):
 				_out_of_the_way(all[i], all[0])
 	for n: Node in tree.get_nodes_in_group(&"pony_body"):
 		var p := n as Pony
@@ -458,7 +500,7 @@ static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
 			continue
 		var all: Array = here.get(StringName(p.get_data().id), [])
 		for a: StageActor in all:
-			if p.global_position.distance_to(a.global_position) > BOTH_IN:
+			if p.global_position.distance_squared_to(eye) > NEAR_US * NEAR_US:
 				continue
 			if _goes_first(p, a, eye, 1.0):
 				if not playing:
@@ -474,7 +516,7 @@ const CLOSER := 0.8
 static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
 	var x := _rank(a)
 	var y := _rank(b)
-	if x != y:
+	if x != y and (maxi(x, y) == 3 or a.global_position.distance_to(b.global_position) < BOTH_IN):
 		return x > y
 	return a.global_position.distance_to(eye) < b.global_position.distance_to(eye) * by
 
@@ -482,7 +524,20 @@ static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
 static func _rank(n: Node3D) -> int:
 	if n is Pony:
 		return 3 if (n as Pony).at_your_heels() or at_her_game(n) else 1 if (n as Pony).scene_hold else 0
-	return 2 if n.is_in_group(THE_ONE) else 1
+	return 2 if n.is_in_group(THE_ONE) or _in_her_story(n) else 1
+
+
+## You are at her own story, and it is hers you see. (Dash on her rope at the kite lost her body to the Dash who minds the cloud lift 12 m on,
+## as soon as the camera was nearer to that one: the watch, 2026-12-31.) Every story has its `her`, and a `state` past 1, waiting.
+static func _in_her_story(a: Node3D) -> bool:
+	var n := a.get_parent()
+	for i in 3:
+		if n == null:
+			return false
+		if "her" in n and "state" in n:
+			return n.get("her") is Node3D and is_same(n.get("her"), a) and n.get("state") is int and int(n.get("state")) > 1
+		n = n.get_parent()
+	return false
 
 
 static func _is_away(who: Node3D) -> bool:
@@ -505,6 +560,14 @@ static func _out_of_the_way(who: Node3D, by: Node3D) -> void:
 func _show_body(on: bool) -> void:
 	if body != null and is_instance_valid(body):
 		body.visible = on
+
+
+## Is she about herself, in the flesh, near `at`? Then a picture of her there (a seat in the stands) is one too many.
+static func about(tree: SceneTree, pony_id: StringName, at: Vector3, within := BOTH_SEEN) -> bool:
+	return tree.get_nodes_in_group(&"pony_body").any(func(n: Node) -> bool:
+		var p := n as Pony
+		return p != null and p.is_visible_in_tree() and not p.is_stock() and p.get_data() != null and StringName(p.get_data().id) == pony_id \
+			and p.global_position.distance_to(at) < within)
 
 
 ## Whose body this is a piece of: the pony (or Spike), or null for a piece of the world.

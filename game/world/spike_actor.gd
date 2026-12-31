@@ -355,7 +355,7 @@ func letter_arrived() -> void:
 	if real:
 		pm.direction = Vector3(0, 0.6, 1)
 	fire.emitting = true
-	get_tree().create_timer(2.2).timeout.connect(fire.queue_free)
+	get_tree().create_timer(2.2, false).timeout.connect(fire.queue_free)
 
 
 # --- the bong (world/spike_bong.gd) ------------------------------------------------------------
@@ -444,7 +444,7 @@ func _dust(at: Vector3) -> void:
 	add_child(poof)
 	poof.position = at + Vector3(0, 0.03, 0)
 	poof.emitting = true
-	get_tree().create_timer(1.0).timeout.connect(poof.queue_free)
+	get_tree().create_timer(1.0, false).timeout.connect(poof.queue_free)
 
 
 ## His lips in his own space, from the Head bone (falls back to the standing pose's).
@@ -588,7 +588,7 @@ func exhale(amount: int = 60) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = global_transform * SpikeBong.LIPS
 	p.emitting = true
-	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.5, false).timeout.connect(p.queue_free)
 
 
 func red_eyes(on: bool) -> void:

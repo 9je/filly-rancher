@@ -237,7 +237,7 @@ static var _talker: StringName = &""
 
 static func talks(tree: SceneTree, id: StringName, secs: float) -> void:
 	if tree != null and secs + BREATH > talk_left():
-		_floor = tree.create_timer(secs + BREATH)
+		_floor = tree.create_timer(secs + BREATH, tree.paused)
 		_talker = id
 
 
@@ -387,6 +387,9 @@ static func narrate(host: Node, id: StringName, text: String) -> String:
 	var v := AudioStreamPlayer.new()
 	v.stream = load(path) as AudioStream
 	v.bus = &"Voice"
+	# (The film's own layer runs through a pause, and her line ran on with it under the pause menu. One that began over a menu that holds
+	# the world still goes on through that.)
+	v.process_mode = Node.PROCESS_MODE_ALWAYS if host.get_tree().paused else Node.PROCESS_MODE_PAUSABLE
 	host.add_child(v)
 	v.play()
 	v.finished.connect(v.queue_free)
