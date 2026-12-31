@@ -5,7 +5,7 @@ extends Node3D
 ## A PEN YOU HAVE SENT SOMEPONY FROM: those asleep in it say the same thing, both of them, in the same breath.
 
 const Bark := preload("res://ui/bark.gd")
-const REST := Vector2(8.0, 13.0)
+const REST := Vector2(6.0, 10.0)
 const NEAR := 34.0
 ## [when, which of them, words ("" for none), face, clip]
 const AWAKE: Array[Array] = [
