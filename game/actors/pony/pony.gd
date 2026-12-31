@@ -2356,6 +2356,8 @@ func _facing_direction(desired: Vector3) -> Vector3:
 		var watch := _follow_watch.global_position - global_position
 		watch.y = 0.0
 		return watch if watch.length() > 1.2 else Vector3.ZERO
+	if Engine.get_physics_frames() - _turned_at <= TURNED_TICKS:
+		return Vector3.ZERO
 	if trust_engaged and state == State.IDLE and _player != null and is_instance_valid(_player):
 		# Being won over, she keeps an eye on you: the read is in her face.
 		var eye := _player.global_position - global_position
@@ -2380,6 +2382,13 @@ func face(direction: Vector3) -> void:
 		return
 	_visual_yaw = atan2(-direction.x, -direction.z)
 	visuals.rotation.y = _visual_yaw
+	_turned_at = Engine.get_physics_frames()
+
+
+## WHO TURNS HER HAS THE SAY while they go on doing it. Nurse Redheart's game turned her to the patient every frame and she turned
+## herself back to you every tick: to and fro without end (the watch, days 2 and 9, 2026-12-31; "ponies shaking back and forth").
+var _turned_at := -1000
+const TURNED_TICKS := 6
 
 
 ## Whether her last turn was held by BodySpace.turn_allowed (a neighbour in the way).

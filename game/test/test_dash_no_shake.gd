@@ -106,3 +106,37 @@ func test_her_place_in_the_line_is_taken() -> void:
 	gut.p("LINE %s" % [worst])
 	for k: String in worst:
 		assert_lt(int(worst[k]), Rule.SHAKES, "her place %s from you: %d times to and fro" % [k, worst[k]])
+
+
+## Nurse Redheart, 2026-12-31 (days 2 and 9): her game turned her to the patient every frame, and she turned herself to you every tick.
+func test_turned_by_her_game_she_does_not_turn_back() -> void:
+	_floor()
+	var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	you.add_to_group(&"player")
+	add_child_autofree(you)
+	you.global_position = Vector3(4, 0.05, 0)
+	var p: Pony = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+	p.setup(load("res://data/ponies/redheart.tres"))
+	add_child_autofree(p)
+	p.position = Vector3(0, 0.05, 0)
+	p.scene_hold = true
+	# (Won over from the start: else she bolts from you, and this is of one who stands.)
+	p.trust_engaged = true
+	await wait_physics_frames(5)
+	p.set(&"_player", you)
+	var r := Rule.new()
+	var w := {}
+	var most := 0
+	for i in 180:
+		p.face(Vector3(-1, 0, 2))
+		r.set("_t", i / 60.0)
+		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.006, true))
+		await wait_physics_frames(1)
+		r.set("_t", (i + 0.5) / 60.0)
+		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.006, true))
+	gut.p("REDHEART %d" % most)
+	assert_eq(p.state, Pony.State.IDLE, "she stands")
+	assert_lt(most, Rule.SHAKES, "to and fro %d times" % most)
+	await wait_physics_frames(150)
+	var to_you := absf(angle_difference(p.visuals.rotation.y, atan2(-4.0, 0.0)))
+	assert_lt(to_you, 0.2, "left to herself again she keeps an eye on you")
