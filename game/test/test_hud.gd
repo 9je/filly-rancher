@@ -792,3 +792,17 @@ func test_the_dawn_and_dusk_calls() -> void:
 	assert_eq(ranch.quota_call({"quota": 90, "delivered": 60}, true), "30 color short. At dawn they take a pony.")
 	assert_eq(ranch.quota_call({"quota": 90, "delivered": 90}, true), "")
 	assert_eq(ranch.quota_call({"quota": 0, "delivered": 0}, false), "")
+
+
+## In a pony's game only what the game asks for is on the screen (round 3 of the strangers, 2026-12-31), and all of it comes back.
+func test_in_a_ponys_game_the_bag_and_the_first_tasks_stand_aside() -> void:
+	_hud.set("in_game", true)
+	await wait_seconds(0.4)
+	assert_eq((_hud.get_node(^"Bag") as CanvasItem).modulate.a, 0.0)
+	assert_eq((_hud.get_node(^"Tasks") as CanvasItem).modulate.a, 0.0)
+	_hud.set("in_game", false)
+	_hud.set("in_game", true)
+	_hud.set("in_game", false)
+	await wait_seconds(0.4)
+	assert_eq((_hud.get_node(^"Bag") as CanvasItem).modulate.a, 1.0, "back, however often it changed")
+	assert_eq((_hud.get_node(^"Tasks") as CanvasItem).modulate.a, 1.0)

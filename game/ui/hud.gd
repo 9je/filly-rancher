@@ -772,6 +772,8 @@ func corner_rects() -> Array[Rect2]:
 
 ## YOU ARE IN A PONY'S GAME (ranch.gd _show_task): E has one place, low in the middle, not wherever there was room round your own
 ## pony ("E Push" hung in the grass behind her tail), and nopony's card is read out ("Marble Pie, loves hay"). Strangers, 2026-12-31.
+const NOT_IN_A_GAME: Array[NodePath] = [^"Bag", ^"BagCard", ^"Tasks", ^"TasksCard", ^"Compass"]
+var _aside: Tween
 var in_game := false:
 	set(on):
 		if on == in_game:
@@ -780,6 +782,15 @@ var in_game := false:
 		_prompt_spot = -1
 		if on:
 			set_target_info("")
+		# Nor is there a bag, a pantry, a compass or the first tasks then: nothing in her game asks for them, and of all that was on the
+		# screen they were what no stranger could explain (round 3, all 42 games).
+		if _aside != null and _aside.is_valid():
+			_aside.kill()
+		_aside = create_tween().set_parallel(true)
+		for n: NodePath in NOT_IN_A_GAME:
+			var c := get_node_or_null(n) as CanvasItem
+			if c != null:
+				_aside.tween_property(c, ^"modulate:a", 0.0 if on else 1.0, 0.25)
 
 
 func toast_rect() -> Rect2:
