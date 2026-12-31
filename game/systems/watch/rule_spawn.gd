@@ -189,7 +189,7 @@ class Look:
 		_ball.shape = sh
 		_ball.collision_mask = CollisionLayers.TERRAIN | CollisionLayers.PROPS | CollisionLayers.PONY
 		_ball.exclude = _own
-		var lane: Variant = g.get(&"_lane")
+		var lane: Variant = g.get(&"_lane_is")
 		if whole and lane is Array and lane.size() == 4:
 			# (A straight game needs its lane, and room to walk back beside it, and no round field.)
 			_straight = true

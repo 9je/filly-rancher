@@ -50,7 +50,7 @@ func look(dt: float) -> void:
 		_e(people, t, at, you, dt, cam)
 		_in_the_way(at, you, cam)
 		if not bool((people as Object).call("is_talking")):
-			_at_a_game(at)
+			_at_a_game(t, at)
 	_was = at if shown else Vector3.INF
 	_you_was = you
 	_shown = shown
@@ -158,7 +158,7 @@ func _in_the_way(at: Vector3, you: Vector3, cam: Camera3D) -> void:
 			return
 
 
-func _at_a_game(at: Vector3) -> void:
+func _at_a_game(t: Node3D, at: Vector3) -> void:
 	var g := game_on(ranch, player)
 	if g == null or StringName(g.get(&"phase")) != &"play" or bool(g.get(&"won")):
 		return
@@ -168,7 +168,7 @@ func _at_a_game(at: Vector3) -> void:
 	var r := float(g.call("arena_size"))
 	if r > 0.0 and flat(at, mid) < r and absf(at.y - mid.y) < 6.0:
 		watch.bad(self, "Tumble on the ground of a game", at, {"game": String((g.get_script() as Script).resource_path.get_file().get_basename()),
-			"off_middle": snappedf(flat(at, mid), 0.1), "ground": r}, 1.5)
+			"off_middle": snappedf(flat(at, mid), 0.1), "ground": snappedf(r, 0.1), "mode": t.get(&"mode"), "to_go": (t.get(&"walk_route") as Array).size() if t.get(&"walk_route") is Array else 0}, 1.5)
 
 
 ## The pony's game you are in, or null.

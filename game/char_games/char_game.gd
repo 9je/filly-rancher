@@ -2336,12 +2336,12 @@ func clear_lane(first: Vector3, back: float, ahead: float) -> Array:
 	var lane := _clearest_lane(first, back, ahead)
 	# (That is where her game is, for whoever keeps off it or looks it over.)
 	_arena_c = lane[0]
-	_lane = [lane[0], lane[1], back, ahead]
+	_lane_is = [lane[0], lane[1], back, ahead]
 	return lane
 
 
 ## [middle, heading, metres behind, metres ahead] of a straight game, or [].
-var _lane: Array = []
+var _lane_is: Array = []
 
 
 func _clearest_lane(first: Vector3, back: float, ahead: float) -> Array:
