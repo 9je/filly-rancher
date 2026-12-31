@@ -250,3 +250,11 @@ func test_what_was_won_is_kept_and_the_scene_comes_again() -> void:
 	assert_false(t.is_unseen("a"))
 	assert_true(t.is_unseen("b"))
 	assert_false(Story.new().is_unseen("a"), "an old save plays nothing again")
+
+
+## The light at the mail wall is shown to who has come to it, after a pause: it came 23 m off in the middle of a run, 0.07 s after the late cart
+## had driven away (the watch, day 10).
+func test_the_mail_wall_waits_for_her() -> void:
+	assert_lt(float((load("res://world/sight_broke_in.gd") as GDScript).get_script_constant_map().COME), 15.0)
+	assert_string_contains(_body("sight_broke_in", "func _comes_to_it("), '"by_itself"')
+	assert_string_contains(_body("sight_broke_in", "func use("), '"scene_seen", SHOWN')

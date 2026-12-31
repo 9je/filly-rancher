@@ -128,7 +128,7 @@ func door() -> Transform3D:
 ## Something is kicking at the mail wall, and the card says there is a light. It is shown when you have come to it: till 2026-12-31 the lens
 ## went across the valley for it, from wherever you were running (the watch, day 9).
 const SHOWN := "broke_in"
-const COME := 24.0
+const COME := 14.0
 func _first_night() -> void:
 	fs.begin_way(Ways.BROKE_IN)
 	fs._story().call("scene_begins", SHOWN)
@@ -136,8 +136,9 @@ func _first_night() -> void:
 
 
 func _comes_to_it() -> bool:
+	# (by_itself: the wall is a story's ground, and there the pause is waived. 0.07 s after the late cart it began, 2026-12-31.)
 	return fs.step == fs.AJAR and _out != null and fs.idle() and player.is_on_floor() and bool(fs._story().call("is_unseen", SHOWN)) \
-		and player.global_position.distance_to(_marker.global_position) < COME
+		and player.global_position.distance_to(_marker.global_position) < COME and bool(ranch.call("by_itself"))
 
 
 func _shown() -> void:
@@ -224,6 +225,7 @@ func offer(p: Vector3) -> String:
 
 
 func use(what: String) -> void:
+	fs._story().call("scene_seen", SHOWN)
 	if what == "go in":
 		_in_you_go()
 	else:
