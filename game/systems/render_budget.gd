@@ -59,6 +59,8 @@ func _apply(g: GeometryInstance3D) -> void:
 
 
 func _ready() -> void:
+	# (After whoever moves the lens: _process.)
+	process_priority = 990
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
@@ -151,6 +153,10 @@ const FullDetail := preload("res://systems/settings.gd")
 var _folk_in := 0.0
 var _was_film := false
 var _line_ends := 0.0
+## Where the lens was a frame ago. Past CUT in one frame it is a cut, and everypony is looked at now: Dash and Derpy stood
+## without their ink line in the first picture after one.
+const CUT := 6.0
+var _lens_at := Vector3.INF
 ## A StageActor's id -> what she wore: [surfaces for ToonStyler.wear_outline, {mesh: its cast_shadow}].
 var _plain_folk := {}
 
@@ -158,6 +164,11 @@ var _plain_folk := {}
 func _process(delta: float) -> void:
 	_folk_in -= delta
 	var film: bool = Cinematic.is_playing()
+	var lens := get_viewport().get_camera_3d()
+	if lens != null:
+		if not _lens_at.is_finite() or _lens_at.distance_squared_to(lens.global_position) > CUT * CUT:
+			_folk_in = 0.0
+		_lens_at = lens.global_position
 	if preload("res://systems/reader.gd").no_picture or (_folk_in > 0.0 and film == _was_film):
 		return
 	_folk_in = FOLK_EVERY
