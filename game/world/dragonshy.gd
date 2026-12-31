@@ -318,6 +318,11 @@ func roof() -> Vector3:
 	var back := ranch.find_child("SunnyBack", true, false) as Node3D if ranch != null else null
 	if back == null:
 		return _g(Vector2(-86, 8), 6.0)
+	# (The stovepipe over the door with the sun.)
+	for n: MeshInstance3D in ranch.find_children("Pipe", "MeshInstance3D", true, false):
+		var box := n.global_transform * n.get_aabb()
+		if box.get_center().distance_to(back.global_position) < 16.0:
+			return Vector3(box.get_center().x, box.end.y + 0.2, box.get_center().z)
 	var p := back.global_transform * Vector3(3.4, 0, 4.1)
 	return Vector3(p.x, _g(Vector2(p.x, p.z)).y + 8.2, p.z)
 
@@ -713,7 +718,7 @@ func _he_goes() -> Array:
 			_later(0.7, func() -> void: dp.snd("flap", DragonPlay.h(0, 6, 9), -2.0))
 			_later(1.0, func() -> void: SceneSound.play(ranch, &"acres_tune", -9.0))),
 		# From below: all of him, over all of the town.
-		_wide(up + Vector3(2.4, 1.3, 9.0), up + Vector3(2.2, 1.5, 8.2), up + Vector3(-4, 13.0, -14), 5.4, 74.0, func() -> void:
+		_wide(up + Vector3(2.2, 1.4, 7.7), up + Vector3(2.1, 1.5, 7.1), up + Vector3(-4, 13.0, -14), 5.4, 74.0, func() -> void:
 			_crowd(up + Vector3(0, 0, 9))
 			_flies(up)),
 		_wide(up + Vector3(1.0, 1.5, 5.6), up + Vector3(0.7, 1.45, 4.7), up + Vector3(0, 1.15, 0), 3.2, 46.0, func() -> void:
@@ -721,7 +726,7 @@ func _he_goes() -> Array:
 			_all_round()
 			line(lead, "You DID it!" if shy != null else "He's GONE!")),
 		# One line of it still stands. She is the only one who looks that way.
-		{"time": 4.8, "fov": 40.0, "sets": false, "as_framed": true, "dof_amount": 0.0, "from": up, "look": up, "setup": func() -> Dictionary:
+		{"time": 4.8, "fov": 48.0, "sets": false, "as_framed": true, "dof_amount": 0.0, "from": up, "look": up, "setup": func() -> Dictionary:
 				thin_smoke()
 				for k in 30:
 					_line_n.puff(top + Vector3(0, k * 0.55, 0), Vector3(0, 2.0, 0), 0.5, 11.0 - k * 0.2, 3.2)
@@ -735,7 +740,7 @@ func _he_goes() -> Array:
 					player.visible = true
 					_stand_player(at + side * 0.9, at + way * 9.0)
 				var from := at - way * 5.6 + side * 0.2 + Vector3(0, 1.0, 0)
-				return {"from": from, "to": from + way * 1.1, "look": Vector3(top.x, top.y + 1.0, top.z) + side * 1.0},
+				return {"from": from, "to": from + way * 1.1, "look": Vector3(top.x, top.y - 0.6, top.z) + side * 1.0},
 			"call": func() -> void: _cin().line("")},
 	]
 

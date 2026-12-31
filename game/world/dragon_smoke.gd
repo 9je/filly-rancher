@@ -38,6 +38,8 @@ static func ball() -> SphereMesh:
 func _start(many: int) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material_override = look()
+	# (systems/render_budget.gd counts from the middle of a node, and this one's is not where its puffs are: he had no smoke at all.)
+	set_meta(&"budget_skip", true)
 	# (Each puff is set anew every drawn frame: between two ticks of the clock there is nothing to make up, and it drew none of them.)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var m := MultiMesh.new()

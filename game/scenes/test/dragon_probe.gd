@@ -68,6 +68,10 @@ func _run() -> void:
 		print("DRAGON light without: sun %.2f fill %.2f" % [sky.get("_sun").light_energy, sky.get("_environment").ambient_light_energy])
 		quit(0)
 		return
+	if arg("stills") != "":
+		await stills()
+		quit(0)
+		return
 	go_to(spot, Vector2(3, 8))
 	t = 0.0
 	while not Cinematic.is_playing() and t < 25.0:
@@ -99,6 +103,42 @@ func _run() -> void:
 		await wait(3.0)
 	print("DRAGON_DONE")
 	quit(0)
+
+
+## The edge, his sleep, his breath and the end; nothing between.
+func stills() -> void:
+	s.set("state", s.BUSY)
+	s.set_process(true)
+	var shots: Array = [p.shot_of(p.start_way, 48.0), p.shot_of(p.start_snore, 56.0), p.shot_of(p.start_fight, 66.0)]
+	shots.append_array(s.call("_he_goes"))
+	s.call("_film", shots)
+	await frame()
+	var before := -1
+	var since := 0.0
+	var t := 0.0
+	print("DRAGON the line stands at %s" % s.call("roof"))
+	while Cinematic.is_playing() and t < 90.0:
+		await frame()
+		t += root.get_process_delta_time()
+		since += root.get_process_delta_time()
+		var now: int = p.get("part") if not bool(p.get("over")) else 0
+		if now != before:
+			before = now
+			since = 0.0
+			print("DRAGON %5.1f  part %s" % [t, NAMES[now]])
+		match now:
+			1:
+				if int(p.get("stage")) == 0:
+					_to(Vector2(30, 0.2))
+				else:
+					let_go()
+				if int(p.get("stage")) == 2:
+					p.call("_over")
+			2, 3:
+				let_go()
+				if since > (7.0 if now == 2 else 11.0):
+					p.call("_over")
+	print("DRAGON_DONE")
 
 
 func big_film() -> void:

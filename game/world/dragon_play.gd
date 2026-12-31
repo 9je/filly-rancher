@@ -484,11 +484,11 @@ func _way_up(delta: float) -> void:
 				_next()
 				_line_of(pal, "It's... it's a long way down.")
 		1:
-			# From right above: it goes down for ever.
+			# From over there, and above: how far down it goes, and who has to look at it.
 			_pal_to(Vector2(GAP - 0.9, 0.5), delta)
 			_to_you(Vector2(GAP - 2.8, -0.7), delta)
-			from = Vector3(GAP + 0.9 - _p.x, 7.6, 2.4)
-			to = Vector3(GAP + 0.5 - _p.x, -3.0, 0.7)
+			from = Vector3(GAP + 3.1 - _p.x, 4.4, 2.3)
+			to = Vector3(GAP - 0.5 - _p.x, -0.4, 0.6)
 			if _s_t > 2.8:
 				_line("")
 				_next()
