@@ -3,10 +3,15 @@ extends Node3D
 ## under what hangs low, hooves up over the top. Then the lights stutter, a switch falls the wrong way, and it goes where no
 ## ride should: through the brothers' show, through a room behind the rooms, once round the hall and out of the front doors.
 ##
+## The last night it runs backwards, so you see what is behind you: Gladmane, in the next car, and he wants his box back.
+## He throws what he has with him: horseshoes (lean away) and what was in the till (lean in, and it is yours). You duck
+## under the signs. He is standing up, talking. He goes left, where it always goes left now.
+##
 ## One film from end to end (systems/cinematic.gd), so it can be skipped like any other; the lens is ours while it is on.
 
 const GameProps := preload("res://world/game_props.gd")
 const KeysScript := preload("res://world/vegas_keys.gd")
+const Folk := preload("res://world/gala_folk.gd")
 const TrackScript := preload("res://world/vegas_track.gd")
 
 const TOP := 57.0
@@ -46,6 +51,15 @@ var _hum: AudioStreamPlayer
 var _told := {}
 var _photo: SubViewport
 var _shown := {}
+## Who is after you: his car, how far along it is, how close he keeps, and what the signs have made of his hair.
+var bags := 0
+var _him: StageActor
+var _his: Node3D
+var _hm := 0.0
+var _gap := 13.0
+var _bonks := 0
+var _spur: TrackScript
+var _gone := false
 
 
 func setup(story: Node3D) -> void:
@@ -69,6 +83,11 @@ static func through(points: Array) -> TrackScript:
 	return TrackScript.new(points.map(func(p: Vector3) -> Array: return [p, Vector3.UP]))
 
 
+## Off the hall's floor, out of the front doors and over the bridge.
+static func out_line() -> TrackScript:
+	return through([Vector3(0, 0.12, 25.4), Vector3(0, 0.12, 34), Vector3(0, 1.0, 46), Vector3(0, 2.75, 58), Vector3(0, 6.2, 68), Vector3(0, 11.0, 80), Vector3(0, 13.0, 92), Vector3(0, 11.0, 104)])
+
+
 static func dark(long: float) -> TrackScript:
 	return through([Vector3(0, -120, -300), Vector3(0, -120, -300 - long * 0.5), Vector3(0, -120, -300 - long)])
 
@@ -83,7 +102,7 @@ static func legs_first(main: TrackScript) -> Array[Dictionary]:
 		{"id": "back", "track": through([Vector3(-11.6, 0.12, -91.5), Vector3(-11.8, 0.12, -98), Vector3(-7.6, 0.12, -104.6), Vector3(0, 0.12, -106.2), Vector3(7.6, 0.12, -104.6), Vector3(11.6, 0.12, -98), Vector3(11.6, 0.12, -91.5)]), "room": &"back", "speed": 7.5, "from": 2.0},
 		{"id": "dark3", "track": dark(20.0), "room": &"tunnel", "speed": 22.0},
 		{"id": "hall", "track": through([Vector3(0, 0.12, -22), Vector3(-1.2, 0.12, -16.5), Vector3(-6.4, 0.12, -10), Vector3(-8.4, 0.12, -2), Vector3(-7.4, 0.12, 6), Vector3(-3.0, 0.12, 12), Vector3(0, 0.12, 18), Vector3(0, 0.12, 24)]), "room": &"hall", "speed": 11.5, "from": 1.0},
-		{"id": "out", "track": through([Vector3(0, 0.12, 25.4), Vector3(0, 0.12, 34), Vector3(0, 1.0, 46), Vector3(0, 2.75, 58), Vector3(0, 6.2, 68), Vector3(0, 11.0, 80), Vector3(0, 13.0, 92), Vector3(0, 11.0, 104)]), "room": &"ride", "speed": 21.0, "from": 7.0},
+		{"id": "out", "track": out_line(), "room": &"ride", "speed": 21.0, "from": 7.0},
 	]
 
 
@@ -95,6 +114,19 @@ const LINE: Array = [
 	[Vector3(-62, 13.5, 58), 2.0, "sign", 0, -1], [Vector3(-77, 17, 48), 0.0, "star", -1, 0], [Vector3(-77, 17, 48), 3.0, "star", -1, 0],
 	[Vector3(-77, 17, 48), 16.0, "sign", 0, -1],
 ]
+
+
+## The last night's: [how far along, what, which side, how high].
+const LAST: Array = [
+	[216.0, "star", 0, 1], [234.0, "star", 0, 1], [252.5, "star", 0, 1],
+	[276.0, "shoe", 1, 0], [298.0, "shoe", -1, 0], [320.0, "sign", 0, -1], [348.0, "bag", 1, 0], [376.0, "shoe", 1, 0],
+	[404.0, "sign", 0, -1], [424.0, "bag", -1, 0], [444.0, "sign", 0, -1],
+]
+## He comes out of the dark behind you on the way up; and here he goes left.
+const HIS_FROM := 118.0
+const LEFT_AT := 458.5
+## How long what he throws is on its way.
+const THROWN := 1.25
 
 
 # --- on, and off -------------------------------------------------------------------------------------------------------------
@@ -115,7 +147,15 @@ func ready_up(guide_: StageActor, last := false) -> void:
 		_legs = [{"id": "round", "track": main, "to": main.length - 9.0, "room": &"ride"}]
 	else:
 		_legs = legs_first(main)
-	_lay_out(main)
+	bags = 0
+	_hm = 0.0
+	_gap = 13.0
+	_bonks = 0
+	_gone = false
+	if last:
+		_lay_out_last(main)
+	else:
+		_lay_out(main)
 	_keys = KeysScript.new()
 	_keys.set("in_films", true)
 	add_child(_keys)
@@ -143,6 +183,151 @@ func _lay_out(main: TrackScript) -> void:
 		add_child(n)
 		n.global_position += place.get("O") as Vector3
 		_things.append({"m": d, "what": r[2], "side": r[3], "up": r[4], "node": n, "done": false})
+
+
+func _lay_out_last(main: TrackScript) -> void:
+	for r: Array in LAST:
+		var x := main.at(r[0])
+		var n: Node3D
+		match r[1]:
+			"star":
+				n = _star()
+				n.transform = x * Transform3D(Basis.IDENTITY, Vector3(1.15 * r[2], 1.75 + 1.0 * r[3], 0))
+			"sign":
+				n = GameProps.make_vegas(&"vg_icon_show")
+				n.transform = x * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.25), Vector3(0, 2.1, 0))
+			"shoe":
+				n = Node3D.new()
+				var shoe := GameProps.make(&"ga_shoe")
+				n.add_child(shoe)
+				shoe.scale = Vector3.ONE * 2.2
+			"bag":
+				n = GameProps.make(&"bit_bag")
+				n.scale = Vector3.ONE * 1.5
+		add_child(n)
+		n.global_position += place.get("O") as Vector3
+		if r[1] in ["shoe", "bag"]:
+			n.visible = false
+		_things.append({"m": r[0], "what": r[1], "side": r[2], "up": r[3], "node": n, "done": false})
+	_spur = spur()
+	_him = s.get("gladmane")
+	_his = GameProps.make_vegas(&"vg_car")
+	add_child(_his)
+	_his.visible = false
+
+
+## Where he is, and what he does about it.
+func _he_comes(dt: float) -> void:
+	if _him == null or _gone:
+		return
+	var main: TrackScript = _legs[0].track
+	if m < HIS_FROM:
+		return
+	if not _his.visible:
+		_his.visible = true
+		_him.stop()
+		_him.visible = true
+		_him.clip(&"idle", 0.0)
+		_him.express(&"smug", 0.0)
+		_hm = m - 34.0
+	_gap = lerpf(_gap, 12.0 + 1.6 * sin(_t * 1.3), 1.0 - exp(-0.9 * dt))
+	_hm = maxf(_hm, lerpf(_hm, m - _gap, 1.0 - exp(-2.2 * dt)))
+	var x := main.at(_hm)
+	if _hm >= LEFT_AT:
+		x = _spur.at(minf(_hm - LEFT_AT, _spur.length))
+		_once("wrong", true, func() -> void:
+			_him.express(&"oh", 0.0)
+			s.call("snd", "clank", x.origin + (place.get("O") as Vector3), 6.0, 30.0)
+			s.call("say", _him, "wrong", "Wrong way, sugar! WRONG WAAAY!"))
+		if _hm - LEFT_AT >= _spur.length - 1.0:
+			_gone = true
+			_his.visible = false
+			_him.visible = false
+			s.call("snd", "crash", place.call("at", -46.0, -31.0), 4.0, 40.0, 0.8)
+			s.call("after", 0.7, func() -> void: s.call("snd", "claps", here().origin, -6.0, 20.0))
+			return
+		# (He would hold back for you: not in there.)
+		_hm += 13.0 * dt
+	x.origin += place.get("O") as Vector3
+	_his.global_transform = x
+	var up := 0.10 * absf(sin(_t * 5.0)) if _hm < LEFT_AT else 0.0
+	_him.global_transform = x * Transform3D(Basis(Vector3.RIGHT, 0.10 * sin(_t * 3.1)), Vector3(0, 0.62 + up, 0.35))
+	for r in _things:
+		if r.what == "sign" and not r.has("bonk") and _hm > float(r.m) - 0.6:
+			r["bonk"] = true
+			_bonk(x)
+
+
+## Not his face: his hair. Each sign has a little more of it.
+func _bonk(x: Transform3D) -> void:
+	_bonks += 1
+	_gap = 21.0
+	_jolt = maxf(_jolt, 0.4)
+	s.call("snd", "clank", x.origin, 6.0, 30.0, 0.8)
+	_him.express(&"dazed_goofy", 0.0)
+	match _bonks:
+		1:
+			Folk.hair_at(_him.body, Vector3(-0.75, 0, 0.35), 1.0)
+			s.call("say", _him, "hair1", "Mind the HAIR!")
+		2:
+			Folk.hair_at(_him.body, Vector3(-1.25, 0, -0.5), 0.8)
+			s.call("say", _him, "hair2", "It takes four HOURS, sugar!")
+		_:
+			_hair_goes(x)
+	s.call("after", 1.1, func() -> void:
+		if not _gone:
+			_him.express(&"angry", 0.1))
+
+
+## It was never his. It comes along the line to you, turning, and fits.
+func _hair_goes(x: Transform3D) -> void:
+	var on_him := _him.body.find_child("Wear_vg_pomp", true, false) as Node3D
+	if on_him != null:
+		on_him.visible = false
+	s.call("say", _him, "hair3", "...That is NOT coming off my--")
+	var wig := GameProps.make(&"vg_pomp")
+	add_child(wig)
+	var from := x * Vector3(0, 2.4, -0.4)
+	var tw := wig.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		var to: Vector3 = s.call("eyes") + here().basis.y * 0.5
+		wig.global_transform = Transform3D(here().basis.orthonormalized() * Basis(Vector3.UP, k * TAU * 2.0), from.lerp(to, k) + here().basis.y * 3.2 * sin(PI * k)), 0.0, 1.0, 1.5)
+	tw.tween_callback(func() -> void:
+		wig.queue_free()
+		s.call("wear", &"vg_pomp")
+		s.call("snd", "pop", here().origin, 2.0, 20.0)
+		s.call("your_face", &"oh", 1.6)
+		guide.express(&"laugh", 0.1))
+
+
+## All of him as he was (skipped, or over).
+func _he_was_never_here() -> void:
+	if _him != null:
+		_him.visible = false
+		var hair := _him.body.find_child("Wear_vg_pomp", true, false) as Node3D
+		if hair != null:
+			hair.visible = true
+		Folk.hair_at(_him.body)
+		_him.express(&"neutral", 0.0)
+	_him = null
+
+
+## From his hoof to where you will be.
+func _fly_at_you(r: Dictionary) -> void:
+	var n: Node3D = r.node
+	var k := 1.0 - (float(r.m) - m) / (THROWN * maxf(speed, 8.0))
+	if k < 0.0 or _him == null:
+		return
+	if not n.visible:
+		n.visible = true
+		s.call("snd", "swoop", _him.global_position, 0.0, 20.0, 1.3)
+	var main: TrackScript = _legs[0].track
+	var x := main.at(r.m)
+	x.origin += place.get("O") as Vector3
+	# (Sides are yours, and you sit the other way round.)
+	var to := Transform3D(Basis(-x.basis.x, x.basis.y, -x.basis.z), x.origin) * Vector3(0.95 * r.side, 1.35, 0)
+	n.global_position = (_him.global_transform * Vector3(0.3, 1.4, -0.6)).lerp(to, k) + x.basis.y * 1.1 * sin(PI * k)
+	n.global_basis = x.basis.orthonormalized() * Basis(Vector3(0.3, 1.0, 0.2).normalized(), _t * 11.0) * Basis.from_scale(Vector3.ONE * (1.5 if r.what == "bag" else 1.0))
 
 
 static var _star_mesh: ArrayMesh
@@ -190,7 +375,8 @@ func _go() -> void:
 ## All of it put away, wherever it had got to.
 func put_away() -> void:
 	on = false
-	for n: Node in [_chain, _rush, _hum, _car, _keys, _tube]:
+	_he_was_never_here()
+	for n: Node in [_chain, _rush, _hum, _car, _keys, _tube, _his]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_chain = null
@@ -199,6 +385,7 @@ func put_away() -> void:
 	_car = null
 	_keys = null
 	_tube = null
+	_his = null
 	for r: Dictionary in _things:
 		if is_instance_valid(r.node):
 			(r.node as Node).queue_free()
@@ -225,6 +412,8 @@ func _process(delta: float) -> void:
 	if over:
 		return
 	_seat()
+	if backwards:
+		_he_comes(delta)
 	_meet()
 	_say()
 	_look(delta)
@@ -407,6 +596,8 @@ func _meet() -> void:
 		if r.what == "star":
 			(r.node as Node3D).rotate_object_local(Vector3.UP, 3.0 * get_process_delta_time())
 		var d: float = r.m - m
+		if d > 0.0 and r.what in ["shoe", "bag"]:
+			_fly_at_you(r)
 		if d > 0.0:
 			if next.is_empty() or d < next.m - m:
 				next = r
@@ -418,6 +609,22 @@ func _meet() -> void:
 					stars += 1
 					(r.node as Node3D).visible = false
 					s.call("snd", "ding", here().origin, -2.0, 20.0, 1.0 + 0.06 * mini(stars, 10))
+			"bag":
+				if lean * r.side > 0.45:
+					bags += 1
+					(r.node as Node3D).visible = false
+					s.call("snd", "win", here().origin, -4.0, 20.0, 1.2)
+				else:
+					s.call("snd", "swoop", here().origin, -6.0, 20.0)
+			"shoe":
+				if lean * r.side > -0.35:
+					(r.node as Node3D).visible = false
+					_bump("clank")
+					_gap = 7.0
+				else:
+					s.call("snd", "swoop", here().origin, -4.0, 20.0)
+					var n: Node3D = r.node
+					n.create_tween().tween_property(n, "global_position", n.global_position + here().basis.z * -14.0 - Vector3(0, 9.0, 0), 0.7)
 			"balloon":
 				(r.node as Node3D).visible = false
 				if lean * r.side > -0.35:
@@ -448,7 +655,7 @@ static func key_for(r: Dictionary) -> StringName:
 	match r.what:
 		"sign":
 			return &"move_back"
-		"balloon":
+		"balloon", "shoe":
 			return &"move_left" if r.side > 0 else &"move_right"
 	return &"move_forward" if r.up > 0 else &"move_left" if r.side < 0 else &"move_right"
 
@@ -464,7 +671,7 @@ func _tell(next: Dictionary) -> void:
 	if want == &"":
 		_keys.call("show_keys", [])
 		return
-	_keys.call("show_keys", [[want, {&"move_back": "duck", &"move_forward": "hooves up"}.get(want, "lean")]])
+	_keys.call("show_keys", [[want, {&"move_back": "duck", &"move_forward": "hooves up"}.get(want, "catch!" if next.what == "bag" else "lean")]])
 	_keys.call("hot", want, true)
 
 
