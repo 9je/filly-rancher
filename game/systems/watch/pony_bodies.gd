@@ -42,7 +42,10 @@ class One:
 		return sk.global_basis.get_scale().y
 
 	func clip() -> StringName:
-		return StringName(anim.current_animation) if is_instance_valid(anim) else &""
+		if anim == null or not is_instance_valid(anim):
+			return &""
+		# (A clip that has run out leaves her as it left her, lying down for one, and is no longer the current one.)
+		return StringName(anim.current_animation if anim.current_animation != "" else anim.assigned_animation)
 
 	func at(bone: int, off := Vector3.ZERO) -> Vector3:
 		return sk.global_transform * (sk.get_bone_global_pose(bone) * off)

@@ -46,6 +46,7 @@ func test_the_wave_goes_with_the_clip_and_not_with_the_tick() -> void:
 	var pony: Node3D = PonyVisuals.plain("res://assets/converted/ponies/applejack.glb")
 	add_child_autofree(pony)
 	var tc := TailCarryScript.attach(pony)
+	tc.set("goes_with_clip", true)
 	tc.set("carry", 1.0)
 	var anim := pony.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.play(&"gallop")
@@ -68,3 +69,25 @@ func test_the_leash() -> void:
 		assert_gte(a, was)
 		assert_lte(a, deg_to_rad(30.0))
 		was = a
+
+
+## Pinkie's twitch (world/twitchy_tail.gd) sets it by hand, and it is drawn as it is set.
+func test_a_tail_moved_by_hand_is_as_it_is_set() -> void:
+	var pony: Node3D = PonyVisuals.plain("res://assets/converted/ponies/pinkiepie.glb")
+	add_child_autofree(pony)
+	var tc := TailCarryScript.attach(pony)
+	(pony.find_child("AnimationPlayer", true, false) as AnimationPlayer).play(&"idle")
+	await wait_process_frames(2)
+	tc.set("carry", 3.6)
+	await wait_process_frames(1)
+	assert_eq(float(tc.get("_carry")), 3.6)
+
+
+## And yours is yours: found by the player's own body, whoever stands her where.
+func test_the_players_tail_goes_with_her_clip() -> void:
+	var you: Node = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(you)
+	await wait_process_frames(3)
+	var tc := you.find_child("TailCarry", true, false)
+	assert_not_null(tc)
+	assert_true(bool(tc.get("goes_with_clip")))

@@ -44,6 +44,8 @@ const EASE := 14.0
 var _ran := ""
 var _shift := 0.0
 var _shown := 0.0
+## Your own tail only: who moves a tail by hand (world/twitchy_tail.gd, three twitches in 0.36 s) has it as it is set, springs and all.
+var goes_with_clip := false
 ## Bone -> how it was laid before the springs (Leash).
 var laid := {}
 
@@ -51,6 +53,10 @@ var laid := {}
 func _bind(sk: Skeleton3D) -> void:
 	_bound_to = sk
 	_chain = tail_chain(sk)
+	var up: Node = sk
+	while up != null and not goes_with_clip:
+		goes_with_clip = up.has_method(&"carry_to")
+		up = up.get_parent()
 	# Up in skeleton space (an imported armature may carry its own rotation).
 	if sk.is_inside_tree():
 		_up = (sk.global_transform.basis.inverse() * Vector3.UP).normalized()
@@ -115,7 +121,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		_bind(sk)
 	if _chain.is_empty():
 		return
-	_carry = lerpf(_carry, carry, 1.0 - exp(-EASE * delta))
+	_carry = lerpf(_carry, carry, 1.0 - exp(-EASE * delta)) if goes_with_clip else carry
 	if _carry > 0.001:
 		_lay(sk, delta)
 	for item: Array in _chain:
@@ -124,7 +130,7 @@ func _process_modification_with_delta(delta: float) -> void:
 
 func _lay(sk: Skeleton3D, delta: float) -> void:
 	var stride := phase
-	if is_instance_valid(_clip) and _clip.is_playing():
+	if goes_with_clip and is_instance_valid(_clip) and _clip.is_playing():
 		stride = _clip.current_animation_position / maxf(0.001, _clip.current_animation_length)
 		# From one clip into the next (a trot, a gallop, the halt) the wave goes on from where it was.
 		if _clip.current_animation != _ran:
@@ -184,7 +190,7 @@ class Leash:
 
 	func _process_modification_with_delta(delta: float) -> void:
 		var sk := get_skeleton()
-		if sk == null or not is_instance_valid(of):
+		if sk == null or not is_instance_valid(of) or not bool(of.get(&"goes_with_clip")):
 			return
 		var laid: Dictionary = of.get(&"laid")
 		for b: int in laid:

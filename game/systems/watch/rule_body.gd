@@ -30,7 +30,10 @@ const SHAKE_IN := 1.5
 
 var _t := 0.0
 var _turn := 0
+var _frame := 0
 var _asked: Array = []
+## Those near enough to be seen shaking.
+var _close: Array[Bodies.One] = []
 ## What was found, for the next look: [what, where, more].
 var _found: Array = []
 ## body id + what -> [since, last seen]: one is looked at once a second or so, so what must have held is counted here.
@@ -64,7 +67,9 @@ func look(dt: float) -> void:
 		_all = Bodies.shown(player.get_tree(), player.global_position, WITHIN)
 		_follow()
 	_shaking()
-	if _turn < _all.size():
+	# (Three frames each: a look at one is a third of a millisecond, and the whole watch may have that much of a frame.)
+	_frame += 1
+	if _turn < _all.size() and _frame % 3 == 0:
 		var o := _all[_turn]
 		_turn += 1
 		if o.alive():
@@ -91,7 +96,7 @@ func _seen(o: Bodies.One) -> void:
 		var hold: float = f[2]
 		var k := "%d %s" % [o.body.get_instance_id(), f[0]]
 		var h: Array = _held.get(k, [_t, _t])
-		if _t - float(h[1]) > 2.5:
+		if _t - float(h[1]) > 6.0:
 			h = [_t, _t]
 		h[1] = _t
 		_held[k] = h
@@ -100,6 +105,7 @@ func _seen(o: Bodies.One) -> void:
 			more["kind"] = o.kind
 			more["clip"] = o.clip()
 			more["is"] = o.body.get_meta(&"whose_body", &"")
+			more["by"] = String(o.owner.get_parent().name) if o.owner.get_parent() != null else ""
 			_found.append(["%s: %s" % [o.called(), f[0]], o.body.global_position, more])
 	if _held.size() > 200:
 		_held = {}
@@ -113,8 +119,8 @@ static func faults(o: Bodies.One) -> Array:
 	var clip := o.clip()
 	if not o.body.global_transform.is_finite():
 		return [["no place", {}, 0.0]]
-	for i in sk.get_bone_count():
-		if not sk.get_bone_pose(i).is_finite():
+	for i: int in [o.hip, o.chest, o.neck, o.head, o.tail]:
+		if i >= 0 and not sk.get_bone_global_pose(i).is_finite():
 			return [["bone gone", {"bone": sk.get_bone_name(i)}, 0.0]]
 	var hip := turned(sk, o.hip)
 	var chest := turned(sk, o.chest)
@@ -143,6 +149,7 @@ static func faults(o: Bodies.One) -> Array:
 	a = rad_to_deg((chest.inverse() * head).get_rotation_quaternion().get_angle())
 	if a > HEAD:
 		out.append(["head twisted", {"deg": int(a)}, 0.0])
+	# (Getting up from the grass she has them where they were for a moment.)
 	# HER LEGS (tucked under her as she lies or sits, or flying, they go where they go).
 	if not clip in LOW and not clip in SAT and not flying and not posed(sk):
 		for i in o.legs.size():
@@ -154,10 +161,10 @@ static func faults(o: Bodies.One) -> Array:
 			var way := in_her * h
 			var leg := "%s %s" % ["left" if i % 2 == 0 else "right", "foreleg" if i < 2 else "hind leg"]
 			if rad_to_deg(way.angle_to(Vector3.DOWN)) > LEG:
-				out.append(["leg the wrong way", {"leg": leg, "deg": int(rad_to_deg(way.angle_to(Vector3.DOWN)))}, 0.0])
+				out.append(["leg the wrong way", {"leg": leg, "deg": int(rad_to_deg(way.angle_to(Vector3.DOWN)))}, 0.6])
 			var bend := in_her * (m - h.normalized() * m.dot(h.normalized()))
 			if bend.z > BENT_WRONG:
-				out.append(["leg bent backward", {"leg": leg, "m": snappedf(bend.z, 0.01)}, 0.0])
+				out.append(["leg bent backward", {"leg": leg, "m": snappedf(bend.z, 0.01)}, 0.6])
 	# HER BONES ARE THE SIZE THEY ARE (a filly's head is bigger: filly_build.gd).
 	for b: int in [o.hip, o.chest, o.neck, o.head] + (o.legs.reduce(func(all: Array, l: Array) -> Array: return all + l, []) as Array):
 		var s := sk.get_bone_pose_scale(b)
@@ -311,6 +318,9 @@ func _on_something(o: Bodies.One, low: float) -> bool:
 	var roots: Array = []
 	if o.kind == &"actor" and o.owner.get_parent() != null:
 		roots.append(o.owner.get_parent())
+		var above := roots[0].get_parent() as Node
+		if above != null and above != ranch and above.get_child_count() < 40:
+			roots.append(above)
 	var hunt: Variant = ranch.get("hunt")
 	var enc: Variant = hunt.get("encounters") if is_instance_valid(hunt) else null
 	if is_instance_valid(enc) and (enc as Node).get("_games") is Dictionary:
@@ -327,7 +337,7 @@ func _on_something(o: Bodies.One, low: float) -> bool:
 			if o.owner.is_ancestor_of(mi) or mi.mesh == null or not mi.is_visible_in_tree():
 				continue
 			var box := mi.global_transform * mi.mesh.get_aabb()
-			if box.size.length() < 12.0 and box.grow(0.12).has_point(under):
+			if box.size.length() < 30.0 and box.grow(0.12).has_point(under):
 				return true
 	return false
 
@@ -378,6 +388,7 @@ func _follow() -> void:
 	var best := 11.0 * 11.0
 	var near: Bodies.One = null
 	var you: Bodies.One = null
+	_close = _all.filter(func(o: Bodies.One) -> bool: return o.body.global_position.distance_squared_to(player.global_position) < 196.0)
 	for o in _all:
 		if o.kind == &"you":
 			you = o
@@ -404,7 +415,7 @@ func _follow() -> void:
 
 ## A turn or a step one way and back again, over and over.
 func _shaking() -> void:
-	for o in _all:
+	for o in _close:
 		if not is_instance_valid(o.body):
 			continue
 		# (You, going: to and fro is how you steer.)
@@ -416,6 +427,9 @@ func _shaking() -> void:
 		if w.is_empty():
 			_ways[id] = w
 		var g := o.body.global_transform
+		if w.get("g") == g:
+			continue
+		w["g"] = g
 		var n := _to_and_fro(w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true)
 		n = maxi(n, _to_and_fro(w, "x", g.origin.x, 0.004, false))
 		n = maxi(n, _to_and_fro(w, "z", g.origin.z, 0.004, false))
