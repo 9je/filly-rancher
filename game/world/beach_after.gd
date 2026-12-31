@@ -190,6 +190,9 @@ func _go_ahead() -> void:
 	h.clip(&"trot")
 	for p in way:
 		while is_instance_valid(h) and not h.is_queued_for_deletion():
+			if get_tree().paused:
+				await get_tree().process_frame
+				continue
 			var a := h.global_position
 			var d := (p - a) * Vector3(1, 0, 1)
 			var dt := get_process_delta_time()

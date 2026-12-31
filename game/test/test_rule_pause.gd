@@ -1,6 +1,7 @@
 extends GutTest
 ## systems/watch/rule_pause.gd, and the pause menu over a scene (ui/pause_menu.gd, systems/cinematic.gd).
 const Rule := preload("res://systems/watch/rule_pause.gd")
+const SeenScript := preload("res://systems/seen.gd")
 const Yard := preload("res://test/watch_ranch.gd")
 const PauseMenuScene := preload("res://ui/pause_menu.tscn")
 
@@ -118,3 +119,105 @@ func test_esc_held_in_a_scene_still_skips_and_does_not_pause() -> void:
 	_key(false)
 	await get_tree().create_timer(0.1).timeout
 	assert_false(pm.is_open())
+
+
+## Esc while asleep, or at a door: the black sheet (layer 90, and a story's own up to 91) stood still over the menu, a black screen with no way out.
+func test_a_pause_is_seen_over_any_black_sheet() -> void:
+	var pm: PauseMenu = PauseMenuScene.instantiate()
+	add_child_autofree(pm)
+	var was := pm.layer
+	for at: int in [80, 90, 91]:
+		var sheet: CanvasLayer = add_child_autofree(CanvasLayer.new())
+		sheet.layer = at
+		var black := ColorRect.new()
+		black.color = Color(0.05, 0.02, 0.07, 0.896)
+		black.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sheet.add_child(black)
+		await get_tree().process_frame
+		assert_ne(SeenScript.over(pm), "", "shut, it is under it: the look itself works")
+		assert_true(pm.open())
+		assert_eq(SeenScript.over(pm), "", "on %d" % at)
+		assert_gt((pm.settings_menu().get_parent() as CanvasLayer).layer if pm.settings_menu() != null else pm.layer + 1, pm.layer)
+		pm.close()
+		assert_eq(pm.layer, was)
+		sheet.visible = false
+
+
+func test_the_rule_says_when_it_can_not_be_seen() -> void:
+	var pm: PauseMenu = PauseMenuScene.instantiate()
+	add_child_autofree(pm)
+	var sheet: CanvasLayer = add_child_autofree(CanvasLayer.new())
+	sheet.layer = 100
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheet.add_child(black)
+	pm.open()
+	await get_tree().process_frame
+	assert_string_contains(SeenScript.over(pm), "1.00 on 100")
+	black.color.a = 0.2
+	assert_eq(SeenScript.over(pm), "")
+	assert_string_contains(FileAccess.get_file_as_string("res://systems/watch/rule_pause.gd"), "SeenScript.over(")
+
+
+## Her line in a film was heard on under the pause menu, and the film ended early by as much (her voice hangs under a layer that runs through pauses).
+func test_a_voice_in_a_film_waits_under_the_pause() -> void:
+	var bark := load("res://ui/bark.gd") as GDScript
+	var c := Cinematic.shared(get_tree())
+	assert_ne(String(bark.call("narrate", c, &"rarity", "The worst possible thing!")), "")
+	var v: AudioStreamPlayer = bark.get("_narrating")
+	await get_tree().process_frame
+	assert_true(v.can_process())
+	get_tree().paused = true
+	assert_false(v.can_process(), "her voice")
+	var left := float(bark.call("talk_left"))
+	await get_tree().create_timer(0.4).timeout
+	assert_almost_eq(float(bark.call("talk_left")), left, 0.05, "and how long she has still to say")
+	get_tree().paused = false
+	bark.call("stop_narrating")
+	bark.call("nopony_talks")
+
+
+class Shore extends Node3D:
+	func local(p: Vector3) -> Vector3: return p
+	func place(p: Vector3) -> Vector3: return p
+	func h(_x: float, _z: float) -> float: return 0.0
+	func at(x: float, z: float, up := 0.0) -> Vector3: return Vector3(x, up, z)
+
+
+class Swimmer extends CharacterBody3D:
+	func carry_to(p: Vector3, _b := false) -> void: global_position = p
+	func let_go() -> void: pass
+	func reset_tick_blend() -> void: pass
+
+
+func test_the_tide_stands_still_with_her_on_it() -> void:
+	var shore: Shore = add_child_autofree(Shore.new())
+	var her: Swimmer = add_child_autofree(Swimmer.new())
+	var tide: Node3D = add_child_autofree((load("res://world/beach_tide.gd") as GDScript).new())
+	tide.set_process(false)
+	tide.set_physics_process(false)
+	tide.set("beach", shore)
+	tide.set("player", her)
+	her.global_position = Vector3(0, 0, 70)
+	tide.call("carry_in")
+	await get_tree().create_timer(0.3).timeout
+	get_tree().paused = true
+	await get_tree().physics_frame
+	var at := her.global_position
+	assert_lt(at.z, 70.0, "she is on her way in")
+	await get_tree().create_timer(0.4).timeout
+	assert_eq(her.global_position, at)
+	get_tree().paused = false
+	await get_tree().create_timer(2.2).timeout
+	assert_false(bool(tide.get("carrying")), "and then all the way")
+
+
+## Quit in the middle of a scene that is only looked at, and it never came again: it is told once it has been seen.
+func test_a_scene_is_told_after_it_has_been_seen() -> void:
+	for row: Array in [["ranch", "func play_spike_bong(", "set_flag(SpikeBongScript.FLAG)", ".play(["], ["gorge_story", "func _first_look(", 'set_flag("gorge_seen")', "_scene(["], ["rainboom_day", "func _meet(", '_set_flag("boom_met")\n\tstate = WAIT', ".play(["]]:
+		var src := FileAccess.get_file_as_string("res://world/%s.gd" % row[0])
+		var at := src.find(row[1])
+		var body := src.substr(at, src.find("\nfunc ", at + 5) - at)
+		assert_gt(body.find(row[3]), 0, row[0])
+		assert_gt(body.find(row[2]), body.find(row[3]), row[0])

@@ -5,6 +5,7 @@ extends SceneTree
 ##   PAUSE <state> OK | BAD why      PAUSE_DONE bad=<n> of <n>
 ## What systems/watch/rule_pause.gd says of it stands between (WATCH_BAD): both have to be silent.
 const Boot := preload("res://scenes/test/ps_boot.gd")
+const SeenScript := preload("res://systems/seen.gd")
 const RI := preload("res://test_input/real_input.gd")
 const MENUS := {"build": "build_menu", "market": "market_menu", "depot": "depot_menu", "casino": "casino_menu", "slots": "slots_menu", "wheel": "wheel_menu", "blackjack": "blackjack_menu",
 	"race": "race_menu", "rainboom": "rainboom_menu", "cloud_drop": "cloud_drop_menu", "gem_dig": "gem_dig_menu", "prize": "prize_menu", "letter": "letter_panel", "morning": "morning_card", "show": "show_menu"}
@@ -77,8 +78,8 @@ func _over(state: String) -> void:
 		why = "the clock went on"
 	elif scene and (not Cinematic.is_playing() or c.shot_no != was[2] or c._camera.global_position.distance_to(was[3]) > 0.01):
 		why = "the scene went on under it"
-	elif not (pm as CanvasLayer).visible or scene and (pm as CanvasLayer).layer <= c.layer:
-		why = "it can not be seen"
+	elif not (pm as CanvasLayer).visible or SeenScript.over(pm as CanvasLayer) != "":
+		why = "it can not be seen (%s)" % SeenScript.over(pm as CanvasLayer)
 	await _esc()
 	if why == "":
 		if bool(pm.call("is_open")):
@@ -89,6 +90,8 @@ func _over(state: String) -> void:
 			why = "the talk did not come back"
 		elif scene and not Cinematic.is_playing():
 			why = "the scene did not come back"
+		elif scene and (people.get("talk_box") as CanvasLayer).visible:
+			why = "the talk stands over the scene"
 	_say(state, why)
 
 
@@ -221,6 +224,20 @@ func _states() -> void:
 	if bool(ranch.call("is_in_palace")):
 		ranch.call("exit_palace", true)
 		await _wait(1.0)
+	if _wants("film"):
+		people.call("talk", "marigold")
+		await _wait(0.5)
+		if bool(people.call("is_talking")):
+			var at := player.global_position
+			Cinematic.shared(self).play([{"from": at + Vector3(3, 2, 3), "look": at + Vector3.UP, "time": 6.0}], {"freeze": [player], "host": ranch})
+			await _wait(0.6)
+			await _over("film over a talk")
+			Cinematic.shared(self).skip()
+			await _wait(1.0)
+			_say("the talk after it", "" if (people.get("talk_box") as CanvasLayer).visible else "it is gone")
+		else:
+			_say("film over a talk", "NOT REACHED")
+		await _calm()
 	if _wants("scene"):
 		await _scenes()
 	if _wants("asleep"):
@@ -297,8 +314,10 @@ func _dark(state: String) -> void:
 	if not bool(pm.call("is_open")):
 		_say(state, "Esc did nothing in 4 s")
 		return
+	await _wait(0.5)
+	var on: String = SeenScript.over(pm as CanvasLayer)
 	await _esc()
-	_say(state, "" if not paused else "the world stayed still")
+	_say(state, "it can not be seen (%s)" % on if on != "" else "" if not paused else "the world stayed still")
 
 
 func _open(m: String) -> void:

@@ -344,13 +344,13 @@ func open() -> bool:
 	_want = 0.0
 	_tap = false
 	Cinematic.held = true
+	_layer_was = layer
+	layer = OVER_ALL
+	_step_up()
 	if _over_scene:
-		_layer_was = layer
-		layer = Cinematic.shared(get_tree()).layer + 2
 		_rows_were = hidden_rows
 		# (Nor saved, loaded or set free in the middle of one: half of it is on its marks.)
 		hidden_rows = hidden_rows + ([Row.SAVE, Row.LOAD, Row.UNSTUCK] as Array[int])
-		_step_up()
 	if settings == null:
 		settings = SettingsScript.new()
 	_page = Page.MAIN
@@ -415,15 +415,18 @@ func close() -> void:
 	visible = false
 	set_process(false)
 	Cinematic.held = false
+	layer = _layer_was
+	_step_up()
 	if _over_scene:
 		_over_scene = false
-		layer = _layer_was
 		hidden_rows = _rows_were
-		_step_up()
 	closed.emit()
 
 
-## It was opened over a scene (above its bars, and without the rows that would pull the set from under it).
+## A PAUSE IS ALWAYS SEEN: while it is up it is drawn over a scene's bars (90) and over any sheet the ranch or a story goes black with (80 to 91), which
+## stands still with the world: Esc while asleep was a black screen with no way out. Loading and the epilogue (120) stay over it.
+const OVER_ALL := 96
+## It was opened over a scene (without the rows that would pull the set from under it).
 var _over_scene := false
 var _layer_was := 3
 var _rows_were: Array[int] = []

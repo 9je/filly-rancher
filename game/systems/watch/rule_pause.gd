@@ -4,6 +4,7 @@ extends "res://systems/watch/rule.gd"
 
 ## A press is answered within this (a scene waits to see whether it is a tap or a hold: systems/cinematic.gd SKIP_HOLD).
 const SOON := 0.5
+const SeenScript := preload("res://systems/seen.gd")
 var _before := {}
 var _pressed := -1.0
 var _since := 0.0
@@ -59,6 +60,11 @@ func look(dt: float) -> void:
 			_paused_at = now
 			_paused_at["t"] = 0.0
 		_paused_at.t += dt
+		if float(_paused_at.t) > 0.3 and not _paused_at.has("looked"):
+			_paused_at["looked"] = true
+			var on := SeenScript.over(ranch.call("get_pause_menu") as CanvasLayer)
+			if on != "":
+				watch.bad(self, "the pause menu can not be seen: %s over it" % on)
 		if float(_paused_at.t) > 0.3 and not bool(now.paused):
 			watch.bad(self, "the pause menu is up and the world runs", Vector3.INF, {}, 0.2)
 		if absf(float(now.clock) - float(_paused_at.clock)) > 0.2:

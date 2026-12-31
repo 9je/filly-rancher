@@ -241,6 +241,8 @@ func carry_in(to_x := NAN) -> void:
 		await get_tree().physics_frame
 		if not is_inside_tree() or not is_instance_valid(player):
 			return
+		if get_tree().paused:
+			continue
 		var d := get_physics_process_delta_time()
 		k.t = minf(k.t + d / secs, 1.0)
 		var u: float = k.t

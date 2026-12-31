@@ -763,6 +763,9 @@ func _wake() -> void:
 ## While the film runs nothing else moves them.
 func _film_heads() -> void:
 	while state == UP and is_inside_tree():
+		if Cinematic.held:
+			await get_tree().process_frame
+			continue
 		var delta := get_process_delta_time()
 		_t += delta
 		_sunk = move_toward(_sunk, _to_sunk, delta * 0.8)

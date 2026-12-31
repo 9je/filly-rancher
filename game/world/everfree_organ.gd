@@ -504,6 +504,9 @@ func _leaves(open_: bool) -> void:
 func _slides() -> void:
 	snd("gorge/slide", player.global_position, 3.0, 1.1)
 	while state == SLIDE and _u < 1.0 and is_inside_tree() and Cinematic.is_playing():
+		if Cinematic.held:
+			await get_tree().process_frame
+			continue
 		var delta := minf(get_process_delta_time(), 0.05)
 		_u = minf(1.0, _u + delta / FALLS * lerpf(0.75, 1.3, _u))
 		var at := _path(_u)
