@@ -4,6 +4,8 @@
 # linux, wine: the release builds, as players get them. debug: the same packs under Godot's debug template. A RELEASE BUILD SAYS NOTHING OF A
 # SCRIPT ERROR (a call on nothing gives nothing, a call on a freed node ends the game without a word); the debug one names file and line, and
 # writes the script's own trace at a crash. mix: the last bot is wine, the one before it debug, the others linux.
+# ONE BOT IN THREE JUMPS, every 4 to 8 minutes, to a story, a place of its own or a pony's game (SOAK_JUMP in the log); the two others play
+# as a player must, and find what a player meets. SOAK_JUMPS=0|1 for all or none; SOAK_ARGS="--jump-to=place:Palace,game:rarity --jump-every=90" for more to the bot.
 #   touch scratchpad/SOAK_STOP     ends it cleanly within a minute (take the file away before the next one)
 # The bot is tools/gate/soak.gd, the build tools/soak_build.sh's; tools/soak_report.py reads what came of it.
 # Each bot has a home of its own (never the owner's), and each run a new seed: a third begin a new game, a third on some day, a third
@@ -16,7 +18,7 @@
 set -uo pipefail
 { # (Read whole before it begins: an edit while it runs all night must not reach it.)
 R=/home/admin/Documents/filly-rancher; T=$(cd "$(dirname "$0")/.." && pwd); S=$R/scratchpad/soak; B=$S/build; RUNS=$S/runs; SAVES=$S/saves
-STOP=$R/scratchpad/SOAK_STOP; DESK=$R/scratchpad/OWNER_PLAYING
+STOP=$R/scratchpad/SOAK_STOP; DESK=${SOAK_DESK:-$R/scratchpad/OWNER_PLAYING}
 # Never more than this for one bot: the PC has crashed once for want of memory.
 MAX_MB=${SOAK_MAX_MB:-4500}; STALL=${SOAK_STALL:-200}
 
@@ -52,20 +54,20 @@ if [ "${1:-}" = --one ]; then
 	# The patch, mounted by the game's own updater, as at a player's.
 	rm -f "$user"/updates/*; ln -f "$B/patch.pck" "$user/updates/patch_soak.pck"
 	printf '{"base":"%s","version":"soak","file":"user://updates/patch_soak.pck","sha256":""}' "$base" > "$user/updates/state.json"
-	args=()
+	args=(); extra=(${SOAK_ARGS:-}); [ "${SOAK_JUMPS:-0}" = 1 ] && extra+=(--jumps)
 	case "$from" in
 		new) ;;
 		day*) args+=(--start="${from#day}");;
 		*) cp "$from" "$user/saves/slot_0.json"; cp "$from" "${log%.log}.save.json"; args+=(--continue);;
 	esac
-	echo "SOAK_RUN $(date '+%F %T') $os bot $bot seed $seed secs $secs from $from build $commit" >> "$log"
+	echo "SOAK_RUN $(date '+%F %T') $os bot $bot seed $seed secs $secs from $from build $commit jumps ${SOAK_JUMPS:-0}${SOAK_ARGS:+ args $SOAK_ARGS}" >> "$log"
 	left=$secs; n=0
 	while [ "$left" -gt 90 ]; do
 		at=$(stat -c%s "$log"); t0=$(now)
 		CAP=(systemd-run --user --scope --quiet --collect -p MemoryMax=${MAX_MB}M -p MemorySwapMax=0 choom -n 1000 --)
 		tp=; [ $os = wine ] && { rm -f "$home"/engine*.log; tail -n +1 -s 1 -F "$eng" >> "$log" 2>/dev/null 9>&- & tp=$!; }
 		out=$log; [ $os = wine ] && out=$home/stdout
-		"${CAP[@]}" "${bin[@]}" --headless --audio-driver Dummy --max-fps 60 -- --watch --no-update-check --settings-saved --seed=$((seed + n * 100000)) --secs="$left" --stop="$stopa" "${args[@]}" >> "$out" 2>&1 < /dev/null 9>&- &
+		"${CAP[@]}" "${bin[@]}" --headless --audio-driver Dummy --max-fps 60 -- --watch --no-update-check --settings-saved --seed=$((seed + n * 100000)) --secs="$left" --stop="$stopa" "${args[@]}" "${extra[@]}" >> "$out" 2>&1 < /dev/null 9>&- &
 		pid=$!; how=; size=$at; quiet=$(now); minute=0
 		while kill -0 $pid 2>/dev/null; do
 			sleep 5
@@ -100,11 +102,12 @@ if [ "${1:-}" = --one ]; then
 		spent=$(( $(now) - t0 ))
 		printf 'SOAK_END {"how": "%s", "code": %d, "signal": "%s", "secs": %d, "why": "%s", "os": "%s", "seed": %d, "from": "%s", "build": "%s"}\n' "$how" $code "$sig" $spent "${part#SOAK_OK }" $os $((seed + n * 100000)) "$([ $n = 0 ] && basename "$from" || echo continued)" "$commit" >> "$log"
 		# (Played on only where the player quit by the menu.)
-		[ "$how" = ok ] && [ "$part" = "SOAK_OK quit from the pause menu" ] || break
+		[ "$how" = ok ] && [ "$part" = "SOAK_OK quit from the pause menu" ] && [ ! -e "$STOP" ] && [ ! -e "$DESK" ] || break
 		left=$((left - spent)); n=$((n + 1)); args=(--continue)
 	done
 	# WHAT IT LEFT is where another one begins: the last twelve.
-	if [ "$how" = ok ] && [ -s "$user/saves/slot_0.json" ]; then
+	# (Not a jumper's: it stands in stories nobody told it, and the others are to find what a real player meets.)
+	if [ "$how" = ok ] && [ "${SOAK_JUMPS:-0}" != 1 ] && [ -s "$user/saves/slot_0.json" ]; then
 		mkdir -p "$SAVES"; cp "$user/saves/slot_0.json" "$SAVES/$(date +%m%d_%H%M)_$seed.json"
 		ls -1t "$SAVES"/*.json | tail -n +13 | xargs -r rm -f
 	fi
@@ -136,7 +139,7 @@ start_from() { # seed
 }
 keep_on() { [ ! -e "$STOP" ] && [ "$(now)" -lt "$end" ]; }
 one_bot() { # number platform
-	local seed secs log bad=0 t left off=0
+	local seed secs log bad=0 t left off=0 run=0 jumps from
 	case $2 in wine) off=200;; debug) off=400;; esac
 	while keep_on; do
 		while [ -e "$DESK" ] && keep_on; do sleep 20; done
@@ -147,7 +150,10 @@ one_bot() { # number platform
 		[ $secs -gt $left ] && secs=$left
 		[ $secs -lt 150 ] && break
 		log=$RUNS/$(date +%m%d_%H%M)_$seed.log; t=$(now)
-		"$T/tools/slot.sh" "$S/run.sh" --one "$2" "$1" "$seed" "$secs" "$(start_from "$seed")" "$log" 2>/dev/null
+		# ONE BOT IN THREE JUMPS straight to stories, places and games (world/jumps.gd); each in its turn. It never begins at the very beginning.
+		jumps=${SOAK_JUMPS:-$(( ($1 + run) % 3 == 0 ))}; run=$((run + 1)); from=$(start_from "$seed")
+		[ "$jumps" = 1 ] && [ "$from" = new ] && from=day2
+		SOAK_JUMPS=$jumps "$T/tools/slot.sh" "$S/run.sh" --one "$2" "$1" "$seed" "$secs" "$from" "$log" 2>/dev/null
 		# (Three runs in a row that are over at once: something is wrong with the build, not with the game.)
 		if [ $(( $(now) - t )) -lt 60 ]; then bad=$((bad + 1)); else bad=0; fi
 		[ $bad -ge 3 ] && { echo "SOAK bot $1: three runs over at once, see $log"; break; }

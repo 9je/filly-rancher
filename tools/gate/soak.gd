@@ -7,6 +7,10 @@ extends Node
 ## asks the ranch, only by looking; what it does not do by a key is logged as SOAK_DID with "(by hand)": sleeping up to the start day, and,
 ## seldom, being put down in a far place.
 ##   --seed=1  --secs=1200 (real seconds)  --start=1 (the day to start on; the ranch has a --day of its own)  --continue (what lies in the save slot, as Continue does)
+##   --jumps (every 4 to 8 minutes straight to a story, a place of its own or a pony's game: world/jumps.gd, "SOAK_JUMP t kind id ..." in the log
+##   and "jump" in a finding: how it got there)   --jump-to=place:Palace,game:rarity (these first)   --jump-every=<s>
+##   --quit-at=<s> (saves and quits by the menu then; seldom, and by chance, without it)
+##   --fault=error|crash|freeze (at 100 s, on purpose: does the log name file and line?)
 ##   --stop=<file> (it ends when that file is there)   and --watch for the game's own rules
 ## SOAK_DID t what             all it does
 ## SOAK_BAD {json}             what it found itself; SOAK_LAST after it, and after a WATCH_BAD: the last 40 things it did
@@ -72,7 +76,12 @@ func _ready() -> void:
 	secs = float(arg("secs", "1200"))
 	_t0 = Time.get_ticks_msec()
 	_pause_at = rng.randf_range(15.0, 60.0)
+	_jumps = arg("jumps", "") != ""
+	_jump_every = float(arg("jump-every", "0"))
+	_jump_at = rng.randf_range(60.0, 180.0) if _jump_every == 0.0 else 20.0
+	_jump_list = arg("jump-to", "").split(",", false)
 	_bed_at = rng.randf_range(120.0, 1150.0)
+	Cinematic.name_callers = true
 	var bi: GDScript = load("res://world/boot_intent.gd")
 	bi.set("driven", true)
 	bi.set("bot", true)
@@ -128,6 +137,8 @@ func _here() -> Dictionary:
 		return out
 	var p := player.global_position
 	var e := _elapsed()
+	if not _jump.is_empty():
+		out["jump"] = "%s %s, %d s before" % [_jump.kind, _jump.id, int(t - float(_jump.t))]
 	out.merge({"where": [snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(p.z, 0.1)], "day": int(e / DAY_S) + 1, "hour": int(fposmod(e, DAY_S)),
 		"scene": _filming(), "menu": _menu(), "game": bool(ranch.call("at_a_game")), "place": _place()})
 	return out
@@ -210,6 +221,8 @@ func _process(delta: float) -> void:
 		if not _over and arg("stop", "") != "" and FileAccess.file_exists(arg("stop", "")):
 			_over = true
 			_why = "asked to stop"
+	if _fault != "" and t > 100.0:
+		_break()
 	if real() > secs and not _over:
 		_over = true
 		_why = "time is up"
@@ -287,6 +300,22 @@ func _process(delta: float) -> void:
 
 
 var _stuck_for_good := false
+var _fault := arg("fault", "")
+
+
+## ON PURPOSE: to see that the watch over the night sees it.
+func _break() -> void:
+	var how := _fault
+	_fault = ""
+	did("breaks on purpose: " + how)
+	if how == "error":
+		var nopony: Node = null
+		nopony.queue_free()
+	elif how == "crash":
+		OS.crash("SOAK fault: a crash on purpose")
+	elif how == "freeze":
+		while true:
+			pass
 
 
 func _against() -> Array:
@@ -298,9 +327,12 @@ func _against() -> Array:
 	return out
 
 
+## What is written in the scene, and who plays it. (The label keeps the last scene's words, not shown, till the new one says something.)
 func _caption() -> String:
-	var l: Variant = Cinematic.shared(get_tree()).get("_caption")
-	return String((l as Label).text).left(80) if l is Label else ""
+	var c := Cinematic.shared(get_tree())
+	var l: Variant = c.get("_caption")
+	var words := String((l as Label).text).left(80) if l is Label and (l as Label).modulate.a > 0.05 else ""
+	return ("%s %s" % [Cinematic.now_from, words]).strip_edges()
 
 
 func _riding() -> bool:
@@ -322,7 +354,9 @@ func _begin(now: Node) -> void:
 	var pm: Node = now.get("pause_menu")
 	if pm != null and pm.has_signal("quit_requested"):
 		pm.connect("quit_requested", func() -> void:
-			_why = "quit from the pause menu"
+			# (At the end it goes out by the menu as well: that is not a player's quitting, after which soak.sh begins again.)
+			if not _over:
+				_why = "quit from the pause menu"
 			count("quits"))
 	count("ranch loads")
 	did("the ranch is up, watch %s" % (watch != null))
@@ -697,12 +731,16 @@ func _look(way: Vector3) -> void:
 			Input.action_release(a[0])
 
 
+## Straight at it, asking no way of the valley's map (a tunnel is not on it).
+var _straight := false
+
+
 ## "there", "off" (something came over it), "late", "stuck". `at`: a place, or somebody who moves.
 func _walk(at: Variant, stop: float, limit: float) -> String:
 	var until := t + limit
 	var plan_t := 0.0
 	var next := Vector3.INF
-	var bow := rng.randf_range(-0.35, 0.35)
+	var bow := rng.randf_range(-0.35, 0.35) if not _straight else 0.0
 	var from := player.global_position
 	var from_t := t
 	var side := 0.0
@@ -723,7 +761,7 @@ func _walk(at: Variant, stop: float, limit: float) -> String:
 		if t > plan_t:
 			plan_t = t + 0.7
 			next = to
-			if _place() == "" and flat(here, to) > 4.0:
+			if _place() == "" and not _straight and flat(here, to) > 4.0:
 				for p: Vector3 in _nav.call("route", here, to):
 					if flat(p, here) > 1.1:
 						next = p
@@ -941,10 +979,20 @@ func _house(n: String) -> Vector3:
 func _next() -> void:
 	var hour := fposmod(_elapsed(), DAY_S)
 	var day := int(_elapsed() / DAY_S)
+	if _quit_at > 0.0 and t > _quit_at:
+		_quit_at = t + 60.0
+		await _save_and_quit()
+		return
+	if _jumps and t > _jump_at:
+		await _jump_on()
+		return
 	if _place() != "":
 		await _inside()
 		return
 	_place_t = t
+	if not _jump.is_empty() and t - float(_jump.t) < 170.0 and rng.randf() < 0.7:
+		await _about_the_jump()
+		return
 	if hour > _bed_at and _bed_day != day:
 		await _bed(day)
 		return
@@ -1028,12 +1076,16 @@ func _next() -> void:
 				count("loads")
 				await _wait(2.0)
 	elif real() > 240.0:
-		doing("saves and quits")
-		if await _pause_row("SAVE"):
-			await _wait(0.5)
-			if _there():
-				await _pause_row("QUIT")
-				await _wait(3.0)
+		await _save_and_quit()
+
+
+func _save_and_quit() -> void:
+	doing("saves and quits")
+	if await _pause_row("SAVE"):
+		await _wait(0.5)
+		if _there():
+			await _pause_row("QUIT")
+			await _wait(3.0)
 
 
 func _bed(day: int) -> void:
@@ -1117,6 +1169,226 @@ func _inside() -> void:
 	if r >= 0.7:
 		var a := rng.randf() * TAU
 		await _go_and_press("about in " + place, player.global_position + Vector3(sin(a), 0, cos(a)) * rng.randf_range(4.0, 30.0), 1.5, 14.0)
+
+
+# --- jumps ----------------------------------------------------------------------------------------------------------------
+
+## A PLACE OF ITS OWN: the story that leads there (told up to it, its own morning), what must be said already for its door to stand open,
+## and how one goes in: on foot by the tunnel, or by the ride somepony offers.
+const PLACES := {
+	"Palace": {}, "RainbowFactory": {},
+	"TideBeach": {"story": &"tide_beach", "flags": ["beach_open"], "of": "tide_beach"},
+	"GhastlyGorge": {"story": &"ghastly_gorge", "flags": [], "of": "ghastly_gorge"},
+	"CrystalCaves": {"story": &"crystal_caves", "flags": ["caves_met"], "of": "crystal_caves"},
+	"DeepEverfree": {"story": &"deep_everfree", "flags": [], "of": "deep_everfree", "turned": true},
+	"Appleloosa": {"story": &"appleloosa", "of": "appleloosa", "ride": "_ride_out", "by": ""},
+	"Cloudsdale": {"story": &"cloudsdale", "of": "cloudsdale", "ride": "_ride_up", "by": "shift"},
+	"Canterlot": {"story": &"canterlot", "of": "canterlot", "ride": "_ride_out", "by": "story"},
+	"LasPegasus": {"story": &"las_pegasus", "of": "las_pegasus", "ride": "_ride_out", "by": "story"},
+}
+var _quit_at := float(arg("quit-at", "0"))
+var _jumps := false
+var _jump := {}
+var _jump_at := 0.0
+var _jump_every := 0.0
+var _jump_list: PackedStringArray = []
+var _jumped := {}
+
+
+## The least jumped to so far, by the seed.
+func _pick(kind: String, ids: Array) -> String:
+	var low := INF
+	var best := ""
+	for id: Variant in ids:
+		var s := float(_jumped.get("%s %s" % [kind, id], 0)) + rng.randf()
+		if s < low:
+			low = s
+			best = String(id)
+	return best
+
+
+func _jump_on() -> void:
+	_jump_at = t + (rng.randf_range(240.0, 480.0) if _jump_every == 0.0 else _jump_every)
+	if not ResourceLoader.exists("res://world/jumps.gd"):
+		_jumps = false
+		bad("no jumps in this build")
+		return
+	# Out of where it is first, as a player would: a place is not left by being put down elsewhere.
+	if not await _outside():
+		return
+	var j: RefCounted = (load("res://world/jumps.gd") as GDScript).new(ranch)
+	var kind := ""
+	var id := ""
+	if not _jump_list.is_empty():
+		kind = _jump_list[0].get_slice(":", 0)
+		id = _jump_list[0].get_slice(":", 1)
+		_jump_list.remove_at(0)
+	else:
+		var r := rng.randf()
+		kind = "place" if r < 0.4 else ("story" if r < 0.7 else "game")
+		id = _pick(kind, PLACES.keys() if kind == "place" else (j.call("stories") if kind == "story" else j.call("games")))
+	_jumped["%s %s" % [kind, id]] = int(_jumped.get("%s %s" % [kind, id], 0)) + 1
+	_let_go()
+	doing("jumps to the %s %s (by hand)" % [kind, id])
+	_jump = {"kind": kind, "id": id, "t": t}
+	print("SOAK_JUMP %.1f %s %s" % [t, kind, id])
+	var ok := false
+	match kind:
+		"story":
+			ok = await j.call("story", StringName(id))
+		"game":
+			ok = bool(j.call("game", StringName(id)))
+		"place":
+			ok = await _to_place(j, id)
+	if not _there():
+		return
+	_jump_at += t - float(_jump.t)
+	if ok:
+		_jump["at"] = player.global_position
+	_place_t = t
+	_held_at = Vector3.INF
+	_stuck_for_good = false
+	count(("jumps " + kind) if ok else "jumps that did not land")
+	# (A story whose end is told already in this save does not come again: not a fault of the game's.)
+	print("SOAK_JUMPED %.1f %s %s %s" % [t, kind, id, "ok" if ok else "did not land"] + " " + JSON.stringify(_here()))
+
+
+## Home from wherever it is. The hall by its door, the factory by its own way out, everything else by loading.
+func _outside() -> bool:
+	if _place() == "":
+		return true
+	var place := _place()
+	doing("out of %s, to jump" % place)
+	if place == "Palace":
+		ranch.call("exit_palace", true)
+	elif place == "RainbowFactory":
+		(ranch.call("rainbow_factory") as Object).call("leave")
+	else:
+		var was := ranch.get_instance_id()
+		await _pause_row("LOAD")
+		var until := t + 60.0
+		while t < until and not (_there() and ranch.get_instance_id() != was):
+			await get_tree().process_frame
+	await _wait(1.0)
+	if _there() and _place() == "":
+		return true
+	count("no way out before a jump")
+	_jump_at = t + 45.0
+	return false
+
+
+## Till something is so, seeing to scenes and talks and menus on the way.
+func _until(what: Callable, limit: float, meanwhile := Callable()) -> bool:
+	var until := t + limit
+	while t < until and not _over:
+		if not _there():
+			return false
+		if bool(what.call()):
+			return true
+		if _filming():
+			await _scene()
+		elif _menu() != "":
+			await _in_menu(_menu())
+		elif _free() and meanwhile.is_valid():
+			await meanwhile.call()
+		await get_tree().process_frame
+	return _there() and bool(what.call())
+
+
+func _to_place(j: RefCounted, id: String) -> bool:
+	var tale: Object = ranch.call("get_story")
+	var in_it := func() -> bool: return _place() == id
+	if id == "Palace":
+		tale.call("set_flag", "palace_open")
+		j.call("place", _house("Palace"), 9.0)
+		var try := func() -> void: await _go_and_press("to the Palace", _house("Palace"), 0.8, 30.0)
+		if await _until(in_it, 45.0, try):
+			return true
+		did("into the Palace (by hand)")
+		ranch.call("enter_palace", true)
+		return await _until(in_it, 6.0)
+	if id == "RainbowFactory":
+		(ranch.call("rainbow_factory") as Object).call("enter")
+		return await _until(in_it, 6.0)
+	var p: Dictionary = PLACES.get(id, {})
+	if p.is_empty():
+		return false
+	await j.call("story", p.story)
+	if not _there():
+		return false
+	var place: Node3D = ranch.call(p.of)
+	if place == null:
+		return false
+	if p.has("ride"):
+		# As a player: up to whoever waits there, and E.
+		var near := func() -> void:
+			# (Where the story waits, as jumps.gd finds it; not what the goal points at: that may be the mailbox.)
+			var spot: Vector3 = ranch.call("_valley_place", p.story, (ranch.get("_world") as Object).call("phase"))
+			if spot.is_finite():
+				await _go_and_press("to the ride to " + id, spot, rng.randf_range(0.8, 3.2), 15.0)
+			else:
+				await _go_and_press("about, for the ride to " + id, player.global_position + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6)), 1.0, 6.0)
+			if _free() and _prompt() != "":
+				await _press()
+		if await _until(in_it, 75.0, near):
+			return true
+		if not _there() or _over:
+			return false
+		did("on to the ride to %s (by hand)" % id)
+		count("rides by hand")
+		var who: Object = place if String(p.by) == "" else place.get(p.by)
+		if not who.has_method(p.ride):
+			return false
+		_jump["by_hand"] = true
+		who.call(p.ride)
+		return await _until(in_it, 90.0)
+	for f: String in p.flags:
+		tale.call("set_flag", f)
+	# Through the tunnel on her own hooves. (Its bends are measured from its mouth, along the way in.)
+	var con: Dictionary = (place.get_script() as Script).get_script_constant_map()
+	var mouth: Vector3 = con["MOUTH"]
+	var away: Vector3 = con["AWAY"]
+	var bends: Array[Vector3] = []
+	for b: Vector2 in con["TUNNEL"]:
+		bends.append(mouth + (Vector3(b.x, 0, b.y) if p.has("turned") else Vector3(b.y, 0, -b.x)))
+	ranch.call("_place_player", (ranch.call("_ground_point", bends[0] + (bends[0] - bends[1]).normalized() * 3.0) as Vector3) + Vector3(0, 0.3, 0), 0.0)
+	await _wait(3.0)
+	_straight = true
+	for i in bends.size():
+		var k := i
+		var there := func() -> bool: return flat(player.global_position, bends[k] + (away if _place() == id else Vector3.ZERO)) < 1.5
+		var on := func() -> void: await _walk(bends[k] + (away if _place() == id else Vector3.ZERO), 1.2, 8.0)
+		doing("through the tunnel to %s, %d of %d" % [id, i + 1, bends.size()])
+		await _until(there, 25.0, on)
+		if not _there():
+			break
+		# (Past the middle and still outside, or lost on the way: put down beyond it, and the place takes her in itself.)
+		if i == 5 and _place() != id:
+			did("on into %s (by hand)" % id)
+			count("tunnels by hand")
+			_jump["by_hand"] = true
+			ranch.call("_place_player", bends[5] + Vector3(0, 0.8, 0), 0.0)
+			await _wait(1.0)
+	_straight = false
+	return _there() and bool(in_it.call())
+
+
+## Where it was put down: what stands there, before it wanders off.
+func _about_the_jump() -> void:
+	if _jump.kind == "story" and rng.randf() < 0.6:
+		var spot: Vector3 = ranch.call("_valley_place", StringName(_jump.id), (ranch.get("_world") as Object).call("phase"))
+		if spot.is_finite() and flat(spot, player.global_position) < 120.0:
+			await _go_and_press("after the jump, to where %s begins" % _jump.id, spot, rng.randf_range(0.8, 3.2), 40.0)
+			return
+	var g: Variant = ranch.call("guide_target")
+	if rng.randf() < 0.45 and is_instance_valid(g) and (g as Node3D).is_inside_tree() and flat((g as Node3D).global_position, player.global_position) < 90.0:
+		await _go_and_press("after the jump, to the goal", g, 1.8, 40.0)
+		return
+	var n: Node3D = _one_of(_group([&"pony_body", &"can_win"] if String(_jump.kind) == "game" else [&"small_thing", &"scene_cast", &"pony_body", &"townsfolk", &"has_his_job"], 35.0))
+	if n != null:
+		await _go_and_press("after the jump, to " + _name(n), n, 1.9, 25.0)
+	elif _jump.has("at"):
+		await _go_and_press("about, after the jump", (_jump.at as Vector3) + Vector3(rng.randf_range(-15, 15), 0, rng.randf_range(-15, 15)), 1.5, 15.0)
 
 
 # --- the whole of it ---------------------------------------------------------------------------------------------------------
