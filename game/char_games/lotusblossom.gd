@@ -15,6 +15,7 @@ extends "res://char_games/char_game.gd"
 ## is through the wall, and through the next one: "I hate it when he does that." There is no model of him here, so there is his hole.
 ## Ours: that you are the cork.
 
+const LookHere := preload("res://world/look_here.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const ALOE := &"aloeblossom"
 const RARITY := &"rarity"
@@ -505,6 +506,7 @@ func start_play() -> void:
 	goal = 2
 	_next_lump = 0.2
 	_to(&"run")
+	LookHere.at(self, holes[0].at)
 
 
 func _to(s: StringName) -> void:
@@ -807,6 +809,17 @@ func make_easier() -> void:
 
 
 # --- the bot -----------------------------------------------------------------------------
+
+func task() -> String:
+	match st:
+		&"big":
+			return "Jump on the stuck lump"
+		&"over":
+			return "Jump on the towels"
+		&"boom", &"pruney":
+			return "Watch the door"
+	return "Block the hole when steam comes" if stage == 0 else "Block each hole as steam comes"
+
 
 func bot(want_win: bool) -> Dictionary:
 	if not _built or st in [&"stuff", &"boom", &"pruney"]:

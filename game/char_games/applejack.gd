@@ -26,6 +26,7 @@ extends "res://char_games/char_game.gd"
 ## rabbit who only looks at you, and then all the others; Pinkie with a red and white box of popcorn at the stampede.
 ## Ours: the tub on her head, what the cup is good for, who has the popcorn.
 
+const LookHere := preload("res://world/look_here.gd")
 const BuckPoseScript := preload("res://encounters/buck_pose.gd")
 const SmashScript := preload("res://world/smash.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
@@ -809,6 +810,7 @@ func start_play() -> void:
 	if not sk.is_empty():
 		_mine = BuckPoseScript.attach(sk[0]) as SkeletonModifier3D
 		_mine.set("hind_kick", deg_to_rad(95.0))
+	LookHere.at(self, c)
 
 
 ## Here, and not a step farther (a dash she stops dead slides on: into the tree).
@@ -1517,6 +1519,22 @@ func make_easier() -> void:
 	reach = 1.4
 	flight += 0.35
 	beat += 0.1
+
+
+func act_word() -> String:
+	return "Kick"
+
+
+func task() -> String:
+	if st == &"carry":
+		return "Walk slowly to the gold cup"
+	if calling:
+		return "Take them to the glowing tub"
+	if st == &"doze" and _step >= 3 and not _woke and my_kicks < kicks_to_wake:
+		return "Kick the tree with E"
+	if st == &"turn" and turn_kind == &"rabbits" and _step == 2:
+		return "Chase the apple thieves"
+	return "Catch apples in your baskets"
 
 
 func bot(want_win: bool) -> Dictionary:

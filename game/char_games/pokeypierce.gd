@@ -14,6 +14,7 @@ extends "res://char_games/char_game.gd"
 ## another with his horn and a smile. He says almost nothing. Nopony minds.
 ## (2026-12-30: it was three strings and no more.)
 
+const LookHere := preload("res://world/look_here.gd")
 const SPACING := 2.8
 const RUN_UP := 3.2
 const FIRST_Y := 2.5
@@ -228,7 +229,7 @@ func demo(_d: float, st: float) -> void:
 		_demo = 4
 		pony_face(player.global_position)
 		pony_act(&"hop")
-		say("Your turn! Jump in!")
+		say("Your turn! Jump at them!")
 
 
 ## His body up to a balloon at height `y` (his feet stay the controller's); -INF is down again.
@@ -249,6 +250,7 @@ func start_play() -> void:
 		body.position.y = 0.0
 	_refill()
 	_watch()
+	LookHere.at(self, balloons[0]["at"])
 
 
 ## He waits beside the string, out of your lane, and watches.
@@ -722,6 +724,14 @@ func _bot_big(want_win: bool) -> Dictionary:
 			best = d
 			to = player.global_position + way.normalized() * 2.0
 	return {"to": to}
+
+
+func task() -> String:
+	if part_now == &"big":
+		return "Hold the big balloon" if st in [&"blow", &"hold", &"itch"] else "Steer into the small balloons"
+	if part_now == &"hen":
+		return "Bounce up balloon by balloon"
+	return "Steer to the next balloon" if phase == &"play" and next_i > 0 else "Jump into the first balloon"
 
 
 func bot(want_win: bool) -> Dictionary:

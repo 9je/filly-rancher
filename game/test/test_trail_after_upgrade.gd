@@ -70,7 +70,7 @@ func _upgraded_full_pens(ranch: Node, drifter_in: int) -> Array[PlotSlot]:
 	return slots
 
 
-## The step after the lesson is "Take her to Sunny Acres" since 2026-12-18 (there are no wild
+## The step after the lesson is "Find her a home at Sunny Acres" since 2026-12-18 (there are no wild
 ## Drifters in the valley now), so what is held here is the owner's complaint itself: with every
 ## pen upgraded and full, the trail leads somewhere, and it is not the old paddock.
 func test_the_trail_leaves_the_upgraded_paddock() -> void:

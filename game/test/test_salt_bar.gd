@@ -115,5 +115,33 @@ func test_when_he_offers() -> void:
 	assert_eq(bar.call("offer"), "lick the salt")
 	tale.player.global_position = Vector3(-13.7, 0.33, 2.2)
 	assert_eq(bar.call("offer"), "take on the barkeep")
+	# Where somepony stops who has walked up to the bar (played: one in three stood here with nothing to press).
+	tale.player.global_position = Vector3(-12.55, 0.33, 3.4)
+	assert_eq(bar.call("offer"), "take on the barkeep")
+	bar.set("_floored", 3.0)
+	assert_eq(bar.call("offer"), "", "he is on the floor")
+	bar.set("_floored", 0.0)
 	tale.player.global_position = Vector3(0, 0.33, 2.2)
 	assert_eq(bar.call("offer"), "")
+
+
+## He falls all the way and gets up all the way, with no step in between.
+func test_he_gets_up_as_smoothly_as_he_is_flat() -> void:
+	assert_true(Bar._fallen(0.0).is_equal_approx(Transform3D.IDENTITY))
+	var was: Vector3 = Bar._fallen(1.0) * Vector3(0, 1.5, 0)
+	for i in range(1, 67):
+		var now: Vector3 = Bar._fallen(smoothstep(0.0, 1.0, 1.0 - i / 66.0)) * Vector3(0, 1.5, 0)
+		assert_lt(now.distance_to(was), 0.08)
+		was = now
+
+
+## The bar catches her once: she comes well back from the edge by herself, and never in one frame.
+func test_the_bar_pushes_her_back() -> void:
+	var s := Vector2(0.97, -Bar.SAVE)
+	var least := 1.0
+	for i in 60:
+		var n := Bar.step(s.x, s.y, 0.0, Bar.SALTY[-1], DT)
+		assert_lt(absf(n.x - s.x), 0.09)
+		s = n
+		least = minf(least, s.x)
+	assert_lt(least, 0.55)

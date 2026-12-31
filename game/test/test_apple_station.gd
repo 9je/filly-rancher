@@ -129,3 +129,16 @@ func test_there_is_time_for_the_lever_and_no_more() -> void:
 	assert_between(best, 4.0, 12.0)
 	assert_gt(Days.MINUTES, best * 4.0, "time to walk there, to be thrown off, and to think again")
 	assert_gt(Days.COMES, 10.0, "she sees it coming")
+
+
+## Whoever never thinks of the wind gets there too, in a handful of throws, and nothing is given away at the first miss.
+func test_the_wind_drops_for_who_keeps_missing() -> void:
+	assert_eq(Fun.luck(0), Vector2.ONE)
+	assert_eq(Fun.luck(1), Vector2.ONE)
+	for c: Array in Fun.CACTI:
+		var far: float = ((c[0] as Vector2) - Fun.MARK).length()
+		var p := inverse_lerp(Fun.NEAR_THROW, Fun.FAR_THROW, far)
+		var n := 0
+		while Fun.blown(2.3 * Fun.luck(n).x, p) + 0.25 >= Fun.LANDS * 0.85 * Fun.luck(n).y and n < 20:
+			n += 1
+		assert_lt(n, 7, "%s: %d misses" % [c[0], n])

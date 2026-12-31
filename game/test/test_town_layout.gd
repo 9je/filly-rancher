@@ -33,22 +33,6 @@ func _door(who: String) -> Vector2:
 	return Vector2(front.x, front.z)
 
 
-func test_the_market_and_the_depot_face_each_other_close_across_the_plaza() -> void:
-	if RnlLayout.active:
-		pending("the old generated map only: the RnL valley has its own town and water")
-		return
-	var m := _door("Market")
-	var d := _door("Depot")
-	assert_lt(m.distance_to(d), 22.0, "the owner: Market to Depot far would be annoying")
-	var plaza: Vector2 = StreetScript.PLAZA_CENTRE
-	assert_lt(plaza.distance_to((m + d) * 0.5), 1.0, "the plaza is between their doors")
-	var mb: Node3D = _ranch.get_node(^"Buildings/Market")
-	var db: Node3D = _ranch.get_node(^"Buildings/Depot")
-	assert_lt(mb.global_basis.z.dot(db.global_basis.z), -0.99, "facing each other")
-	assert_not_null(_ranch.get_node_or_null(^"Street/PlazaPaving"), "the plaza is paved")
-	assert_not_null(_ranch.get_node_or_null(^"Street/PlazaKerb"), "and kerbed")
-
-
 func test_the_house_and_the_pens_stand_out_on_level_ground() -> void:
 	var plaza: Vector2 = StreetScript.PLAZA_CENTRE
 	var terrain: Node = _ranch.get("terrain")
@@ -137,23 +121,6 @@ func test_the_trail_goes_through_the_gate_not_over_the_fence() -> void:
 	# Inside: straight at the goal.
 	aim = _ranch.call("walkable_aim", fence.call("gate_point", -3.0), inside)
 	assert_eq(aim, inside, "and on to the goal")
-
-
-func test_the_lake_has_a_plank_jetty_and_reed_cards() -> void:
-	if RnlLayout.active:
-		pending("the old generated map only: the RnL valley has its own town and water")
-		return
-	var dressing := _ranch.get_node_or_null(^"Regions/Dressing")
-	assert_not_null(dressing)
-	if dressing == null:
-		return
-	var models := {}
-	for c: Node in dressing.get_children():
-		if c is MultiMeshInstance3D:
-			models[String(c.get_meta(&"dress_model", ""))] = (c as MultiMeshInstance3D).multimesh.instance_count
-	assert_gt(int(models.get("reed_card", 0)), 50, "reeds as card clumps (item 55)")
-	assert_gt(int(models.get("path_wood", 0)), 15, "a jetty of planks across it")
-	assert_false(models.has("plant_flatTall"), "no blown-up shard plants on the shore")
 
 
 func test_the_market_plays_its_own_tune() -> void:

@@ -24,6 +24,11 @@ var _worst := 0.0
 var _draws := 0
 
 
+## Milliseconds of the game, not of the wall: a headless run goes at a pace of its own.
+static func ms() -> int:
+	return int(Engine.get_physics_frames() * 1000.0 / Engine.physics_ticks_per_second)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -57,6 +62,9 @@ func _run() -> void:
 	rig = ranch.get("_rig")
 	city = ranch.call("cloudsdale")
 	tale = city.get("shift")
+	if "--dread" in args:
+		# (The last day's gray, which has to stay in the valley.)
+		(ranch.get("world_tone") as WorldTone).snap(1.0)
 	work = tale.get("stations")
 	city.set("force_open", true)
 	if "--sent" in args:
@@ -67,7 +75,7 @@ func _run() -> void:
 		_skipper()
 	(ranch.get("_world") as Object).call("set_elapsed", 4 * 1200.0 + 200.0)
 	await create_timer(1.0).timeout
-	t0 = Time.get_ticks_msec()
+	t0 = ms()
 	_film()
 	var i := ORDER.find(from)
 	if i > 0:
@@ -123,7 +131,7 @@ func place(p: Vector3, yaw: float) -> void:
 
 
 func mark(s: String) -> void:
-	print("CLOUD %6.1f s  #%d %s" % [(Time.get_ticks_msec() - t0) / 1000.0, _n, s])
+	print("CLOUD %6.1f s  #%d %s" % [(ms() - t0) / 1000.0, _n, s])
 
 
 ## Is she between the lens and you while you play? COVER <mode> <share of the time> of how many frames, once a mode ends.
@@ -162,8 +170,8 @@ func _film() -> void:
 			if d > _draws + 40:
 				mark("draws %d" % d)
 			_draws = maxi(_draws, d)
-		if every > 0.0 and Time.get_ticks_msec() >= next and DisplayServer.get_name() != "headless":
-			next = Time.get_ticks_msec() + int(every * 1000.0)
+		if every > 0.0 and ms() >= next and DisplayServer.get_name() != "headless":
+			next = ms() + int(every * 1000.0)
 			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			img.resize(wide, wide * 9 / 16)
 			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
@@ -203,8 +211,8 @@ func flat(a: Vector3, b: Vector3) -> float:
 ## Hold forward toward a place in the city until there.
 func walk(to: Vector3, near := 0.9, limit := 20.0, hop := false, stop := Callable()) -> bool:
 	var goal: Vector3 = city.call("at", to)
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
-	while Time.get_ticks_msec() < end:
+	var end := ms() + int(limit * 1000.0)
+	while ms() < end:
 		await physics_frame
 		if stop.is_valid() and bool(stop.call()):
 			break
@@ -226,8 +234,8 @@ func walk(to: Vector3, near := 0.9, limit := 20.0, hop := false, stop := Callabl
 
 
 func until(f: Callable, limit := 60.0) -> bool:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
-	while Time.get_ticks_msec() < end:
+	var end := ms() + int(limit * 1000.0)
+	while ms() < end:
 		await process_frame
 		if bool(f.call()):
 			return true
@@ -246,8 +254,8 @@ func _field() -> void:
 	await until(func() -> bool: return tale.get("_wait") != null, 6.0)
 	await create_timer(1.5).timeout
 	mark("a cloud in the field; lead=%s" % (tale.call("lead") != null))
-	var end := Time.get_ticks_msec() + 9000
-	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.0 and Time.get_ticks_msec() < end:
+	var end := ms() + 9000
+	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.0 and ms() < end:
 		await physics_frame
 		aim(Vector3(f.x, 0, f.y))
 		hold(&"move_forward", true)
@@ -275,11 +283,11 @@ func _climb() -> void:
 ## Bounce on the spot with the key held until it throws her high, then go.
 func up_to(to: Vector3, from: Vector3) -> void:
 	for go in 6:
-		var end := Time.get_ticks_msec() + 5000
+		var end := ms() + 5000
 		hold(&"jump", true)
 		var ups := 0
 		var was := 0.0
-		while Time.get_ticks_msec() < end:
+		while ms() < end:
 			await physics_frame
 			var v: float = player.velocity.y
 			if v > was + 4.0:
@@ -299,8 +307,8 @@ func up_to(to: Vector3, from: Vector3) -> void:
 
 ## Bounce where she is, on the beat, until `stop`.
 func bounce(stop: Callable, limit := 20.0, over := Vector3.INF) -> void:
-	var end := Time.get_ticks_msec() + int(limit * 1000.0)
-	while Time.get_ticks_msec() < end and not bool(stop.call()):
+	var end := ms() + int(limit * 1000.0)
+	while ms() < end and not bool(stop.call()):
 		await physics_frame
 		if over != Vector3.INF:
 			var g: Vector3 = city.call("at", over)
@@ -335,9 +343,9 @@ func _storm() -> void:
 	await walk(Vector3(22, 8, 8), 1.0, 12.0)
 	mark("storm yard")
 	await create_timer(1.0).timeout
-	var end := Time.get_ticks_msec() + 170000
+	var end := ms() + 170000
 	var said := -1
-	while not bool(work.call("is_done", &"storm")) and Time.get_ticks_msec() < end:
+	while not bool(work.call("is_done", &"storm")) and ms() < end:
 		await physics_frame
 		var g: int = work.get("_goal")
 		if g != said:
@@ -379,8 +387,8 @@ func _storm() -> void:
 		if pick < 0:
 			continue
 		var l: Node3D = them[pick]
-		var t1 := Time.get_ticks_msec() + 7000
-		while Time.get_ticks_msec() < t1 and not bool(work.get("_striking")) and flat(l.global_position, mid) > 3.6:
+		var t1 := ms() + 7000
+		while ms() < t1 and not bool(work.get("_striking")) and flat(l.global_position, mid) > 3.6:
 			await physics_frame
 			var way := (l.global_position - mid)
 			way.y = 0.0
@@ -409,10 +417,10 @@ func _wind() -> void:
 	await walk(Vector3(11, 8, -21), 1.2, 14.0)
 	await walk(Vector3(15.5, 8, -27.5), 1.0, 14.0)
 	await _get_on()
-	var end := Time.get_ticks_msec() + 150000
+	var end := ms() + 150000
 	var said := 0
 	var g: Vector3 = city.call("at", city.get("GATE"))
-	while not bool(work.call("is_done", &"wind")) and Time.get_ticks_msec() < end:
+	while not bool(work.call("is_done", &"wind")) and ms() < end:
 		await physics_frame
 		var ride: Node3D = feel.get("riding")
 		if ride == null:
@@ -536,8 +544,8 @@ func _field_again() -> void:
 	ranch.call("_place_player", Vector3(f.x + 16.0, float((ranch.get("rnl_world") as Object).call("surface_at", f.x + 16.0, f.y + 2.0)) + 0.3, f.y + 2.0), PI * 0.5)
 	await until(func() -> bool: return tale.get("_wait") != null, 6.0)
 	await create_timer(1.0).timeout
-	var end := Time.get_ticks_msec() + 9000
-	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.0 and Time.get_ticks_msec() < end:
+	var end := ms() + 9000
+	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.0 and ms() < end:
 		await physics_frame
 		aim(Vector3(f.x, 0, f.y))
 		hold(&"move_forward", true)

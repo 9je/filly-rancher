@@ -50,3 +50,30 @@ func test_the_mouth_of_the_wood_is_come_for() -> void:
 	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
 	var kept := src.substr(src.find("func _kept_ground"))
 	assert_true(kept.substr(0, kept.find("\n\n\n")).contains("DeepEverfreeScript.MOUTH"))
+
+
+## What happens wherever you are waits out the pause there too: Tumble's paper began 0.03 s after a scene had ended (2026-12-31).
+class OnItsSpot extends "res://world/ranch.gd":
+	func _ready() -> void:
+		pass
+	func _process(_d: float) -> void:
+		pass
+	func _physics_process(_d: float) -> void:
+		pass
+	func in_the_balloon() -> bool:
+		return false
+	func _came_for_it() -> bool:
+		return true
+	func _nothing_on() -> bool:
+		return true
+
+
+func test_on_a_storys_spot_only_the_story_skips_the_pause() -> void:
+	var r: Node3D = autofree(OnItsSpot.new())
+	r.set("_room", 12.0)
+	assert_true(r.call("scene_free"), "the story you came for")
+	assert_false(r.call("by_itself"), "but nothing that only happens to be about")
+	r.set("_room", 0.0)
+	assert_true(r.call("by_itself"))
+	for f: String in ["tumble_paper", "led_out", "runaway"]:
+		assert_true(FileAccess.get_file_as_string("res://world/%s.gd" % f).contains('"by_itself"'), f)

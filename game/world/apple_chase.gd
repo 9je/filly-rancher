@@ -264,6 +264,26 @@ func _place_cart() -> void:
 	(player.get_node(^"Visuals") as Node3D).rotation.x = -0.10 * (1.0 - _beam_t)
 
 
+## From one pair of rails to the other at one even pace. (It was eased toward them from where it already was, frame after frame:
+## five metres in an eighth of a second, 40 m/s, and then a third of a second of hanging there. Measured 2026-12-31.)
+const HOP_SECS := 0.42
+static func across(hop: float, to_track: int) -> float:
+	var k := smoothstep(0.0, 1.0, hop)
+	return lerpf(SECOND_Z, 0.0, k) if to_track == 0 else lerpf(0.0, SECOND_Z, k)
+
+
+## EVERY PRESS IS ANSWERED. A push of yours takes the beam down from wherever it is by then, past a third of the way up; it is worth
+## what it had come up. (It waited for the beam to be all the way up: up to 0.4 s between your hoof and the pump, so quick hooves
+## heard it go at its own beat and not at theirs. Owner 2026-12-24: "Space bar part of railcart game plays weird".)
+const ANSWERS := 0.34
+static func strokes(up: float, pushed: bool, held: bool) -> bool:
+	return up >= ANSWERS if pushed else held and up >= 1.0
+
+
+static func worth(up: float, pushed: bool) -> float:
+	return PUSH * up if pushed else LEAN
+
+
 func beam_up() -> bool:
 	return _beam_t >= 1.0
 
@@ -278,8 +298,8 @@ func _cart(delta: float) -> void:
 	if Input.is_action_just_pressed(&"jump"):
 		player.call("swallow_jump")
 		_wants = true
-	if _beam_t >= 1.0 and (_wants or Input.is_action_pressed(&"jump")):
-		_u = minf(1.0, _u + (PUSH if _wants else LEAN))
+	if not _falling and strokes(_beam_t, _wants, Input.is_action_pressed(&"jump")):
+		_u = minf(1.0, _u + worth(_beam_t, _wants))
 		_wants = false
 		_falling = true
 		_pushes += 1
@@ -303,8 +323,8 @@ func _cart(delta: float) -> void:
 			_hop = 0.001
 			story.call("snd", "creak", handcar.global_position, -4.0, 10.0)
 	else:
-		_hop += delta / 0.42
-		_z = lerpf(_z, 0.0 if track == 0 else SECOND_Z, smoothstep(0.0, 1.0, _hop))
+		_hop += delta / HOP_SECS
+		_z = across(_hop, track)
 		if _hop >= 1.0:
 			_hop = 0.0
 			_z = 0.0 if track == 0 else SECOND_Z

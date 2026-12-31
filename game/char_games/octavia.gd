@@ -12,6 +12,7 @@ extends "res://char_games/char_game.gd"
 ## (Playtest 2026-12-24, "doesn't make sense and is kinda hard cuz jank": the light went at 2 to 5 m/s and you
 ## at 7.8, so you tapped and overshot; the camera swung with you; the listeners looked hurt.)
 
+const LookHere := preload("res://world/look_here.gd")
 const CelloPlay := preload("res://world/cello_play.gd")
 const ScoreSheet := preload("res://world/score_sheet.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
@@ -638,6 +639,7 @@ func start_play() -> void:
 	if st == &"":
 		st = &"find"
 		lost_cue = ground_cue(lost_at, GOLD, 1.2, 2.0)
+	LookHere.at(self, lost_at if st == &"find" else home)
 
 
 ## One stroke of it and back, by the gold hen: whoever gallops in the light draws the bow.
@@ -723,9 +725,18 @@ func _stage_mid() -> Vector3:
 	return home + dir * 1.2 + Vector3(0, 1.25, 0)
 
 
+## (Your turn began with her, the cello and the staff behind you, and the bow under your own hooves: 2026-12-31.)
+const OPENS := 2.6
+
+
 func play_shot() -> Array:
+	if not found and st == &"find" and play_t < OPENS:
+		var way := ((home - lost_at) * Vector3(1, 0, 1)).normalized()
+		shot_fades = false
+		return [on_ground(lost_at - way * 4.4 + way.cross(Vector3.UP) * 2.6) + Vector3(0, 3.2, 0), lost_at.lerp(home, 0.4) + Vector3(0, 0.7, 0)]
 	if not found:
 		return []
+	shot_fades = true
 	var at := _stage_view()
 	return [at, _stage_mid()] if at != Vector3.INF else []
 
@@ -1012,6 +1023,15 @@ func outro_step(delta: float) -> void:
 
 func hint_point() -> Vector3:
 	return lost_at if phase == &"play" and st == &"find" else Vector3.INF
+
+
+func task() -> String:
+	match st:
+		&"", &"find":
+			return "Pick up the lost bow"
+		&"bring":
+			return "Take the bow to her"
+	return "Run along inside the light"
 
 
 func bot(want_win: bool) -> Dictionary:

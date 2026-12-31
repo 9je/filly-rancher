@@ -69,7 +69,7 @@ func tick(phase: int, day: int) -> void:
 	elif not on and is_instance_valid(paper):
 		paper.queue_free()
 		paper = null
-	if not on or not bool(ranch.call("tumble_with_you")) or bool(ranch.call("mid_story")) or not bool(ranch.call("scene_free")) or Cinematic.is_playing():
+	if not on or not bool(ranch.call("tumble_with_you")) or bool(ranch.call("mid_story")) or not bool(ranch.call("by_itself")) or Cinematic.is_playing():
 		return
 	if t.global_position.distance_to(player.global_position) > WITH_YOU:
 		return
