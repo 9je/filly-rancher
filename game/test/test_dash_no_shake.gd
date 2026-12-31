@@ -37,7 +37,7 @@ func _shakes(p: Pony, to: Vector3, secs: float, again: bool) -> int:
 	var most := 0
 	p.dash_to(to, 3.0)
 	for i in int(secs * 60.0):
-		await wait_physics_frames(1)
+		await get_tree().physics_frame
 		if again and not p.is_dashing():
 			p.dash_to(to, 3.0)
 		r.set("_t", i / 60.0)
@@ -93,7 +93,7 @@ func test_her_place_in_the_line_is_taken() -> void:
 			for i in 420:
 				# (You are not a post: you shift your weight.)
 				p.follow_point(you.global_position + off + Vector3(0.05 * sin(i * 0.05), 0, 0), 0.0)
-				await wait_physics_frames(1)
+				await get_tree().physics_frame
 				r.set("_t", i / 60.0)
 				var g := p.visuals.global_transform
 				most = maxi(most, r.call("_to_and_fro", w, "x", g.origin.x, 0.004, false))
@@ -131,7 +131,7 @@ func test_turned_by_her_game_she_does_not_turn_back() -> void:
 		p.face(Vector3(-1, 0, 2))
 		r.set("_t", i / 60.0)
 		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.006, true))
-		await wait_physics_frames(1)
+		await get_tree().physics_frame
 		r.set("_t", (i + 0.5) / 60.0)
 		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.006, true))
 	gut.p("REDHEART %d" % most)
@@ -167,7 +167,7 @@ func test_sent_again_and_again_to_a_place_that_is_taken() -> void:
 			for i in 300:
 				if not p.is_dashing() and (spot - p.global_position).slide(Vector3.UP).length() > 0.6:
 					p.dash_to(spot, 2.8)
-				await wait_physics_frames(1)
+				await get_tree().physics_frame
 				r.set("_t", i / 60.0)
 				var g := p.visuals.global_transform
 				most = maxi(most, r.call("_to_and_fro", w, "x", g.origin.x, 0.004, false))
