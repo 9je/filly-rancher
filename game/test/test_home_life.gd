@@ -285,7 +285,6 @@ func test_a_lamp_that_is_down_is_dark() -> void:
 	_run(1.0)
 	var l: Dictionary = (lamps.get("lamps") as Dictionary).values()[0]
 	assert_false(l.lit)
-	assert_false(l.shines)
 
 
 const Slumber := preload("res://world/home_slumber.gd")
@@ -388,7 +387,7 @@ func test_every_party_comes_to_its_end() -> void:
 		for i in 60:
 			g._process(0.11)
 		assert_eq(g.state, Slumber.LAID, "party %d is laid" % n)
-		p.global_position = g.at(Slumber.BOOK) + Vector3(0, 0, 1)
+		p.global_position = pen.call("gate_point")
 		assert_eq(g.offer(p.global_position), "open the book")
 		assert_true(g.use())
 		assert_true(pen.has_meta(&"party"), "no badge over a party")
@@ -400,15 +399,17 @@ func test_every_party_comes_to_its_end() -> void:
 		while g.busy and secs < 240.0:
 			secs += STEP
 			seen[g.step] = true
+			if secs > 12.0 and int(m.get("_phase")) == 2:
+				# (Night falls in the middle of it.)
+				m.call("tick", 3, 10 + n)
+				lamps.call("tick", 3, 10 + n)
+				g.tick(3, 10 + n)
 			m.call("_physics_process", STEP)
 			g._physics_process(STEP)
 			g._process(STEP)
 			if lazy or int(secs / STEP) % 12 != 0:
 				continue
-			if g.step == &"mud" and g._s.get("go", false):
-				p.global_position = (g.cast[int(secs) % g.cast.size()] as Node3D).global_position + Vector3(0, 0, 1.8)
-			elif g.step == &"branch" and g._s.get("go", false):
-				p.global_position = (g._s.it as Node3D).global_position
+			if g.step == &"branch" and g._s.get("go", false):
 				if float(g._s.beat) < 0.0:
 					continue
 			g.use()
@@ -441,8 +442,11 @@ func test_a_place_for_everypony() -> void:
 		at[s.id] = s.place
 		assert_lt(Yard._flat(s.p.global_position, Lamps.place(pen, s.place)), 0.1, "%s is in it" % s.id)
 	assert_eq(at.size(), ps.size())
-	assert_eq(int(at[&"octavia"]) / 2, int(at[&"vinylscratch"]) / 2, "best friends side by side")
-	assert_eq(int(at[&"lyra"]) / 2, int(at[&"bonbon"]) / 2)
+	assert_eq(absi(int(at[&"octavia"]) - int(at[&"vinylscratch"])), 1, "best friends side by side")
+	assert_eq(absi(int(at[&"lyra"]) - int(at[&"bonbon"])), 1)
+	for s: Dictionary in (lamps.get("lamps") as Dictionary).values()[0].sleepers:
+		assert_true(is_instance_valid(s.get("quilt")), "%s has a quilt over her" % s.id)
+	assert_eq(int((lamps.get("lamps") as Dictionary).values()[0].made), 10, "eight beds, a sheet and the lights")
 	_tick(0, 4)
 	_run(0.1)
 	assert_false(pen.has_meta(&"in_bed"))

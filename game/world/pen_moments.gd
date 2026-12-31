@@ -438,7 +438,8 @@ func let_go(p: Node3D) -> void:
 func _broken() -> bool:
 	if not is_instance_valid(now.pen) or not (now.pen as Node).is_inside_tree() or player == null or not is_instance_valid(player):
 		return true
-	if _phase >= 3 or Cinematic.is_playing() or _flat((now.pen as Node3D).global_position, player.global_position) > FAR:
+	# (A slumber party goes on into the night: that is what it is.)
+	if _phase >= 3 and now.kind != &"party" or Cinematic.is_playing() or _flat((now.pen as Node3D).global_position, player.global_position) > FAR:
 		return true
 	for p: Variant in now.cast:
 		if not is_instance_valid(p) or p.is_queued_for_deletion() or not p.is_inside_tree() or not p.is_visible_in_tree():

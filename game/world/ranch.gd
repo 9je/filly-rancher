@@ -14568,7 +14568,8 @@ func _pen_with_room(slot_id: StringName) -> Pen:
 func _escape_artists() -> void:
 	for slot in _plot_slots():
 		var pen := slot.get_built() as Pen
-		if pen == null:
+		# (Nopony hops the fence out of a slumber party.)
+		if pen == null or pen.has_meta(&"party"):
 			continue
 		var plot_id := StringName(slot.saved_plot_id())
 		for inst in pen.ponies():
@@ -15834,7 +15835,8 @@ func _update_guide(delta: float) -> void:
 	var there := place_inside()
 	_note_place(there)
 	var away := there != null
-	_guide_trail.visible = not Cinematic.is_playing() and not away
+	# (Nor through a slumber party: world/home_slumber.gd.)
+	_guide_trail.visible = not Cinematic.is_playing() and not away and PlaceSign.under == Vector3.INF
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:
