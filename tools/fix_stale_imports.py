@@ -5,7 +5,7 @@ WHY (2026-10-23): Fluttershy, Twilight and Rainbow Dash were re-exported after t
 import, and Godot kept serving the old cached scene, which had the eyeballs hanging off the
 back of the head. Every fresh checkout imported correctly, so the bug lived only in the
 working copy the owner plays from. Run before launching or exporting (play.sh does).
-Prints how many cache files it removed.
+Prints how many cache files it removed or found missing.
 """
 import glob, json, os, re, sys
 
@@ -19,7 +19,11 @@ for imp in glob.glob("assets/**/*.import", recursive=True):
     text = open(imp, errors="ignore").read()
     for m in re.finditer(r'"(res://\.godot/imported/[^"]+)"', text):
         cached = m.group(1).replace("res://", "")
-        if os.path.exists(cached) and os.path.getmtime(src) > os.path.getmtime(cached) + 1:
+        # (2026-12-31: a pull or a merge brings models that were never imported here; the game then died in its warm-up.)
+        if not os.path.exists(cached):
+            removed += 1
+            continue
+        if os.path.getmtime(src) > os.path.getmtime(cached) + 1:
             base = re.sub(r"\.(scn|ctex|res)$", "", cached)
             for f in glob.glob(base + "*"):
                 os.remove(f)
