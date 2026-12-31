@@ -692,7 +692,8 @@ func _bottle() -> Array:
 				_bear.stand_at(_g(Vector2(-61.5, -21.5)), -PI * 0.5)
 				_bear.look_to(valve)
 				play.you(_g(PlayScript.VALVE + Vector2(0, 1.25)), Vector3(0, 0, 1))
-				play.clip(&"buck", 0.05)
+				play.clip(&"idle", 0.05)
+				_after(0.1, func() -> void: play.player.call("play_once", &"buck"))
 				_after(0.35, func() -> void:
 					play.snd("valve", valve, 2.0, 10.0)
 					Cinematic.shared(get_tree()).kick(0.05)

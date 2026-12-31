@@ -292,8 +292,8 @@ func test_a_finished_request_leaves_the_page() -> void:
 	_wire_book()
 	_menu.open_page(PauseMenu.Page.REQUESTS)
 	assert_eq(_menu.request_rows().size(), 3)
-	_board.on_sold(PonyData.Rarity.COMMON, 1)
-	assert_eq(_menu.request_rows().size(), 2, "Sell a gem is done and gone")
+	_board.on_homed()
+	assert_eq(_menu.request_rows().size(), 2, "the home is done and gone")
 
 
 ## A board with an EMPTY registry and no regions can only draw SELL_GEMS_OF_RARITY, whose

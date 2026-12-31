@@ -82,7 +82,7 @@ func _run() -> void:
 	hud.call("set_tasks", [
 		{"id": "tutorial_catch", "text": "Catch a pony with your magic beam.", "done": true, "paid": false, "reward_bits": 20},
 		{"id": "tutorial_pen", "text": "Move a pony into a pen.", "done": false, "paid": false, "reward_bits": 30},
-		{"id": "tutorial_sell", "text": "Sell a gem at the market.", "done": false, "paid": false, "reward_bits": 50}])
+		{"id": "tutorial_home", "text": "Find a pony a home.", "done": false, "paid": false, "reward_bits": 50}])
 	for i in 40:
 		await process_frame
 	await _shot("hud_rest_720")

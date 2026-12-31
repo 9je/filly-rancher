@@ -21,13 +21,21 @@ static func tap(tree: SceneTree, k: Key) -> void:
 
 
 ## False if the menu never held the game still, or did not let it go again.
-static func menu(tree: SceneTree, secs := 3.0) -> bool:
-	await tap(tree, KEY_ESCAPE)
+## `film`: Esc is the film's own there, so the tree is stopped by hand (as a lost window or a pad does it), with the same keys.
+static func menu(tree: SceneTree, secs := 3.0, film := false) -> bool:
+	if film:
+		tree.paused = true
+	else:
+		await tap(tree, KEY_ESCAPE)
 	var held := tree.paused
 	var n := 0
 	while n * 7 < secs * 60.0:
 		await tap(tree, KEYS[n % KEYS.size()])
 		n += 1
 	held = held and tree.paused
-	await tap(tree, KEY_ESCAPE)
+	if film:
+		tree.paused = false
+		await tree.process_frame
+	else:
+		await tap(tree, KEY_ESCAPE)
 	return held and not tree.paused

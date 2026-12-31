@@ -957,6 +957,13 @@ func _make_sign() -> Node3D:
 	board.call("build", "%d" % _clear_cost, PlaceSign.Icon.COIN, 1.7, SIGN_BOARD_H, 0.0, true)
 	board.position = Vector3(0.0, SIGN_BOARD_Y, 0.0)
 	board.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	# OF WHAT (2026-12-31, three strangers: a number on a board, and nopony knew what it bought).
+	var what: Node3D = (load("res://world/place_sign.gd") as GDScript).new()
+	what.name = "What"
+	sign.add_child(what)
+	what.call("build", "Plot", PlaceSign.Icon.FENCE, 1.7, 0.6, 0.0, true)
+	what.position = Vector3(0.0, SIGN_BOARD_Y + 0.76, 0.0)
+	what.rotation = board.rotation
 	return sign
 
 

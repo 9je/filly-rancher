@@ -271,19 +271,19 @@ func _ready() -> void:
 
 	var catch_request: Dictionary = _request_of_kind(board, RequestBoardScript.Kind.CATCH_ANY)
 	var pen_request: Dictionary = _request_of_kind(board, RequestBoardScript.Kind.PEN_ANY)
-	var sell_request: Dictionary = _request_of_kind(board, RequestBoardScript.Kind.SELL_ANY)
-	print("COLLECTION tutorial catch=%s/%d pen=%s/%d sell=%s/%d" % [
+	var home_request: Dictionary = _request_of_kind(board, RequestBoardScript.Kind.HOME_ANY)
+	print("COLLECTION tutorial catch=%s/%d pen=%s/%d home=%s/%d" % [
 		String(catch_request.get("id", "-")), int(catch_request.get("reward_bits", 0)),
 		String(pen_request.get("id", "-")), int(pen_request.get("reward_bits", 0)),
-		String(sell_request.get("id", "-")), int(sell_request.get("reward_bits", 0))])
+		String(home_request.get("id", "-")), int(home_request.get("reward_bits", 0))])
 	_set_check("the board opens on the tutorial three", not catch_request.is_empty()
-		and not pen_request.is_empty() and not sell_request.is_empty())
+		and not pen_request.is_empty() and not home_request.is_empty())
 	# The numbers the brief names, asserted once and read out of the board everywhere else,
 	# so a retune of the tutorial moves one check rather than three.
 	_set_check("the tutorial three pay 20, 30 and 50 bits",
 		int(catch_request.get("reward_bits", 0)) == 20
 		and int(pen_request.get("reward_bits", 0)) == 30
-		and int(sell_request.get("reward_bits", 0)) == 50)
+		and int(home_request.get("reward_bits", 0)) == 50)
 
 	await _stand_player_near(ranch, to_catch, GRAB_DISTANCE)
 	await _aim_at(ranch, _chest(to_catch), "the pony to catch")
@@ -386,10 +386,12 @@ func _ready() -> void:
 	var gem_price: int = shop.gem_price(rarity)
 	_set_check("the gem sells", menu.confirm())
 	print("COLLECTION sell price=%d bits=%d->%d" % [gem_price, bits_before_sell, state.bits])
-	_set_check("selling it finished the board's third favour",
-		_is_done(board, String(sell_request.get("id", ""))))
-	_set_check("...and paid the third favour's bits on top of the gem's own price",
-		state.bits == bits_before_sell + gem_price + int(sell_request.get("reward_bits", 0)))
+	_set_check("selling it paid the gem's own price",
+		state.bits == bits_before_sell + gem_price)
+	# (The third favour is a pony found a home since 2026-12-31.)
+	ranch.call("_pay_out", board.on_homed())
+	_set_check("a home found finishes the board's third favour",
+		_is_done(board, String(home_request.get("id", ""))))
 	menu.close()
 	_set_check("closing the market unpauses the tree", not get_tree().paused)
 
@@ -398,7 +400,7 @@ func _ready() -> void:
 	var tutorial_ids := {
 		String(catch_request.get("id", "")): true,
 		String(pen_request.get("id", "")): true,
-		String(sell_request.get("id", "")): true,
+		String(home_request.get("id", "")): true,
 	}
 	var still_tutorial := 0
 	for entry in active:

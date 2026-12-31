@@ -1,6 +1,6 @@
 extends SceneTree
 ## DEAD LETTERS (world/dead_letters.gd) with the real keys.
-##   -- [--from=0..2] [--only] [--after] (the machine is dead) [--sent] (and then she is sent away)   DLP_DONE
+##   -- [--off] (she says yes and walks away from it) [--from=0..2] [--only] [--after] (the machine is dead) [--sent] (and then she is sent away)   DLP_DONE
 var ranch: Node
 var player: CharacterBody3D
 var s: Node3D
@@ -71,8 +71,13 @@ func _run() -> void:
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
 	(load("res://world/kept_turns.gd") as Script).set("looked_at", "dead")
-	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "mail_met", "mail_flown", "mail_dent", "mail_done", "cab_intro"]:
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "mail_met", "mail_flown", "mail_dent", "mail_done", "cab_intro", "ursa_seen"]:
 		story.call("set_flag", f)
+	# (A new place that is waiting goes before her on the card.)
+	for row: Dictionary in (load("res://systems/story_calendar.gd") as Script).get("ORDER"):
+		for f: String in row.begun:
+			story.call("set_flag", f)
+		story.call("set_flag", row.done)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"derpyhooves"))
 	story.call("set_var", "dead_n", first)
 	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)
@@ -98,6 +103,11 @@ func _run() -> void:
 		await _go((s.get("her") as Node3D).global_position, 2.2, 12.0)
 		_ok(String(s.call("offer", player.global_position)) == "help Derpy with her post", "offer '%s' (at %s, her %s, film %s, free %s)" % [s.call("offer", player.global_position), player.global_position, (s.get("her") as Node3D).global_position, Cinematic.is_playing(), ranch.call("scene_free")])
 		await _press()
+		if args.has("--off"):
+			await _walks_off(story)
+			print("DLP_DONE bad=%d" % bad)
+			quit()
+			return
 		for k in 3:
 			await _till(func() -> bool: return int(s.get("at_now")) == k, 20.0)
 			await _wait(2.5)
@@ -151,3 +161,25 @@ func _morning(world: Object, day: float) -> void:
 		await _wait(1.0)
 		if bool(ranch.call("scene_free")):
 			break
+
+
+## Yes to Derpy, and then home over the meadow. Is she let go, is nothing held up by it, and can it be had again the same day?
+func _walks_off(story: Object) -> void:
+	await _till(func() -> bool: return int(s.get("at_now")) == 0, 20.0)
+	await _wait(2.0)
+	for to: Vector2 in [Vector2(-78, -8), Vector2(-92, 8), Vector2(-106, 20), Vector2(-112, 34)]:
+		await _go(s.call("_g", to), 2.0, 12.0)
+	print("DLP walked to %.0v, %.0f m from the door" % [player.global_position, s.call("_far", s.call("_stand", 0))])
+	var free := await _till(func() -> bool: return not bool(ranch.call("mid_story")), 90.0)
+	_ok(free, "nothing is held up any more (state %s)" % s.get("state"))
+	_ok(int(story.call("get_var", "dead_n", 0)) == int(s.get("n")), "the day is not used up")
+	if not free:
+		return
+	await _wait(8.0)
+	ranch.call("_place_player", s.call("_g", (s.get("HOME") as Vector2) + Vector2(9, 3), 0.1), 0.0)
+	_ok(await _till(func() -> bool: return int(s.get("state")) == 1, 25.0), "she waits by her sack again (state %s)" % s.get("state"))
+	await _wait(1.0)
+	await _go((s.get("her") as Node3D).global_position, 2.2, 12.0)
+	_ok(String(s.call("offer", player.global_position)) == "help Derpy with her post", "and asks again: '%s'" % s.call("offer", player.global_position))
+	await _press()
+	_ok(await _till(func() -> bool: return int(s.get("at_now")) == 0, 20.0), "the first picture again")

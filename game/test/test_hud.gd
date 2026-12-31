@@ -444,7 +444,7 @@ func test_the_task_card_goes_when_the_last_row_does() -> void:
 
 
 func test_nothing_the_task_list_draws_carries_a_dash() -> void:
-	_hud.set_tasks([{"id": "tutorial_sell", "text": "Sell a gem at the market.",
+	_hud.set_tasks([{"id": "tutorial_home", "text": "Find a pony a home.",
 		"done": false, "paid": false, "reward_bits": 50}])
 	for line in _hud.task_lines():
 		assert_false(line.contains("--") or line.contains("—"), line)
@@ -644,11 +644,11 @@ func test_the_lessons_are_icon_chips_one_word_each_lit_when_done() -> void:
 	_hud.set_tasks([
 		{"id": "tutorial_catch", "text": "Catch a pony with your magic beam.", "done": true, "paid": false, "reward_bits": 20},
 		{"id": "tutorial_pen", "text": "Move a pony into a pen.", "done": false, "paid": false, "reward_bits": 30},
-		{"id": "tutorial_sell", "text": "Sell a gem at the market.", "done": false, "paid": false, "reward_bits": 50},
+		{"id": "tutorial_home", "text": "Find a pony a home.", "done": false, "paid": false, "reward_bits": 50},
 	])
 	var chips: Array = _hud.task_chips()
 	assert_eq(chips.size(), 3)
-	assert_eq(chips.map(func(c: Dictionary) -> String: return c.word), ["Catch", "Pen", "Sell"])
+	assert_eq(chips.map(func(c: Dictionary) -> String: return c.word), ["Catch", "Pen", "Home"])
 	assert_eq(chips.map(func(c: Dictionary) -> bool: return c.done), [true, false, false])
 	for c: Dictionary in chips:
 		assert_not_null(c.icon, "%s has an icon" % c.word)
@@ -660,7 +660,7 @@ func test_the_lessons_are_icons_round_a_ring_with_no_words_or_numerals_drawn() -
 	_hud.set_tasks([
 		{"id": "tutorial_catch", "text": "Catch a pony with your magic beam.", "done": true, "paid": false, "reward_bits": 20},
 		{"id": "tutorial_pen", "text": "Move a pony into a pen.", "done": false, "paid": false, "reward_bits": 30},
-		{"id": "tutorial_sell", "text": "Sell a gem at the market.", "done": false, "paid": false, "reward_bits": 50},
+		{"id": "tutorial_home", "text": "Find a pony a home.", "done": false, "paid": false, "reward_bits": 50},
 	])
 	var ring := _hud.get_node("Tasks").find_child("TaskRing", true, false) as Control
 	assert_not_null(ring)
@@ -719,7 +719,7 @@ func test_hovering_a_lesson_chip_shows_its_sentence() -> void:
 	_hud.set_tasks([
 		{"id": "tutorial_catch", "text": sentences[0], "done": true, "paid": false, "reward_bits": 20},
 		{"id": "tutorial_pen", "text": sentences[1], "done": false, "paid": false, "reward_bits": 30},
-		{"id": "tutorial_sell", "text": sentences[2], "done": false, "paid": false, "reward_bits": 50},
+		{"id": "tutorial_home", "text": sentences[2], "done": false, "paid": false, "reward_bits": 50},
 	])
 	var strip := _hud.get_node("Tasks").get_child(1) as HBoxContainer
 	assert_not_null(strip, "the chip strip under the (hidden) title")

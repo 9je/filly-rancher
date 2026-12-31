@@ -24,5 +24,18 @@ nodes = Array[Dictionary]([{
 "text": "Gems in, bits out! Happy ponies make the shiny ones. Cloudy gems I can't sell. Nopony wants cloudy.",
 "who": "bramble",
 "mood": "happy",
-"anim": "nod"
+"anim": "nod",
+"choices": [{
+"text": "Good to know.",
+"next": ""
+}, {
+"text": "So it's also the worst stall.",
+"next": "worst"
+}]
+}, {
+"id": "worst",
+"text": "And the middle one! I swept the awards.",
+"who": "bramble",
+"mood": "happy",
+"flag": "sassed_bramble"
 }])

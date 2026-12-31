@@ -13,6 +13,16 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	# (The stories take their turns only in play.)
+	ranch.set("_interactive", true)
+	var story: Object = ranch.call("get_story")
+	for row: Dictionary in (load("res://systems/story_calendar.gd") as Script).get("ORDER"):
+		if row.id != &"dragonshy":
+			for f: String in row.begun:
+				story.call("set_flag", f)
+			story.call("set_flag", row.done)
+	for f: String in ["has_scoop", "first_sight", "sight_done", "cab_intro", "cab_broken", "stray_down", "tour_done", "imp_seen", "ursa_seen"]:
+		story.call("set_flag", f)
 	ranch.get("_world").call("set_elapsed", 16 * 1200.0 + 420.0)
 	for i in 900:
 		await process_frame
@@ -27,6 +37,7 @@ func _run() -> void:
 	while ranch == null or not bool(ranch.get("boot_done")):
 		await process_frame
 		ranch = current_scene
+	ranch.set("_interactive", true)
 	print("SMOKE day %s phase %s" % [ranch.get("_world").call("cycle_index"), ranch.get("_world").call("phase")])
 	var least := 2.0
 	for i in 360:
