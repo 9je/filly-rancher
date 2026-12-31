@@ -49,7 +49,8 @@ func _frame() -> void:
 	if _n % maxi(roundi(30.0 * every), 1) == 0:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
-		img.resize(640, 360)
+		if every < 3.0:
+			img.resize(640, 360)
 		img.save_jpg(out.path_join(("f_%04d.jpg" if film else "%04d.jpg") % roundi(_n / (30.0 * every))), 0.88)
 		print("ASK %04d %s" % [roundi(_n / (30.0 * every)), JSON.stringify((load("res://scenes/test/screen_text.gd") as GDScript).call("of", self))])
 

@@ -1,0 +1,125 @@
+extends RefCounted
+## STRAIGHT THERE, for whoever judges by hand (owner 2026-12-31: "give me a fast way to check: debug jumps and a list"). Only behind
+## ./play.sh jump, in a save of its own. A story: its own morning, with what came before it told, and you a few steps from where it
+## begins, on foot. A pony's game: she stands before you and it starts as it does in the valley. ui/jump_panel.gd draws the list.
+
+const Cal := preload("res://systems/story_calendar.gd")
+const CanonSpotsScript := preload("res://encounters/canon_spots.gd")
+const OpenGround := preload("res://world/open_ground.gd")
+const DAY_S := 1200.0
+
+var ranch: Node3D
+
+
+func _init(r: Node3D) -> void:
+	ranch = r
+
+
+static func stories() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for s in Cal.ORDER:
+		out.append(s.id)
+	return out
+
+
+static func games() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for f in DirAccess.get_files_at("res://char_games"):
+		var id := StringName(f.trim_suffix(".remap").trim_suffix(".gdc").trim_suffix(".gd"))
+		if not f.ends_with(".uid") and id not in [&"char_game", &"registry", &"tumble_helper", &"kerfuffle"] and not out.has(id):
+			out.append(id)
+	return out
+
+
+## Everything on the calendar before `id` is told, `id` is not begun, and it is the morning it may open.
+func story(id: StringName) -> bool:
+	var s := Cal.of(id)
+	if s.is_empty():
+		return false
+	_clear()
+	var tale: Object = ranch.call("get_story")
+	var day := int(s.day)
+	for o: Dictionary in Cal.ORDER:
+		if o.id == id:
+			break
+		tale.call("set_var", Cal.key(o.id), int(o.day))
+		for f: String in o.begun:
+			tale.call("set_flag", f)
+		tale.call("set_flag", o.done)
+	if s.has("after"):
+		tale.call("set_flag", s.after)
+	# (Whoever it is about is somepony you know: ranch.gd _may_begin.)
+	for who in [&"fluttershy", &"trixie", &"octavia", &"rainbowdash", &"twilight", &"applejack", &"derpyhooves", &"pinkiepie", &"maudpie"]:
+		tale.call("set_flag", CanonSpotsScript.flag(who))
+	for f: Node in ranch.call("get_region_fences"):
+		f.call("set_open", true)
+	tale.call("set_var", Cal.key(id), day)
+	(ranch.get("_world") as Object).call("set_elapsed", day * DAY_S + 60.0)
+	var at := Vector3.INF
+	for i in 240:
+		await ranch.get_tree().process_frame
+		at = ranch.call("_valley_place", id, 0)
+		if at != Vector3.INF and i > 30:
+			break
+	if at == Vector3.INF:
+		return false
+	place(at, 9.0)
+	return true
+
+
+func game(id: StringName) -> bool:
+	_clear()
+	var player: Node3D = ranch.get("player")
+	var enc: Object = (ranch.get("hunt") as Object).get("encounters")
+	var sp: Object = ranch.get("spawner")
+	var data: PonyData = load("res://data/ponies/%s.tres" % (&"pinkiepie" if id == &"pinkamena" else id))
+	(ranch.get("_world") as Object).call("set_elapsed", (ranch.get("_world").call("cycle_index") as int) * DAY_S + (720.0 if id == &"twilight" else 200.0))
+	enc.set("_rest_at", Vector3.INF)
+	var h := func(x: float, z: float) -> float: return float(ranch.get("terrain").call("height_at", x, z))
+	var at := player.global_position
+	if CanonSpotsScript.has(id):
+		var f: Vector3 = ranch.get("hunt").get("canon").call("_field_for", id)
+		at = f if f != Vector3.INF else CanonSpotsScript.spot_of(id, h)
+	else:
+		for m: Node3D in sp.call("get_markers"):
+			if data.spawn_zones.is_empty() or StringName(m.get("zone_id")) in data.spawn_zones:
+				at = sp.call("_ground_point", m, 700)
+				break
+	for p: Node3D in sp.call("get_spawned"):
+		if p.global_position.distance_to(at) < 25.0 or p.call("get_data") != null and p.call("get_data").id == data.id:
+			sp.call("forget", p)
+			p.queue_free()
+	var pony: Node3D = sp.call("spawn_guest", data, {}, at + Vector3(0, 0.05, 0))
+	if pony == null:
+		return false
+	pony.remove_meta(&"canon_id")
+	pony.set_meta(&"first_turn", true)
+	if id == &"pinkamena":
+		pony.set_meta(&"sad_pinkie", true)
+	place(at, 9.0)
+	return true
+
+
+## `d` steps from it on open ground, looking at it.
+func place(at: Vector3, d: float) -> void:
+	var from := at + Vector3(d, 0, 0)
+	for i in 32:
+		var a := TAU * i / 16.0
+		var q := at + Vector3(cos(a), 0, sin(a)) * (d if i < 16 else d * 0.6)
+		if OpenGround.room(q.x, q.z) > 1.0 and OpenGround.clear(at, q, 0.3):
+			from = q
+			break
+	var to := at - from
+	ranch.call("_place_player", (ranch.call("_ground_point", from) as Vector3) + Vector3(0, 0.2, 0), atan2(-to.x, -to.z))
+
+
+func hour(s: float) -> void:
+	_clear()
+	var w: Object = ranch.get("_world")
+	w.call("set_elapsed", int(w.call("cycle_index")) * DAY_S + s)
+
+
+func _clear() -> void:
+	if Cinematic.is_playing():
+		Cinematic.shared(ranch.get_tree()).skip()
+	ranch.get_tree().paused = false

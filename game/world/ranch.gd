@@ -4289,6 +4289,11 @@ func _bind_pause_menu() -> void:
 	add_child(pl)
 	# THE GAME WATCHES ITSELF, for us and never for a player (systems/watch/watch.gd; docs/WORK_RULES.md).
 	(load("res://systems/watch/watch.gd") as GDScript).call("begin", self)
+	# (./play.sh jump: every story and game one click away, on F10.)
+	if OS.get_cmdline_user_args().has("--jumps"):
+		var jp: Node = (load("res://ui/jump_panel.gd") as GDScript).new()
+		jp.set("ranch", self)
+		add_child(jp)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.
