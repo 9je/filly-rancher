@@ -48,6 +48,16 @@ func story(id: StringName) -> bool:
 		for f: String in o.begun:
 			tale.call("set_flag", f)
 		tale.call("set_flag", o.done)
+	# (And of it, and of what comes after it, nothing is: the recital after the see-saw was long over, and nopony stood there. A story's
+	# flags and numbers all begin with the same word, as its first flag does.)
+	var from := Cal.ORDER.find(s)
+	for o: Dictionary in Cal.ORDER.slice(from):
+		tale.get("vars").erase(Cal.key(o.id))
+		var word := String(o.done).get_slice("_", 0) + "_"
+		for book: String in ["flags", "vars"]:
+			for k: String in (tale.get(book) as Dictionary).keys():
+				if k.begins_with(word):
+					tale.get(book).erase(k)
 	if s.has("after"):
 		tale.call("set_flag", s.after)
 	# (Whoever it is about is somepony you know: ranch.gd _may_begin.)
@@ -75,6 +85,10 @@ func story(id: StringName) -> bool:
 			break
 	if at == Vector3.INF:
 		return false
+	# (The train is 600 bits, and pressing E without them only said so: the bot stood there for a minute.)
+	var purse: Object = ranch.get("_economy")
+	if id == &"appleloosa" and purse != null and not bool(purse.call("can_afford", 600)):
+		purse.call("grant", 600)
 	place(at, 9.0)
 	return true
 
@@ -109,7 +123,18 @@ func game(id: StringName) -> bool:
 	for i in range(due.size() - 1, -1, -1):
 		if (due[i]["data"] as PonyData).id == data.id:
 			due.remove_at(i)
-	var pony: Node3D = sp.call("spawn_guest", data, {}, at + Vector3(0, 0.05, 0))
+	# (She lives with you: then it is her other go, as the valley gives it, and the one in the pen is put away for it. Lyra, Pinkie:
+	# nopony is stood up twice, and nothing came of the jump, 2026-12-31.)
+	var again: Node3D = ranch.call("rematch")
+	var other: Node3D = again.get("pony")
+	if other != null and is_instance_valid(other):
+		sp.call("forget", other)
+		other.free()
+		again.call("_gone")
+	# (Your line is not her pen: whoever follows you, or was sent, is stood up here all the same.)
+	var pony: Node3D = again.call("out_now", data.id, at + Vector3(0, 0.05, 0))
+	if pony == null:
+		pony = sp.call("spawn_guest", data, {}, at + Vector3(0, 0.05, 0), 7.0, "", true)
 	if pony == null:
 		return false
 	pony.remove_meta(&"canon_id")

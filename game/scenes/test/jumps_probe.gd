@@ -1,5 +1,7 @@
 extends SceneTree
 ## EVERY JUMP LANDS (world/jumps.gd): JUMP <what> ok|BAD why   JUMPS_DONE <bad>    headless, --fixed-fps 60   -- --people [--only=stories|games] [--ids=a,b]
+## --back: the stories from the last to the first, each after a later one. --yours: she whose game it is lives in your pen.
+## --again: you walk off in the middle of her game and come back: she has it for you again. LEFT <id> ok|BAD
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -21,7 +23,11 @@ func _run() -> void:
 		if a.begins_with("--ids="):
 			ids = a.substr(6).split(",")
 	if not all.has("--only=games"):
-		for id: StringName in J.call("stories"):
+		var stories: Array = J.call("stories")
+		if all.has("--back"):
+			stories.reverse()
+			await j.call("story", stories[0])
+		for id: StringName in stories:
 			if not ids.is_empty() and not ids.has(String(id)):
 				continue
 			var ok: bool = await j.call("story", id)
@@ -33,6 +39,9 @@ func _run() -> void:
 		for id: StringName in J.call("games"):
 			if not ids.is_empty() and not ids.has(String(id)):
 				continue
+			if all.has("--yours"):
+				_pen(ranch, &"pinkiepie" if id == &"pinkamena" else id)
+				await process_frame
 			var ok: bool = j.call("game", id)
 			var began := false
 			for i in 720:
@@ -47,5 +56,74 @@ func _run() -> void:
 						print("  she is %.1f m off, metas %s, turn waits %s, may begin %s, at a game %s" % [p.global_position.distance_to(player.global_position), p.get_meta_list(), enc.call("wait_turn", p), enc.call("_may_begin", p, 5.0, 0.1), ranch.call("at_a_game")])
 			print("JUMP game %s %s" % [id, "ok" if ok and began else "BAD never began (placed %s, on now %s, phase %s)" % [ok, (enc.get("_games") as Dictionary).size(), ranch.get("_world").call("phase")]])
 			bad += int(not (ok and began))
+			if began and all.has("--again"):
+				bad += int(not await _left(ranch, j, enc, id))
 	print("JUMPS_DONE %d" % bad)
 	quit()
+
+
+func _pen(ranch: Node, id: StringName) -> void:
+	for s: Node in ranch.call("_plot_slots"):
+		if s.call("get_built") == null:
+			if s.has_method("set_overgrown"):
+				s.call("set_overgrown", false)
+			s.call("build", load("res://data/plots/pen_grand.tres"))
+		var pen: Node = s.call("get_built")
+		if pen == null or not pen.has_method("is_full"):
+			continue
+		for inst: Object in pen.call("ponies"):
+			if inst.get("data_id") == id:
+				return
+			pen.call("release_body", inst.get("uid"), ranch).queue_free()
+			ranch.get("_game_state").call("remove_pony", inst.get("uid"))
+		var inst: Object = load("res://systems/pony_instance.gd").call("create", id)
+		ranch.get("_game_state").call("add_pony", inst)
+		print("  in your pen: %s %s" % [id, pen.call("add_pony", inst)])
+		return
+
+
+func _hers(enc: Object, id: StringName) -> Node:
+	for g: Variant in (enc.get("_games") as Dictionary).values():
+		if is_instance_valid(g) and String((g.get_script() as Script).resource_path).get_file().get_basename() == String(id):
+			return g
+	return null
+
+
+func _left(ranch: Node, j: RefCounted, enc: Object, id: StringName) -> bool:
+	var g := _hers(enc, id)
+	for i in 900:
+		if not is_instance_valid(g) or StringName(g.get("phase")) == &"play":
+			break
+		await physics_frame
+	for i in 90:
+		await physics_frame
+	var part := String(g.get("phase")) if is_instance_valid(g) else "gone"
+	var pony: Variant = g.get("pony") if is_instance_valid(g) else null
+	if pony == null or not is_instance_valid(pony):
+		print("LEFT %s BAD she is gone (%s)" % [id, part])
+		return false
+	var at: Vector3 = (pony as Node3D).global_position
+	var was := g.get_instance_id()
+	var far := at + (Vector3(-70, 0, 0) - at * Vector3(1, 0, 1)).normalized() * 60.0
+	ranch.call("_place_player", ranch.call("_ground_point", far) + Vector3(0, 0.3, 0), 0.0)
+	var ended := false
+	for i in 1500:
+		await physics_frame
+		paused = false
+		g = _hers(enc, id)
+		if g == null or g.get_instance_id() != was:
+			ended = true
+			break
+	if not is_instance_valid(pony):
+		print("LEFT %s BAD she went (%s, ended %s)" % [id, part, ended])
+		return false
+	j.call("place", (pony as Node3D).global_position, 5.0)
+	for i in 900:
+		await physics_frame
+		paused = false
+		g = _hers(enc, id)
+		if g != null and (not ended or StringName(g.get("phase")) in [&"show", &"play"]):
+			print("LEFT %s ok (in her %s; it %s)" % [id, part, "began again" if ended else "waited for you"])
+			return true
+	print("LEFT %s BAD not again (%s, ended %s, she is %.1f m off, hailed %s)" % [id, part, ended, (pony as Node3D).global_position.distance_to((ranch.get("player") as Node3D).global_position), enc.call("hailed")])
+	return false
