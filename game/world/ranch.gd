@@ -14001,9 +14001,9 @@ func _gate_lures(delta: float) -> void:
 		var k := 0
 		while near < LURE_COUNT and k < far.size():
 			var p: Node3D = far[k]
-			var at := _ground_point(gate + side * (3.0 if (near % 2) == 0 else -3.0))
-			p.global_position = at + Vector3(0, 0.1, 0)
-			p.set(&"_home", at)
+			# (Room of her own, or she stays where she is: two at 3 m each side of the gate stood in whoever was there.)
+			if not spawner.stand_by_gate(p, gate, side):
+				break
 			near += 1
 			k += 1
 

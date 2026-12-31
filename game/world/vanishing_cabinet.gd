@@ -621,6 +621,7 @@ func _build_one() -> void:
 	n.name = "Crowd%d" % i
 	n.add_child(body)
 	add_child(n)
+	preload("res://actors/pony/takes_room.gd").on(n)
 	PonyPaint.apply(body, look)
 	n.global_position = _p((SHOW_CROWD if broken() else CROWD)[i])
 	var d := stage_at() + Vector3(1.6, 0, 0) - n.global_position

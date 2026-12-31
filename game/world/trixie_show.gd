@@ -242,6 +242,7 @@ func _sitter(i: int) -> void:
 	s.name = "Seat%d" % i
 	s.add_child(body)
 	_set.add_child(s)
+	preload("res://actors/pony/takes_room.gd").on(s)
 	PonyPaint.apply(body, look)
 	s.global_position = _p(ROWS[i])
 	var d: Vector3 = cab.call("stage_at") - s.global_position

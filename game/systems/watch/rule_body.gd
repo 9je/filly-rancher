@@ -186,7 +186,18 @@ static func faults(o: Bodies.One) -> Array:
 	if o.tail >= 0 and off_place(sk, o.tail, o.hip) > OFF_PLACE:
 		out.append(["tail off", {"m": snappedf(off_place(sk, o.tail, o.hip), 0.01)}, 0.0])
 	out.append_array(parts(o))
+	out.append_array(lost(o))
 	return out
+
+
+## A bone a skin of hers asks for by name and her skeleton has not got. Looked for again only when her meshes change.
+static func lost(o: Bodies.One) -> Array:
+	var n := meshes(o).size()
+	var was: Array = o.body.get_meta(&"lost_binds", [-1, []])
+	if int(was[0]) != n:
+		was = [n, preload("res://systems/part_graft.gd").lost_binds(o.body)]
+		o.body.set_meta(&"lost_binds", was)
+	return [["a skin without its bones", {"skins": (was[1] as Array).slice(0, 4)}, 0.0]] if not (was[1] as Array).is_empty() else []
 
 
 ## What she ought to have on, and has not.
