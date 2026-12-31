@@ -6,6 +6,8 @@ const Moments := preload("res://world/pen_moments.gd")
 const Knots := preload("res://world/home_knots.gd")
 const Lamps := preload("res://world/home_lamps.gd")
 const PonyInstanceScript := preload("res://systems/pony_instance.gd")
+const Yard := preload("res://world/home_yard.gd")
+const Pass := preload("res://world/home_pass.gd")
 const STEP := 1.0 / 30.0
 
 
@@ -130,7 +132,7 @@ func test_strips_never_hang_in_the_gateway() -> void:
 	var n := 0
 	for k in Knots.ON_SIDE * 4:
 		n += int((knots.call("place", pen, k) as Vector3) != Vector3.INF)
-	assert_between(n, 28, 34)
+	assert_between(n, 34, 38)
 
 
 func test_lamp_down_and_they_sleep_and_dawn_gives_them_back() -> void:
@@ -216,3 +218,36 @@ func test_every_evening_kind_runs() -> void:
 	_look(you.global_position + Vector3(20, 0, 0))
 	_run(1.0)
 	assert_not_null(l.who)
+
+
+func test_gems_lie_there_and_are_picked_up() -> void:
+	_put([&"applejack"])
+	var y := Yard.new()
+	ranch.add_child(y)
+	y.call("setup", ranch, you)
+	y.set_process(false)
+	pen.set("_gems_by_rarity", {0: 6, 2: 30})
+	you.global_position = Vector3(0, 0, 15)
+	for i in 400:
+		y.call("_process", 0.13)
+		OS.delay_msec(1)
+	var row: Dictionary = (y.get("_pens") as Dictionary).values()[0]
+	assert_eq((row.gems as Array).size(), Yard.MOST, "never more than so many to draw")
+	assert_eq(pen.gems(), 36, "nothing is taken from afar")
+
+
+func test_every_sentence_has_three_answers_that_fit() -> void:
+	const Tales := preload("res://world/camp_tales.gd")
+	for r: Array in Pass.HEARD:
+		assert_eq((r[1] as Array).size(), 3)
+		assert_lt(("Psst. " + String(r[0])).length(), 33, r[0])
+		for c: Array in r[1]:
+			assert_gt(Tales.cell(c[0]), -1, c[0])
+			assert_lt(String(c[2]).length(), 33, c[2])
+			assert_ne(c[2], r[0], "it never comes out right of itself")
+
+
+func test_a_full_pen_says_so() -> void:
+	const I := preload("res://world/interaction.gd")
+	assert_string_starts_with(I.prompt_for(I.priced(I.Kind.PEN_UPGRADE, 1.0, "Slot1", 175, true, "Big Pen", true), "E"), "Pen full.")
+	assert_string_starts_with(I.prompt_for(I.priced(I.Kind.PEN_UPGRADE, 1.0, "Slot1", 175, true, "Big Pen", false), "E"), "E: Big Pen")

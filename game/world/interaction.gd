@@ -217,6 +217,9 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 		Kind.PEN_UPGRADE:
 			var line := "%s: %s, %s" % [key, String(action.get("what", "upgrade")),
 				_price(int(action.get("price", 0)))]
+			# (With somepony behind her: why she can not go in, before what it costs.)
+			if bool(action.get("full", false)):
+				line = "Pen full. " + line
 			return line if bool(action.get("afford", true)) else line + " (need more)"
 		Kind.PLOT_CLEAR:
 			var clear := "%s: clear, %s" % [key, _price(int(action.get("price", 0)))]

@@ -518,6 +518,7 @@ func _guests(delta: float) -> void:
 	_faller.rotation = Vector3.ZERO
 	_faller.face(player.global_position)
 	_faller.express([&"asleep", &"happy", &"grin"][came % 3], 0.4)
+	add_to_group(&"has_guests")
 	guests.append(_faller)
 	_faller = null
 	came += 1

@@ -23,7 +23,7 @@ func _history() -> void:
 	if args.has("before"):
 		ranch.set_meta(&"no_home_life", true)
 		# (The ranch has made them by now.)
-		for v: String in ["_home_knots", "_home_lamps"]:
+		for v: String in ["_home_knots", "_home_lamps", "_home_yard", "_home_pass"]:
 			var made: Variant = ranch.get(v)
 			ranch.set(v, null)
 			if made is Node:
@@ -51,6 +51,11 @@ func _next() -> void:
 		plan = {"k": &"bed", "to": _door_of(^"Buildings/Farmhouse"), "until": t + 70.0}
 		return
 	var pens := _pens()
+	# (The cushion by the gate of an evening: she goes and sees.)
+	var pi: Node3D = ranch.get("_home_pass")
+	if pi != null and is_instance_valid(pi.get("_seat")) and not bool(pi.get("busy")) and rng.randf() < 0.4:
+		plan = {"k": &"pens", "to": (pi.get("_seat") as Node3D).global_position, "until": t + 20.0}
+		return
 	var r := rng.randf()
 	if r < 0.55 and not pens.is_empty():
 		var pen: Node3D = pens[rng.randi() % pens.size()]
@@ -107,7 +112,16 @@ func _seen() -> Dictionary:
 	return on
 
 
+var _card_t := 0.0
+
+
 func _watch() -> void:
+	var pi: Node = ranch.get("_home_pass")
+	if pi != null and int(pi.get("state")) == 2:
+		_card_t += 1.0 / 60.0
+		if _card_t > 1.6:
+			_card_t = 0.0
+			_tap_key(KEY_E)
 	var on := _seen()
 	for k: String in on:
 		if not _h_on.has(k):

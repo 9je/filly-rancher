@@ -31,10 +31,10 @@ func _run() -> void:
 		await physics_frame
 	var player: Node3D = ranch.get("player")
 	player.global_position = (pens[0].call("gate_point") as Vector3) + Vector3(0, 0.3, 0)
-	var who := {"knots": ranch.call("home_knots"), "lamps": ranch.call("home_lamps")}
+	var who := {"knots": ranch.call("home_knots"), "lamps": ranch.call("home_lamps"), "yard": ranch.call("home_yard"), "pass": ranch.call("home_pass")}
 	for n: Node in who.values():
 		n.set_process(false)
-	var times := {"knots": [], "lamps": []}
+	var times := {"knots": [], "lamps": [], "yard": [], "pass": []}
 	for part: Array in [[1, 5, 1500], [2, 5, 600], [3, 5, 1800], [0, 6, 300]]:
 		for n: Node in who.values():
 			n.call("tick", part[0], part[1])
@@ -44,6 +44,11 @@ func _run() -> void:
 				for l: Dictionary in (who.lamps.get("lamps") as Dictionary).values():
 					player.global_position = (l.root as Node3D).global_position + Vector3(0, -1.6, 0)
 					who.lamps.call("use")
+			if f % 200 == 60:
+				# (Gems made, a pen fed.)
+				pens[0].set("_gems_by_rarity", {0: 6, 2: 3})
+				for inst: Object in pens[0].call("ponies"):
+					pens[0].emit_signal("fed", inst.get("uid"), &"hay")
 			for k: String in who:
 				var c := Time.get_ticks_usec()
 				who[k].call("_process", 1.0 / 60.0)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE KNOTTED RAIL and LAMPS OUT, looked at (world/home_knots.gd, world/home_lamps.gd), with ponies out of the generator.
-##   -- --frames=/abs/dir [--part=rail|lamps]      HOMEFILM_DONE
+##   -- --frames=/abs/dir [--part=rail|lamps|pass|chores]      HOMEFILM_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Shot := preload("res://scenes/test/shot_image.gd")
 const Generator := preload("res://systems/pony_generator.gd")
@@ -45,7 +45,7 @@ func _time(phase: int, day: int) -> void:
 	w.call("unpin") if w.has_method("unpin") else null
 	w.call("set_elapsed", 1200.0 * day + [30.0, 400.0, 700.0, 900.0][phase])
 	w.call("pin", phase, day)
-	for id: StringName in [&"home_knots", &"home_lamps", &"pen_moments"]:
+	for id: StringName in [&"home_knots", &"home_lamps", &"home_yard", &"home_pass", &"pen_moments"]:
 		(ranch.call(id) as Node).call("tick", phase, day)
 
 
@@ -83,6 +83,10 @@ func _run() -> void:
 	await _wait(2.0)
 	if part == "rail":
 		await _rail(mid, gate, outw, side)
+	elif part == "pass":
+		await _pass(gate, outw, side)
+	elif part == "chores":
+		await _chores(mid, gate, outw, side)
 	else:
 		await _lamps(mid, gate, outw, side)
 	print("HOMEFILM_DONE")
@@ -160,3 +164,52 @@ func _lamps(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	await _snap("lit again, somepony is up")
 	await _wait(1.6)
 	await _snap("and fast asleep")
+
+
+## An evening of it as you see it from the cushion and from beside it, and one with a gap.
+func _pass(gate: Vector3, outw: Vector3, side: Vector3) -> void:
+	var g: Node3D = ranch.call("home_pass")
+	for with_gap: bool in [false, true]:
+		var day := 4 if with_gap else 3
+		_time(2, day)
+		if with_gap:
+			(ranch.call("get_story") as Object).call("set_var", "pen_sent", {String(pen.get("slot_id")): {"day": day, "id": "stock_shy", "uid": "x"}})
+		await _wait(4.0)
+		var seat: Vector3 = g.call("seat_at", pen)
+		_from(seat + outw * 4.0 + side * 1.0 + Vector3(0, 2.0, 0), seat - outw * 2.0 + Vector3(0, 0.8, 0))
+		await _snap("the cushion")
+		player.global_position = seat + Vector3(0, 0.2, 0)
+		await _wait(0.3)
+		print("HOMEFILM offer '%s' used %s gap %s" % [g.call("offer", player.global_position), g.call("use"), g.get("gap")])
+		await _wait(3.6)
+		_from(seat + outw * 3.2 + side * 2.6 + Vector3(0, 1.9, 0), seat - outw * 2.4 + side * 1.6 + Vector3(0, 0.8, 0))
+		await _snap("the whisper")
+		await _wait(1.8)
+		await _snap("three cards")
+		g.call("use")
+		for i in 6:
+			await _wait(1.1)
+			await _snap("goes %d" % i)
+		g.call("get_up")
+		await _wait(1.0)
+
+
+func _chores(mid: Vector3, gate: Vector3, outw: Vector3, side: Vector3) -> void:
+	var y: Node3D = ranch.call("home_yard")
+	pen.set("_gems_by_rarity", {0: 6, 1: 3, 2: 2, 3: 1})
+	await _wait(4.0)
+	var heap: Vector3 = y.call("heap", pen)
+	_from(heap + outw * 2.2 - side * 1.2 + Vector3(0, 1.3, 0), heap + Vector3(0, 0.2, 0))
+	await _snap("the heap")
+	player.global_position = heap + outw * 0.9 + Vector3(0, 0.2, 0)
+	for i in 3:
+		await _wait(0.15)
+		await _snap("picked up %d" % i)
+	player.global_position = gate + outw * 3.0 + Vector3(0, 0.3, 0)
+	for inst: PonyInstance in pen.call("ponies"):
+		inst.hunger = 0.9
+	(ranch.get("_game_state") as Object).get("inventory").call("add", &"hay", 12)
+	_from(gate + outw * 3.5 + side * 2.0 + Vector3(0, 2.6, 0), mid + Vector3(0, 0.6, 0))
+	for i in 7:
+		await _wait(0.6)
+		await _snap("eats %d" % i)
