@@ -88,6 +88,16 @@ One line of reasoning per call. Newest at the bottom.
 - 2026-10-23 -- **The trailer is for the owner's friends, not Steam** (the owner: "make it interesting, maybe add some humor elements and load it with mlp references"). It keeps the craft rules (gameplay first, beat cuts, a 6-second loop, the twist teased not spoiled) and loosens the callout limit: six joke caption cards instead of three, and staged canon gags (the Crusaders as Escape Artists, a 20%-cooler Rainbow Dash, Pinkie, Derpy, Fluttershy), all listed in TRAILER_PLAN.md.
 
 
+## 2026-12-31 09:35 -- the big view is the skyline, not a second lookout
+- I had planned an overlook for a view of snowy mountains. Six hills were photographed, and the valley already has its lookout: the hill behind the station (world/place_star.gd: boards up, telescope, picnic, the wish). A second would be the same place twice. What was poor was what you SEE from it: a ring of gray paper pyramids.
+- tools/paint_skyband.py paints the show's mountains now (wiki: Ponyville and Canterlot galleries): round-topped thumbs of rock, blue and violet in three rows, snow that runs down in fingers, Canterlot hanging off the west side of its mountain with the fall beside it. The same one picture on the same sky, so it costs no frames, and it is seen from everywhere in the valley.
+
+## 2026-12-31 09:35 -- what the lag work settled
+- Every shader of ours is laid out AND DRAWN on the loading tour; a cold run must end with `Stood still for a pipeline: 0`.
+- A pony nobody sees is posed 5 times a second, and whole in the first picture she is in. A lens that jumps over 6 m in one frame counts as a cut: ink lines are looked at at once.
+- A visit does not begin before its ponies are put together (asked for within 24 m of the pen). E's offers are asked for 20 times a second, and at once on a fresh press. The Depot fills 6 tiles as it opens, 2 a frame after.
+- Film starts are measured with `--as-seen` only: the 150-590 ms reported earlier came from measuring without it.
+
 ## 2026-10-23: the trailer ships at 4K after all
 
 The owner said a 2K deliverable was enough, then set a /goal that names TRAILER_4K.mp4 at 3840x2160 60 fps. The later, more specific instruction wins. The capture pins the root viewport at 3840x2160 (the window manager clamps any window that large, so the viewport is pinned, not the window), and the edit scales its caption and title cards from their 1440p layout by H/1440. 4K also downsamples cleanly to the owner's 1440p monitor.
