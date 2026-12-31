@@ -225,6 +225,7 @@ func _likeness(who: Node3D, eyes: Vector3, yaw: float) -> SubViewport:
 	c.global_position = eyes + b * Vector3(0.9, 0.12, 3.0)
 	c.look_at(eyes + Vector3(0, 0.12, 0))
 	c.make_current()
+	(load("res://systems/unseen.gd") as GDScript).call("watch", c)
 	_faces.append(v)
 	who.visible = true
 	return v

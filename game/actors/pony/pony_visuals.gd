@@ -110,6 +110,7 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		elif not data.look.is_empty() and model_path_override.is_empty():
 			_own_look(pony, data)
 		BootClock.lap("pony clothes", c)
+		UnseenScript.mind(pony)
 	return pony
 
 
@@ -125,6 +126,7 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 ## - It only LOOKS at what is shared. A model's clips are worn by every copy of it, townsfolk in
 ##   the scene too, so it works out the clip changes and build() makes them.
 ## Taken before it is ready, an order is finished on the spot, or dropped if she is not begun.
+const UnseenScript := preload("res://systems/unseen.gd")
 const WEARS := "res://assets/models/games/%s.glb"
 static var _orders := {}
 static var _polling := false
