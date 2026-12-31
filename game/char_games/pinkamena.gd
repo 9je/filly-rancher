@@ -280,7 +280,9 @@ var _lights: Array[Decal] = []
 
 
 func play_shot() -> Array:
-	if play_t > OPENS or _sat >= 0.0:
+	# (own_faces keeps every lens but its own shut, and this one with them: char_game.gd _lens_open().)
+	own_faces = play_t > OPENS or _sat >= 0.0
+	if own_faces:
 		return []
 	shot_fades = false
 	return [on_ground(c + dir * 6.4) + Vector3(0, 4.4, 0), c + Vector3(0, 0.4, 0)]

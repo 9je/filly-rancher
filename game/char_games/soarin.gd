@@ -455,6 +455,14 @@ func demo(delta: float, s: float) -> void:
 	_fly(delta, pony)
 
 
+## From behind him, toward the stand.
+func show_from() -> Vector3:
+	if not _built or not _todo.is_empty():
+		return Vector3.INF
+	var way := ((stand - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	return on_ground(pony.global_position - way * 4.2 + way.cross(Vector3.UP) * 2.4) + Vector3(0, 2.6, 0)
+
+
 ## Him, and the pies he is after. (It was the middle of his ground: an empty rope, and half of him.)
 func demo_focus() -> Vector3:
 	if not _built or not _todo.is_empty():

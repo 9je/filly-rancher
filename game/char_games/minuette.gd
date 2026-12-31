@@ -504,11 +504,18 @@ func _secs() -> float:
 	return s - 0.2 * tier + (0.6 if eased else 0.0)
 
 
+var _first_run := true
+
+
 func _run() -> void:
 	_to(&"run")
 	here.visible = false
 	ahead.visible = false
 	spot.visible = false
+	if _first_run:
+		# You stood at the camera, with your back to the place.
+		_first_run = false
+		LookHere.at(self, your_mark())
 	fill = drop_cue(your_mark(), true, NEAR_MARK + (0.25 if stage == 3 else 0.0))
 	for d: Node in [fill] + fill.find_children("*", "Decal", true, false):
 		if d is VisualInstance3D:

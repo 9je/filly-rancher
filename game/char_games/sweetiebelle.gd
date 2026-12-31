@@ -9,7 +9,6 @@ extends "res://char_games/char_game.gd"
 ## sings. She opens her mouth for it. In the chorus the notes that are not called are small.
 ## (2026-12-22: it was the three notes and no more, and the pads were flat rings nobody saw.)
 
-const LookHere := preload("res://world/look_here.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 ## As wide as the pad ever glows (1.1 left its bright edge counting for nothing).
 const PAD_R := 1.5
@@ -190,12 +189,24 @@ func demo_focus() -> Vector3:
 	return ((pads[1] as Node3D).global_position + pony.global_position) * 0.5 + Vector3(0, 0.9, 0)
 
 
+## Your first go begins on all three pads and her, from your side of them.
+const OPENS := 2.4
+
+
+func play_shot() -> Array:
+	if stage > 0 or play_t > OPENS:
+		return []
+	shot_fades = false
+	var mid := (pads[1] as Node3D).global_position
+	var way := ((mid - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	return [on_ground(mid + way * 5.5) + Vector3(0, 4.2, 0), mid.lerp(pony.global_position, 0.25) + Vector3(0, 0.6, 0)]
+
+
 func start_play() -> void:
 	for k in 3:
 		_lit(k, false)
 	_your_turn()
 	pony_face(player.global_position)
-	LookHere.at(self, (pads[1] as Node3D).global_position)
 
 
 ## Standing on a pad as her song ends: the right one counts there and then (owner, 2026-12-24: "not always

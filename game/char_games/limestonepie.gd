@@ -374,7 +374,7 @@ func demo(delta: float, st: float) -> void:
 	elif _demo == 3 and st >= 3.9:
 		_demo = 4
 		pony_face(egg_at)
-		say("But NEVER the roped one.")
+		say("But NEVER the fenced one.")
 		pony_to(seat, 5.0)
 
 
@@ -482,7 +482,7 @@ var _bot_go := false
 
 func task() -> String:
 	if phase == &"play" and wave_i > 0 and wave_i + 1 >= waves.size():
-		return "Hit the stacks, not roped rock"
+		return "Hit stacks, not the fenced rock"
 	return "Ram the boulder into the stacks"
 
 

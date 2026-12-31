@@ -155,6 +155,10 @@ func _patient(secs: float, asks := true) -> void:
 	patients.append(p)
 	if asks:
 		_wants(p)
+		if phase == &"play" and not _shown_one:
+			# Your first one, wherever it lies.
+			_shown_one = true
+			LookHere.at(self, at)
 
 
 ## Up comes the picture of what it needs, and the light it lies in.
@@ -264,6 +268,9 @@ func show_from() -> Vector3:
 var _lens_spot := Vector3.INF
 
 
+var _shown_one := false
+
+
 func start_play() -> void:
 	for k in 3:
 		items[k].global_position = homes[k]
@@ -272,7 +279,6 @@ func start_play() -> void:
 	pony_to(_her_post(), 4.0)
 	say("Your turn, dear!")
 	next_t = 0.1
-	LookHere.at(self, c)
 
 
 # --- play ---------------------------------------------------------------------------------
