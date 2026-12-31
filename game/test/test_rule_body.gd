@@ -212,3 +212,16 @@ func test_a_patient_faints() -> void:
 	o.owner = other
 	q.st = &"fall"
 	assert_false(Rule.faints(o), "not the one beside her")
+
+
+## One of her meshes taken away since they were counted: she is still looked at (it raised, and she was never looked at again).
+func test_a_mesh_gone_does_not_end_the_watch_on_her() -> void:
+	var p := _pony("octavia")
+	await wait_process_frames(2)
+	var o := Bodies.one(p.visuals.get_child(0))
+	Bodies.name_of(o)
+	Rule.parts(o)
+	var gone: Node = Rule.meshes(o).filter(func(m: Node) -> bool: return String(m.name).to_lower().contains("tail"))[0]
+	gone.free()
+	o.body.get_meta(&"watch_meshes")[0] = o.sk.get_child_count() + o.body.get_child_count()
+	assert_has(Rule.parts(o).map(func(f: Array) -> String: return f[0]), "no tail")

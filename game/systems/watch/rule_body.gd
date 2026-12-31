@@ -198,9 +198,11 @@ static func parts(o: Bodies.One) -> Array:
 	var spread := 0
 	var has_wings := false
 	var horn := [0, 0]
-	for mi: MeshInstance3D in meshes(o):
-		if mi == null or not is_instance_valid(mi) or not o.body.is_ancestor_of(mi):
+	# (Untyped: a typed loop raises on a mesh freed since they were counted, before it can be asked for.)
+	for one: Variant in meshes(o):
+		if not is_instance_valid(one) or not o.body.is_ancestor_of(one):
 			continue
+		var mi: MeshInstance3D = one
 		var n := String(mi.name).to_lower()
 		var here := mi.visible and mi.mesh != null and mi.is_visible_in_tree() and absf(mi.global_basis.determinant()) > 0.001
 		if "_bodies_" in n or n.begins_with("base_body"):
