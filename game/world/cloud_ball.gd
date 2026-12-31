@@ -191,7 +191,7 @@ func _begin(first_: bool) -> void:
 	_skin = GameProps.make_cloud(&"cl_ball")
 	_ball.add_child(_skin)
 	for mi: MeshInstance3D in _skin.find_children("*", "MeshInstance3D", true, false):
-		mi.set_instance_shader_parameter(&"load", Color(0.90, 0.97, 1.0, 0.45))
+		mi.set_instance_shader_parameter(&"load", Color(0.70, 0.88, 1.0, 0.62))
 	_ball.visible = false
 	r = START_R
 	bulk = r * r * r
@@ -200,11 +200,12 @@ func _begin(first_: bool) -> void:
 	left = SECS
 	took = 0
 	_drum = false
+	_said.clear()
 	_warned = false
 	_chain = 0
 	_hey = 5.0
 	_hey_k = 0
-	_face = PI * 0.5
+	_face = -PI * 0.5
 	_riders.clear()
 	if _first:
 		await _scatter()
@@ -247,7 +248,7 @@ func _scatter() -> void:
 		n.position = p + Vector3(0, up, 0)
 		n.rotation.y = rng.randf() * TAU
 		n.scale = Vector3.ONE * s
-		_add(kind, n, p, {"mine": true})
+		_add(kind, n, p, {"mine": true, "up": p.y + up})
 	# Scraps: thick round the press, a trail of them out to the square, some in every yard.
 	var small: Array = [[&"cl_small", 1.0, 0.2], [&"cl_flake", 1.2, 0.45], [&"cl_shoe", 2.2, 0.0], [&"cl_small", 1.3, 0.25], [&"cl_tick", 1.0, 0.3]]
 	for i in 34:
@@ -369,10 +370,10 @@ func _kick() -> void:
 	guide.global_position = g
 	guide.face(t)
 	guide.clip(&"idle")
-	_stand_pet(t, PI + 0.8)
+	_stand_pet(t, 0.72)
 	ranch.call("_place_player", _p(Vector3(-22.6, 8.1, 13.4)), 0.9)
 	await shift.call("film", [
-		{"from": t + Vector3(1.5, 0.75, 1.7), "to": t + Vector3(1.2, 0.65, 1.35), "look": t + Vector3(0, 0.42, 0), "time": 3.4, "fov": 40.0, "dof": "look", "call": func() -> void:
+		{"from": t + Vector3(2.1, 0.95, 2.4), "to": t + Vector3(1.8, 0.8, 2.05), "look": t + Vector3(-0.35, 0.72, 0), "time": 3.4, "fov": 44.0, "dof": "look", "call": func() -> void:
 			var tw := Cinematic.cue(self)
 			tw.tween_method(lids, 0.35, 0.95, 1.5)
 			tw.tween_method(lids, 0.95, 0.3, 0.25)
@@ -606,9 +607,15 @@ func _steer(d: float) -> void:
 		_loop.pitch_scale = clampf(1.25 - r * 0.16, 0.55, 1.2)
 
 
+## The first time it is big enough for each kind of thing, and somepony is in there to say so.
+const NOW := {"loose": "NOW the clouds! Get the clouds!", "pony": "...You could fit a pony.", "pillar": "PILLARS! They just STAND there!", "arch": "The arches! Why not! ARCHES!"}
 func grow(more: float) -> void:
 	bulk = maxf(0.3, bulk + more)
 	r = pow(bulk, 1.0 / 3.0)
+	for kind: String in NOW:
+		if not _said.has("now_" + kind) and sticks(kind, r) and state == ROLL:
+			_said["now_" + kind] = true
+			_guide_says(NOW[kind])
 	_dress_size()
 
 
@@ -626,6 +633,12 @@ func _touch(d: float) -> void:
 			(t.n as Node3D).position = (t.p as Vector3) + Vector3(0, 1.1 + 0.15 * sin(left * 2.0), 0)
 		var away := Vector2((t.p as Vector3).x - at.x, (t.p as Vector3).z - at.z)
 		var near := away.length()
+		if bool(t.get("mine", false)) and t.kind != "storm":
+			# What would stick by now cannot keep still when you come near.
+			var hop := 0.0
+			if near < 13.0 + r and sticks(t.kind, r):
+				hop = (0.10 + 0.12 * float(t.wide)) * absf(sin(left * 7.0 + float(t.p.x)))
+			(t.n as Node3D).position.y = float(t.up) + hop
 		var reach := r * 0.92 + float(t.wide) * 0.75
 		if t.has("legs") and not sticks(t.kind, r):
 			for leg: Vector3 in t.legs:
@@ -885,7 +898,7 @@ func _down() -> void:
 	if guide != null and not _first:
 		guide.global_position = side + Vector3(out.z, 0, -out.x) * -1.8
 		guide.face(c)
-	_stand_pet(side + out * 1.4 + Vector3(out.z, 0, -out.x) * 0.9, atan2(-out.x, -out.z))
+	_stand_pet(side - out * 1.0 + Vector3(out.z, 0, -out.x) * 2.1, atan2(-out.x, -out.z))
 	var hole := c - Vector3(0, r, 0)
 	var land := _landing()
 	var big := r > 1.6
@@ -926,8 +939,8 @@ func _down() -> void:
 			shots.append(shift.call("face_shot", guide, 0.4, 2.0, 2.8, func() -> void:
 				guide.express(&"dazed", 0.1)
 				shift.call("say", guide, "ball1", "...So it's going to snow.")))
-		shots.append({"from": pet_at + out * 1.7 + Vector3(0, 0.6, 0), "to": pet_at + out * 1.35 + Vector3(0, 0.5, 0), "look": pet_at + Vector3(0, 0.38, 0), "time": 4.0, "fov": 40.0, "dof": "look", "setup": func() -> Dictionary:
-			pet.rotation.y = atan2(out.x, out.z)
+		shots.append({"from": pet_at - out * 2.7 + Vector3(0, 0.75, 0), "to": pet_at - out * 2.3 + Vector3(0, 0.65, 0), "look": pet_at + Vector3(0, 0.42, 0), "time": 4.0, "fov": 40.0, "dof": "look", "setup": func() -> Dictionary:
+			pet.rotation.y = atan2(-out.x, -out.z)
 			return {}, "call": func() -> void:
 			Cinematic.cue(self).tween_method(lids, 0.3, 1.0, 2.2)})
 		if guide != null:
@@ -937,7 +950,7 @@ func _down() -> void:
 				shift.call("say", guide, "ball2", "Night, buddy. See you in spring.")))
 		else:
 			# Only the two of you, and one of you is asleep.
-			shots.append({"from": pet_at + out * 9.0 + Vector3(0, 4.5, 0), "to": pet_at + out * 12.0 + Vector3(0, 6.5, 0), "look": pet_at + Vector3(0, 0.4, 0), "time": 4.0, "fov": 44.0})
+			shots.append({"from": pet_at + out * 9.0 + Vector3(0, 3.5, 0), "to": pet_at + out * 12.0 + Vector3(0, 5.0, 0), "look": pet_at + Vector3(0, 0.4, 0), "time": 4.0, "fov": 44.0})
 	await shift.call("film", shots)
 
 
@@ -1086,7 +1099,7 @@ func _stand_relic(size: float) -> void:
 	ball.scale = Vector3.ONE * size
 	ball.position.y = size * 0.62
 	for mi: MeshInstance3D in ball.find_children("*", "MeshInstance3D", true, false):
-		mi.set_instance_shader_parameter(&"load", Color(0.90, 0.97, 1.0, 0.45))
+		mi.set_instance_shader_parameter(&"load", Color(0.70, 0.88, 1.0, 0.62))
 	# What it brought: more of it the bigger it was.
 	var bits: Array = [[&"cl_flag", Vector3(0.2, 1, 0.1), 0.5, 0.0], [&"cl_shoe", Vector3(0.9, 0.5, 0.5), 2.0, 0.0], [&"cl_tick", Vector3(-0.5, 0.6, 0.8), 1.2, 0.0],
 		[&"cl_pillar", Vector3(-0.9, 0.8, 0.2), 0.55, 2.1], [&"cl_board", Vector3(0.7, 0.75, -0.5), 0.6, 1.9], [&"cl_arch", Vector3(0.1, 0.9, -0.8), 0.45, 2.9]]

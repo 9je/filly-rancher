@@ -307,6 +307,8 @@ func _ball() -> void:
 	check(int(ball.get("state")) > 0, "it has begun")
 	while int(ball.get("state")) == 1:
 		await process_frame
+	if arg("left") != "":
+		ball.set("left", arg("left").to_float())
 	var next := 0.0
 	while int(ball.get("state")) == 2:
 		await process_frame
@@ -377,6 +379,6 @@ func _ball() -> void:
 	var relic: Node3D = ball.get("_relic")
 	check(is_instance_valid(relic), "it lies in the west field")
 	if is_instance_valid(relic):
-		ranch.call("_place_player", relic.global_position + Vector3(7.0, 0.6, 12.0), 0.5)
-		rig.call("reset_look", 0.5)
+		ranch.call("_place_player", relic.global_position + Vector3(7.0, 0.6, 14.0), 0.46)
+		rig.call("reset_look", 0.46)
 		await wait(8.0)

@@ -44,7 +44,7 @@ func test_the_kick_is_by_the_press_and_off_its_pads() -> void:
 
 
 func test_every_bark_is_short() -> void:
-	for h: String in Ball.HEYS + Ball.OOPS + Ball.GAGS.map(func(g: Array) -> String: return g[1]):
+	for h: String in Ball.HEYS + Ball.NOW.values() + Ball.OOPS + Ball.GAGS.map(func(g: Array) -> String: return g[1]):
 		assert_lt(h.length(), 33, h)
 	var re := RegEx.create_from_string("_guide_says\\(\"([^\"]+)\"")
 	for m in re.search_all(FileAccess.get_file_as_string("res://world/cloud_ball.gd")):
