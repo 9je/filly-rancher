@@ -16,8 +16,13 @@ static var _pal: ShaderMaterial = null
 
 
 static func make(id: StringName) -> Node3D:
-	var n := (load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D
+	var from := BootClock.now()
+	var read := load(DIR + id + ".glb") as PackedScene
+	from = BootClock.lap("read " + id if BootClock.on else "", from)
+	var n := read.instantiate() as Node3D
+	from = BootClock.lap("stand " + id if BootClock.on else "", from)
 	dress(n)
+	BootClock.lap("dress " + id if BootClock.on else "", from)
 	_mark(n, id)
 	return bright(n, _layers if id in IN_LAYERS else _bright) if id in STAYS_GOLD else n
 

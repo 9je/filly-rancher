@@ -170,7 +170,9 @@ static func stream(cue: StringName) -> AudioStream:
 		push_warning("SceneSound: unknown cue '%s'" % cue)
 		return null
 	var path := ROOT + String(CUES[cue].path)
+	var from := BootClock.now()
 	var s := load(path) as AudioStream
+	BootClock.lap("sound " + cue if BootClock.on else "", from)
 	if s == null:
 		push_warning("SceneSound: no file at " + path)
 		return null

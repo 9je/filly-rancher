@@ -54,6 +54,7 @@ static func is_gone(ranch: Object, pony_id: StringName) -> bool:
 
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0,
 		body_path := "") -> StageActor:
+	var from := BootClock.now()
 	var a := StageActor.new()
 	a.name = "Actor_%s" % pony_id
 	a.id = pony_id
@@ -61,6 +62,7 @@ static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float
 	a.wear(body_path)
 	a.global_position = at
 	a.set_yaw(yaw_deg)
+	BootClock.lap("actor " + pony_id if BootClock.on else "", from)
 	return a
 
 

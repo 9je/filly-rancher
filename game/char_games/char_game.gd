@@ -25,6 +25,7 @@ const ReaderScript := preload("res://systems/reader.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
 const OpenGround := preload("res://world/open_ground.gd")
+const GamesNeed := preload("res://world/games_need.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
 
 var pony: Node3D
@@ -2124,6 +2125,12 @@ const SURVEY_USEC := 1500
 
 
 func survey() -> bool:
+	return _survey_ground() and _hers_read()
+
+
+func _survey_ground() -> bool:
+	if not _hers_asked:
+		_hers_ask()
 	var r := arena_size()
 	if _look_done or r <= 0.0 or pony == null:
 		return true
@@ -2132,6 +2139,42 @@ func survey() -> bool:
 		_trees()
 		return false
 	return _look_on(SURVEY_USEC)
+
+
+## EVERYTHING HER GAME READS IS READ BEFORE IT BEGINS, ON WORKERS, AND KEPT TILL IT IS OVER (lag 1A, 2026-12-31): the models
+## and sounds her file names (world/games_need.gd, made by tools/games_need.py). Each was read in the frame it was first
+## wanted, 5 to 20 ms, and again whenever the last of them had gone: a splash of Berry Punch's was 20 to 50 ms every time.
+## She waits for them a few tenths of a second at most.
+const HERS_WAIT := 90
+var _hers_asked := false
+var _hers_due: Array[String] = []
+var _hers_ticks := 0
+
+
+func _hers_ask() -> void:
+	_hers_asked = true
+	if ReaderScript.no_picture:
+		return
+	var me := StringName((get_script() as Script).resource_path.get_file().get_basename())
+	for id: StringName in GamesNeed.PROPS.get(me, []):
+		_hers_due.append(GameProps.DIR + id + ".glb")
+	for id: StringName in GamesNeed.CUES.get(me, []):
+		_hers_due.append(SceneSound.ROOT + String(SceneSound.CUES[id].path))
+	_hers_due = _hers_due.filter(func(path: String) -> bool: return ReaderScript.ask(path) == OK)
+
+
+func _hers_read() -> bool:
+	if _hers_due.is_empty():
+		return true
+	var from := Time.get_ticks_usec()
+	for path in _hers_due.duplicate():
+		if ReaderScript.status(path) != ReaderScript.NEXT:
+			_hers_due.erase(path)
+			_props_kept.append(ReaderScript.take(path))
+			if Time.get_ticks_usec() - from > 1000:
+				break
+	_hers_ticks += 1
+	return _hers_due.is_empty() or _hers_ticks > HERS_WAIT
 
 
 ## Her surroundings, looked at in rings: which middle, how much of its ground so far, the best yet.
