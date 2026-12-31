@@ -140,3 +140,42 @@ func test_turned_by_her_game_she_does_not_turn_back() -> void:
 	await wait_physics_frames(150)
 	var to_you := absf(angle_difference(p.visuals.rotation.y, atan2(-4.0, 0.0)))
 	assert_lt(to_you, 0.2, "left to herself again she keeps an eye on you")
+
+
+## Sent on again each time she stops, with another on her spot. (Never seen to fail: it was a wrong guess at why Mane Allgood and
+## Applejack shook in their games on day 5, 2026-12-31, which is still open. Kept as a guard.)
+func test_sent_again_and_again_to_a_place_that_is_taken() -> void:
+	_floor()
+	var worst := {}
+	for far: float in [0.7, 1.0, 1.5]:
+		for side: float in [0.0, 0.5]:
+			var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+			add_child(you)
+			you.global_position = Vector3(3, 0.05, 0)
+			var p: Pony = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+			p.setup(load("res://data/ponies/mane_allgood.tres"))
+			add_child(p)
+			p.position = Vector3(0, 0.05, 0)
+			p.scene_hold = true
+			p.trust_engaged = true
+			await wait_physics_frames(5)
+			p.set(&"_player", you)
+			var spot := Vector3(3.0 - far * 0.5, 0, side + far * 0.5)
+			var r := Rule.new()
+			var w := {}
+			var most := 0
+			for i in 300:
+				if not p.is_dashing() and (spot - p.global_position).slide(Vector3.UP).length() > 0.6:
+					p.dash_to(spot, 2.8)
+				await wait_physics_frames(1)
+				r.set("_t", i / 60.0)
+				var g := p.visuals.global_transform
+				most = maxi(most, r.call("_to_and_fro", w, "x", g.origin.x, 0.004, false))
+				most = maxi(most, r.call("_to_and_fro", w, "z", g.origin.z, 0.004, false))
+				most = maxi(most, r.call("_to_and_fro", w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true))
+			worst["%s %s" % [far, side]] = most
+			p.free()
+			you.free()
+	gut.p("AGAIN %s" % [worst])
+	for k: String in worst:
+		assert_lt(int(worst[k]), Rule.SHAKES, "%s: %d times to and fro" % [k, worst[k]])
