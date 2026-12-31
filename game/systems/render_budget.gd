@@ -28,8 +28,12 @@ var budgeted := 0
 ## apply_graphics() calls set_quality() on every change, the auto-quality's included.
 ## Lowest: half of what it drew were batches of far trees (scenes/test/quality_split.gd), so those come in nearest of all;
 ## the hills, the houses and the backdrop have no reach and carry the valley's shape.
+## WHAT YOU MAY PLAY WITH DOES NOT VANISH BEFORE YOUR HOOVES (2026-12-31: a ball went at 12.8 m). Only what is known to be the
+## map's furniture (_furniture) comes in like that. Anything else, a ball, a letter, fruit on a bush, may be what you are after:
+## under 1.5 m it is seen as far off as on High, whatever the preset, and what is bigger as on Low at least.
 const REACH_SCALE := [0.4, 0.55, 0.75, 1.0]
 const FAR_SCALE := [0.36, 0.55, 0.75, 1.0]
+const SMALL := 1.5
 const FAR_FROM := 180.0
 const GROUP := &"render_budgeted"
 ## Ponies (wild, penned) stop drawing past PONY_REACH (a pony far off is still one draw per
@@ -47,22 +51,34 @@ func set_quality(q: int) -> void:
 
 
 ## ON LOWEST ONLY PONIES HAVE THEIR INK LINE, as in the show, where the painted places have none. The line is every thing drawn
-## a second time: a fifth of all triangles. Material -> its line, to be given back when the preset goes up. (The same shader
-## goes on without its second pass: nothing is compiled for it.)
-var _lines := {}
+## a second time: a fifth of all triangles. NOTHING IS WRITTEN INTO A MATERIAL FOR IT: they are shared, kept from one ranch to the
+## next and copied (game_props.gd, same_paint.gd), and a line taken out of one was gone for good (2026-12-31). Only the renderer
+## is told to leave the second pass out; `next_pass` says what it always said, to a copy too, and _ink(true) tells the renderer
+## that again. The record is for the whole run, not of one ranch. Material's id -> the material, weakly.
+static var lineless := {}
 
 
 func _ink(on: bool) -> void:
 	if on:
-		for m: Material in _lines:
-			if m.next_pass == null:
-				m.next_pass = _lines[m]
-		_lines.clear()
+		give_lines_back()
 		return
 	var scene := get_tree().current_scene
 	if scene != null:
 		for g in scene.find_children("*", "GeometryInstance3D", true, false):
 			_no_line(g as GeometryInstance3D)
+
+
+static func give_lines_back() -> void:
+	for w: WeakRef in lineless.values():
+		var m := w.get_ref() as Material
+		if m != null and m.next_pass != null:
+			RenderingServer.material_set_next_pass(m.get_rid(), m.next_pass.get_rid())
+	lineless.clear()
+
+
+## (The next ranch may stand on another preset, and the title has things of its own.)
+func _exit_tree() -> void:
+	give_lines_back()
 
 
 func _no_line(g: GeometryInstance3D) -> void:
@@ -79,9 +95,9 @@ func _no_line(g: GeometryInstance3D) -> void:
 			if mi != null:
 				worn.append(mi.get_surface_override_material(i))
 	for m in worn:
-		if m != null and m.next_pass is ShaderMaterial and not _lines.has(m):
-			_lines[m] = m.next_pass
-			m.next_pass = null
+		if m != null and m.next_pass is ShaderMaterial and not lineless.has(m.get_instance_id()):
+			lineless[m.get_instance_id()] = weakref(m)
+			RenderingServer.material_set_next_pass(m.get_rid(), RID())
 
 
 ## Hers, whoever she is: a pony of the herd, of a scene, of the town, you, or Spike.
@@ -102,13 +118,39 @@ func _apply(g: GeometryInstance3D) -> void:
 		g.visibility_range_end = PONY_REACH * float(FullDetail.of_quality(quality, PONY_SCALE))
 		return
 	if reach > 0.0:
-		g.visibility_range_end = reach * float(FullDetail.of_quality(quality, FAR_SCALE if reach >= FAR_FROM else REACH_SCALE)) + float(g.get_meta(&"rb_spread", 0.0)) * 0.5
+		g.visibility_range_end = reach * _scale_of(g, reach) + float(g.get_meta(&"rb_spread", 0.0)) * 0.5
 	var size: float = g.get_meta(&"rb_size", 0.0)
 	var cast: int = g.get_meta(&"rb_cast", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	if size < 1.5 or (quality <= 0 and size < 4.0):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
 		g.cast_shadow = cast as GeometryInstance3D.ShadowCastingSetting
+
+
+func _scale_of(g: GeometryInstance3D, reach: float) -> float:
+	var q := quality
+	if not _furniture(g):
+		if float(g.get_meta(&"rb_size", 0.0)) < SMALL:
+			return 1.0
+		q = maxi(q, FullDetail.Quality.LOW)
+	return float(FullDetail.of_quality(q, FAR_SCALE if reach >= FAR_FROM else REACH_SCALE))
+
+
+## The map's trees and fences (rnl_world.gd), the houses and what is nailed to them, the pens, the signs. A thing in there that
+## says it is there to be found (its group) is not.
+const FURNITURE: Array[StringName] = [&"Rnl", &"Buildings", &"Plots", &"Regions", &"Signpost"]
+const FOUND: Array[StringName] = [&"small_thing", &"pen_gems"]
+
+
+static func _furniture(g: Node) -> bool:
+	var n := g
+	while n != null:
+		if FOUND.any(n.is_in_group):
+			return false
+		if n.name in FURNITURE or String(n.name).begins_with("Sign"):
+			return true
+		n = n.get_parent()
+	return false
 
 
 func _ready() -> void:
@@ -181,7 +223,7 @@ func _no_new_shadow(g: GeometryInstance3D) -> void:
 			m = mi.get_surface_override_material(i)
 		if m == null:
 			m = mesh.surface_get_material(i)
-		if not (m is ShaderMaterial) or m.next_pass != null or _lines.has(m) or not _is_toon((m as ShaderMaterial).shader):
+		if not (m is ShaderMaterial) or m.next_pass != null or not _is_toon((m as ShaderMaterial).shader):
 			return
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

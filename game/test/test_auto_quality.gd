@@ -39,11 +39,17 @@ func _launch() -> Node:
 	return aq
 
 
-func _play(aq: Node, seconds: float, fps: float) -> void:
-	for i in int(seconds * fps):
-		if aq.settings.quality <= LOWEST:
-			return
-		aq.sample(1.0 / fps, 40.0)
+## How much faster each preset is than High, where it is the graphics that are slow.
+const HELPS := {HIGH: 1.0, MEDIUM: 1.2, LOW: 1.45, LOWEST: 1.7}
+
+
+## `fps` on High. `helps` false: the processor or a cap holds it, and it is the same on every preset.
+func _play(aq: Node, seconds: float, fps: float, helps := true) -> void:
+	var t := 0.0
+	while t < seconds:
+		var d := 1.0 / minf(fps * (HELPS[aq.settings.quality] if helps else 1.0), 60.0)
+		aq.sample(d, 40.0)
+		t += d
 
 
 func _saved() -> int:
@@ -69,11 +75,13 @@ func test_freezes_in_good_play_change_nothing() -> void:
 
 func test_a_slow_run_is_helped_but_not_saved() -> void:
 	var aq := _launch()
-	_play(aq, 40.0, 30.0)
+	_play(aq, 40.0, 22.0)
 	assert_eq(aq.settings.quality, MEDIUM, "help within 40 s")
-	_play(aq, 40.0, 30.0)
+	aq.settings.save_to()
+	assert_eq(_saved(), HIGH, "not while it is only being tried either")
+	_play(aq, 40.0, 22.0)
 	assert_eq(aq.settings.quality, LOW)
-	_play(aq, 40.0, 30.0)
+	_play(aq, 45.0, 22.0)
 	assert_eq(aq.settings.quality, LOWEST)
 	assert_eq(_saved(), HIGH, "the next launch opens at the full picture")
 	aq.settings.music_volume = 0.1
@@ -87,9 +95,9 @@ func test_a_slow_run_is_helped_but_not_saved() -> void:
 
 func test_three_slow_launches_in_a_row_are_saved() -> void:
 	for i in 2:
-		_play(_launch(), 120.0, 30.0)
+		_play(_launch(), 130.0, 22.0)
 		assert_eq(_saved(), HIGH)
-	_play(_launch(), 120.0, 30.0)
+	_play(_launch(), 130.0, 22.0)
 	assert_eq(_saved(), LOWEST, "a truly slow PC opens at what it settled on")
 
 
@@ -98,10 +106,10 @@ func test_a_very_slow_pc_goes_down_faster() -> void:
 	var aq := _launch()
 	_play(aq, 40.0, 15.0)
 	assert_eq(aq.settings.quality, LOW, "within 40 s")
-	_play(aq, 30.0, 15.0)
-	assert_eq(aq.settings.quality, LOWEST, "within 70 s")
+	_play(aq, 50.0, 15.0)
+	assert_eq(aq.settings.quality, LOWEST, "within 90 s")
 	assert_eq(_saved(), HIGH)
-	_play(_launch(), 70.0, 15.0)
+	_play(_launch(), 90.0, 15.0)
 	assert_eq(_saved(), LOWEST)
 
 
@@ -120,6 +128,8 @@ func test_she_is_told_in_a_few_words() -> void:
 	var aq := _launch()
 	aq.reparent(ranch)
 	_play(aq, 40.0, 30.0)
+	assert_eq(hud.said.size(), 0, "not before it has helped")
+	_play(aq, 20.0, 30.0)
 	assert_eq(hud.said, ["Graphics set to Medium for a smoother game. Change it in Settings."] as Array[String])
 	assert_true(aq.settings.quality_told, "and not again at the next start")
 
@@ -177,3 +187,71 @@ func test_a_preset_she_chose_is_never_touched() -> void:
 	for i in 1200:
 		aq._process(1.0 / 15.0)
 	assert_eq(aq.settings.quality, HIGH, "hers, however slow")
+
+
+## Held at 30 by the processor, or by a cap in the card's own driver: it is no faster on Lowest, so she keeps her picture.
+func test_what_does_not_help_is_taken_back() -> void:
+	var aq := _launch()
+	_play(aq, 40.0, 30.0, false)
+	assert_eq(aq.settings.quality, MEDIUM, "tried")
+	_play(aq, 400.0, 30.0, false)
+	assert_eq(aq.settings.quality, HIGH, "and back, and not tried again this run")
+	assert_eq(aq.settings.quality_dip, 0)
+	assert_eq(aq.settings.slow_starts, 0, "it says nothing about the card")
+	for i in 4:
+		_play(_launch(), 200.0, 15.0, false)
+	assert_eq(_saved(), HIGH, "however many runs")
+
+
+## One bad spell (a download, a cold start) and then as fast as it goes.
+func test_a_bad_spell_is_not_for_good() -> void:
+	var aq := _launch()
+	_play(aq, 50.0, 30.0)
+	assert_eq(aq.settings.quality, MEDIUM)
+	_play(aq, 170.0, 60.0)
+	assert_eq(aq.settings.quality, MEDIUM, "not at once")
+	_play(aq, 40.0, 60.0)
+	assert_eq(aq.settings.quality, HIGH, "up again")
+	assert_eq(aq.settings.quality_dip, 0)
+
+
+func test_up_only_once_and_down_again_when_it_is_too_much() -> void:
+	var cfg := S.new()
+	cfg.quality = LOWEST
+	cfg.save_to()
+	var aq := _launch()
+	_play(aq, 205.0, 36.0)
+	assert_eq(aq.settings.quality, LOW, "one step is tried")
+	_play(aq, 15.0, 36.0)
+	assert_eq(aq.settings.quality, LOWEST, "52 is not 60")
+	var most := LOWEST
+	for i in 60:
+		_play(aq, 10.0, 36.0)
+		most = maxi(most, aq.settings.quality)
+	assert_eq(most, LOWEST, "once a run")
+	# A PC that can: a step higher every run, and it is saved.
+	_play(_launch(), 230.0, 60.0)
+	assert_eq(_saved(), LOW)
+
+
+func test_never_above_what_the_card_is_for() -> void:
+	var cfg := S.new()
+	cfg.quality = LOW
+	cfg.save_to()
+	var aq := _launch()
+	aq.ceiling = LOW
+	_play(aq, 600.0, 60.0)
+	assert_eq(aq.settings.quality, LOW)
+
+
+func test_her_own_pick_ends_a_try() -> void:
+	var aq := _launch()
+	_play(aq, 40.0, 30.0)
+	assert_eq(aq.settings.quality, MEDIUM)
+	aq.settings.quality = LOW
+	aq.settings.quality_auto = false
+	_play(aq, 30.0, 30.0, false)
+	assert_eq(aq.settings.quality, LOW)
+	for i in 1200:
+		aq._process(1.0 / 60.0)
+	assert_eq(aq.settings.quality, LOW)

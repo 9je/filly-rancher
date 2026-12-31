@@ -376,12 +376,18 @@ func step_quality(direction: int) -> bool:
 
 ## A card with 4 GB or less, by its name (the engine cannot say how much a card has). High holds over 2 GB of
 ## it at 1080p, and Windows and a browser want theirs. A "1060" that does not say 6GB counts as the 3 GB one.
+## (EVERY NUMBER HAS ITS END: "RX 550" was in "RX 5500 XT" too, 2026-12-31.)
 static func small_card(card: String) -> bool:
 	var n := card.to_upper()
 	if "6GB" in n or "8GB" in n or "6 GB" in n or "8 GB" in n:
 		return false
-	var re := RegEx.create_from_string("(GTX|GT) ?(6[5-9]0|7[3-8]0|9[5-7]0|10[1356]0|1630|1650)|RTX 2050|MX ?[1-5][0-9]0|R[79] (2|3)[0-9]0|RX ?(4[56]0|5[56]0|6300|6400|6500)")
-	return re.search(n) != null
+	return _is(n, "GTX ?(6[5-9]0|7[3-8]0|9[5-7]0|10[56]0|1630|1650)M?|GT ?(6[3-4]0|7[1-4]0|10[13]0)|RTX 2050|RTX 3050 LAPTOP( GPU)?"
+		+ "|MX ?[1-5][0-9]0|R[79] [23][0-9]0X?|RX ?(4[56]0|5[56]0X?|6300|6400|6500)")
+
+
+## Is one of `these` in the name `n`, as whole words? (Also "650TI", written in one.)
+static func _is(n: String, these: String) -> bool:
+	return RegEx.create_from_string("(?<![A-Z0-9])(%s)(TI|S)?(?![A-Z0-9])" % these).search(n) != null
 
 
 ## What of `four` (lowest, low, medium, high) belongs to preset `q`. (`four[q]` would take the LAST of a row for Lowest.)
@@ -394,20 +400,23 @@ static func quality_name(q: int) -> String:
 
 
 ## The preset for a card, by what kind it is and its name. Lowest: a chip inside an ordinary processor, no card at all, and
-## the small old ones (2 GB and under). Low: the better built-in ones. Medium: 4 GB and under, and the GTX 1060 and its like,
-## which is what the friends have who saw 15 fps on High.
+## the small old ones. Low: the better built-in ones. Medium: 4 GB and under, and the GTX 1060 and what is about as fast (RX 480
+## and 580, RX 5500), which is what the friends have who saw 15 fps on High. (The table: test/test_settings.gd.)
 static func card_quality(type: int, card: String) -> int:
-	var n := card.to_upper()
-	if type == RenderingDevice.DEVICE_TYPE_CPU:
+	var n := card.to_upper().replace("(TM)", "").replace("(R)", "")
+	if type == RenderingDevice.DEVICE_TYPE_CPU or _is(n, "LLVMPIPE|SWIFTSHADER|MICROSOFT BASIC RENDER DRIVER"):
 		return Quality.LOWEST
-	if type == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
-		var good := RegEx.create_from_string("IRIS|\\bARC\\b|APPLE|VANGOGH|\\b[678][4-9]0M\\b")
-		return Quality.LOW if good.search(n) != null else Quality.LOWEST
-	var old := RegEx.create_from_string("\\bGT ?[1-9][0-9]{2,3}M?\\b|GTX ?[4-7]50\\b|MX ?[12][0-9]0|\\bHD ?(GRAPHICS|[4-8][0-9]{3})|\\bR5\\b|\\bR7 (M?[23][0-6]0)|RX ?550")
-	if old.search(n) != null:
+	if type == RENDERING_BUILT_IN:
+		return Quality.LOW if _is(n, "IRIS|ARC|APPLE|VANGOGH|[67][68]0M|740M|8[0-9]0M|80[56]0S") else Quality.LOWEST
+	if _is(n, "GT ?[1-9][0-9]{2,3}M?|GTX ?[4-7]50M?|MX ?[123][0-9]0|HD GRAPHICS( [0-9]+)?|HD ?[2-6][0-9]{3}M?|HD ?7[0-7][0-9]0M?|R5( M?[0-9]{3})?|R7 M?(2[45]0X?|3[45]0|M[0-9]+)"
+			+ "|RX ?550X?|RX ?640|QUADRO [KP][0-9]{3}"):
 		return Quality.LOWEST
-	var middling := RegEx.create_from_string("GTX ?(1060|980M|970M|1650)|RX ?[45]70")
-	return Quality.MEDIUM if small_card(card) or middling.search(n) != null else Quality.HIGH
+	if small_card(card) or _is(n, "GTX ?(1060|980M?(?! ?TI)|970M?)|HD ?7[89][0-9]0|R9 M?[23][0-9]0X?|RX ?[45][789]0X?|RX ?5[35]00M?|ARC A3[0-9]0M?"):
+		return Quality.MEDIUM
+	return Quality.HIGH
+
+
+const RENDERING_BUILT_IN := RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 
 
 ## The preset a first run starts on.
@@ -712,6 +721,12 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 ## are drawn over it at full size), and never finer than Low.
 static func lowest_scale(high: int) -> float:
 	return clampf(540.0 / maxf(high, 1.0), 0.25, 0.67)
+
+
+## The window has another size now (auto_quality.gd listens): as many lines as before.
+func rescale(viewport: Viewport, high: int) -> void:
+	if quality == Quality.LOWEST and viewport != null and high > 0:
+		viewport.scaling_3d_scale = lowest_scale(high)
 
 
 ## The preset whose MSAA is in force: the session's first one while the game picks the preset.

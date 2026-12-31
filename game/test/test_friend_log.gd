@@ -88,6 +88,16 @@ func test_a_real_error_is_heard() -> void:
 	assert_true(l.text().contains("the hay is on fire"), "through the engine's own ear")
 
 
+## (It is gone from one moment to the next: nothing closes it.)
+func _crash(l: Node) -> void:
+	l.write()
+	l._closed = true
+
+
+func _older(bad: bool) -> Array:
+	return Array(DirAccess.get_files_at(Log.folder)).filter(func(n: String) -> bool: return n.begins_with(Log.OLDER) and n.contains(Log.CRASH) == bad)
+
+
 func test_closed_well_and_then_a_crash() -> void:
 	var l := _log()
 	l.close()
@@ -95,17 +105,83 @@ func test_closed_well_and_then_a_crash() -> void:
 	var second := _log()
 	assert_false(second.ended_badly)
 	second.heard(2, "the last thing", "res://b.gd:3 g")
-	second.write()
-	# (It is gone from one moment to the next: nothing closes it.)
-	second._closed = true
+	_crash(second)
 	var third := _log()
 	assert_true(third.ended_badly)
 	third.write()
 	assert_string_contains(_read(), "ENDED WITHOUT CLOSING")
-	assert_string_contains(_read(), "| ")
-	assert_string_contains(_read(), "the last thing")
+	assert_string_contains(_read(), "  |   0:00  script error: the last thing")
 	third.close()
 	assert_false(_log().ended_badly, "told once")
+	assert_eq(_older(true).size(), 1, "and it stays, with a name that says so")
+
+
+## The friend plays, quits, and starts the game again to look for the log (2026-12-31: it was gone).
+func test_starting_again_to_look_for_it() -> void:
+	var l := _log()
+	for i in 100:
+		l.on_frame(50.0, NOTHING)
+	l.heard(2, "what we want to see", "res://b.gd:3 g")
+	l.close()
+	var again := _log()
+	assert_string_contains(_read(), "what we want to see")
+	assert_string_contains(_read(), "place meadow")
+	again.close()
+	_log()
+	assert_eq(_older(false).size(), 2, "and each is a file of its own")
+	assert_false(_read().contains("what we want to see"), "the one before, not all there ever were")
+	var kept := ""
+	for n: String in _older(false):
+		kept += FileAccess.get_file_as_string(Log.folder + "/" + n)
+	assert_string_contains(kept, "what we want to see")
+
+
+func test_five_of_each_are_kept() -> void:
+	_crash(_log())
+	for i in 9:
+		_log().close()
+	assert_eq(_older(false).size(), 5)
+	assert_eq(_older(true).size(), 1, "nine good runs do not push a crash out")
+	for i in 7:
+		_crash(_log())
+	_log()
+	assert_eq(_older(true).size(), 5)
+	assert_eq(DirAccess.get_files_at(Log.folder).size(), 11, "and the one to send")
+	assert_true(FileAccess.file_exists(Log.folder + "/SEND_THIS_filly_rancher_log.txt"))
+
+
+## ui/update_card.gd starts the new copy and ends the old one from outside.
+func test_an_update_is_no_crash() -> void:
+	var old := _log()
+	old.on_update(false, "The download didn't finish.")
+	assert_string_contains(_read(), "STILL RUNNING")
+	old.on_update(true)
+	var new := _log()
+	assert_false(new.ended_badly)
+	var mine := _read()
+	old.write()
+	old.heard(2, "from the old one", "res://b.gd:3 g")
+	old._process(5.0)
+	assert_eq(_read(), mine, "the file is the new copy's now")
+	assert_eq(_older(true).size(), 0)
+	assert_true((load("res://systems/updater.gd") as GDScript).get_script_signal_list().any(func(d: Dictionary) -> bool: return d.name == "finished"))
+
+
+## In a process of its own whose files may not grow past 64 KB: the write stops halfway, as it does on a full disk.
+func test_a_full_disk_leaves_the_last_good_one() -> void:
+	if OS.get_name() != "Linux":
+		pass_test("needs a shell")
+		return
+	var dir := ProjectSettings.globalize_path(Log.folder)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var out := []
+	var sh := FileAccess.open(dir + "/run.sh", FileAccess.WRITE)
+	sh.store_string("trap '' XFSZ\nulimit -f 64\nexec \"$1\" --headless --path \"$2\" -s res://scenes/test/full_disk.gd -- \"$3\"\n")
+	sh.close()
+	OS.execute("bash", [dir + "/run.sh", OS.get_executable_path(), ProjectSettings.globalize_path("res://"), dir], out, true)
+	assert_string_contains(String(out[0]), "DISK short=true long=false")
+	assert_eq(FileAccess.get_file_as_string(dir + "/log.txt"), "the good one")
+	assert_false(FileAccess.file_exists(dir + "/log.txt.new"), "and nothing is left lying about")
 
 
 func test_nothing_says_whose_it_is() -> void:

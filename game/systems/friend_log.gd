@@ -1,22 +1,29 @@
 extends Node
-## A LOG A FRIEND CAN SEND (owner 2026-12-31: "write a performance and error log file they can send me"). One plain text file,
-## always the newest, in a folder of its own that Settings opens: user://log_to_send/filly_rancher_log.txt. In it: the machine,
-## the version, the settings, how long the frames took in each scene and minigame (middle, 99th of 100, worst), every frame over
-## 100 ms with what was loading, every script error, and whether the time before ended without closing (then its end is kept too).
+## A LOG A FRIEND CAN SEND (owner 2026-12-31: "write a performance and error log file they can send me"). Plain text, in a folder
+## of its own that Settings opens: user://log_to_send/SEND_THIS_filly_rancher_log.txt. In it: the machine, the version, the
+## settings, how long the frames took in each scene and minigame (middle, 99th of 100, worst), every frame over 100 ms with what
+## was loading, every script error, and THE WHOLE TIME BEFORE: whoever starts the game again to look for the log sends a new one
+## with nothing in it but that. The five before stay as files of their own (older_<when>.txt), and so do the last five crashes.
 ## NOTHING IS EVER SENT BY THE GAME, and nothing in it says whose PC it is: no user name, no folder of theirs (clean()).
-## Begun by perf_log.gd with the ranch; as an autoload it would see the errors before that too.
+## Begun by perf_log.gd with the ranch. NEVER an autoload: this loads a hundred scripts, and an autoload's come from the installed
+## base, before the updater has mounted the patch (updater.gd).
 
 const Notes := preload("res://systems/frame_notes.gd")
 const FOLDER := "user://log_to_send"
-const NAME := "filly_rancher_log.txt"
+const NAME := "SEND_THIS_filly_rancher_log.txt"
+const OLDER := "older_"
+const CRASH := "_CRASH"
+const RUNS := 5
 const LONG := 100.0
 const EVERY := 15.0
 ## An error is on the disk at once, but not more often than this: something that fails each frame must not write each frame.
 const SOON := 1.0
 const ENDED := "ENDED WELL"
+## An update is in: the new copy starts and the old one is ended from outside (ui/update_card.gd). It keeps its hands off the file
+## for so many seconds, for it is the new one's by then; if it is still there after that, the new copy did not come up.
+const HANDOVER := 120.0
 const KEEP_FRAMES := 60
 const KEEP_ERRORS := 50
-const KEEP_BEFORE := 60
 ## Frame times are kept as how many fell in each step: half a millisecond up to 100, then ten up to 2 s.
 const FINE := 200
 const STEPS := FINE + 190
@@ -34,7 +41,10 @@ var long_ones := 0
 ## error -> [how often, first at]
 var errors := {}
 var errors_left_out := 0
-var before: Array[String] = []
+## The time before, ready to be put under this one.
+var before := ""
+var _updating := false
+var _hands_off := 0.0
 var ended_badly := false
 var _in := EVERY
 var _dirty := false
@@ -104,6 +114,9 @@ func _ready() -> void:
 	_t0 = Time.get_ticks_msec()
 	DirAccess.make_dir_recursive_absolute(folder)
 	_read_the_last_one()
+	var up := get_tree().root.get_node_or_null(^"Updater")
+	if up != null and up.has_signal(&"finished"):
+		up.connect(&"finished", on_update)
 	_logger = Ear.new()
 	_logger.set("to", self)
 	OS.add_logger(_logger)
@@ -119,6 +132,7 @@ func follow(ranch_: Node) -> void:
 
 
 func _process(delta: float) -> void:
+	_hands_off = maxf(_hands_off - delta, 0.0)
 	_in -= delta
 	if _in <= 0.0 or _dirty and _in < EVERY - SOON:
 		write()
@@ -135,6 +149,15 @@ func close() -> void:
 		OS.remove_logger(_logger)
 	write(true)
 	_closed = true
+
+
+## (From here on it ends because it should, whichever way.)
+func on_update(ok: bool, _message := "") -> void:
+	if ok and not _closed:
+		_updating = true
+		_hands_off = 0.0
+		write()
+		_hands_off = HANDOVER
 
 
 func on_frame(ms: float, what: Dictionary) -> void:
@@ -215,24 +238,42 @@ func _clock() -> String:
 	return "%d:%02d" % [s / 60, s % 60]
 
 
-## The time before: if its file does not say it ended well, it did not (a crash, or it was shut down from outside), and the end
-## of it goes on into this one, which takes its place.
+## The time before moves to a file of its own, and is read for this one. If it does not say it ended well, it did not (a crash, or
+## it was shut down from outside).
 func _read_the_last_one() -> void:
-	var f := FileAccess.open(path(), FileAccess.READ)
-	if f == null:
+	# (The name it had for a day.)
+	if not FileAccess.file_exists(path()) and FileAccess.file_exists(folder + "/filly_rancher_log.txt"):
+		DirAccess.rename_absolute(folder + "/filly_rancher_log.txt", path())
+	var all := FileAccess.get_file_as_string(path()) if FileAccess.file_exists(path()) else ""
+	if all.strip_edges() == "":
 		return
-	var all := f.get_as_text()
-	if all.strip_edges() == "" or all.contains("\n" + ENDED):
-		return
-	ended_badly = true
-	# (Not what that one had kept of the one before it.)
-	var lines := all.get_slice("\nTHE TIME BEFORE", 0).split("\n")
-	for l in lines:
-		if l.strip_edges() != "":
-			before.append(l.left(400))
-	if before.size() > KEEP_BEFORE + 12:
-		before = before.slice(0, 12) + (["..."] as Array[String]) + before.slice(-KEEP_BEFORE)
-	before.append_array(_what_the_engine_said())
+	var own := all.get_slice("\nTHE TIME BEFORE,", 0).strip_edges()
+	ended_badly = not own.contains("\n" + ENDED)
+	if ended_badly:
+		var said := _what_the_engine_said()
+		if not said.is_empty():
+			own += "\n\n" + clean("\n".join(said))
+	before = "\nTHE TIME BEFORE, which %s:\n%s\n" % ["ended WITHOUT CLOSING" if ended_badly else "ended well", own.indent("  | ")]
+	var when := Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(path())).replace("T", "_").replace(":", "-")
+	var to := folder + "/" + OLDER + when + (CRASH if ended_badly else "") + ".txt"
+	var n := 2
+	while FileAccess.file_exists(to):
+		to = folder + "/%s%s_%d%s.txt" % [OLDER, when, n, CRASH if ended_badly else ""]
+		n += 1
+	if put(to, own + "\n"):
+		DirAccess.remove_absolute(path())
+	else:
+		DirAccess.rename_absolute(path(), to)
+	_prune()
+
+
+## The last five that ended well, and the last five that did not, however many there have been of the others.
+func _prune() -> void:
+	for bad: bool in [false, true]:
+		var names := Array(DirAccess.get_files_at(folder)).filter(func(n: String) -> bool: return n.begins_with(OLDER) and n.contains(CRASH) == bad)
+		names.sort()
+		while names.size() > RUNS:
+			DirAccess.remove_absolute(folder + "/" + String(names.pop_front()))
 
 
 ## The engine writes its own log, and where a crash was is in the one of the time before.
@@ -255,7 +296,7 @@ func _what_the_engine_said() -> Array[String]:
 func text(over := false) -> String:
 	var o: Array[String] = ["FILLY RANCHER LOG", "Please send this file. It holds how fast the game ran and what went wrong, and nothing about you.", ""]
 	o.append("Last written %s, after %s of play." % [Time.get_datetime_string_from_system(false, true), _clock()])
-	o.append("The time before: " + ("ENDED WITHOUT CLOSING (a crash, or it was shut down). Its end is at the bottom." if ended_badly else "ended well, or there was none."))
+	o.append("The time before: " + ("ENDED WITHOUT CLOSING (a crash, or it was shut down). It is at the bottom." if ended_badly else "ended well." if before != "" else "there was none."))
 	o.append_array(["", "THE PC"])
 	o.append_array(machine())
 	o.append_array(["", "THE SETTINGS"])
@@ -276,11 +317,9 @@ func text(over := false) -> String:
 		o.append("  %s  %s%s" % [errors[e][1], e, "  x%d" % errors[e][0] if errors[e][0] > 1 else ""])
 	if errors_left_out > 0:
 		o.append("  ... %d more" % errors_left_out)
-	o.append_array(["", (ENDED + " at " + _clock()) if over else "STILL RUNNING when this was written."])
-	if not before.is_empty():
-		o.append_array(["", "THE TIME BEFORE, which ended without closing:"])
-		o.append_array(before.map(func(l: String) -> String: return "  | " + l))
-	return clean("\n".join(o)) + "\n"
+	o.append_array(["", ENDED + " at " + _clock() if over else ENDED + ": an update was put in, and the game starts itself again." if _updating
+		else "STILL RUNNING when this was written."])
+	return clean("\n".join(o)) + "\n" + before
 
 
 func machine() -> Array[String]:
@@ -342,15 +381,29 @@ static func _plain(t: String) -> String:
 	return out
 
 
-## A new file beside it, then in its place: a crash in the middle leaves the last whole one.
 func write(over := false) -> void:
-	if _closed:
+	if _closed or _hands_off > 0.0:
 		return
 	_in = EVERY
 	_dirty = false
-	var f := FileAccess.open(path() + ".new", FileAccess.WRITE)
+	put(path(), text(over))
+
+
+## A new file beside it, then in its place, and only when all of it is on the disk: a crash in the middle or a full disk leaves
+## the last whole one.
+static func put(to: String, what: String) -> bool:
+	var part := to + ".new"
+	var f := FileAccess.open(part, FileAccess.WRITE)
 	if f == null:
-		return
-	f.store_string(text(over))
+		return false
+	var well := f.store_string(what)
+	f.flush()
+	well = well and f.get_error() == OK
 	f.close()
-	DirAccess.rename_absolute(path() + ".new", path())
+	if well:
+		var back := FileAccess.open(part, FileAccess.READ)
+		well = back != null and back.get_length() == what.to_utf8_buffer().size()
+	if well and DirAccess.rename_absolute(part, to) == OK:
+		return true
+	DirAccess.remove_absolute(part)
+	return false
