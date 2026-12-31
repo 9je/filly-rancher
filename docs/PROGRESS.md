@@ -26,7 +26,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 **No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
 ## 2026-12-31, 14:25 -- first minutes shown to two strangers (18 stills): 12 sure, 6 guessing
-Fixed: the coin task that never ticked is now "Find a pony a home"; the goal names the heart; the bag shows pony heads; "Pantry 0" gone, "Food" when there is some; Sunny Acres is its sun on the compass; "You get 50"; a sign no longer comes back in dots after a cut (it did in the first film). Being filmed again (ask_first6) for a new stranger. Not changed: price boards far off, the letter's "why", who sponsors the Pony Show (on purpose).
+Fixed: the coin task that never ticked is now "Find a pony a home"; the goal names the heart; the bag shows pony heads; "Pantry 0" gone, "Food" when there is some; Sunny Acres is its sun on the compass; "You get 50"; signs peppered with dots (Godot's own distance fade, 0 to 10 m, on every board not yet walked past; the cut was not the cause). A third stranger (15 stills): 7 sure, 4 guessing, 4 to watch. After that one: the letter's goal names the mailbox, one sun on the compass, "You have 50 bits", price boards say Plot. Being filmed again (ask_first7). Not changed: price boards far off, the letter's "why", who sponsors the Pony Show (on purpose).
 
 ## 2026-12-31, 07:45 -- newest (later than any "RESUME HERE" below)
 - Live: v0.1.12. NO BUILD until the owner says yes. Pushed: 09483d27 (tw52: the usual three only).

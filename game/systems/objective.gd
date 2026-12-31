@@ -186,7 +186,7 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 		return story
 	match goal:
 		&"mail":
-			return _o(&"mail", &"mail", PlaceSign.Icon.SCROLL, "Read your new letter")
+			return _o(&"mail", &"mail", PlaceSign.Icon.SCROLL, "Read the letter in your mailbox")
 		&"talk":
 			return _o(&"talk", &"talk", PlaceSign.Icon.STAR, "Somepony has news")
 		&"market":

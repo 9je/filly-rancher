@@ -116,6 +116,7 @@ func build(label: String, icon_kind: int, width: float, height: float, point: fl
 	_thin = [rim.material_override, paint]
 	for m: StandardMaterial3D in _thin:
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_thin_to(m, 1.0)
 	_paint_face(label, icon_kind, width, height, false)
 	if two_sided:
 		_paint_face(label, icon_kind, width, height, true)
@@ -203,6 +204,7 @@ func _hangs_from() -> GeometryInstance3D:
 	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
 	if arm != null and not _thin.has(arm.material_override) and arm.material_override is StandardMaterial3D:
 		(arm.material_override as StandardMaterial3D).distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_thin_to(arm.material_override as StandardMaterial3D, _drawn)
 		_thin.append(arm.material_override)
 	return arm
 
@@ -224,10 +226,16 @@ func _draw_at(k: float) -> void:
 		if g is Label3D:
 			(g as Label3D).modulate.a = k
 			(g as Label3D).outline_modulate.a = 0.35 * k
-	# (The engine's own dots go by distance: from so far this side to so far that, every bit of a board is as thin.)
 	for m: StandardMaterial3D in _thin:
-		m.distance_fade_min_distance = 0.0 if k >= 1.0 else -1000.0 * k
-		m.distance_fade_max_distance = 0.0 if k >= 1.0 else 1000.0 * (1.0 - k)
+		_thin_to(m, k)
+
+
+## `k` of it there, whatever its distance: the engine's own dots go by distance, from so far this side to so far that. SAID FROM THE
+## START TOO: left at the engine's own 0 to 10 m, every board you had not yet walked past was peppered from ten metres in
+## (the first film's Sunny Acres, "covered in black speckle", 2026-12-31).
+static func _thin_to(m: StandardMaterial3D, k: float) -> void:
+	m.distance_fade_min_distance = -2000.0 if k >= 1.0 else -1000.0 * k
+	m.distance_fade_max_distance = -1000.0 if k >= 1.0 else 1000.0 * (1.0 - k)
 
 
 func update_fade(cam: Camera3D, at_once := true) -> void:

@@ -199,7 +199,7 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 			var reason: String = String(action.get("reason", ""))
 			if not reason.is_empty():
 				return "%s: cannot build, %s" % [key, reason]
-			return "%s: build" % key
+			return "%s: build a pen" % key
 		Kind.PEN_MOVE_IN:
 			if bool(action.get("full", false)):
 				return "%s: %s" % [key, FULL_PEN]
@@ -222,7 +222,7 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 				line = "Pen full. " + line
 			return line if bool(action.get("afford", true)) else line + " (need more)"
 		Kind.PLOT_CLEAR:
-			var clear := "%s: clear, %s" % [key, _price(int(action.get("price", 0)))]
+			var clear := "%s: clear for a pen, %s" % [key, _price(int(action.get("price", 0)))]
 			return clear if bool(action.get("afford", true)) else clear + " (need more)"
 		Kind.MARKET:
 			return "%s: Market, sell gems" % key
