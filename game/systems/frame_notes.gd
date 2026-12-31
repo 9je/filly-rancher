@@ -82,7 +82,7 @@ func _on_node(n: Node) -> void:
 	if _fresh_n > NAMES:
 		return
 	var s := n.get_script() as Script
-	var k := s.resource_path.get_file().get_basename() if s != null and s.resource_path != "" else String(n.name)
+	var k := s.resource_path.get_file().get_basename() if s != null and s.resource_path != "" else n.get_class() if n.name.begins_with("@") else String(n.name)
 	_fresh[k] = int(_fresh.get(k, 0)) + 1
 
 
@@ -126,7 +126,8 @@ func step(ms: float, what: Dictionary) -> void:
 
 func _look() -> void:
 	away = DisplayServer.get_name() != "headless" and not DisplayServer.window_is_focused()
-	var tables := false
+	# (The casino is a house you go into: ranch.gd enter_palace. The tables open over the ranch too, from its older doors.)
+	var tables: bool = ranch.get("_in_palace") == true
 	for k in TABLES:
 		var m: Variant = ranch.get(k)
 		tables = tables or m is Node and (m as Node).has_method(&"is_open") and bool((m as Node).call(&"is_open"))
@@ -163,7 +164,7 @@ func where() -> String:
 		return "game " + g
 	if menu == "talk":
 		return "talk"
-	return "place " + _place()
+	return "place " + ("casino" if ranch.get("_in_palace") == true else _place())
 
 
 func _game() -> String:

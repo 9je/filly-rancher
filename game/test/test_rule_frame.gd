@@ -27,6 +27,7 @@ class Farm:
 	var player: CharacterBody3D = null
 	var _world: Object = Clock.new()
 	var casino_menu: Node = Menu.new()
+	var _in_palace := false
 	func blocking_menu() -> String: return "CasinoMenu" if casino_menu.open else ""
 	func at_a_game() -> bool: return false
 	func mid_story() -> bool: return false
@@ -127,6 +128,19 @@ func test_slower_for_good_after_the_casino() -> void:
 func test_as_quick_as_before_after_the_casino() -> void:
 	_casino(16.5)
 	assert_eq(int(_watch.count.frame), 0)
+
+
+## It is a house: with no table open you are still in it (missed at first, 2026-12-31: only the tables were asked).
+func test_out_of_the_house_of_the_casino() -> void:
+	_play(20.0)
+	_farm._in_palace = true
+	_play(2.0)
+	_rule.notes.step(70.0, NOTHING)
+	assert_eq(_rule.notes.at, "place casino")
+	_farm._in_palace = false
+	_play(1.0)
+	_rule.notes.step(70.0, NOTHING)
+	assert_eq(int(_rule.slow.get("after the casino", 0)), 1)
 
 
 func test_a_slow_frame_just_out_of_the_casino() -> void:

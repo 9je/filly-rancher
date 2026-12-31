@@ -182,3 +182,23 @@ func test_taking_another_actions_key_says_which_action_moved() -> void:
 	_menu._capture_input(k)
 	assert_eq(SettingsScript.key_of(&"jump", _menu.draft.bindings), interact_key, "Jump took Interact's old key")
 	assert_string_contains(_menu.swap_note(), "Jump")
+
+
+func test_the_log_folder_opens_from_a_row_of_its_own() -> void:
+	var opened := []
+	_menu.open_logs = func() -> void: opened.append(1)
+	assert_not_null(_menu.row_for(&"log_folder"))
+	_menu._activate(&"log_folder")
+	assert_eq(opened.size(), 1)
+	assert_false(_menu.is_dirty(), "nothing to apply")
+
+
+func test_every_preset_can_be_picked() -> void:
+	var seen := []
+	_settings.quality = SettingsScript.Quality.HIGH
+	_menu.open(_settings)
+	for i in 5:
+		seen.append(_menu._value_text(_menu.draft, &"quality") + " %d/%d" % [_menu._choice_pips(&"quality").x, _menu._choice_pips(&"quality").y])
+		_menu._step(&"quality", -1)
+	assert_eq(seen, ["High 3/4", "Medium 2/4", "Low 1/4", "Lowest 0/4", "Lowest 0/4"])
+	assert_false(_menu.draft.quality_auto, "her own pick now")

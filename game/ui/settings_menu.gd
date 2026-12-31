@@ -55,7 +55,10 @@ const SMALL_PX := 22
 const ROW_HEIGHT := 76.0
 const WIDGET_WIDTH := 400.0
 
-enum Kind { CHOICE, SLIDER, TOGGLE, KEY, INFO }
+enum Kind { CHOICE, SLIDER, TOGGLE, KEY, INFO, BUTTON }
+
+## What "Open log folder" does (a test puts its own here: nothing opens on the screen).
+var open_logs: Callable = preload("res://systems/friend_log.gd").open_folder
 
 var settings: Settings = null
 var draft: Settings = null
@@ -442,6 +445,8 @@ func _specs() -> Array:
 				"Switch to another window and the ranch waits for you under the pause menu."],
 			[&"session_log", "Session log", Kind.TOGGLE,
 				"Keep a diary of your play in a file on this computer (time, money, ponies, where you went) to help fix the game. Starts with the next game you load."],
+			[&"log_folder", "Open log folder", Kind.BUTTON,
+				"How fast the game ran here and what went wrong, in one text file you can send us. The game never sends it, and it does not say who you are."],
 		],
 	]
 	for action in SettingsScript.REBINDABLE:
@@ -527,6 +532,9 @@ func _activate(key: StringName) -> void:
 			_capturing = StringName(String(key).trim_prefix("key_"))
 			MenuStyleScript.tick_confirm()
 			_refresh_all()
+		Kind.BUTTON:
+			MenuStyleScript.tick_confirm()
+			open_logs.call()
 		_:
 			MenuStyleScript.tick_denied()
 
@@ -685,6 +693,8 @@ func _key_caps(key: StringName) -> Array[String]:
 			return ["Mouse", "Right stick"]
 		&"info_zoom":
 			return ["Wheel", "D-pad"]
+		&"log_folder":
+			return ["Open"]
 	return []
 
 
@@ -897,7 +907,7 @@ func _show_info(row: Row) -> void:
 	var def := ""
 	if k.begins_with("key_"):
 		def = SettingsScript.key_label(SettingsScript.key_of(StringName(k.trim_prefix("key_")), {}))
-	elif row.kind != Kind.INFO:
+	elif row.kind != Kind.INFO and row.kind != Kind.BUTTON:
 		def = _value_text(_defaults, row.key)
 		if row.key == &"resolution":
 			def = "As the game opens"
@@ -910,6 +920,8 @@ func _show_info(row: Row) -> void:
 			how = [["D-pad" if pad else "Left Right", "adjust"]] + ([] if pad else [["Drag", ""]])
 		Kind.CHOICE:
 			how = [["D-pad" if pad else "Left Right", "choose"]]
+		Kind.BUTTON:
+			how = [["A" if pad else "Enter", "open"]]
 		Kind.TOGGLE:
 			how = [["A" if pad else "Enter", "switch"]]
 		Kind.KEY:
@@ -1462,7 +1474,7 @@ class Row extends Button:
 				_switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				_switch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				w.add_child(_switch)
-			Kind.KEY, Kind.INFO:
+			Kind.KEY, Kind.INFO, Kind.BUTTON:
 				_caps = HBoxContainer.new()
 				_caps.add_theme_constant_override("separation", 10)
 				_caps.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1482,11 +1494,11 @@ class Row extends Button:
 
 	func _gui_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"ui_left", true):
-			if kind != Kind.KEY and kind != Kind.INFO:
+			if kind < Kind.KEY:
 				menu._change(key, -1)
 			accept_event()
 		elif event.is_action_pressed(&"ui_right", true):
-			if kind != Kind.KEY and kind != Kind.INFO:
+			if kind < Kind.KEY:
 				menu._change(key, 1)
 			accept_event()
 
@@ -1518,7 +1530,7 @@ class Row extends Button:
 				_value.add_theme_color_override("font_color", GOLD if on else CREAM_DIM)
 				_switch.on = on
 				_switch.queue_redraw()
-			Kind.KEY, Kind.INFO:
+			Kind.KEY, Kind.INFO, Kind.BUTTON:
 				var caps := menu._key_caps(key)
 				if caps == _caps_shown:
 					return
@@ -1529,7 +1541,7 @@ class Row extends Button:
 				for i in caps.size():
 					if caps[i].is_empty():
 						continue
-					var cap := menu._keycap(caps[i], i == 0 and kind == Kind.KEY)
+					var cap := menu._keycap(caps[i], i == 0 and kind != Kind.INFO)
 					cap.custom_minimum_size = Vector2(64, 40)
 					cap.add_theme_font_size_override("font_size", MenuStyle.font_px(SMALL_PX if i > 0 else VALUE_PX))
 					_caps.add_child(cap)
