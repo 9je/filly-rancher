@@ -113,3 +113,72 @@ func test_without_tumble_there_is_no_helper() -> void:
 	g.player = _player
 	g.pony = _pony
 	assert_null(Helper.make(g), "no ranch, no Tumble with you: the game runs as before")
+
+
+## OFF THE GROUND OF THE GAME, AND NOT ACROSS IT (owner 2026-12-31: "never stands in a minigame area").
+class Walker:
+	extends CharacterBody3D
+	var way: Array[Vector3] = []
+	var hurry := 0.0
+	var hops := 0
+	func set_mode_walk_route(points: Array[Vector3]) -> void:
+		way = points
+	func is_walking_to() -> bool:
+		return not way.is_empty()
+	func hop_past() -> bool:
+		hops += 1
+		return true
+	func act(_mood: StringName, _anim: StringName = &"") -> void:
+		pass
+
+
+class LaidOut:
+	extends StubGame
+	var _arena_c := Vector3.INF
+	var _look_done := true
+	var _look_best := Vector3(10, 0, -8)
+	func arena_size() -> float:
+		return 7.0
+
+
+func _walker(at: Vector3) -> Walker:
+	var w := Walker.new()
+	add_child_autofree(w)
+	w.global_position = at
+	return w
+
+
+func test_she_runs_out_the_near_way_and_round_the_rim() -> void:
+	var g := LaidOut.new()
+	g.player = _player
+	g.pony = _pony
+	_player.global_position = Vector3(10, 0, 0)
+	var h = _helper(g)
+	var w := _walker(Vector3(12, 0, -4))
+	h.tumble = w
+	h.show_started()
+	assert_gt(w.hurry, 3.0, "at a run")
+	assert_gt(w.way.size(), 1)
+	for p: Vector3 in w.way:
+		assert_gt(p.distance_to(g._look_best), 7.5, "no step of it over the ground, which is where it is about to be laid out")
+	w.global_position = w.way[-1]
+	w.way = []
+	h.step(0.5)
+	assert_eq(w.way, [] as Array[Vector3], "there she stays")
+
+
+func test_the_game_moves_onto_her_and_she_moves_off() -> void:
+	var g := LaidOut.new()
+	g.player = _player
+	g.pony = _pony
+	var h = _helper(g)
+	var w := _walker(Vector3(12, 0, -4))
+	h.tumble = w
+	h.show_started()
+	w.global_position = w.way[-1]
+	w.way = []
+	g._arena_c = w.global_position + Vector3(3, 0, 0)
+	h.step(0.5)
+	assert_gt(w.way[-1].distance_to(g._arena_c), 8.0)
+	h.step(0.5)
+	assert_eq(w.hops, 1, "stood against something on the way: over it")

@@ -469,6 +469,11 @@ func set_mode_walk_to(at: Vector3) -> void:
 	mode = Mode.WALK_TO
 	walk_target = at
 	walk_route.clear()
+	hurry = 0.0
+
+
+## How fast she goes on this walk, when a stroll will not do (off the ground of a pony's game). The next walk is a stroll again.
+var hurry := 0.0
 
 
 ## WALK A ROUTE, ONE POINT AFTER ANOTHER (playtest 2026-11-10 items 9 and 51: Marigold walked
@@ -483,6 +488,7 @@ func set_mode_walk_route(points: Array[Vector3]) -> void:
 	mode = Mode.WALK_TO
 	walk_target = points[0]
 	walk_route = points.slice(1)
+	hurry = 0.0
 
 
 func is_walking_to() -> bool:
@@ -557,7 +563,7 @@ func _physics_process(delta: float) -> void:
 			var to2 := walk_target - global_position
 			to2.y = 0.0
 			if to2.length() > 0.3:
-				desired = to2.normalized() * walk_speed
+				desired = to2.normalized() * (walk_speed if hurry <= walk_speed else hurry if not walk_route.is_empty() else minf(hurry, walk_speed + to2.length() * 2.0))
 			elif not walk_route.is_empty():
 				walk_target = walk_route.pop_front()
 			else:
@@ -640,6 +646,10 @@ const ACCEL := 6.0
 ## A jump over what is in her way (a fence, a kerb): seconds and height of the arc.
 const LEAP_SECONDS := 0.55
 const LEAP_HEIGHT := 1.5
+## Never faster over it than she runs (watch/rule_tumble.gd, 2026-12-31: a jump may be 14 m, and in LEAP_SECONDS that was
+## 25 m/s, in plain view: "a teleporting mess").
+const LEAP_SPEED := 11.0
+var _leap_secs := LEAP_SECONDS
 var _leap_t := -1.0
 var _leap_from := Vector3.ZERO
 var _leap_at := Vector3.ZERO
@@ -743,7 +753,7 @@ const EASY_SECONDS := 5.0
 const EASY_PACE := 3.4
 
 
-func _come_back(at: Vector3) -> void:
+func come_back(at: Vector3) -> void:
 	_follow = FollowScript.new()
 	_follow_was = Vector3.INF
 	_lost_t = 0.0
@@ -751,7 +761,9 @@ func _come_back(at: Vector3) -> void:
 	_leap_t = -1.0
 	_easy_t = EASY_SECONDS
 	velocity = Vector3.ZERO
-	if _flat(at - global_position).length() < 7.0:
+	# (Near by already: she stays where she is, unless that is on top of him.)
+	var off := _flat(at - global_position).length()
+	if off < 7.0 and off > FollowScript.LAND_OFF:
 		return
 	for r: float in [8.0, 10.0, 13.0]:
 		for k in 12:
@@ -771,7 +783,7 @@ func _follow_step(delta: float) -> Vector3:
 	var at := follow_target.global_position
 	if _was_elsewhere:
 		_was_elsewhere = false
-		_come_back(at)
+		come_back(at)
 	_easy_t = maxf(_easy_t - delta, 0.0)
 	var body := follow_target as CharacterBody3D
 	var vel := _flat(body.velocity) if body != null else Vector3.ZERO
@@ -836,6 +848,7 @@ func _start_leap(to: Vector3) -> void:
 	_leap_from = global_position
 	_leap_at = to + Vector3(0, 0.05, 0)
 	_leap_t = 0.0
+	_leap_secs = maxf(LEAP_SECONDS, _flat(_leap_at - _leap_from).length() / LEAP_SPEED)
 	if _anim != null and _anim.has_animation(&"jump"):
 		_anim.play(&"jump", 0.08)
 
@@ -844,7 +857,7 @@ func _start_leap(to: Vector3) -> void:
 func _leaping(delta: float) -> bool:
 	if _leap_t < 0.0:
 		return false
-	_leap_t += delta / LEAP_SECONDS
+	_leap_t += delta / _leap_secs
 	var u := clampf(_leap_t, 0.0, 1.0)
 	global_position = _leap_from.lerp(_leap_at, u) + Vector3(0, LEAP_HEIGHT * 4.0 * u * (1.0 - u), 0)
 	_turn(_flat(_leap_at - _leap_from), delta)
@@ -867,6 +880,7 @@ func hop_past() -> bool:
 				_leap_from = global_position
 				_leap_at = at + Vector3(0, 0.15, 0)
 				_leap_t = 0.0
+				_leap_secs = LEAP_SECONDS
 				return true
 	return false
 

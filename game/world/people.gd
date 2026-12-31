@@ -195,8 +195,9 @@ func _out_of_the_way(n: Npc) -> void:
 
 ## OUT OF EVERY SCENE (owner playtest 2026-12-20): while a cutscene plays she is put away
 ## (hidden, still, no body), unless the scene itself casts her (meta in_scene: the Mayor's
-## welcome); after it she is set down at the player's heel behind the camera, never in a shot.
+## welcome); after it she stands where she stood, or comes in from out of the picture, never in a shot.
 var _scene_parked := false
+var _parked_on := 0
 
 
 static func parks_for_scene(scene_playing: bool, cast_in_scene: bool) -> bool:
@@ -209,6 +210,12 @@ func _park_for_scenes() -> void:
 		_scene_parked = false
 		return
 	var park := parks_for_scene(Cinematic.is_playing(), t.has_meta(&"in_scene"))
+	# (Not back before the picture is yours again: where nobody sees is asked of the lens you look through.)
+	if _scene_parked and not park and camera != null and is_instance_valid(camera) and get_viewport().get_camera_3d() != camera \
+			and not t.has_meta(&"in_scene") and _parked_on < 60:
+		_parked_on += 1
+		return
+	_parked_on = 0
 	if park == _scene_parked:
 		return
 	_scene_parked = park
@@ -221,9 +228,10 @@ func _park_for_scenes() -> void:
 	t.visible = true
 	t.process_mode = Node.PROCESS_MODE_INHERIT
 	t.collision_layer = int(t.get_meta(&"parked_layer", t.collision_layer))
+	# (She stands where she stood, or, where the scene has taken you off, comes from out of the picture. She was put 4 m
+	# behind you whatever was there, in walls too, and in the picture when the scene had turned you round: 2026-12-31.)
 	if player != null and t.mode == NpcScript.Mode.FOLLOW:
-		t.global_position = _entry_point().lerp(player.global_position, 0.6) + Vector3(0, 0.3, 0)
-		t.velocity = Vector3.ZERO
+		t.come_back(player.global_position)
 
 
 ## TUMBLE WAITS AT THE DOOR. Her follow is a walk across the XZ plane toward the player, and
@@ -406,16 +414,16 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 		# talking to them"). At your heels she was in the aim half the time, so E chatted. A
 		# companion now takes E only with news (her gold bubble) AND looked at; her small talk
 		# comes on its own.
-		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW \
+		if d < best_d and _tags_along(id) \
 				and (not _looked_at(n) or not (has_news(id) or _on_purpose(n))):
 			continue
 		# A wild pony in the aim: a companion is not offered at all, news or none.
-		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW and _wild_in_aim(at):
+		if d < best_d and _tags_along(id) and _wild_in_aim(at):
 			continue
 		# NOBODY OFF SCREEN IS OFFERED (P8, playtest 2026-11-08 item 54: "E: talk to Tumble"
 		# with Tumble out of view). A companion at her heels is often behind the camera; news
 		# or none, she is offered only once she is in the frame.
-		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW and not _on_screen(n):
+		if d < best_d and _tags_along(id) and not _on_screen(n):
 			continue
 		if d < best_d:
 			best_d = d
@@ -431,10 +439,17 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 		# With nothing new to say she steps aside for a building in reach (ranch.gd drops a
 		# "companion" talk when a building is offered too): Tumble at your heels, Bramble at
 		# her own counter, Pip by the mailbox. Somebody with news still has the key.
-		if not has_news(best):
+		# And Tumble with news or without (owner 2026-12-31: "Tumble never takes the E prompt when another interactable is
+		# closer"): with something new to tell she held E at the mailbox, the Market and every pen.
+		if _tags_along(best) or not has_news(best):
 			c["companion"] = true
 		out.append(c)
 	return out
+
+
+## She goes where you go, so she is always in reach: at your heels, or waiting at a door or at a game's edge for you.
+func _tags_along(id: StringName) -> bool:
+	return id == &"tumble" and (not tumble_waits.is_valid() or not bool(tumble_waits.call())) or (npcs[id] as Npc).mode == NpcScript.Mode.FOLLOW
 
 
 ## AT CATCH TIME E IS FOR THE CATCH (PS8, playtest 2026-11-05 item 18: "her talk prompt

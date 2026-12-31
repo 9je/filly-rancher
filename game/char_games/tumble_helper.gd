@@ -10,6 +10,7 @@ extends RefCounted
 ## - a win gets her cheer; after the game she follows you again.
 ## Only when she is with you (ranch.tumble_with_you()); otherwise nothing at all happens.
 
+const FollowScript := preload("res://actors/npc/companion_follow.gd")
 const OWN_WAY := &"own_way"
 const HINT_AFTER := 10.0
 const HINT_AGAIN := 14.0
@@ -66,35 +67,107 @@ func show_started() -> void:
 	if player is PhysicsBody3D and tumble is PhysicsBody3D:
 		(player as PhysicsBody3D).add_collision_exception_with(tumble)
 		(tumble as PhysicsBody3D).add_collision_exception_with(player)
-	tumble.call("set_mode_walk_to", _place(player.global_position, pony.global_position))
+	_to_the_edge()
 	tumble.call("act", &"happy")
 	_bark("Ooh, watch!")
 
 
-## Her place at the edge: on whichever side of you she already is, on open ground if there is some.
-func _place(me: Vector3, star: Vector3) -> Vector3:
-	var mid := star
+## THE GROUND OF THE GAME IS NOT HERS (systems/watch/rule_tumble.gd; owner 2026-12-31: "never stands in a minigame area"). She
+## strolled to her place at 1.1 m/s, straight across the middle of it, and was in it till the game was half over. Now she runs
+## out the nearest way and round the rim.
+const RUN := 4.6
+const EDGE_CLEAR := 0.7
+const LOOK_EVERY := 0.4
+var _look_t := 0.0
+var _hides := 0.0
+
+
+## [middle, metres]. (Her show begins a frame before the game is laid out: where it will be is known by then.)
+func _ground() -> Array:
+	var mid: Vector3 = (game.get("pony") as Node3D).global_position
 	var arena: Variant = game.get("_arena_c")
 	if arena is Vector3 and arena != Vector3.INF:
 		mid = arena
-	var far := maxf(float(game.call("arena_size")) if game.has_method("arena_size") else 0.0, 4.0) + WATCH_OUT
+	elif game.get("_look_done") == true:
+		mid = game.get("_look_best")
+	return [mid, maxf(float(game.call("arena_size")) if game.has_method("arena_size") else 0.0, 4.0)]
+
+
+func _to_the_edge(turn := 0.0) -> void:
+	var on := _ground()
+	var mid: Vector3 = on[0]
+	var far: float = float(on[1]) + WATCH_OUT
+	var to := _place((game.get("player") as Node3D).global_position, mid, turn)
+	var a := _bearing(tumble.global_position - mid)
+	var by := wrapf(_bearing(to - mid) - a, -PI, PI)
+	var steps := maxi(1, ceili(absf(by) / 0.5))
+	var way: Array[Vector3] = []
+	for i in steps:
+		var at: Vector3 = game.call("on_ground", mid + Vector3.RIGHT.rotated(Vector3.UP, a + by * float(i) / steps) * far)
+		if _open(at) and (i > 0 or tumble.global_position.distance_to(at) > 1.0):
+			way.append(at)
+	way.append(to)
+	if tumble.has_method("set_mode_walk_route"):
+		tumble.call("set_mode_walk_route", way)
+		tumble.set("hurry", RUN)
+	else:
+		tumble.call("set_mode_walk_to", to)
+
+
+static func _bearing(off: Vector3) -> float:
+	return atan2(-off.z, off.x)
+
+
+func _open(at: Vector3) -> bool:
+	return not game.has_method("is_open") or bool(game.call("is_open", at, 0.8))
+
+
+## Her place at the edge: on whichever side of you she already is, on open ground if there is some. `turned`: so far on from there.
+func _place(me: Vector3, mid: Vector3, turned := 0.0) -> Vector3:
+	var far := float(_ground()[1]) + WATCH_OUT
 	var out := (me - mid) * Vector3(1, 0, 1)
 	out = out.normalized() if out.length() > 0.1 else Vector3.BACK
 	var way := 1.0 if out.cross(Vector3.UP).dot(tumble.global_position - mid) < 0.0 else -1.0
 	var first := Vector3.INF
-	for turn: float in [WATCH_ROUND, -WATCH_ROUND, WATCH_ROUND + 0.5, -WATCH_ROUND - 0.5]:
-		var at: Vector3 = game.call("on_ground", mid + out.rotated(Vector3.UP, turn * way) * far)
+	for turn: float in [WATCH_ROUND, -WATCH_ROUND, WATCH_ROUND + 0.5, -WATCH_ROUND - 0.5, WATCH_ROUND + 1.0, -WATCH_ROUND - 1.0]:
+		var at: Vector3 = game.call("on_ground", mid + out.rotated(Vector3.UP, (turn + turned * signf(turn)) * way) * far)
 		if first == Vector3.INF:
 			first = at
-		if not game.has_method("is_open") or bool(game.call("is_open", at, 0.8)):
+		if _open(at):
 			return at
 	return first
+
+
+## Off the ground again if the game has moved onto her, and aside if she hides you from the lens.
+func _keep_off(delta: float) -> void:
+	_look_t -= delta
+	if _look_t > 0.0 or not tumble.is_inside_tree() or not tumble.has_method("is_walking_to"):
+		return
+	_look_t = LOOK_EVERY
+	var on := _ground()
+	var off := (tumble.global_position - (on[0] as Vector3)) * Vector3(1, 0, 1)
+	if bool(tumble.call("is_walking_to")):
+		# (Up against something on her way out: over it.)
+		if (tumble as CharacterBody3D).velocity.length() < 0.5 and off.length() < float(on[1]) + EDGE_CLEAR:
+			tumble.call("hop_past")
+		return
+	if off.length() < float(on[1]) + EDGE_CLEAR:
+		_to_the_edge()
+		return
+	var cam := tumble.get_viewport().get_camera_3d()
+	var you: Node3D = game.get("player")
+	_hides = _hides + LOOK_EVERY if cam != null and FollowScript.blocks(tumble.global_position, cam.global_position, you.global_position) else 0.0
+	if _hides >= 0.8:
+		_hides = 0.0
+		_to_the_edge(0.6)
 
 
 ## Every frame of PLAY.
 func step(delta: float) -> void:
 	if not _ok() or bool(game.get("done")):
 		return
+	if _watching:
+		_keep_off(delta)
 	if not game.has_method("hint_point"):
 		return
 	var at: Variant = game.call("hint_point")

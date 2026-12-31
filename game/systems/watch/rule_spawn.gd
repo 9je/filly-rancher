@@ -113,6 +113,10 @@ func _newcomer() -> void:
 			continue
 		var pony := p as Node3D
 		_known[pony.get_instance_id()] = true
+		# (One of the big finds is met where her scene is, and taken to a field with room for it after: canon_scenes.gd.)
+		if pony.has_meta(&"canon_id"):
+			_known.erase(pony.get_instance_id())
+			continue
 		if pony.is_in_group(&"penned") or not pony.has_method("get_data") or pony.call("get_data") == null:
 			continue
 		for f in newcomer_faults(pony, StringName(pony.call("get_data").id)):

@@ -61,6 +61,17 @@ func _wait(secs: float) -> void:
 			paused = false
 
 
+var _sign := 1.0
+
+
+## She is set down by the probe: no jump of hers.
+func _set_her(at: Vector3) -> void:
+	_her().global_position = at
+	for r: RefCounted in watch.get("rules"):
+		if String(r.call("called")) == "tumble":
+			r.set("_was", Vector3.INF)
+
+
 func _ground(x: float, z: float) -> Vector3:
 	return ranch.call("_ground_point", Vector3(x, 0, z)) as Vector3
 
@@ -68,9 +79,8 @@ func _ground(x: float, z: float) -> Vector3:
 func _put(at: Vector3, yaw := 0.0) -> void:
 	ranch.call("_place_player", at + Vector3(0, 0.15, 0), yaw)
 	rig.call("reset_look", yaw)
-	var t := _her()
-	t.global_position = at + Vector3(1.8, 0.2, 1.4)
-	t.call("set_mode_follow", player)
+	_set_her(at + Vector3(1.8, 0.2, 1.4))
+	_her().call("set_mode_follow", player)
 	await _wait(1.0)
 
 
@@ -128,7 +138,11 @@ func _look_at(p: Vector3) -> void:
 	var cam := root.get_camera_3d()
 	var way := p - cam.global_position
 	var want := atan2(-way.x, -way.z)
-	rig.call("add_look_delta", clampf(wrapf(want - rig.global_rotation.y, -PI, PI), -3.0 * DT, 3.0 * DT), 0.0)
+	var was := rig.global_rotation.y
+	var by := clampf(wrapf(want - was, -PI, PI), -3.0 * DT, 3.0 * DT)
+	rig.call("add_look_delta", by * _sign, 0.0)
+	if absf(by) > 0.02 and wrapf(rig.global_rotation.y - was, -PI, PI) * by < 0.0:
+		_sign = -_sign
 
 
 ## From `off` metres she is walked up to and talked to.
@@ -137,7 +151,7 @@ func _talk_to_her(called_: String) -> void:
 		for off: float in [3.0, 7.0]:
 			await _put(_ground(from.x, from.y), 0.0)
 			var t := _her()
-			t.global_position = _ground(from.x + off, from.y) + Vector3(0, 0.1, 0)
+			_set_her(_ground(from.x + off, from.y) + Vector3(0, 0.1, 0))
 			await _wait(1.2)
 			var s := 0.0
 			var pressed := 0
@@ -178,7 +192,9 @@ func _talk() -> void:
 	await _talk_to_her("talk")
 
 
+## (She has something new to tell once you have been invited: data/dialogue/tumble_lottery.tres.)
 func _forget() -> void:
+	ranch.call("get_story").call("set_flag", "invited")
 	((people.get("library") as Object).get("seen") as Dictionary).clear()
 
 
@@ -241,7 +257,7 @@ func _doors() -> void:
 		var p := _ground((e[1] as Vector3).x, (e[1] as Vector3).z)
 		await _put(p, 0.0)
 		var t := _her()
-		t.global_position = p + Vector3(2.0, 0.1, 0.6)
+		_set_her(p + Vector3(2.0, 0.1, 0.6))
 		var cards := {}
 		for i in 180:
 			await physics_frame
