@@ -440,6 +440,7 @@ func _turtles(how: String) -> void:
 
 func _organ(_how: String) -> void:
 	var lens := 0.0
+	var seen := {"n": 0, "room": 0, "organ": 0, "keys": 0, "you": 0}
 	var since := 0.0
 	var t := 0.0
 	var said := 0.0
@@ -453,9 +454,32 @@ func _organ(_how: String) -> void:
 		else:
 			since = 0.0
 		var to: Vector3 = it.call("wants") if it.has_method("wants") else Vector3.INF
-		hold(&"move_forward", to != Vector3.INF and _flat(to) > 0.8)
-		if to != Vector3.INF:
-			_look(to, 0.3)
+		var at_it := int(it.get("state")) >= 4
+		if not at_it:
+			hold(&"move_forward", to != Vector3.INF and _flat(to) > 0.8)
+			if to != Vector3.INF:
+				_look(to, 0.3)
+		else:
+			# At the keys whoever plays looks at the organ and goes to and fro.
+			var r_: Vector3 = it.get("room_at")
+			_look(r_ + Vector3(0, 1.45, 26.4), 0.1)
+			var d := to - player.global_position if to != Vector3.INF else Vector3.ZERO
+			var far_ := Vector2(d.x, d.z).length() > 0.5
+			hold(&"move_forward", far_ and d.z > 0.3)
+			hold(&"move_back", far_ and d.z < -0.3)
+			hold(&"move_left", far_ and d.x > 0.3)
+			hold(&"move_right", far_ and d.x < -0.3)
+			var cam := root.get_viewport().get_camera_3d()
+			if since > 0.3:
+				var c := cam.global_position - r_
+				seen.n += 1
+				seen.room += int(absf(c.x) < 7.0 and c.y > 0.2 and c.y < 9.6 and c.z > 0.0 and c.z < 31.0)
+				seen.organ += int(cam.is_position_in_frustum(r_ + Vector3(0, 2.5, 26.0)))
+				var keys := 0
+				for x: float in [-5.0, -2.5, 0.0, 2.5, 5.0]:
+					keys += int(cam.is_position_in_frustum(r_ + Vector3(x, 0.1, 17.4)))
+				seen.keys += int(keys >= 4)
+				seen.you += int(cam.is_position_in_frustum(player.global_position + Vector3(0, 0.8, 0)))
 		if String(tale.call("offer", player.global_position)) != "":
 			await _press(&"interact")
 			t += 0.2
@@ -463,7 +487,9 @@ func _organ(_how: String) -> void:
 		t += 1.0 / 60.0
 	hold(&"move_forward", false)
 	_check(lens < 6.0, "the lens is with her down there: at most %.1f m over or under her" % lens)
-	_check(bool((ranch.get("_rig") as Object).get("ground_guard")) or int(it.get("state")) != 0, "and over the ground again up here")
+	for k: String in ["move_forward", "move_back", "move_left", "move_right"]:
+		hold(StringName(k), false)
+	_check(int(seen.n) > 0 and int(seen.room) == int(seen.n) and int(seen.organ) == int(seen.n) and int(seen.you) == int(seen.n) and int(seen.keys) > 0.9 * int(seen.n), "in the hall, with organ, keys and her in view, of so many frames: %s" % seen)
 
 
 func _skips() -> void:

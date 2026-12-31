@@ -373,7 +373,6 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.05)
 	_t += delta
-	_lens_below(state != OFF and _l().y < 12.0)
 	match state:
 		OFF:
 			_over_it(delta)
@@ -386,18 +385,6 @@ func _process(delta: float) -> void:
 		if _l().y < -8.0 or _l().y > 20.0:
 			# (Fetched somewhere else by somepony: it is over.)
 			_shut()
-
-
-## The room is under the ground, and the rig holds its lens above the ground: down here that was the floor of the castle, with a hundred
-## small animals on it and you nowhere.
-var _below := false
-func _lens_below(on: bool) -> void:
-	if on == _below:
-		return
-	var r_: Object = ranch.get("_rig")
-	if r_ != null:
-		_below = on
-		r_.set("ground_guard", not on)
 
 
 func _come_up(inside: bool) -> void:
@@ -670,6 +657,11 @@ func _known() -> void:
 	_i = 0
 	_press = -3.2
 	state = HERS
+	# The organ, the keys and whoever is at it, from a little further back; till you take the view yourself.
+	var r_: Object = ranch.get("_rig")
+	if r_ != null:
+		r_.call("stand_back", 6.0)
+		r_.call("glance", _r(0, 2.0, ORGAN_Z), 1.6)
 	if _here():
 		(func() -> void:
 			await get_tree().create_timer(3.0).timeout
@@ -813,8 +805,9 @@ func _climb_out() -> void:
 
 
 func _shut() -> void:
-	_lens_below(false)
 	state = OFF
+	if ranch.get("_rig") != null:
+		(ranch.get("_rig") as Object).call("stand_back", 0.0)
 	_t = 0.0
 	_away = false
 	top_line("")
