@@ -65,6 +65,15 @@ func _pens() -> Array:
 	return (ranch.call("_plot_slots") as Array).map(func(s: Node) -> Object: return s.call("get_built")).filter(func(p: Object) -> bool: return p != null)
 
 
+## Caught on a day before: she does not stand by the road as well (Trixie by the Palace and Trixie in the pen, 91 m apart; the watch,
+## 2026-12-31).
+func _out_of_the_wild(id: StringName) -> void:
+	for n: Node in get_nodes_in_group(&"pony_body"):
+		var p := n as Pony
+		if p != null and not p.is_queued_for_deletion() and not p.is_in_group(&"penned") and not p.is_stock() and p.get_data() != null and p.get_data().id == id:
+			p.queue_free()
+
+
 func _history() -> void:
 	var gs: Object = ranch.get("_game_state")
 	for f in ["has_scoop", "met_fennel", "met_bramble", "met_pip", "depot_explained", "tumble_joined"]:
@@ -97,6 +106,7 @@ func _history() -> void:
 			_flag("cine_%s" % id)
 			for p: Object in _pens():
 				if not bool(p.call("is_full")):
+					_out_of_the_wild(id)
 					var inst := PonyInstance.create(id)
 					gs.call("add_pony", inst)
 					p.call("add_pony", inst)
@@ -156,6 +166,12 @@ func _run() -> void:
 	else:
 		world.call("set_elapsed", day * DAY_S + float(args.get("from", "40")))
 		_history()
+		await process_frame
+		var seen := {}
+		for n: Node in get_nodes_in_group(&"pony_body"):
+			if n is Pony and not (n as Pony).is_stock() and (n as Pony).get_data() != null:
+				seen[(n as Pony).get_data().id] = int(seen.get((n as Pony).get_data().id, 0)) + 1
+		print("DAY_DOUBLES ", seen.keys().filter(func(k: StringName) -> bool: return seen[k] > 1))
 	ranch.set("_interactive", true)
 	print("DAY_SEES %d things" % Human.stand_up_drawn(String(args.get("drawn", "/home/admin/Documents/filly-rancher/scratchpad/feel_ground2")), ranch))
 	# Out of the door.
