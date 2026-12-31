@@ -638,11 +638,17 @@ func _write_card() -> void:
 	if _to_write.is_empty():
 		return
 	var c: Dictionary = _to_write.pop_front()
-	var l := _writing(c.name, 0.10)
-	c["n"] = l
+	c["n"] = SandWriting.new()
 	_card_names.append(c)
-	tags.add_child(l)
-	l.position = Vector3(c.at.x, float(beach.call("h", c.at.x, c.at.y)) + 0.06, c.at.y - 0.54)
+	tags.add_child(c.n)
+	card_name(c, c.name)
+
+
+## The small name in front of a card, lying on the sand as the big ones do, and never into the next card's.
+func card_name(c: Dictionary, text: String) -> void:
+	c["name"] = text
+	var wide := MenuStyleScript.title_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SandWriting.SIZE).x / 60.0
+	(c.n as SandWriting).write(text, minf(0.11, (PITCH.x - 0.18) / maxf(wide, 0.01)), c.at + Vector2(0, -0.54), func(x: float, z: float) -> float: return float(beach.call("h", x, z)))
 
 
 func _lay_hole() -> void:
@@ -660,20 +666,6 @@ func _in_sand(text: String, at: Vector2) -> SandWriting:
 	var l := SandWriting.new()
 	_root().add_child(l)
 	l.write(text, 0.62, at, func(x: float, z: float) -> float: return float(beach.call("h", x, z)))
-	return l
-
-
-func _writing(text: String, h: float) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font = MenuStyleScript.sign_font()
-	l.font_size = 96
-	l.pixel_size = h / 60.0
-	l.outline_size = 0
-	l.modulate = Color(0.36, 0.20, 0.13, 0.9)
-	l.shaded = false
-	l.double_sided = false
-	l.basis = Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0))
 	return l
 
 
@@ -1145,17 +1137,19 @@ func _meet() -> void:
 			"call": func() -> void:
 				tide.call("go", float(tide.get("HIGH_AT")) + 0.16, 2.0)
 				_snd("ride", _w(n1), -4.0)},
-		_close(-0.7, 2.7, 34.0, 3.2, func() -> void:
+		# (WHOSE they are, in so many words: owner 2026-12-24 P35 and 12-31, "the tags in the sand ... that part was confusing".)
+		_close(-0.7, 2.7, 34.0, 6.4, func() -> void:
 			her.express(&"happy", 0.3)
-			_after(0.2, func() -> void: say("names", "I write their names. The sea takes them."))),
+			_after(0.2, func() -> void: say("names", "I write everypony who went to Sunny Acres."))
+			_after(3.6, func() -> void: say("takes", "The sea takes them."))),
 		{"from": wide + Vector3(0, 0.6, 0), "to": _w(Vector2(-7.0, 20.6), 3.0), "look": _w(ROWS, 0.2), "time": 4.0, "fov": 52.0,
-			"call": func() -> void: _after(0.3, func() -> void: say("tidy", "Their name tags wash up. I line them up."))},
+			"call": func() -> void: _after(0.3, func() -> void: say("tidy", "Then their name tags wash up. I line them up."))},
 		# THE WANT (docs/AREA_DEPTH.md 2): whose the empty one is, and that she hopes it stays so.
 		{"from": _w(place_of(EMPTY) + Vector2(1.3, -2.6), 2.1), "to": _w(place_of(EMPTY) + Vector2(0.7, -1.9), 1.7), "look": _w(place_of(EMPTY), 0.05), "time": 3.4, "fov": 40.0,
-			"call": func() -> void: _after(0.3, func() -> void: say("place", "That place is for my friend."))},
+			"call": func() -> void: _after(0.3, func() -> void: say("place", "That place is for my friend. She went too."))},
 		_close(-0.65, 2.4, 33.0, 6.2, func() -> void:
 			her.express(&"shy", 0.3)
-			_after(0.2, func() -> void: say("amoon", "She has a moon on her."))
+			_after(0.2, func() -> void: say("amoon", "Her tag has a moon on it."))
 			_after(2.9, func() -> void: her.express(&"worried", 0.4))
 			_after(3.1, func() -> void: say("hope", "I hope hers never washes up."))),
 		_close(0.75, 2.6, 34.0, 5.6, func() -> void:
