@@ -268,3 +268,15 @@ func test_two_painted_on_one_body_are_two() -> void:
 		assert_true(a.body.visible)
 	assert_true(real.body.visible, "nor is the one it is named for either of them")
 	real.queue_free()
+
+
+## A set struck may leave its `her` freed while another of its ponies still stands: that was a script error (review, 2026-12-31).
+func test_a_story_whose_pony_is_gone_asks_nothing_of_her() -> void:
+	var tale := Tale.new()
+	add_child_autofree(tale)
+	tale.her = _actor(&"rainbowdash", 12)
+	tale.her.reparent(tale)
+	var other := _actor(&"applebloom", 9)
+	other.reparent(tale)
+	tale.her.free()
+	assert_false(StageActor._in_her_story(other))

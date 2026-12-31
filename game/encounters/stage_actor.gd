@@ -535,7 +535,9 @@ static func _in_her_story(a: Node3D) -> bool:
 		if n == null:
 			return false
 		if "her" in n and "state" in n:
-			return n.get("her") is Node3D and is_same(n.get("her"), a) and n.get("state") is int and int(n.get("state")) > 1
+			# (A set struck may have left its `her` freed.)
+			var hers: Variant = n.get("her")
+			return is_instance_valid(hers) and is_same(hers, a) and n.get("state") is int and int(n.get("state")) > 1
 		n = n.get_parent()
 	return false
 

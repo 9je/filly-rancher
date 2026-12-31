@@ -4612,7 +4612,7 @@ func _statue_moment(decor_id: StringName, set_name: String) -> void:
 		waiting.visible = false
 	var quiet := 0.0
 	while quiet < 3.0:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		if not is_inside_tree():
 			return
 		var free: bool = people != null and player != null and by_itself() \
@@ -5266,7 +5266,7 @@ func _apply_permits() -> void:
 			_region_reveals.append(fence)
 			fence.set_open(true, true)
 			# The ring's colliders go off when it has sunk: route ponies through again then.
-			get_tree().create_timer(RegionFenceScript.SINK_SECONDS + 0.2).timeout.connect(_nav_changed)
+			get_tree().create_timer(RegionFenceScript.SINK_SECONDS + 0.2, false).timeout.connect(_nav_changed)
 		else:
 			fence.set_open(open)
 	# A gate that swung is a way through (or not) for a pony walking home (world/pony_nav.gd).
@@ -6403,7 +6403,7 @@ func _poof_to_coins(body: Node3D) -> void:
 		add_child(burst)
 		burst.global_position = at
 		burst.emitting = true
-		get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
+		get_tree().create_timer(1.6, false).timeout.connect(burst.queue_free)
 		_sound_call(&"play_at", [&"coins_grant", at])
 		# (At the counter, where you are: she herself was still in her pen. High, over your own head and the sign.)
 		_leave_her_tag(crate_position() + Vector3(0, 3.0, 0))
@@ -6427,7 +6427,7 @@ func _leave_her_tag(at: Vector3) -> void:
 	var turn := _left_tag.create_tween().set_loops()
 	turn.tween_property(_left_tag, ^"rotation:y", TAU, 1.6).from(0.0)
 	while not _no_other_menu_open() or Cinematic.is_playing():
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 		if not is_instance_valid(_left_tag):
 			return
 	var sun := get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
@@ -7429,20 +7429,20 @@ func _canon_drip() -> void:
 		await _canon_body_ready()
 		# Not in the same moment as the herd's own newcomers (dawn 2026-12-22: 129 ms).
 		while is_inside_tree() and spawner != null and int(spawner.call("pending_arrivals")) > 0:
-			await get_tree().create_timer(CANON_DRIP).timeout
+			await get_tree().create_timer(CANON_DRIP, false).timeout
 		if not is_inside_tree():
 			break
 		# (While it waited, another's turn may have come: hers is not the body put together, and on the spot that was 140 ms.)
 		if _canon_next != null and _canon_model_due() != _canon_next_model and not preload("res://systems/reader.gd").no_picture:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)
-			await get_tree().create_timer(CANON_DRIP).timeout
+			await get_tree().create_timer(CANON_DRIP, false).timeout
 			continue
 		var placed := _place_canon_ponies(1)
 		if _canon_next != null:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)  # only if she was not the one
 		if placed <= 0:
 			break
-		await get_tree().create_timer(CANON_DRIP).timeout
+		await get_tree().create_timer(CANON_DRIP, false).timeout
 	_canon_dripping = false
 
 
@@ -8082,7 +8082,7 @@ func _launch_into_pen(pen: Pen, instance: PonyInstance, start: Vector3 = Vector3
 		add_child(puff)
 		puff.global_position = to + Vector3(0, 0.25, 0)
 		puff.emitting = true
-		get_tree().create_timer(1.2).timeout.connect(puff.queue_free))
+		get_tree().create_timer(1.2, false).timeout.connect(puff.queue_free))
 
 
 ## EVERYTHING E COULD MEAN WHERE THE PLAYER IS STANDING, unranked. The world half of the
@@ -9250,6 +9250,7 @@ func _sleep_with_fade() -> void:
 	else:
 		sleep_till_dawn()
 		await _dream()
+	# (Runs on under a pause: the new day's card may hold the world by now, and your eyes would stay shut behind it.)
 	await get_tree().create_timer(0.4).timeout
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
@@ -9288,9 +9289,9 @@ func _woken_by(caller: StringName) -> void:
 	_pass_time(_to_nightfall() + 0.5, false, true)
 	if caller == &"late_cart":
 		_game_state.story.set_var("cart_woke", _world.cycle_index())
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	SceneSound.play(self, &"cart_bell" if caller == &"late_cart" else &"rump_thud", -8.0, 0.8 if caller == &"late_cart" else 0.6)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	var lids: Array[ColorRect] = []
 	for top: bool in [true, false]:
 		var lid := ColorRect.new()

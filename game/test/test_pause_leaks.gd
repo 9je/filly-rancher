@@ -14,7 +14,8 @@ const TIMERS := {
 	"world/barrels.gd": 1, "world/smash.gd": 1, "world/pen.gd": 1, "world/tumble_tag.gd": 1,
 	"world/apple_hay.gd": 1, "world/apple_story.gd": 1, "world/cloud_stations.gd": 2, "world/cloud_shift.gd": 2,
 	"char_games/minuette.gd": 1, "char_games/derpyhooves.gd": 1, "char_games/rainbowdash.gd": 1, "char_games/rarity.gd": 2, "char_games/tumble_helper.gd": 1,
-	"world/ranch.gd": 13,
+	# Three that must run on: your eyes opening behind the new day's card, the counter that closes itself, the camera's wait for the toasts.
+	"world/ranch.gd": 3,
 }
 
 ## Loops that await frames and ask neither `paused` nor a process mode.
