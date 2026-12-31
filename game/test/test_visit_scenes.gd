@@ -147,3 +147,19 @@ func test_a_set_holds_her_and_ends_clean() -> void:
 		if host == &"applejack":
 			assert_eq((s.things["pile"] as MultiMesh).visible_instance_count, 0, "not one apple left")
 		s.queue_free()
+
+
+## Everypony run() stands up is in its cast(), or she is made in the scene's first frame.
+func test_the_cast_is_ordered_ahead() -> void:
+	for e: Dictionary in VisitScenesScript.VISITS:
+		var path := "res://encounters/visits/%s.gd" % String(e["scene"])
+		var text := FileAccess.get_file_as_string(path)
+		var stands: int = text.count("StageActor.spawn(") + text.count("s.step_in(") + text.count("s.change_body(")
+		var script := load(path) as GDScript
+		var world := Node.new()
+		autofree(world)
+		var cast: Array = script.call("cast", world) if stands > 0 else []
+		assert_eq(cast.size(), stands, "%s names all it stands up" % e["id"])
+		for one: Array in cast:
+			assert_not_null(load("res://data/ponies/%s.tres" % one[0]))
+			assert_true(one[1] == "" or ResourceLoader.exists(one[1]))

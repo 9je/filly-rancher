@@ -51,6 +51,11 @@ static func finish(s: VisitSet) -> void:
 		s.pony.call("show_face", &"grin", 5.0)
 
 
+## Whose bodies run() stands up, and which: put together before it may begin (visit_scenes.gd).
+static func cast(_world: Node) -> Array:
+	return [[&"pinkiepie", SAD_BODY], [&"maudpie", ""], [&"pinkiepie", ""]]
+
+
 static func run(s: VisitSet, player: Node3D) -> void:
 	var world := s.ranch
 	var pk := s.step_in(SAD_BODY)

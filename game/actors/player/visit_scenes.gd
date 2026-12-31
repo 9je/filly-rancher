@@ -86,9 +86,59 @@ func _ranch() -> Node:
 	return get_tree().current_scene if is_inside_tree() else null
 
 
+## THOSE WHO PLAY IT ARE PUT TOGETHER AS YOU COME NEAR HER PEN, on workers: made in the scene's first frame, Maud and Pinkie
+## stopped it for 62 ms (docs/LAG.md). Till they are there it does not begin.
+const AHEAD := 24.0
+## Visit id -> [[data, model or ""], ...] ordered for it.
+var _cast := {}
+## The same as the scene names them: [[pony, model or ""], ...].
+var _named := {}
+
+
+func _cast_ready(v: Dictionary, r: Node, pen: Pen, you: Vector3) -> bool:
+	if ReaderScript.no_picture:
+		return true
+	var id: StringName = v["id"]
+	var far := Vector2(pen.global_position.x - you.x, pen.global_position.z - you.z).length()
+	if far > AHEAD + (8.0 if _cast.has(id) else 0.0):
+		_let_cast_go(id)
+		return false
+	var script := _script_of(v)
+	var names: Array = script.call("cast", r) if script.has_method("cast") else []
+	# (Who puts her head in at the gate goes by whom you have, and that can change while you stand there.)
+	if _named.get(id) != names:
+		_let_cast_go(id)
+		_named[id] = names
+		_cast[id] = names.map(func(who: Array) -> Array: return [load("res://data/ponies/%s.tres" % who[0]), who[1]])
+		for one: Array in _cast[id]:
+			PonyVisuals.order(one[0], one[1])
+	return _bodies_ready(id)
+
+
+func _bodies_ready(id: StringName) -> bool:
+	return _cast[id].all(func(one: Array) -> bool:
+		return PonyVisuals.ordered_ready(one[0], one[1]) and PonyVisuals.ordered_painted(one[0], one[1]))
+
+
+func _let_cast_go(id: StringName) -> void:
+	for one: Array in _cast.get(id, []):
+		PonyVisuals.cancel_order(one[0], one[1])
+	_cast.erase(id)
+	_named.erase(id)
+
+
+func _exit_tree() -> void:
+	for id: StringName in _cast.keys():
+		_let_cast_go(id)
+
+
 func _physics_process(delta: float) -> void:
 	if busy:
 		return
+	# (A little paint a tick.)
+	for id: StringName in _cast:
+		if not _bodies_ready(id):
+			break
 	_poll += delta
 	if _poll < POLL:
 		return
@@ -113,7 +163,7 @@ func _physics_process(delta: float) -> void:
 	# And one whose set is not up yet has nothing to show you.
 	for e: Dictionary in VISITS:
 		var up := _sets.get(e["id"]) as VisitSet
-		if gates.has(e["host"]) and (up == null or up.played):
+		if gates.has(e["host"]) and (up == null or up.played or not _cast_ready(e, r, pens[e["host"]], player.global_position)):
 			gates[e["host"]] = pens[e["host"]].gate_point() + Vector3(0, 0, 9999.0)
 	var v := check(gs.get("story"), gates, int(world.call("cycle_index")),
 		int(world.call("phase")) == WorldStateScript.Phase.DAY, player.global_position, dt, _quiet(r, player))
@@ -206,6 +256,7 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 				s.let_go()
 			s.queue_free()
 			_sets.erase(id)
+			_let_cast_go(id)
 	var seen: Dictionary = story.get_var(SEEN_VAR, {})
 	for v: Dictionary in VISITS:
 		var id: StringName = v["id"]
@@ -230,13 +281,36 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 		return
 
 
+## Scene -> its script, once read; and those that were asked for (as CanonSpots.read_ahead: 15 to 30 ms on the spot).
+static var _scripts := {}
+static var _asked := {}
+
+
 static func _script_of(v: Dictionary) -> GDScript:
-	return load("res://encounters/visits/%s.gd" % String(v["scene"])) as GDScript
+	var file := "res://encounters/visits/%s.gd" % String(v["scene"])
+	if not _scripts.has(file):
+		_scripts[file] = ReaderScript.take(file) if _asked.get(file, false) else load(file)
+	return _scripts[file]
+
+
+static func _script_read(v: Dictionary) -> bool:
+	var file := "res://encounters/visits/%s.gd" % String(v["scene"])
+	if ReaderScript.no_picture or _scripts.has(file):
+		return true
+	if not _asked.has(file):
+		_asked[file] = ReaderScript.ask(file) == OK
+	return not _asked[file] or not ReaderScript.status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 ## Pinkie's other body is read on a worker first: read in the frame it is worn, it is a freeze.
 static func _loaded(v: Dictionary) -> bool:
-	if v["host"] != &"pinkiepie" or ResourceLoader.has_cached(CanonScenesScript.SAD_BODY):
+	if not _script_read(v):
+		return false
+	if v["host"] != &"pinkiepie":
+		return true
+	if not ReaderScript.no_picture:
+		return PonyVisuals.at_hand(load("res://data/ponies/pinkiepie.tres"), CanonScenesScript.SAD_BODY)
+	if ResourceLoader.has_cached(CanonScenesScript.SAD_BODY):
 		return true
 	var st := ReaderScript.status(CanonScenesScript.SAD_BODY)
 	if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -292,6 +366,7 @@ func _play(v: Dictionary, pen: Pen) -> void:
 	script.call("finish", s)
 	s.step_out()
 	s.played = true
+	_let_cast_go(v["id"])
 	var cleaned := CanonScenesScript.sweep(r, before)
 	_hand_back(r, player, pen)
 	print("VISIT_DONE %s cleaned=%d %d" % [String(v["id"]), cleaned, Engine.get_process_frames()])
