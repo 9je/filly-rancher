@@ -596,7 +596,7 @@ func _bursts(delta: float) -> void:
 		_said = 1
 		scene_cue(&"party_pop", -2.0)
 		basket.visible = true
-		_fall_to = _g(-5.0, -2.2)
+		_fall_to = _g(-3.6, 0.8)
 		basket.global_position = _fall_to + Vector3(0, 13.0, 0)
 		scene_cue(&"fall_whistle", -4.0)
 		say("Their BALLOON! CATCH them!")
@@ -866,4 +866,7 @@ func bot(want_win: bool) -> Dictionary:
 		return {"to": Vector3.INF, "still": true, "eyes": ball.global_position}
 	if not _held:
 		return {"to": at, "eyes": ball.global_position}
+	# (It is the ball that has to be there, and that is before you: on the puff yourself, go on, and round.)
+	if flat(me, goal) < r + 0.9:
+		return {"to": me + ((at - me) * Vector3(1, 0, 1)).normalized() * 3.0, "eyes": goal}
 	return {"to": goal, "eyes": goal}

@@ -289,7 +289,7 @@ func _table() -> void:
 				return "the boast"
 			_flag(["ursa_done", "ursa_seen"])
 			return "asleep", func() -> String: return "" if _has("ursa_done") or not Cal.is_open(story, &"ursa_night") else "an evening, and the night")
-	for l: Array in [["the doll", "want_it", ["lz_met", "lz_done"]], ["see-saw", "see_saw", ["saw_met", "saw_done"]], ["Pinkies", "pinkie_day", ["pk_met", "pk_done"]], ["cider", "cider_race", ["cider_met", "cider_done"]], ["swarm", "swarm_day", ["swarm_met", "swarm_done"]], ["hurricane", "hurricane", ["wind_met", "wind_done"]], ["rainboom", "rainboom_day", ["boom_met", "boom_done", "boom_drunk"]]]:
+	for l: Array in [["the doll", "want_it", ["lz_met", "lz_done"]], ["see-saw", "see_saw", ["saw_met", "saw_done"]], ["Pinkies", "pinkie_day", ["pk_met", "pk_done"]], ["cider", "cider_race", ["cider_met", "cider_done"]], ["swarm", "swarm_day", ["swarm_met", "swarm_done"]], ["hurricane", "hurricane", ["wind_met", "wind_done"]], ["rainboom", "rainboom_day", ["boom_met", "boom_done", "boom_drunk"]], ["the duel", "magic_duel", ["duel_met", "duel_done"]]]:
 		var tale := func() -> Object: return _tale(l[1])
 		_add(l[0], func() -> Vector2: var h: Vector3 = tale.call().call("here"); return Vector2(h.x, h.z), func() -> bool:
 				return Cal.is_open(story, l[1]) and not _has(l[2][1]) and bool(tale.call().call("_open")) and not (l[1] == "see_saw" and bool(tale.call().call("sent_off"))),

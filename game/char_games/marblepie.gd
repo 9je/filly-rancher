@@ -16,6 +16,12 @@ const PINK := Color(1.0, 0.62, 0.8)
 ## One, one, one a bit quicker, two, two crossing; then the geode.
 const ROUNDS := [1, 1, 1, 2, 2]
 
+## THE SECOND TURN (2026-12-31, asked for again only: the first go is good as it is): the bunny plays too. From the second stone
+## on it stands in the way of one, and boots it off to somewhere else; and the ring goes with it.
+static var _last_turn := -1
+var turn_kind: StringName = &"alone"
+var kicks := 0
+
 var _built := false
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
@@ -40,6 +46,8 @@ var _last_x := 0.0
 
 
 func begin() -> void:
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"alone", &"bunny"][_last_turn]
 	timeout = 40.0
 	shot_fades = false
 	show_seconds = 5.6
@@ -176,12 +184,59 @@ func _next_round() -> void:
 	_serve(x, 0.65, LILAC)
 	if int(ROUNDS[round_i]) > 1:
 		_serve(_pick_x(x), 1.75, PINK)
+	if turn_kind == &"bunny" and round_i > 0:
+		_bunny_waits(balls[0])
 	pony_face(home + dir * REACH + right * x)
 	pony_act(&"nod")
 	# Look, it comes from over here.
 	var r := _find_rig()
 	if r != null and r.has_method("frame_point") and not looking_at(home + Vector3(0, 0.8, 0), 24.0):
 		r.call("frame_point", home + Vector3(0, 0.6, 0), 0.45)
+
+
+## It hops to where the stone will be, and waits there with its back to it.
+const KICK_AT := 0.42
+
+func _bunny_waits(b: Dictionary) -> void:
+	var p := on_ground((b["from"] as Vector3).lerp(b["to"], KICK_AT))
+	b["kick"] = p
+	var from := bunny.global_position
+	var tw := bunny.create_tween()
+	for i in 2:
+		var z := from.lerp(p, (i + 1) * 0.5)
+		tw.tween_property(bunny, "global_position", on_ground(from.lerp(z, 0.5) if i == 0 else from.lerp(p, 0.75)) + Vector3(0, 0.5, 0), 0.14)
+		tw.tween_property(bunny, "global_position", on_ground(z), 0.14)
+	bunny.look_at(home + dir * REACH + Vector3(0, bunny.global_position.y - home.y, 0), Vector3.UP)
+
+
+## Both hind feet. (Two to three meters to one side of where it was going, and you have the time to be there: it goes slower.)
+func _boot(b: Dictionary) -> void:
+	kicks += 1
+	var n: Node3D = b["node"]
+	var was := float(b["x"])
+	var x := was
+	var most := -INF
+	for d: float in [-2.8, -2.2, 2.2, 2.8]:
+		var p := home + dir * REACH + right * (was + d)
+		var v := randf() - (0.0 if absf(was + d) < 3.2 else 5.0) - (0.0 if is_open(p, 0.5) and open_line(n.global_position, p) else 9.0)
+		if v > most:
+			most = v
+			x = was + d
+	b.erase("kick")
+	b["x"] = x
+	b["from"] = n.global_position
+	b["to"] = on_ground(home + dir * REACH + right * x)
+	b["len"] = maxf(flat(b["from"], b["to"]) / speed, 1.0)
+	b["t"] = 0.0
+	(b["ring"] as Decal).global_position = b["to"]
+	sound(&"scoop_pop", n.global_position)
+	puff(n.global_position + Vector3(0, 0.3, 0), 0.7, Color(1, 1, 1, 0.8), 0.3, 0.35)
+	var y := bunny.global_position.y
+	var tw := bunny.create_tween()
+	tw.tween_property(bunny, "global_position:y", y + 0.7, 0.14).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(bunny, "rotation:x", -0.7, 0.10)
+	tw.tween_property(bunny, "global_position:y", y, 0.16).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(bunny, "rotation:x", 0.0, 0.14)
 
 
 ## Along its way: rolled over the grass, not slid.
@@ -216,7 +271,9 @@ func _run_balls(delta: float, by: Vector3) -> bool:
 				var k := float(b["t"]) / float(b["len"])
 				_roll(b, b["from"], b["to"], minf(k, 1.0))
 				ring.scale = Vector3.ONE * (1.0 + 0.12 * sin(float(b["t"]) * 11.0))
-				if k > 0.3 and flat(by, n.global_position) < TOUCH and by != Vector3.INF:
+				if b.has("kick") and k >= KICK_AT:
+					_boot(b)
+				elif k > 0.3 and flat(by, n.global_position) < TOUCH and by != Vector3.INF:
 					_sent_back(b, by)
 				elif k >= 1.0:
 					b["st"] = &"gone"
