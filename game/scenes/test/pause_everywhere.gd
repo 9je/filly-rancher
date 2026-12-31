@@ -111,6 +111,10 @@ func _menu(state: String, m: Node) -> void:
 	_say(state, why)
 
 
+func story_flag(f: String) -> void:
+	ranch.call("get_story").call("set_flag", f)
+
+
 func _calm() -> void:
 	for i in 40:
 		if Cinematic.is_playing():
@@ -208,7 +212,7 @@ func _states() -> void:
 		if not _wants("menu"):
 			break
 		if m in STATIONS and not bool(ranch.call("is_in_palace")):
-			ranch.call("get_story").call("set_flag", "color_day")
+			ranch.call("get_story").call("set_flag", "palace_open")
 			ranch.call("enter_palace", true)
 			await _wait(1.0)
 			await _calm()
@@ -230,8 +234,12 @@ func _states() -> void:
 	if _wants("game"):
 		await _games()
 	if _wants("palace"):
+		story_flag("palace_open")
 		ranch.call("enter_palace", true)
 		await _wait(1.0)
+		if not bool(ranch.call("is_in_palace")):
+			_say("the Palace", "NOT REACHED")
+		await _calm()
 		await _over("in the Palace")
 		await _calm()
 		ranch.call("exit_palace", true)

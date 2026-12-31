@@ -280,6 +280,8 @@ func _start(at: Vector3, side: int, hills: bool) -> Vector3:
 func _one(id: String, setup: String, side: int) -> void:
 	var c := "%s:%s:%d" % [id, setup, side]
 	print("STP LOAD ", c)
+	# (Another save each time: nothing in it has been told before.)
+	(load("res://systems/watch/rule_scene.gd") as GDScript).get("told").clear()
 	(load("res://world/kept_turns.gd") as GDScript).set("looked_at", LED.get(id, {}).get("key", ""))
 	_write(id, setup)
 	await _load()

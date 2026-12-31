@@ -59,7 +59,9 @@ static func card(names: Array) -> String:
 
 
 func tick(phase: int) -> void:
-	if _busy or phase > 1 or _story() == null or not bool(ranch.call("scene_free")) or Cinematic.is_playing():
+	# (It comes to her wherever she is, so scene_free() is not enough: that also says yes, with no wait, to whatever she walked up to, and
+	# this began on the heels of that one.)
+	if _busy or phase > 1 or _story() == null or not bool(ranch.call("scene_free")) or not bool(ranch.call("room_since")) or Cinematic.is_playing():
 		return
 	var q: Array = _story().call("get_var", VAR, [])
 	if not q.is_empty() and StageActor.may_stand(StringName(str(q[0]))):

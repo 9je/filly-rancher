@@ -9,7 +9,9 @@ const CLOSE_ON := 3.0
 const FAR_OFF := 22.0
 const ASKED := 2.5
 ## Scenes that are a pony's game's own, or come of what you did at a counter: a game or a menu before them is how they begin.
-const OF_A_GAME: Array[String] = ["bloom_ceremony", "canon_scenes", "encounters", "char_game", "race_cinematic"]
+## (And the rides, which only E begins, a few seconds after.)
+const OF_A_GAME: Array[String] = ["bloom_ceremony", "canon_scenes", "encounters", "char_game", "race_cinematic", "appleloosa", "cloud_shift", "vegas_story"]
+## (One asked for under the pause menu waits for it to go: systems/cinematic.gd `held`.)
 const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic", "creation_screen"]
 ## Those meant to come again: another pony, another day.
 const AGAIN: Array[String] = ["send_off", "bloom_ceremony", "race_cinematic", "balloon_ride"]
@@ -79,11 +81,14 @@ func _begins(c: Cinematic) -> void:
 	var more := {"by": _by}
 	if _was.is_empty():
 		return
-	if bool(_was.game) and not file in OF_A_GAME:
+	# (What she asks for herself may come over anything. And a game she has walked out of is over the moment she stands on a story's own
+	# ground, so the ranch is asked again: Cheerilee's, at the see-saw.)
+	var asked := _since_e < ASKED
+	if bool(_was.game) and not asked and bool(ranch.call("at_a_game")) and not file in OF_A_GAME:
 		watch.bad(self, "%s begins while a pony's game is on" % _by, Vector3.INF, more)
-	if String(_was.menu) != "" and not file in OF_A_MENU:
+	if not String(_was.menu) in ["", "PauseMenu"] and not file in OF_A_MENU:
 		watch.bad(self, "%s begins over %s" % [_by, _was.menu], Vector3.INF, more)
-	if _since_end < CLOSE_ON and _file(_end_by) != file:
+	if _since_end < CLOSE_ON and not asked and _file(_end_by) != file:
 		watch.bad(self, "%s on the heels of %s" % [_by, _end_by], Vector3.INF, {"gap": snappedf(_since_end, 0.01)})
 	# Whoever ran by and touched nothing, and it plays somewhere else.
 	if _since_e > ASKED and float(_was.speed) > 3.0 and c.shots_now.size() > 0:

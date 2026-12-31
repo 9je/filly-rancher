@@ -65,6 +65,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
+	if only in ["", "talk"]:
+		await _color_day()
 	for b: Node3D in ranch.get_node(^"Buildings").get_children():
 		if only != "" and b.name != only or not b.is_visible_in_tree():
 			continue
@@ -84,6 +86,60 @@ func _run() -> void:
 			_say("%s, set down inside %d" % [b.name, i], await _gets_away())
 	print("STUCKP_DONE bad=%d of %d" % [bad, n])
 	quit()
+
+
+## THE COLOR DAY TALK (owner: soft-locked there). Marigold asks, on the real keys: "A minute." and she is free, and is asked again;
+## Esc in the middle; "Let's go." and the lift is asked for.
+func _color_day() -> void:
+	for f in ["old_reveal", "invited", "color_day"]:
+		ranch.call("get_story").call("set_flag", f)
+	var people: Node = ranch.get("people")
+	var m := people.call("npc", &"marigold") as Node3D
+	for turn in 3:
+		ranch.call("_place_player", ranch.call("_ground_point", m.global_position + Vector3(1.6, 0, 0)) + Vector3(0, 0.2, 0), 0.0)
+		player.velocity = Vector3.ZERO
+		await _ticks(0.6)
+		if not bool(people.call("talk_id", &"marigold", &"marigold_color_day")):
+			n += 1
+			bad += 1
+			print("STUCKP color day talk %d BAD never began" % turn)
+			continue
+		if turn == 1:
+			for i in 2:
+				await _key(KEY_ESCAPE)
+				await _real(0.6)
+		for i in 60:
+			if bool((people.get("runner") as Object).call("has_choices")) and not bool(people.get("talk_box").call("is_revealing")):
+				break
+			await _key(KEY_E)
+			await _real(0.3)
+		await _real(0.8)
+		await _key(KEY_DOWN)
+		await _real(0.3)
+		await _key(KEY_ENTER)
+		for i in 20:
+			await _real(0.4)
+			if not bool(people.call("is_talking")):
+				break
+			await _key(KEY_ENTER)
+		if bool(people.call("is_talking")) or paused:
+			n += 1
+			bad += 1
+			print("STUCKP color day talk %d BAD talking %s paused %s" % [turn, people.call("is_talking"), paused])
+		else:
+			_say("color day talk %d" % turn, await _gets_away())
+
+
+func _key(k: Key) -> void:
+	RI.key(k, true)
+	await process_frame
+	await process_frame
+	RI.key(k, false)
+	await process_frame
+
+
+func _real(secs: float) -> void:
+	await create_timer(secs).timeout
 
 
 func _say(what: String, got: float) -> void:

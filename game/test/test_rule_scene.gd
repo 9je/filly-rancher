@@ -73,6 +73,23 @@ func test_begun_over_a_game_and_over_a_talk() -> void:
 	assert_string_contains(r.lines.said[-1], "begins over talk")
 
 
+func test_two_at_once() -> void:
+	await _look(0.3)
+	_play()
+	await _look(0.6)
+	c.skip()
+	while c.playing:
+		await _look(0.02)
+	# Another story's, straight after.
+	rule._by = "want_it:_begin"
+	rule._end_by = "want_it:_begin"
+	await _look(0.3)
+	_play({"time": 1.3})
+	await _look(0.4)
+	assert_eq(r.lines.said.size(), 1)
+	assert_string_contains(r.lines.said[-1], "on the heels of want_it:_begin")
+
+
 func test_the_same_one_twice_in_a_save() -> void:
 	await _look(0.2)
 	_play({}, 0.4)
