@@ -1,11 +1,20 @@
 extends "res://char_games/char_game.gd"
-## ALOE: bubble bath, spa style. A big round bath with one warm jet welling up in it. Gallop onto
-## the jet: it throws you sky high, and you steer in the air and come down like a cannonball.
-## Every splash whips the water up into suds, so you aim for the bare patches; the next jet wells
-## up somewhere else. The suds slowly sink, so keep going. The lotus candles round the rim light
-## as the bath fills with foam; all of them lit = win. Come down outside the bath and a cold gust
-## of grass knocks some of your foam flat (soft fail).
-## SHOW: she trots in, up she goes, splash. No button: run, fly, splash.
+## ALOE: bubble bath, spa style.
+## 1. A big round bath with one warm jet welling up in it. Gallop onto the jet: it throws you sky high, and you steer in the air
+##    and come down like a cannonball. Every splash whips the water up into suds, so you aim for the bare patches; the
+##    next jet wells up somewhere else. The suds sink slowly. The lotus candles round the rim light as the bath fills. Come
+##    down outside it and a cold gust of grass knocks some of your foam flat (soft fail).
+## 2. Five candles on, one of two (turn_kind):
+##    SPA DAY. A shadow on the water, and it is not yours: another guest, from very high up. Be out from under (soft fail); she takes
+##    the foam round her with her, and stays. Three of them.
+##    THE PLUG. Somepony has pulled it. Round goes the water, and you with it, and down go the suds: off the jet and rump first on
+##    to the plug till it is in again.
+## No button: run, fly, splash.
+##
+## THE WIKI ("Green Isn't Your Color", "Aloe" and its gallery; looked at 2026-12-30): two sisters in white bands, a pink one and a blue one; a bath
+## of hot water with petals on it, mud, steam, towels on heads and cucumber on eyes; whoever comes for one thing gets all of
+## it, and the shyest guest sits up to her nose in the foam.
+## (2026-12-30: it was the first part and no more.)
 
 const R := 3.6
 const WATER := 0.24
@@ -42,10 +51,18 @@ var _built := false
 var _demo := 0
 var _bub_t := 0.0
 var _her_down := 0.0
+## &"bath", &"guests", &"plug"
+var part_now: StringName = &"bath"
+static var _last_turn := -1
+var turn_kind: StringName = &"guests"
+const SOME := 5
+const PROPS: Array[StringName] = [&"spa_tub", &"suds", &"lotus", &"spout", &"bubble", &"barrel", &"wind_curl"]
 
 
 func begin() -> void:
-	timeout = 44.0
+	timeout = 60.0
+	_last_turn = next_visit(_last_turn)
+	turn_kind = [&"guests", &"plug"][_last_turn]
 	show_seconds = 5.2
 	show_lens = false
 	goal = by_tier(0.78, 0.83, 0.86)
@@ -60,6 +77,9 @@ func arena_size() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
+		if not read_ahead(PROPS):
+			super(delta, INF)
+			return
 		_built = true
 		_build()
 	super(delta, show_dist(dist))
@@ -231,6 +251,11 @@ func _blow() -> void:
 ## always somewhere to fly to.
 func _next_jet() -> void:
 	var best := c
+	if part_now == &"plug" and _in < _hits:
+		# (Where the water has it: half way out, never on the plug.)
+		var a := randf() * TAU
+		_open_jet(c + Vector3(cos(a), 0, sin(a)) * R * 0.62)
+		return
 	var score := -INF
 	for s in cells:
 		var at: Vector3 = s["at"]
@@ -319,7 +344,13 @@ func step(delta: float, _dist: float) -> void:
 			_next_jet()
 	elif not flying:
 		_next_jet()
-	_light()
+	match part_now:
+		&"guests":
+			_guests(delta)
+		&"plug":
+			_drain(delta)
+	if phase == &"play":
+		_light()
 
 
 func _launch() -> void:
@@ -354,6 +385,8 @@ func _land(p: Vector3) -> void:
 		_splash_fx(p, splash * big)
 		if from_jet:
 			pony_act(&"hop")
+			if part_now == &"plug":
+				_on_plug(p)
 	elif from_jet:
 		fail()
 
@@ -373,7 +406,13 @@ func _light() -> void:
 		lit -= 1
 		tint(candles[lit], DULL)
 		candles[lit].scale = Vector3.ONE
-	if lit >= LIGHTS:
+	if lit >= SOME and part_now == &"bath":
+		part_now = turn_kind
+		if part_now == &"plug":
+			_unplug()
+		else:
+			say("Your next guest is here!")
+	if lit >= LIGHTS and (part_now == &"guests" and came >= _coming() and _faller == null or part_now == &"plug" and _in >= _hits):
 		_overflow()
 		win()
 
@@ -403,6 +442,191 @@ func make_easier() -> void:
 	splash += 0.5
 
 
+# --- spa day ----------------------------------------------------------------------------------------------
+
+const GUESTS: Array[StringName] = [&"berrypunch", &"rarity", &"minuette", &"cheerilee", &"octavia", &"milkyway", &"lyra", &"derpyhooves", &"trixie"]
+const SPOTS: Array[Vector2] = [Vector2(-1.7, -1.3), Vector2(1.8, -0.9), Vector2(0.2, 1.7)]
+const DROP := 1.9
+var came := 0
+var guests: Array[StageActor] = []
+var _faller: StageActor
+var _fall_t := 0.0
+var _wait := 1.2
+var _under: Node3D
+var _spot := Vector3.ZERO
+var _them: Array[StringName] = []
+var _hit := false
+
+
+func _coming() -> int:
+	return mini(3, _names().size())
+
+
+## Who comes: nopony who has been sent away.
+func _names() -> Array[StringName]:
+	if _them.is_empty():
+		var hers := StringName(str(pony.call("get_data").get(&"id"))) if pony != null and pony.has_method("get_data") else &""
+		var all := GUESTS.duplicate()
+		all.shuffle()
+		for id: StringName in all:
+			if _them.size() < 3 and not is_gone(id) and id != hers:
+				_them.append(id)
+	return _them
+
+
+func _guests(delta: float) -> void:
+	for i in guests.size():
+		# (Up to the neck, and up and down with the water.)
+		guests[i].global_position.y = c.y + WATER - 0.42 + 0.05 * sin(t * 1.7 + i * 2.0)
+	if _faller == null:
+		if came >= _coming():
+			return
+		if not StageActor.may_stand(_names()[came]):
+			return
+		_wait -= delta
+		if _wait > 0.0:
+			return
+		var v := SPOTS[came]
+		_spot = c + Vector3(v.x, 0, v.y)
+		_faller = StageActor.spawn(self, _names()[came], _spot + Vector3(0, 30, 0))
+		_faller.clip(&"gallop")
+		_faller.express(&"laugh", 0.0)
+		_under = drop_cue(_spot, false, 1.45)
+		_under.global_position.y = c.y + WATER + 0.06
+		_fall_t = 0.0
+		_hit = false
+		scene_cue(&"fall_whistle", -6.0, 0.9 + 0.1 * came)
+		return
+	var secs := DROP * by_tier(1.15, 1.0, 0.85) as float
+	_fall_t += delta
+	var k := clampf(_fall_t / secs, 0.0, 1.0)
+	drop_fill(_under, k)
+	_faller.global_position = _spot + Vector3(0, 26.0 * (1.0 - k * k) - 0.2, 0)
+	_faller.rotation = Vector3(0.4 * sin(_fall_t * 5.0) * (1.0 - k), _fall_t * 3.0, 0)
+	if k < 1.0:
+		return
+	_under.queue_free()
+	var got := flat(player.global_position, _spot) < 1.45 and up_by() < 2.0
+	# Her own foam goes with her, over the side; what is farther off gets some.
+	for s in cells:
+		var d := flat(s["at"], _spot)
+		s["amt"] = float(s["amt"]) * 0.35 if d < 1.6 else minf(1.0, float(s["amt"]) + 0.12)
+	_splash_fx(_spot, 3.0)
+	scene_cue(&"cc_poomf", -2.0)
+	jolt(0.2)
+	_faller.clip(&"sit")
+	_faller.rotation = Vector3.ZERO
+	_faller.face(player.global_position)
+	_faller.express([&"asleep", &"happy", &"grin"][came % 3], 0.4)
+	guests.append(_faller)
+	_faller = null
+	came += 1
+	_wait = by_tier(3.4, 2.7, 2.2)
+	pony_act(&"hop")
+	if came == 1:
+		say("Hello! ...Next!")
+	if got:
+		if player is CharacterBody3D:
+			var out := ((player.global_position - _spot) * Vector3(1, 0, 1)).normalized()
+			(player as CharacterBody3D).velocity = out * 5.0 + Vector3(0, 4.0, 0)
+		fail()
+
+
+# --- the plug -----------------------------------------------------------------------------------------------
+
+const PLUG_UP := 0.75
+var _in := 0
+var _hits := 3
+var plug: Node3D
+var _plug_y := PLUG_UP
+var _plug_cue: Decal
+var _whirls: Array[Node3D] = []
+var _gurgle := 0.0
+
+
+func _unplug() -> void:
+	_hits = by_tier(2, 3, 3)
+	plug = model(&"barrel", c + Vector3(0, -0.5, 0), 0.8)
+	tint(plug, Color(1.0, 0.72, 0.5))
+	for i in 6:
+		var w := model(&"wind_curl", c, 0.8)
+		tint(w, Color(0.85, 0.98, 1.0), 0.3)
+		_whirls.append(w)
+	_plug_cue = ground_cue(c + Vector3(0, WATER, 0), Color(1.0, 0.85, 0.35), 1.1, 2.4)
+	scene_cue(&"pop_up", -2.0, 0.7)
+	jolt(0.15)
+	pony_act(&"startle")
+	say("The plug! Sit on it! Hard!")
+	_close_jet()
+
+
+func _drain(delta: float) -> void:
+	var on := _in < _hits
+	var want := PLUG_UP * (1.0 - float(_in) / _hits)
+	_plug_y = lerpf(_plug_y, want, 1.0 - exp(-10.0 * delta))
+	plug.global_position = c + Vector3(0, WATER + _plug_y - 0.75, 0)
+	plug.rotation.z = 0.12 * sin(t * 6.0) * (1.0 if on else 0.0)
+	_plug_cue.visible = on
+	for i in _whirls.size():
+		var a := t * 3.4 + TAU * i / _whirls.size()
+		var r := 0.9 + 0.28 * i
+		var n := _whirls[i]
+		n.visible = on
+		n.global_position = c + Vector3(cos(a) * r, WATER + 0.12, sin(a) * r)
+		n.look_at(n.global_position + Vector3(-sin(a), 0, cos(a)), Vector3.UP)
+	if not on:
+		# In: up it comes again, all of it.
+		for s in cells:
+			s["amt"] = minf(1.0, float(s["amt"]) + 0.9 * delta)
+		return
+	for s in cells:
+		s["amt"] = maxf(0.25, float(s["amt"]) - 0.02 * delta)
+	_gurgle -= delta
+	if _gurgle <= 0.0:
+		_gurgle = 1.1
+		scene_cue(&"spin_swish", -14.0, 0.6)
+	if flying:
+		# (In the air you go where you lean; lean at it, and you come down on it or near it.)
+		glide_to(c, maxf(0.15, _down_in()), delta, 2.2 - 0.5 * tier + (2.0 if eased else 0.0))
+	# (Round you go, and in, if you stand in it.)
+	var off := (player.global_position - c) * Vector3(1, 0, 1)
+	if not flying and off.length() < R and player is CharacterBody3D and off.length() > 0.1:
+		var way := off.normalized()
+		(player as CharacterBody3D).move_and_collide((way.cross(Vector3.DOWN) * by_tier(1.0, 1.5, 2.0) - way * 0.5) * delta)
+
+
+## Seconds till you are down.
+func _down_in() -> float:
+	var body := player as CharacterBody3D
+	if body == null:
+		return 0.5
+	var g := maxf(absf(body.get_gravity().y), 1.0)
+	return (body.velocity.y + sqrt(maxf(0.0, body.velocity.y * body.velocity.y + 2.0 * g * maxf(0.0, up_by())))) / g
+
+
+## Down from a jet: on it, or beside it?
+func _on_plug(p: Vector3) -> void:
+	if _in >= _hits:
+		return
+	if flat(p, c) > by_tier(1.5, 1.35, 1.2) * (1.3 if eased else 1.0):
+		if misses < 2:
+			say("To the left! The other left!")
+		fail()
+		return
+	_in += 1
+	sound(StringName("dig_gem_%d" % (3 * _in)), c)
+	scene_cue(&"bonk", -2.0, 0.7)
+	jolt(0.15)
+	burst(c + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.35), 10, 0.0)
+	if _in >= _hits:
+		say("It's in! Quick, bubbles!")
+		scene_cue(&"cc_poomf", -4.0)
+
+
+func can_ask() -> bool:
+	return part_now == &"bath" and super()
+
+
 func bot(want_win: bool) -> Dictionary:
 	if not _built or phase != &"play":
 		return {"to": c if _built and not _show_live else Vector3.INF}
@@ -412,6 +636,8 @@ func bot(want_win: bool) -> Dictionary:
 		out.y = 0.0
 		if not want_win:
 			return {"to": c + (out.normalized() if out.length() > 0.2 else Vector3.RIGHT) * (R + 4.0)}
+		if part_now == &"plug" and _in < _hits:
+			return {"to": c if flat(c, p) > 0.25 else Vector3.INF}
 		# Down into the barest patch in reach.
 		var best := c
 		var score := INF
@@ -425,4 +651,6 @@ func bot(want_win: bool) -> Dictionary:
 				score = near
 				best = s["at"]
 		return {"to": best if flat(best, p) > 0.3 else Vector3.INF}
+	if _faller != null and flat(p, _spot) < 2.1:
+		return {"to": c + (p - _spot).normalized() * 3.0 if want_win else _spot}
 	return {"to": jet if jet != Vector3.INF else c}
