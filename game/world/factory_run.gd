@@ -567,7 +567,7 @@ func _take_tumble(tumble: Npc) -> void:
 		var t := 0.0
 		while tumble.is_walking_to() and t < 6.0 and not skip_waits:
 			await get_tree().process_frame
-			t += get_process_delta_time()
+			t += 0.0 if get_tree().paused else get_process_delta_time()
 	tumble.visible = false
 	tumble.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -732,10 +732,10 @@ func _grand_spectrum(up: bool) -> void:
 			sound.call("play", &"sparkle" if up else &"ui_denied")
 		i += 1
 		if not skip_waits:
-			await get_tree().create_timer(0.45).timeout
+			await get_tree().create_timer(0.45, false).timeout
 	tone.set_target(0.85 if up else 0.0)
 	if not skip_waits:
-		await get_tree().create_timer(2.5).timeout
+		await get_tree().create_timer(2.5, false).timeout
 
 
 func _climax_done() -> void:
@@ -754,6 +754,8 @@ func _hold_at(at: Vector3, seconds: float, verb: String) -> void:
 	var held := 0.0
 	while held < seconds:
 		await get_tree().process_frame
+		if get_tree().paused:
+			continue
 		var near := player.global_position.distance_to(at) < 3.2
 		var dt := get_process_delta_time()
 		if near and Input.is_action_pressed(&"interact"):

@@ -23,7 +23,7 @@ static func play(body: Node3D) -> void:
 	root.add_child(burst)
 	burst.global_position = body.global_position + Vector3(0, 1.1, 0)
 	burst.emitting = true
-	body.get_tree().create_timer(SPARKLE_LIFETIME + 0.5).timeout.connect(burst.queue_free)
+	body.get_tree().create_timer(SPARKLE_LIFETIME + 0.5, false).timeout.connect(burst.queue_free)
 	var visuals := body.get_node_or_null("Visuals") as Node3D
 	if visuals != null:
 		var base := visuals.scale

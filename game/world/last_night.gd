@@ -127,7 +127,7 @@ func start() -> void:
 
 
 func _on_jammed(i: int) -> void:
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	if state == BELT:
 		Cinematic.shared(get_tree()).line(HEARD[i], &"mayor")
 		BarkScript.narrate(ranch, &"mayor", HEARD[i])

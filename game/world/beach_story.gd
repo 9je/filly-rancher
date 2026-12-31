@@ -1340,7 +1340,7 @@ func _taken() -> void:
 
 func _good_tide() -> void:
 	_busy = true
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	_her_at(Vector2(-10.2, 23.4), ROWS)
 	var you := Vector2(-7.9, 22.9)
 	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, ROWS))
@@ -1515,7 +1515,7 @@ static func moon_case() -> Node3D:
 
 func _knock() -> void:
 	_busy = true
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	_her_at(Vector2(-10.6, 23.4), ROWS)
 	var wr: Vector3 = beach.get("WRECK")
 	await _scene([
@@ -1563,7 +1563,7 @@ func _case_near() -> bool:
 
 func _the_case() -> void:
 	_busy = true
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	var at := Vector2(-9.8, 24.6)
 	_her_at(at + Vector2(0.0, -1.3), at + Vector2(0, 1.0))
 	var c := moon_case()
@@ -1943,7 +1943,7 @@ func _ashore() -> void:
 
 func _ask(made_it := true) -> void:
 	_busy = true
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	var you := Vector2(-6.7, 36.9)
 	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, Vector2(-11.0, 34.0)))
 	_her_at(Vector2(-10.4, 34.4), you)
@@ -2456,4 +2456,4 @@ func _sand_up(at: Vector3, n: int) -> void:
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)

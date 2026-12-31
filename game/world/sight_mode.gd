@@ -91,7 +91,7 @@ func later(secs: float, f: Callable) -> void:
 
 
 func wait(secs: float) -> void:
-	await get_tree().create_timer(secs).timeout
+	await get_tree().create_timer(secs, false).timeout
 
 
 ## A thing, put down: on `on`, in its own measure.

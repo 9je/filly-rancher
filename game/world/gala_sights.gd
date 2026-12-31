@@ -133,7 +133,7 @@ func _the_pie(delta: float) -> void:
 			_told = true
 			_pie_t = -0.001
 			_pie_from = nose
-			get_tree().create_timer(1.6).timeout.connect(_goes)
+			get_tree().create_timer(1.6, false).timeout.connect(_goes)
 		return
 	_pie_t += delta
 	var k := clampf(_pie_t / 1.15, 0.0, 1.0)
@@ -149,12 +149,12 @@ func _goes() -> void:
 	so.express(&"oh", 0.05)
 	Bark.pop(so, "MY PIE!", 1.6, SO)
 	story.call("snd", "wobble", so.global_position, 0.0, 10.0)
-	await get_tree().create_timer(1.15).timeout
+	await get_tree().create_timer(1.15, false).timeout
 	if not is_instance_valid(aj) or not is_instance_valid(so) or not aj.visible:
 		return
 	story.call("snd", "plop", _pie.global_position, 0.0, 10.0)
 	so.face(_cart.global_position)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	if not is_instance_valid(aj) or not is_instance_valid(so) or not aj.visible:
 		return
 	aj.express(&"happy", 0.1)

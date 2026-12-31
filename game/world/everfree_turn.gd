@@ -499,7 +499,7 @@ func _voice(n: Node3D) -> Node3D:
 	_side = -_side
 	v.global_position = player.global_position + Vector3(2.6 * _side, 0.3, 5.5)
 	v.create_tween().tween_property(v, "global_position", v.global_position + Vector3(0.5 * _side, 0.5, 3.0), 3.0)
-	get_tree().create_timer(3.4).timeout.connect(v.queue_free)
+	get_tree().create_timer(3.4, false).timeout.connect(v.queue_free)
 	return v
 
 

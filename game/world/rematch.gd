@@ -255,7 +255,7 @@ func won(her: Node3D) -> void:
 	_light(n)
 	_going = true
 	pony.set_meta(HAD, true)
-	get_tree().create_timer(3.0).timeout.connect(_go_home)
+	get_tree().create_timer(3.0, false).timeout.connect(_go_home)
 
 
 func _go_home() -> void:

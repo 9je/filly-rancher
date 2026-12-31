@@ -379,7 +379,7 @@ func _go_in() -> void:
 	await _dark(true, 0.35)
 	_shine(false)
 	enter_works()
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	_dark(false, 0.6)
 	_busy = false
 
@@ -419,7 +419,7 @@ func _go_out(shut: bool) -> void:
 		mode.outside(not shut)
 	else:
 		_shine(not shut)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await _dark(false, 0.9)
 	_busy = false
 
@@ -512,11 +512,11 @@ func _hang_it_up() -> void:
 	GameProps.tint(bow, _coat(), 0.0)
 	_card(Transform3D(Basis(Vector3.UP, -PI * 0.5), HOOK + Vector3(-0.1, 0.14, 0)), 0.3)
 	her.clip(&"rear")
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	if her == null:
 		return
 	her.clip(&"idle")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	if her == null or step != HALL:
 		return
 	her.clip(&"trot")
@@ -692,7 +692,7 @@ func _sit() -> void:
 
 ## Up again, once it is dark.
 func _rise_in(secs: float, s: Node) -> void:
-	await get_tree().create_timer(secs).timeout
+	await get_tree().create_timer(secs, false).timeout
 	if s != null and is_instance_valid(s):
 		s.call("rise")
 

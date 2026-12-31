@@ -276,3 +276,24 @@ func test_the_box_waits_for_you_to_come_up() -> void:
 		s._run(DT)
 	assert_eq(s.state, Host.BOX)
 	assert_eq(s.box(), "")
+
+
+## They end up in the burst mattress: on it, not over it nor through it (the watch, 2026-12-31: Sweetie Belle 0.41 m over the ground there).
+func test_they_sit_on_the_burst_mattress() -> void:
+	var jobs := load("res://world/crusade_jobs.gd") as GDScript
+	var gun: GDScript = jobs.get_script_constant_map()["Cannon"]
+	var c := gun.get_script_constant_map()
+	var bed: Node3D = add_child_autofree((load("res://world/game_props.gd") as GDScript).call("make", &"tw_mattress"))
+	bed.scale = Vector3(1.05, float(c.get("FLAT", 0.35)), 1.0)
+	bed.position.y = 0.02
+	var m := bed.find_child("Bed*", true, false) as MeshInstance3D
+	var top := (m.global_transform * m.get_aabb()).end.y
+	var src := FileAccess.get_file_as_string("res://world/crusade_jobs.gd")
+	var ends := RegEx.create_from_string("2\\.6, (at\\(0, 9\\), &\"sit\", &\"dazed_goofy\", )?([A-Z_0-9.]+)\\)[,)\\n]")
+	var seen := 0
+	for hit in ends.search_all(src.substr(src.find("class Cannon"), src.find("class Taffy") - src.find("class Cannon"))):
+		var up := float(c[hit.get_string(2)]) if c.has(hit.get_string(2)) else float(hit.get_string(2))
+		if up > 0.1 and up < 0.6:
+			seen += 1
+			assert_almost_eq(up, top, 0.05)
+	assert_eq(seen, 2, "thrown there, and put there")

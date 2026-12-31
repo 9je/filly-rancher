@@ -966,7 +966,7 @@ func _caught(_w: Node3D) -> void:
 	while s < _len and along(s).z - o.z < back.y + 3.0:
 		s += 0.5
 	_s = minf(_s, s)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	player.set_physics_process(true)
 	await ranch.call("_palace_fade_to", 0.0, 0.5)
 	_busy = false
@@ -1209,7 +1209,7 @@ func _walk_out(words := "Fluttershy comes home tomorrow") -> void:
 	var out: Vector3 = deep.get("MOUTH") + Vector3(0, 0, -7.0)
 	out.y = float(deep.call("ground", out.x, out.z)) + 0.1
 	ranch.call("_place_player", out, 0.0)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await ranch.call("_palace_fade_to", 0.0, 0.6)
 	_snd("strays/jingle", out, -2.0)
 	ranch.call("_toast", words)

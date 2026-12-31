@@ -95,7 +95,21 @@ func race_over() -> void:
 			_play(_seated[id], &"sit")
 
 
+## Whoever walks about in sight of the stands is not in her seat as well.
+var _look_t := 0.0
+func _who_is_about(delta: float) -> void:
+	_look_t -= delta
+	if _look_t > 0.0:
+		return
+	_look_t = 0.5
+	for id: StringName in _seated:
+		if not String(id).begins_with("town"):
+			var n := _seated[id] as Node3D
+			n.visible = not StageActor.about(get_tree(), id, n.global_position)
+
+
 func _process(delta: float) -> void:
+	_who_is_about(delta)
 	if not _wanted.is_empty():
 		# (Their bodies are put together on workers: made as they sat down they were fourteen frames of 40 to 180 ms.)
 		var ready := Visuals.at_hand(_body_of(_wanted[0]))
@@ -143,6 +157,7 @@ func _sit_down(s: Array) -> void:
 	# Some are on their hooves from the last bend, some only at the wire.
 	n.set_meta(&"excited", 0.55 + 0.4 * absf(sin(float(hash(id)))))
 	_seated[id] = n
+	_look_t = 0.0
 	_play(n, &"sit")
 
 
