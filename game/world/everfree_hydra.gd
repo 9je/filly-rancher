@@ -35,7 +35,8 @@ const CAPS: Array[Vector2] = [Vector2(6.2, 68.6), Vector2(8.6, 71.6), Vector2(11
 const HILL := Vector2(15.2, 81.0)
 const NEAR := 1.5
 ## Where it throws you: the wrong side of it, so the way on is past it. And where it stops: it will not come out from under the trees.
-const SHORE := Vector2(1.5, 68.0)
+## (Not in the lee of the trunk at (0, 69): it had half the picture as she was told to run.)
+const SHORE := Vector2(3.2, 67.2)
 const HALF_WAY := Vector2(4.2, 88.0)
 const EDGE := 104.5
 const PILLARS: Array[Vector2] = [Vector2(3.4, 114.6), Vector2(5.2, 118.8), Vector2(3.0, 122.9), Vector2(4.8, 127.0)]
@@ -637,7 +638,7 @@ func _bog(delta: float) -> void:
 		var up := clampi(gone_ - 2, 0, 3)
 		for i in heads.size():
 			var h := heads[i]
-			var rises := i < up and fposmod(_t * 0.16 + i * 0.37, 1.0) < 0.55
+			var rises := i < up and fposmod(_t * 0.16 + i * 0.37, 1.0) < 0.55 and _off_the_lens(i)
 			(h.n as Node3D).visible = _necks.visible
 			h.shut = true
 			h.to = _w(HILL) + Vector3(RESTS[i].x * 1.1, 4.6 + 0.5 * sin(_t + i) if rises else -1.4, -RESTS[i].z)
@@ -653,6 +654,17 @@ func _bog(delta: float) -> void:
 			h.quick = 1.6
 			h.look = p + Vector3(0, 1.2, 0)
 			h.to_open = 0.25 if i != SMALL else 0.0
+
+
+## Not up where it would come between her and the lens: two seconds of nothing but neck (2026-12-31).
+func _off_the_lens(i: int) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var her := player.global_position + Vector3(0, 1.0, 0)
+	var tip := _w(HILL) + Vector3(RESTS[i].x * 1.1, 4.6, -RESTS[i].z - 1.5)
+	var near_ := Geometry3D.get_closest_points_between_segments(cam.global_position, her + (her - cam.global_position).normalized() * 2.5, _w(HILL) + Vector3(0, 1.0, 0), tip)
+	return near_[0].distance_to(near_[1]) > 4.6
 
 
 func _set_down(c: Dictionary, hill: bool) -> void:
@@ -1201,7 +1213,14 @@ func _drop_hat(over: bool) -> void:
 	var from := f.global_position
 	var tw := f.create_tween()
 	tw.tween_interval(1.2)
-	tw.tween_callback(func() -> void: say(player, "You can get off now.", 2.2))
+	tw.tween_callback(func() -> void: 
+		var r: Object = ranch.get("_rig")
+		if r != null:
+			r.call("stand_back", 5.4)
+			get_tree().create_timer(4.5).timeout.connect(func() -> void:
+				if state == OFF and is_instance_valid(r):
+					r.call("stand_back", 0.0))
+		BarkScript.game_line(player, "You can get off now.", 2.6))
 	tw.tween_interval(1.2)
 	var last := from
 	for k in 7:
