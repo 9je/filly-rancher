@@ -106,8 +106,9 @@ func test_a_board_stops_a_walker() -> void:
 
 ## NOR SWITCHED (2026-12-25, "assets flickering"): on its way out it thins in dots, all its parts alike, and rests solid or gone.
 func test_the_way_out_takes_a_moment() -> void:
-	_cam.global_position = _sign.global_position + Vector3(0, 0, 8.0)
+	_cam.global_position = _sign.global_position + Vector3(0, 0, PlaceSign.SHOW_M + 0.2)
 	_sign.call("update_fade", _cam)
+	_sign.call("_process", 0.0)
 	_cam.global_position = _sign.global_position + Vector3(0, 0, 0.6)
 	_sign.call("_process", PlaceSign.THINS_S * 0.5)
 	for g: GeometryInstance3D in _sign.find_children("*", "GeometryInstance3D", true, false):
@@ -119,3 +120,21 @@ func test_the_way_out_takes_a_moment() -> void:
 	_cam.global_position = _sign.global_position + Vector3(0, 0, 8.0)
 	_sign.call("_process", PlaceSign.THINS_S * 2.0)
 	assert_eq(float(_sign.get("_drawn")), 1.0, "and back, whole")
+
+
+## The first film cut from the pens to Sunny Acres, and its board was still coming back in dots.
+func test_after_a_cut_the_board_is_there_at_once() -> void:
+	_cam.global_position = _sign.global_position + Vector3(0, 0, 0.6)
+	for k in 30:
+		_sign.call("_process", 1.0 / 60.0)
+	assert_eq(float(_sign.get("_drawn")), 0.0)
+	_cam.global_position = _sign.global_position + Vector3(0, 0, 9.0)
+	_sign.call("_process", 1.0 / 60.0)
+	assert_eq(float(_sign.get("_drawn")), 1.0, "cut to: there whole")
+	_cam.global_position = _sign.global_position + Vector3(0, 0, 0.6 + 1.0)
+	_sign.call("_process", 1.0 / 60.0)
+	for k in 14:
+		_cam.global_position.z -= 0.1
+		_sign.call("_process", 1.0 / 60.0)
+		if k == 11:
+			assert_between(float(_sign.get("_drawn")), 0.05, 0.95, "walked up to: it still takes a moment")

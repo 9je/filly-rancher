@@ -175,6 +175,10 @@ func fade() -> float:
 ## IT THINS OUT IN DOTS, IT IS NOT SWITCHED (2026-12-25, as the pens' timber): solid or gone is still all it ever rests at, but
 ## the way there takes a moment, and a board no longer blinks out of the picture whole.
 const THINS_S := 0.22
+## The lens this much further on than a frame ago has not flown there.
+const CUT_M := 2.0
+var _cam: Camera3D
+var _cam_at := Vector3.INF
 var _drawn := 1.0
 var _thin: Array[Material] = []
 
@@ -183,7 +187,12 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	update_fade(cam, false)
+	# A CUT HAS NO WAY THERE: out of the way of the picture before, the board came back in dots in front of the new one
+	# ("covered in black speckle", the first film's Sunny Acres; 2026-12-31).
+	var cut := cam != _cam or cam.global_position.distance_to(_cam_at) > CUT_M
+	_cam = cam
+	_cam_at = cam.global_position
+	update_fade(cam, cut)
 	if _drawn != 1.0 - _fade:
 		_draw_at(move_toward(_drawn, 1.0 - _fade, delta / THINS_S))
 
@@ -240,12 +249,9 @@ func update_fade(cam: Camera3D, at_once := true) -> void:
 		gone = true
 	elif d > hide_m + (SHOW_M - HIDE_M) - 0.001:
 		gone = false
-	var f := 1.0 if gone else 0.0
-	if f == _fade:
-		return
-	_fade = f
-	if at_once:
-		_draw_at(1.0 - f)
+	_fade = 1.0 if gone else 0.0
+	if at_once and _drawn != 1.0 - _fade:
+		_draw_at(1.0 - _fade)
 
 
 ## Does the segment a..b pass through the box of half extents `h` at the origin? (Slabs.)
