@@ -42,10 +42,12 @@ def _():
     def shell(u, v):
         # v from the rim round her face, back and then down into the collar; u round it, from one side of her throat to the other.
         a = (u - .5) * 2 * 2.3
-        k = v * v * (3 - 2 * v)
+        # (Wide in the middle: her ears and the top of her mane are in there.)
+        k = v ** 2
+        m = math.sin(math.pi * min(1, v * 1.1))
         t = math.radians(88) * k
-        cy, cz = -.33 - .53 * v ** 1.4, -.40 + .36 * math.sin(math.pi * .5 * v)
-        rx, ry = .47 - .10 * k, .48 - .13 * k
+        cy, cz = -.33 - .53 * v ** 2.8, -.40 + .36 * math.sin(math.pi * .5 * v)
+        rx, ry = .47 - .10 * k + .13 * m, .48 - .13 * k + .20 * m
         r = ry * math.cos(a) + .10 * math.exp(-(a / .5) ** 2) * (1 - v)
         return (math.sin(a) * rx, cy + math.cos(t) * r, cz + math.sin(t) * r - .12 * math.cos(a) * (1 - v))
     sheet(p, "black_l", shell, 26, 16, .03, "black")
@@ -253,5 +255,5 @@ def _():
 def _():
     """Where her mouth was. The middle of her eyes at the origin, front -z; the game gives it her coat's color."""
     p = Part("Hush", sharp=80)
-    p.ball("tint", (.15, .062, .10), (0, -.225, -.30), (14, 0, 0), 26, 16)
+    p.ball("tint", (.118, .066, .085), (0, -.222, -.285), (14, 0, 0), 26, 16)
     return [p]

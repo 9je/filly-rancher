@@ -29,7 +29,7 @@ enum { WIND, OUT, BACK, REST }
 const D_MID := Vector2(-70.3, -20.6)
 const HER := Vector2(-76.6, -21.4)
 const FOE := Vector2(-64.4, -21.4)
-const D_ROOM := Rect2(-75.0, -21.0, 9.4, 5.4)
+const D_ROOM := Rect2(-75.0, -21.0, 9.4, 4.5)
 const TANK := Vector2(-72.5, -26.0)
 const TANK_R := 2.7
 ## How often she has to be answered before she misses, by round.
@@ -470,6 +470,10 @@ func strike() -> void:
 
 
 func quit_part() -> void:
+	for h: Dictionary in _heap:
+		if is_instance_valid(h.n):
+			(h.n as Node3D).queue_free()
+	_heap.clear()
 	part = OFF
 	set_process(false)
 	if is_instance_valid(player) and _held:
@@ -649,6 +653,8 @@ func _spells(delta: float) -> void:
 	_whiff = maxf(0.0, _whiff - delta)
 	_legs(delta, SPEED * (0.8 if _small > 0.0 else 1.0), D_ROOM)
 	player.scale = player.scale.lerp(Vector3.ONE * (0.5 if _small > 0.0 else 1.0), 1.0 - exp(-12.0 * delta)) if delta > 0.0 else player.scale
+	if round_ > 0 and _told_t > 3.2:
+		_line("")
 	knot = clampf(knot + 0.010 * delta, 0.10, 0.86)
 	_two_beams()
 	_volley(delta)
@@ -657,7 +663,7 @@ func _spells(delta: float) -> void:
 	if round_ > 0:
 		_things_fly(delta)
 	# (You, and her: Twilight has the edge of it.)
-	var mid := lerpf(HER.x + 5.6, _p.x - 1.4, 0.42)
+	var mid := lerpf(HER.x + 5.6, _p.x - 1.0, 0.55)
 	_eye(g(Vector2(mid + 0.6, -10.4), 3.9), g(Vector2(mid, -20.6), 1.55), delta)
 	if _t > SPELLS_LAST:
 		_finish_part()
@@ -1351,7 +1357,7 @@ func _until_over(begin: Callable, fov: float, words: String) -> Dictionary:
 
 
 func shot_spells() -> Dictionary:
-	return _until_over(start_spells, 44.0, "%s  buck it back" % key(&"interact"))
+	return _until_over(start_spells, 46.0, "%s  buck it back" % key(&"interact"))
 
 
 func shot_haul() -> Dictionary:
