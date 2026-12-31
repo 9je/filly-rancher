@@ -589,7 +589,12 @@ func play_shot() -> Array:
 		return [on_ground(c) + toward * 11.0 + Vector3(0, 6.0, 0), on_ground(c) + Vector3(0, 1.2, 0)]
 	if part_now == &"ball" and st == &"over":
 		return [pony.global_position + toward * 4.2 + across * 1.2 + Vector3(0, 1.7, 0), pony.global_position + Vector3(0, 1.3, 0)]
-	return LookHere.opening(self, pony.global_position) if part_now == &"tour" and walking else []
+	# (From aside and above, the two of you in it. He walks off, and behind you he walked into the lens: it was all hat.)
+	if part_now == &"tour" and walking and play_t < LookHere.HELD:
+		var both := player.global_position.lerp(pony.global_position, 0.5) + Vector3(0, 0.8, 0)
+		var at := LookHere.over(self, both, 8.0, 4.4)
+		return [at, both] if at != Vector3.INF else LookHere.opening(self, pony.global_position)
+	return []
 
 
 func _bot_cart(want_win: bool) -> Dictionary:

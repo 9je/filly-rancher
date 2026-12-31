@@ -809,7 +809,15 @@ func play_shot() -> Array:
 		var up := 3.0 * clampf(st_t / 1.3, 0.0, 1.0) if st == &"up" else 0.0
 		# (Farther off than it was, 11.5 and 8.0: the near side of the round ran out of the picture. Filmed 2026-12-31.)
 		return [on_ground(mid) + _way_in * 14.0 + Vector3(0, 9.8, 0), on_ground(mid) + _way_in * 1.6 + Vector3(0, 0.6 + up, 0)]
-	return LookHere.opening(self, home) if part_now == &"wind" else []
+	# (The whole round, tornado and arrows, from the place her show was seen from. From behind you it was one arrow and your ear.)
+	if part_now == &"wind" and play_t < LookHere.HELD:
+		var at := show_from()
+		return [at, home + Vector3(0, 1.0, 0)] if at != Vector3.INF else LookHere.opening(self, home)
+	return []
+
+
+func show_from() -> Vector3:
+	return LookHere.over(self, home + Vector3(0, 1.0, 0), 10.0, 5.0) if _set else Vector3.INF
 
 
 func can_ask() -> bool:
