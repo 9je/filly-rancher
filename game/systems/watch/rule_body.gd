@@ -128,11 +128,15 @@ static func faults(o: Bodies.One) -> Array:
 	var head := turned(sk, o.head)
 	var flying := in_the_air(o)
 	# HER BARREL: which way is up for it, in the world.
+	# (Somepony of a scene mid-leap or thrown turns over in the air: that is the joke.)
+	var thrown := o.kind == &"actor" and clip in UP
 	var world := sk.global_basis.orthonormalized()
 	for part: Array in [["hips", hip], ["chest", chest]]:
 		var b: Basis = world * (part[1] as Basis)
 		var roll := absf(rad_to_deg(asin(clampf(b.x.y, -1.0, 1.0))))
 		var pitch := absf(rad_to_deg(asin(clampf(b.z.y, -1.0, 1.0))))
+		if thrown:
+			break
 		if b.y.y < 0.0:
 			out.append(["upside down", {"part": part[0]}, 0.3])
 			break
@@ -430,11 +434,10 @@ func _shaking() -> void:
 		if w.get("g") == g:
 			continue
 		w["g"] = g
-		var n := _to_and_fro(w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true)
-		n = maxi(n, _to_and_fro(w, "x", g.origin.x, 0.004, false))
-		n = maxi(n, _to_and_fro(w, "z", g.origin.z, 0.004, false))
+		var yaw := _to_and_fro(w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true)
+		var n := maxi(yaw, maxi(_to_and_fro(w, "x", g.origin.x, 0.004, false), _to_and_fro(w, "z", g.origin.z, 0.004, false)))
 		if n >= SHAKES:
-			watch.bad(self, "%s: shakes" % o.called(), g.origin, {"times": n, "kind": o.kind, "clip": o.clip(), "state": str(o.owner.get("state"))})
+			watch.bad(self, "%s: shakes" % o.called(), g.origin, {"times": n, "turning": yaw, "kind": o.kind, "clip": o.clip(), "state": str(o.owner.get("state"))})
 	if _ways.size() > 120:
 		_ways = {}
 

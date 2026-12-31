@@ -1028,10 +1028,16 @@ func _physics_process(delta: float) -> void:
 			# Somepony square in her way: she stops for a moment, rather than starting and
 			# stopping on alternate ticks (N35), and if it lasts picks somewhere else to go.
 			if desired.length() < wished * 0.35:
-				_blocked = BLOCKED_SECONDS if state != State.APPROACH else BLOCKED_APPROACH
+				# (In the line behind you as you stand, with another on her place: she waits as long.)
+				_blocked = BLOCKED_SECONDS if state != State.APPROACH and state != State.FOLLOW else BLOCKED_APPROACH
 				_give_up_wander()
+				# SENT TO WHERE SOMEBODY STANDS, UP TO THEM IS THERE. Nobody gets within 0.6 m of a spot with a body on it, so
+				# she never came: a step in, a push out, every other tick, at your side ("ponies shaking back and forth when
+				# you stand in a specific spot"; Rainbow Dash and Lotus Blossom at their games, rule_body.gd, 2026-12-31).
+				if state == State.DASH and Vector2(_dash_point.x - global_position.x, _dash_point.z - global_position.z).length() < DASH_BESIDE:
+					_state_timer = 0.0
 	_blocked = maxf(0.0, _blocked - delta)
-	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH):
+	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH or state == State.DASH or state == State.FOLLOW and _follow_lead < 0.3):
 		desired = Vector3.ZERO
 	# Held from turning (_update_facing), she does not walk off backwards or sideways: she
 	# waits for the room to turn, which the push gives her.
@@ -2683,6 +2689,9 @@ var _follow_watch: Node3D = null
 const FOLLOW_TOP_SPEED := 8.4
 ## Within this of her point she stands.
 const FOLLOW_ARRIVE := 0.45
+## And standing, she stands till it is this far off: nudged a hand's breadth she does not turn about for it.
+const FOLLOW_SET_OFF := 1.1
+var _in_place := false
 ## How hard she closes a gap: metres a second per metre behind.
 const FOLLOW_GAIN := 1.6
 ## Nearer the player than this she steps round him, not into him.
@@ -2730,13 +2739,32 @@ func follow_point(point: Vector3, lead_speed: float) -> void:
 	_follow_lead = lead_speed
 
 
+## A PLACE SHE CAN STAND ON. Behind you as you stood still it lay in the ring round you she keeps out of (FOLLOW_CLEAR): in a step for her
+## place, out a step for you, and round to look at you between, up to 40 times in a second and a half (Lyra, 2026-12-31).
+func _in_reach(point: Vector3) -> Vector3:
+	if _follow_watch == null or not is_instance_valid(_follow_watch):
+		return point
+	var c := _follow_watch.global_position
+	var off := (point - c) * Vector3(1, 0, 1)
+	if off.length() >= FOLLOW_CLEAR:
+		return point
+	if off.length() < 0.3:
+		off = (global_position - c) * Vector3(1, 0, 1)
+	if off.length() < 0.01:
+		return point
+	off = off.normalized() * (FOLLOW_CLEAR + 0.1)
+	return Vector3(c.x + off.x, point.y, c.z + off.z)
+
+
 func _state_follow() -> Vector3:
 	if _follow_point == Vector3.INF:
 		return Vector3.ZERO
-	var to := _follow_point - global_position
+	var goal := _in_reach(_follow_point)
+	var to := goal - global_position
 	to.y = 0.0
 	var gap := to.length()
-	if gap < FOLLOW_ARRIVE:
+	_in_place = gap < (FOLLOW_SET_OFF if _in_place else FOLLOW_ARRIVE)
+	if _in_place:
 		return Vector3.ZERO
 	# Ease in to her spot rather than snapping to a stop: the speed falls with the gap, never
 	# under a slow walk until she is there, and never far past the leader's own pace unless
@@ -2747,8 +2775,8 @@ func _state_follow() -> Vector3:
 	var heading := to / gap
 	# Far from her spot (walking home to the pen yard, catching up), she takes the valley's
 	# route round whatever stands between, not the straight line into it (G9; see _nav_aim).
-	var aim := _nav_aim(_follow_point, get_physics_process_delta_time())
-	if aim != _follow_point:
+	var aim := _nav_aim(goal, get_physics_process_delta_time())
+	if aim != goal:
 		var leg := aim - global_position
 		leg.y = 0.0
 		if leg.length_squared() > 0.0001:
@@ -2882,6 +2910,8 @@ signal dash_finished
 func dash_to(point: Vector3, speed: float) -> void:
 	if state == State.HELD or state == State.LEAVING or state == State.FOLLOW:
 		return
+	if _dash_point.distance_squared_to(point) > 1.0:
+		_blocked = 0.0
 	_dash_point = point
 	_dash_speed = speed
 	_bolt_left = 0.0
@@ -2905,6 +2935,8 @@ func is_dashing() -> bool:
 ## half a second: round it on one side, then the other; five times over, and where she is will do.
 const DASH_LOOK := 0.5
 const DASH_TRIES := 5
+## Two bodies' length and the room between: this near a spot somebody stands on, she has come.
+const DASH_BESIDE := 2.2
 var _dash_from := Vector3.INF
 var _dash_look := 0.0
 var _dash_round := 0.0  # which way round she is going, radians off the straight line

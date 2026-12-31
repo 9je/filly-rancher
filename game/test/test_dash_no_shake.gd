@@ -1,0 +1,108 @@
+extends GutTest
+## "PONIES SHAKING BACK AND FORTH WHEN YOU STAND IN A SPECIFIC SPOT" (playtest; found again by systems/watch/rule_body.gd on 2026-12-31:
+## Rainbow Dash and Lotus Blossom, at their games). A pony sent to a place somebody stands on: she comes up to them and stands, she does
+## not start and stop on every other tick.
+
+const Rule := preload("res://systems/watch/rule_body.gd")
+
+
+class Stander:
+	extends CharacterBody3D
+	func is_sneaking() -> bool:
+		return false
+
+
+func _floor() -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	shape.position.y = -0.5
+	body.add_child(shape)
+	body.collision_layer = 0xFFFF
+	add_child_autofree(body)
+
+
+func _you(at: Vector3) -> void:
+	var b: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(b)
+	b.global_position = at
+
+
+## The most turns to and fro in a second and a half, as the rule counts them, while she is sent to `to` again and again (a game does).
+func _shakes(p: Pony, to: Vector3, secs: float, again: bool) -> int:
+	var r := Rule.new()
+	var w := {}
+	var most := 0
+	p.dash_to(to, 3.0)
+	for i in int(secs * 60.0):
+		await wait_physics_frames(1)
+		if again and not p.is_dashing():
+			p.dash_to(to, 3.0)
+		r.set("_t", i / 60.0)
+		var g := p.visuals.global_transform
+		most = maxi(most, r.call("_to_and_fro", w, "x", g.origin.x, 0.004, false))
+		most = maxi(most, r.call("_to_and_fro", w, "z", g.origin.z, 0.004, false))
+		most = maxi(most, r.call("_to_and_fro", w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true))
+	return most
+
+
+func test_somebody_stands_on_her_spot() -> void:
+	_floor()
+	for case: Array in [[Vector3(5, 0, 0), false], [Vector3(5, 0, 0), true], [Vector3(5, 0, 0.35), true], [Vector3(5, 0, -0.7), true]]:
+		var p: Pony = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+		p.setup(load("res://data/ponies/lotusblossom.tres"))
+		add_child(p)
+		p.position = Vector3(0, 0.05, 0)
+		_you(Vector3(5, 0.05, 0))
+		await wait_physics_frames(10)
+		var n := await _shakes(p, case[0], 8.0, case[1])
+		assert_lt(n, Rule.SHAKES, "sent to %s, again %s: %d times to and fro" % [case[0], case[1], n])
+		p.free()
+		for c in get_children():
+			if c is CharacterBody3D:
+				c.free()
+
+
+## Lyra in the line behind you, 2026-12-31: her place in it is where your body or another's will not let her stand.
+func test_her_place_in_the_line_is_taken() -> void:
+	_floor()
+	var you: CharacterBody3D = (load("res://actors/player/player.tscn") as PackedScene).instantiate()
+	add_child_autofree(you)
+	you.global_position = Vector3(5, 0.05, 0)
+	var worst := {}
+	for off: Vector3 in [Vector3(-0.4, 0, 0), Vector3(-0.9, 0, 0.3), Vector3(-1.3, 0, 0), Vector3(-1.7, 0, -0.4), Vector3(0.9, 0, 0.9)]:
+		for other: bool in [false, true]:
+			var p: Pony = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+			p.setup(load("res://data/ponies/lyra.tres"))
+			add_child(p)
+			p.position = Vector3(0, 0.05, 0.4)
+			var q: Pony = null
+			if other:
+				q = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+				q.setup(load("res://data/ponies/bonbon.tres"))
+				add_child(q)
+				q.position = Vector3(5, 0.05, 0) + off * 1.5 + Vector3(0, 0, 0.5)
+				q.scene_hold = true
+			await wait_physics_frames(5)
+			p.start_following(you)
+			var r := Rule.new()
+			var w := {}
+			var most := 0
+			for i in 420:
+				# (You are not a post: you shift your weight.)
+				p.follow_point(you.global_position + off + Vector3(0.05 * sin(i * 0.05), 0, 0), 0.0)
+				await wait_physics_frames(1)
+				r.set("_t", i / 60.0)
+				var g := p.visuals.global_transform
+				most = maxi(most, r.call("_to_and_fro", w, "x", g.origin.x, 0.004, false))
+				most = maxi(most, r.call("_to_and_fro", w, "z", g.origin.z, 0.004, false))
+				most = maxi(most, r.call("_to_and_fro", w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true))
+			worst["%s %s" % [off, other]] = most
+			p.free()
+			if q != null:
+				q.free()
+	gut.p("LINE %s" % [worst])
+	for k: String in worst:
+		assert_lt(int(worst[k]), Rule.SHAKES, "her place %s from you: %d times to and fro" % [k, worst[k]])
