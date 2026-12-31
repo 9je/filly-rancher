@@ -42,9 +42,9 @@ func _from(at: Vector3, to: Vector3) -> void:
 
 func _time(phase: int, day: int) -> void:
 	var w: Object = ranch.get("_world")
-	w.call("unpin") if w.has_method("unpin") else null
+	w.set("_pinned", false)
 	w.call("set_elapsed", 1200.0 * day + [30.0, 400.0, 700.0, 900.0][phase])
-	w.call("pin", phase, day)
+	w.call("pin", phase, 0)
 	for id: StringName in [&"home_knots", &"home_lamps", &"home_yard", &"home_pass", &"home_slumber", &"home_evening", &"pen_moments"]:
 		(ranch.call(id) as Node).call("tick", phase, day)
 
@@ -220,32 +220,37 @@ func _chores(mid: Vector3, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 		await _snap("eats %d" % i)
 
 
-## Each to bed her own way, with her own thing.
+## Each to her own place, her own way, with her own thing; seen from the yard, where their faces are.
 func _beds(mid: Vector3, _gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	for inst: PonyInstance in (pen.call("ponies") as Array).duplicate():
 		pen.call("remove_pony", inst.uid)
 	pen.set("capacity", 6)
-	for id: StringName in [&"applejack", &"fluttershy", &"octavia", &"vinylscratch", &"derpyhooves", &"twilight"]:
+	for id: StringName in [&"applejack", &"twilight", &"octavia", &"vinylscratch", &"derpyhooves", &"scootaloo"]:
 		var inst := PonyInstance.create(id)
 		(ranch.get("_game_state") as Object).call("add_pony", inst)
 		pen.call("add_pony", inst)
 	var l: Node3D = ranch.call("home_lamps")
 	_time(3, 5)
-	await _wait(8.0)
+	await _wait(6.0)
 	l.call("stirred", pen)
 	var hook: Vector3 = l.call("hook", pen)
 	player.global_position = hook * Vector3(1, 0, 1) + outw * 0.9 + Vector3(0, hook.y - 1.7, 0)
-	_from(mid + outw * 5.6 - side * 1.2 + Vector3(0, 4.4, 0), mid + Vector3(0, 0.5, 0))
+	_from(mid + outw * 7.4 + side * 0.8 + Vector3(0, 4.6, 0), mid + outw * 0.6 + Vector3(0, 0.2, 0))
 	await _wait(0.5)
+	await _snap("lamp up")
 	print("HOMEFILM offer '%s' used %s" % [l.call("offer", player.global_position), l.call("use")])
-	for i in 12:
-		await _wait(1.7)
+	player.global_position = mid + outw * 9.5 - side * 3.0 + Vector3(0, 0.2, 0)
+	for i in 7:
+		await _wait(1.3)
 		await _snap("to bed %d" % i)
-	for i in 4:
-		var p: Variant = pen.call("body_for", (pen.call("ponies") as Array)[[0, 1, 4, 5][i]].uid)
-		if is_instance_valid(p):
-			_from((p as Node3D).global_position + outw * 2.4 + side * 1.2 + Vector3(0, 1.9, 0), (p as Node3D).global_position + Vector3(0, 0.4, 0))
-			await _snap("close %d" % i)
+	await _wait(14.0)
+	await _snap("all in bed")
+	for s: Dictionary in (l.get("lamps") as Dictionary)[pen.get_instance_id()].sleepers:
+		var at := (s.p as Node3D).global_position
+		var ahead := outw if s.place < 4 else outw * 0.8
+		_from(at + ahead * 2.6 + side * 0.9 + Vector3(0, 1.5, 0), at + outw * 0.5 + Vector3(0, 0.3, 0))
+		await _wait(0.3)
+		await _snap("%s %s at %d thing %s" % [s.id, s.pose, s.place, is_instance_valid(s.get("has"))])
 
 
 ## Three of Twilight's parties: what you would see, played by a hand that knows how.
@@ -253,7 +258,7 @@ func _slumber(which: int, gate: Vector3, outw: Vector3, side: Vector3) -> void:
 	var g: Node3D = ranch.call("home_slumber")
 	(ranch.call("get_story") as Object).call("set_var", "slumber_n", which)
 	var w: Object = ranch.get("_world")
-	w.call("unpin")
+	w.set("_pinned", false)
 	w.set("evening_storm", 3)
 	w.call("set_elapsed", 1200.0 * 3 + 690.0)
 	await _wait(1.0)
