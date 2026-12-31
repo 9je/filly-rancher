@@ -768,6 +768,10 @@ func _pose() -> void:
 	var to := _copied.find_child("Skeleton3D", true, false) as Skeleton3D
 	if to == null or to.get_bone_count() != _bones_of.get_bone_count():
 		return
+	# (Where she is, too, a second time: now and then her body was moved on after _turned, and the glass was one frame behind.)
+	var her := _herself()
+	if her != null:
+		_over(_copied, her)
 	for i in to.get_bone_count():
 		to.set_bone_pose(i, _bones_of.get_bone_pose(i))
 	for m: MeshInstance3D in _bones_of.find_children("*", "MeshInstance3D", true, false):
@@ -799,6 +803,13 @@ func _wear(b: Node3D, clip: StringName, pos: float) -> void:
 		a.seek(pos)
 
 
+var _glass_z := 0.0
+
+
+func _over(b: Node3D, her: Node3D) -> void:
+	b.global_transform = Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0, 0, 2.0 * _glass_z)) * her.global_transform
+
+
 ## In the glass whose plane is x, doing what she does.
 func _turned(b: Node3D, plane: float) -> void:
 	var her := _herself()
@@ -809,7 +820,8 @@ func _turned(b: Node3D, plane: float) -> void:
 	_copied = b
 	b.visible = her.is_visible_in_tree()
 	var z := (caves.call("place", Vector3(plane, 0, 0)) as Vector3).z
-	b.global_transform = Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0, 0, 2.0 * z)) * her.global_transform
+	_glass_z = z
+	_over(b, her)
 	var under := player.global_position
 	under.z = 2.0 * z - under.z
 	_shade_under(b, under, PI - (player.get("visuals") as Node3D).global_rotation.y)

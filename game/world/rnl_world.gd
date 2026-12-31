@@ -325,9 +325,12 @@ func dressing_xf(r: Array, mesh: Mesh, key: String) -> Transform3D:
 ## NO CROWN WITHOUT A TRUNK (playtest 2026-12-24: tree tops hung in front of the hills). The ring of hills was laid over
 ## the map after its trees were planted, and 180 of them stood in it to the neck. Each stands on the hill it was in now
 ## (metres up), or, where that is too steep to stand on, is left out (null). Found by tools/world_scan/seats.py.
-##   props [[x, z, up]] by where the copy stands, ridge {node: {copy: up}} (valley_frame.gd)
+##   props [[x, z, up]] by where the copy stands, ridge {node: {copy: up}} (valley_frame.gd), walls [[x, z]] by the trunk.
+## The ridges' were all measured anew against the drawn hills on 2026-12-31 (scenes/test/ledge_probe.gd --fix).
 const SEATS := "res://world/data/valley_seats.json"
 var _seats := {}
+## Trunks on a bank so steep that they read as hanging on a wall of green: left out (scenes/test/ledge_probe.gd).
+var _walls: Array[Vector2] = []
 ## How many of `props` were found where they were said to be.
 var _found := {}
 
@@ -336,6 +339,8 @@ func _load_seats() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SEATS))
 	if not d is Dictionary or not RnlLayout.active:
 		return
+	for w: Array in d.get("walls", []):
+		_walls.append(Vector2(float(w[0]), float(w[1])))
 	for s: Array in d.props:
 		_seats[Vector2i(roundi(float(s[0]) * 10.0), roundi(float(s[1]) * 10.0))] = s
 
@@ -492,6 +497,9 @@ func _build_props() -> void:
 				if up != 0.0:
 					raw[2][3] = float(raw[2][3]) + float(up)
 					gx = to_godot(raw)
+				var foot := gx * _trunk_offset(mesh, key)
+				if _walls.any(func(w: Vector2) -> bool: return w.distance_to(Vector2(foot.x, foot.z)) < 0.3):
+					continue
 			# A long fence whose middle lies outside a clearing can still run across it: half
 			# buried by the pad it showed as white pickets poking out of the grass.
 			if key.to_lower().contains("fence") and _crosses_clearing(gx * _local_aabb(lo, hi)):
