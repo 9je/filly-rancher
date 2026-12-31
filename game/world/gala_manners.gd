@@ -175,9 +175,30 @@ class Cues extends Control:
 	const GOLD := Color("f6c64a")
 	var m: Node3D
 
+	func _ready() -> void:
+		add_to_group(&"hud_corners")
+
 	func _process(_delta: float) -> void:
 		if is_visible_in_tree():
 			queue_redraw()
+
+	## Where the signs go by: no words there (ui/bark.gd; an arrow stood in "Is this fun? It might be.", film of 2026-12-31).
+	func corner_rects() -> Array[Rect2]:
+		var out: Array[Rect2] = []
+		if m == null or not bool(m.get("on")) or not is_visible_in_tree():
+			return out
+		var u := size.y / 700.0
+		var way := Rect2(_over(m.call("you")), Vector2.ZERO)
+		if way.position.x < -900.0:
+			return out
+		for n: Dictionary in m.get("notes"):
+			for step: Array in n.path:
+				var p := _over(step[0]) if is_instance_valid(step[0]) else Vector2(-999, -999)
+				if p.x > -900.0:
+					way = way.expand(p)
+		way = way.grow(35.0 * u)
+		out.append(way.grow_side(SIDE_TOP, 46.0 * u))
+		return out
 
 	func _over(n: Node3D) -> Vector2:
 		var cam := get_viewport().get_camera_3d()
