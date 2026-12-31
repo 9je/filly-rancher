@@ -1052,12 +1052,11 @@ func _physics_process(delta: float) -> void:
 			if off.length() > 0.5 and desired.normalized().dot(-off.normalized()) > 0.7:
 				_wall_off = off.normalized()
 				_wall_for = ALONG_WALL
-		if touching != Vector3.ZERO:
+		if touching != Vector3.ZERO or is_on_wall():
 			_spot_was = Vector3.INF
 			_set_back = 0
-		elif not is_on_wall() and _on_the_spot(desired.normalized(), delta):
-			_wall_off = -desired.normalized()
-			_wall_for = 0.5
+		else:
+			_put_back(desired.normalized())
 		if _wall_for > 0.0:
 			_wall_for -= delta
 			# (On along it while it is still between: turned back into it five times a second, her head and heels went to and fro.)
@@ -3103,23 +3102,17 @@ func _step_on_round(out_of: Vector3, wished: float, delta: float) -> Vector3:
 	return step
 
 
-## SHE RUNS AND GETS NO NEARER, with nobody and no wall in the way (a lip in the ground at the lake: 41 times to and fro in a second and a
-## half, 1.4 m from her place). Put back three times against the way she goes, she stands. Merely no nearer for a quarter of a second: a step
-## aside, and again soon after, she stands.
-var _spot_best := INF
-var _spot_for := 0.0
-var _spot_goal := Vector3.INF
-var _spot_tick := -1000
-
-
+## SHE RUNS ON THE SPOT, with nobody and no wall in the way (a lip in the ground at the lake: three ticks on and set back 0.1 m, 41 times
+## to and fro in a second and a half, 1.4 m from her place). Put back three times against the way she goes, she stands.
 var _spot_was := Vector3.INF
 var _set_back := 0
 var _set_back_tick := -1000
 
 
-func _on_the_spot(way: Vector3, delta: float) -> bool:
+func _put_back(way: Vector3) -> void:
 	var now := Engine.get_physics_frames()
-	if _spot_was != Vector3.INF and (global_position - _spot_was).dot(way) < -0.03 and global_position.distance_to(_spot_was) < 0.5:
+	# (Her own way there: one who has run on past her place comes back by herself.)
+	if _spot_was != Vector3.INF and velocity.dot(way) > 0.3 and (global_position - _spot_was).dot(way) < -0.03 and global_position.distance_to(_spot_was) < 0.5:
 		_set_back = _set_back + 1 if now - _set_back_tick < 20 else 1
 		_set_back_tick = now
 	_spot_was = global_position
@@ -3127,22 +3120,6 @@ func _on_the_spot(way: Vector3, delta: float) -> bool:
 		_set_back = 0
 		_blocked = NO_WAY
 		velocity = Vector3(0, velocity.y, 0)
-		return false
-	var left := Vector2(_follow_goal.x - global_position.x, _follow_goal.z - global_position.z).length()
-	if _line_moves() or _wall_for > 0.0 or left > NAV_FROM or _spot_goal.distance_squared_to(_follow_goal) > 0.1 or left < _spot_best - 0.05:
-		_spot_best = left
-		_spot_goal = _follow_goal
-		_spot_for = 0.0
-	elif get_ground_speed() > 0.8:
-		_spot_for += delta
-	if _spot_for < 0.25:
-		return false
-	_spot_for = 0.0
-	_spot_best = INF
-	if now - _spot_tick < 180:
-		_blocked = NO_WAY
-	_spot_tick = now
-	return true
 
 
 ## So long she goes along a wall she has come up against (s).

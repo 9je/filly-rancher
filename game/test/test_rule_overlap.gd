@@ -27,6 +27,10 @@ func _farm() -> Node3D:
 	_w.set("ranch", f)
 	f.add_child(_w)
 	_w.set_process(false)
+	# (Its own rule only: the others ask things of a ranch that this farm is not.)
+	_w.rules.clear()
+	_w._wait.clear()
+	_w.add_rule((load("res://systems/watch/rule_overlap.gd") as GDScript).new())
 	return f
 
 

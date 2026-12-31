@@ -81,7 +81,8 @@ func test_the_line_keeps_the_pace_of_one_who_walks() -> void:
 		await get_tree().physics_frame
 	for r: Dictionary in rows:
 		assert_lt((r.p as Pony).get_ground_speed(), 0.05, "stands")
-		assert_lt(_flat((r.p as Pony).position, (r.him as Node3D).position - Vector3(r.back, 0, 0)), 1.2, "at her place")
+		var off := _flat((r.p as Pony).position, (r.him as Node3D).position - Vector3(r.back, 0, 0))
+		assert_lt(off, 1.2, "at her place, %.1f m/s, %.1f m back" % [r.pace, r.back])
 
 
 ## The same behind one who goes round in a circle 5 m across, and turns about on the spot: no surge, no standing, no running to and fro.

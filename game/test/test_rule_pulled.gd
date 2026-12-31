@@ -69,6 +69,10 @@ func before_each() -> void:
 	w = Watch.new()
 	w.set("ranch", f)
 	f.add_child(w)
+	# (Its own rule only: the others ask things of a ranch that this farm is not.)
+	w.rules.clear()
+	w._wait.clear()
+	w.add_rule((load("res://systems/watch/rule_pulled.gd") as GDScript).new())
 	w.set_process(false)
 
 
