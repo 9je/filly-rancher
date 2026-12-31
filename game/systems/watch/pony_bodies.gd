@@ -155,6 +155,9 @@ static func name_of(o: One) -> StringName:
 			o.id = &""
 		_:
 			o.id = StringName(o.body.get_meta(Visuals.WHOSE, &""))
+	# (The crowd's bodies: one of a kind, and no names.)
+	if String(o.id).begins_with("stock_"):
+		o.id = &""
 	return o.id
 
 

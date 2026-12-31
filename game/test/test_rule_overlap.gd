@@ -92,3 +92,23 @@ func test_drifters_may_look_alike() -> void:
 		var p := _pony(f, "octavia", Vector3(i * 5.0, 0, 0))
 		p.set_stock(PonyGenerator.generate(5).to_dict())
 	assert_eq(await _bad(), 0)
+
+
+## A TOWNSPONY PAINTED ON SOMEBODY'S BODY IS NOT THAT SOMEBODY, nor are two of the stock ponies one pony: most of the "two of X" lines.
+func test_a_painted_body_does_not_carry_its_donors_name() -> void:
+	var body := PonyVisuals.build(load("res://data/ponies/cheerilee.tres"))
+	add_child_autofree(body)
+	var o := Bodies.one(body)
+	assert_eq(Bodies.name_of(o), &"cheerilee", "herself, set down as she is")
+	var look := PonyLook.new()
+	look.donor = &"cheerilee"
+	PonyPaint.apply(body, look)
+	assert_eq(Bodies.name_of(o), &"", "painted, she is somepony else")
+	for id in ["octavia", "twilight", "kerfuffle"]:
+		var dir := "hidden" if id == "kerfuffle" else "ponies"
+		var one := PonyVisuals.build(load("res://data/%s/%s.tres" % [dir, id]))
+		add_child_autofree(one)
+		assert_eq(Bodies.name_of(Bodies.one(one)), StringName(id), "in her own look she is herself")
+	var stock := PonyVisuals.build(load("res://data/hidden/stock_bold.tres"))
+	add_child_autofree(stock)
+	assert_eq(Bodies.name_of(Bodies.one(stock)), &"", "one of the crowd")
