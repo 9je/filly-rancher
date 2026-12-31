@@ -2348,7 +2348,7 @@ var _look_best_n := -100
 ## (encounters.gd fits()). It was 34 m for a morning, 2026-12-31: play began with you up to 37 m from it.
 const LOOK_REACH := 16.0
 const SHORT_COSTS := 6.0
-const STEEP_COSTS := 4
+const STEEP_COSTS := 2
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 16.0]
 ## The middles to look at: the roomiest on the map of the valley, else rings round her.
 var _look_at: Array[Vector3] = []
