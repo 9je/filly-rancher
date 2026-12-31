@@ -400,3 +400,39 @@ func _flood(open: Dictionary, start: Vector2i) -> Dictionary:
 				out[c + d] = true
 				todo.append(c + d)
 	return out
+
+
+## A crate's pieces lie as long as a barrel's (asked 2026-12-31: in a film the crate had none; it had flown out of the picture).
+func _part_pieces() -> void:
+	await _be("earth")
+	var gone := {}
+	for i: int in [10, 11]:
+		await _fresh(i)
+		if not await _walk_up(i):
+			say(false, "pieces: no way up to %d" % i)
+			continue
+		var kind: StringName = b.get("SPOTS")[i][3]
+		var had: int = (b.get("had") as Array).size()
+		await _tap()
+		var t := 0
+		while (b.get("had") as Array).size() == had and t < 200:
+			await physics_frame
+			t += 1
+		var at: Vector3 = (b.get("had") as Array)[-1][2]
+		var many: int = (b.get("_bits") as Array).size()
+		print("PLAY      %s: burst %.1f m from where it stood, in %d pieces" % [kind, _spot(i).distance_to(Vector3(at.x, _spot(i).y, at.z)), many])
+		var frames := 0
+		while not (b.get("_bits") as Array).is_empty() and frames < 600:
+			await physics_frame
+			frames += 1
+			if frames in [60, 120, 150, 180, 240]:
+				var lying := 0
+				var far := 0.0
+				for x: Dictionary in b.get("_bits"):
+					var n: Node3D = x.n
+					if n.is_visible_in_tree() and absf(n.global_position.y - (b.call("g", n.global_position) as Vector3).y) < 0.12:
+						lying += 1
+					far = maxf(far, n.global_position.distance_to(at))
+				print("PLAY      %s: %.1f s after, %d pieces, %d on the ground, the farthest %.1f m off" % [kind, frames / 60.0, (b.get("_bits") as Array).size(), lying, far])
+		gone[kind] = frames / 60.0
+		say(many >= 14 and frames > 180, "%s: its last piece went after %.1f s" % [kind, frames / 60.0])
