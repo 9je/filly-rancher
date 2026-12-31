@@ -189,3 +189,18 @@ func test_in_a_wall_and_under_an_arch() -> void:
 			rule._stands(r.you, "the player")
 		assert_eq(r.lines.said.size(), 1 if solid is BoxShape3D else 0, str(solid))
 		b.free()
+
+
+## The end is told in two files (last_one, more_acres): one scene that goes on, no second one on its heels.
+func test_the_end_goes_on() -> void:
+	for row: Array in [["last_one:_after_you", 0], ["want_it:_begin", 1]]:
+		r.lines.said.clear()
+		Rule.told.clear()
+		await _look(0.3)
+		rule._end_by = row[0]
+		rule._since_end = 0.05
+		_play({"time": 0.6})
+		c.by = "more_acres:run"
+		await _look(0.3)
+		assert_eq(r.lines.said.filter(func(t: String) -> bool: return t.contains("on the heels")).size(), row[1], row[0])
+		await _look(1.5)
