@@ -35,7 +35,10 @@ func _sheet(pm: Object) -> String:
 			return "dream"
 	if pm == null or not bool(pm.call("is_open")):
 		return ""
-	return "%s %s %s" % [pm.call("page"), pm.get("_letter_id"), pm.call("settings_menu_open")]
+	# (In the settings it stops the waiting for a key, or shuts the box that asks: soak bot, 2026-12-31.)
+	var sets: Object = pm.call("settings_menu") if pm.has_method("settings_menu") else null
+	var asks := sets != null and sets.get("_modal") is CanvasItem and (sets.get("_modal") as CanvasItem).visible
+	return "%s %s %s %s %s" % [pm.call("page"), pm.get("_letter_id"), pm.call("settings_menu_open"), sets.get("_capturing") if sets != null else "", asks]
 
 
 func look(dt: float) -> void:
