@@ -378,7 +378,7 @@ func _paradox(g: Dictionary) -> void:
 	jolt(0.3)
 	_boom = 0.6
 	scene_cue(&"whoosh_by", -3.0)
-	BarkScript.pop(player, "AAAH! It's ME!")
+	BarkScript.game_line(player, "AAAH! It's ME!")
 	pony_act(&"startle")
 	if misses < 2:
 		say("Never bump into yourself!")
@@ -499,7 +499,7 @@ func demo(_delta: float, s: float) -> void:
 		2:
 			if s > 0.75:
 				_demo = 3
-				BarkScript.pop(future, "Whatever you do, DON'T--", 1.2)
+				BarkScript.game_line(future, "Whatever you do, DON'T--", 1.2)
 				var a := _anim_of(future)
 				if a != null and a.has_animation(&"rear"):
 					a.play(&"rear")
@@ -844,7 +844,7 @@ func _fireworks() -> void:
 		if player.has_method("face"):
 			var to := future.global_position - player.global_position
 			player.call("face", atan2(-to.x, -to.z))
-		BarkScript.pop(future, "DON'T-- oh. You did it.", 1.5)
+		BarkScript.game_line(future, "DON'T-- oh. You did it.", 1.5)
 	elif _demo == 23 and st_t > 3.7:
 		_demo = 24
 		_leave()

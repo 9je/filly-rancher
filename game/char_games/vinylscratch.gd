@@ -591,7 +591,7 @@ func step(delta: float, _dist: float) -> void:
 
 func _bark(text: String) -> void:
 	if tavi != null:
-		BarkScript.pop(tavi, text)
+		BarkScript.game_line(tavi, text)
 
 
 func _play_pads(delta: float) -> void:

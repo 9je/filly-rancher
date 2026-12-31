@@ -357,9 +357,9 @@ func _struck() -> void:
 		for k in 2:
 			tw.tween_method(func(x: float) -> void: cactus.global_position = from.lerp(at, (k + x) * 0.5) + Vector3(0, 0.6 * sin(x * PI), 0), 0.0, 1.0, 0.28)
 			tw.tween_callback(sound.bind(&"hoof_wood", at))
-		load("res://ui/bark.gd").pop(cactus, "...")
+		load("res://ui/bark.gd").game_line(cactus, "...")
 	else:
-		load("res://ui/bark.gd").pop(pony, "Whoooa! UP we go!")
+		load("res://ui/bark.gd").game_line(pony, "Whoooa! UP we go!")
 		show_mood(&"gasp", 2.5)
 
 
@@ -398,7 +398,7 @@ func _prickle() -> void:
 	jolt(0.22)
 	scene_cue(&"bonk", -4.0, 1.5)
 	scene_cue(&"pinkie_squeak", -6.0)
-	load("res://ui/bark.gd").pop(player, ["OW!", "OW! Again!", "OWWW!"][_calls % 3])
+	load("res://ui/bark.gd").game_line(player, ["OW!", "OW! Again!", "OWWW!"][_calls % 3])
 	burst(_seat_at(th) + Vector3(0, 0.4, 0) - dir * 0.6, Color(1.0, 0.95, 0.7), 10, 0.0)
 	var tw := plant.create_tween()
 	tw.tween_property(plant, "rotation:x", 0.0, 0.0)
@@ -680,7 +680,7 @@ func _down() -> void:
 			if not _hidden_him:
 				say("BINGO! One more! DOUBLE!")
 			else:
-				load("res://ui/bark.gd").pop(cactus, "(One more.)")
+				load("res://ui/bark.gd").game_line(cactus, "(One more.)")
 		elif _caught == 0:
 			fail()
 	elif not l.is_empty():

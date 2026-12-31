@@ -66,6 +66,43 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	return l
 
 
+## A LINE IN A PONY'S GAME is what you came for, not a word in passing ("The plug! Sit on it! Hard!" could hardly be read on a
+## small picture, 2026-12-31): its letters are never less than this much of the picture's height, however wide the lens.
+const LEAST := 0.037
+const GAME_LINE := &"game_line"
+
+
+static func game_line(over: Node3D, text: String, secs := 2.6, who: StringName = &"") -> Label3D:
+	var l := pop(over, text, secs, who)
+	if l != null:
+		l.set_meta(GAME_LINE, true)
+		l.outline_size = 32
+		_sized(l)
+		var tw := l.create_tween().set_loops()
+		tw.tween_interval(0.016)
+		tw.tween_callback(_sized.bind(l))
+	return l
+
+
+## (Again and again: the lens changes in the middle of a line.)
+static func _sized(l: Label3D) -> void:
+	if l.is_inside_tree():
+		size_for(l, l.get_viewport().get_camera_3d())
+
+
+static func size_for(l: Label3D, cam: Camera3D) -> void:
+	if cam != null:
+		l.pixel_size = maxf(0.00046, LEAST * 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / l.font_size)
+
+
+## The line over her head now, or null.
+static func line_over(over: Node3D) -> Label3D:
+	for c in over.get_children():
+		if c is Label3D and c.has_meta(&"bark") and (c as Label3D).visible and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
 static func _begin(l: Label3D, over: Node3D, text: String, secs: float, who: StringName) -> void:
 	if not is_instance_valid(over) or l.is_queued_for_deletion():
 		return

@@ -1879,7 +1879,7 @@ func say(text: String) -> void:
 	if phase == &"show" and line == "":
 		line = text
 	if pony != null and is_instance_valid(pony) and pony.is_inside_tree():
-		(load("res://ui/bark.gd")).pop(pony, text)
+		(load("res://ui/bark.gd")).game_line(pony, text)
 	elif say_fn.is_valid():
 		say_fn.call(text)
 

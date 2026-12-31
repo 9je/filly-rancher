@@ -565,7 +565,7 @@ func _twin_flies() -> void:
 		if _twin_flight != null:
 			_twin_flight.set("amount", 1.0)
 		scene_cue(&"fall_whistle", -5.0)
-		BarkScript.pop(twin_, "How do I STOP?!")
+		BarkScript.game_line(twin_, "How do I STOP?!")
 		return
 	var k := clampf(st_t / 1.25, 0.0, 1.0)
 	if not _in_ball:
@@ -677,7 +677,7 @@ func _falls(delta: float) -> void:
 		_hiss = 1
 		scene_cue(&"fall_whistle", -5.0, 1.0 + 0.12 * caught)
 		if misses == 0:
-			BarkScript.pop(faller, {&"pinkiepie": "Wheeeeeee!", &"rarity": "Not the MANE!", SHY: "Oh no oh no oh no", DUST: "Did you SEE that?!"}.get(who[caught], "Heeeeelp!"))
+			BarkScript.game_line(faller, {&"pinkiepie": "Wheeeeeee!", &"rarity": "Not the MANE!", SHY: "Oh no oh no oh no", DUST: "Did you SEE that?!"}.get(who[caught], "Heeeeelp!"))
 	if who[caught] == SHY and k > 0.86 and _under():
 		cue.queue_free()
 		cue = null
@@ -760,7 +760,7 @@ func _hovers(delta: float) -> void:
 	vel *= exp(-6.0 * delta)
 	if _said == 1 and st_t > 1.0:
 		_said = 2
-		BarkScript.pop(faller, "Oh. I can fly.")
+		BarkScript.game_line(faller, "Oh. I can fly.")
 		faller.express(&"coy")
 	if _said == 2 and st_t > 2.2:
 		_said = 3
