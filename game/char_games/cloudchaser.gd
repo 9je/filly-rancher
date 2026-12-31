@@ -888,6 +888,12 @@ func bot(want_win: bool) -> Dictionary:
 	if goal == Vector3.INF:
 		return {"to": Vector3.INF, "still": true, "eyes": ball.global_position}
 	if not _held:
+		# (Round behind it first, as anyone would: with the puff at its own back it took hold and let go for two minutes.)
+		var on := ((goal - at) * Vector3(1, 0, 1)).normalized()
+		var mine := ((me - at) * Vector3(1, 0, 1)).normalized()
+		if mine.dot(on) > -0.3:
+			var by := on.cross(Vector3.UP) * (1.0 if mine.dot(on.cross(Vector3.UP)) >= 0.0 else -1.0)
+			return {"to": at + (by if mine.dot(on) > 0.3 else (by - on).normalized()) * (r + 1.3), "eyes": ball.global_position}
 		return {"to": at, "eyes": ball.global_position}
 	# (It is the ball that has to be there, and that is before you: on the puff yourself, go on, and round.)
 	if flat(me, goal) < r + 0.9:
