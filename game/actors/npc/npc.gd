@@ -649,6 +649,8 @@ const LEAP_HEIGHT := 1.5
 ## Never faster over it than she runs (watch/rule_tumble.gd, 2026-12-31: a jump may be 14 m, and in LEAP_SECONDS that was
 ## 25 m/s, in plain view: "a teleporting mess").
 const LEAP_SPEED := 11.0
+const LEAP_BY := 4.5
+const LEAP_SPEED_BY := 5.2
 var _leap_secs := LEAP_SECONDS
 var _leap_t := -1.0
 var _leap_from := Vector3.ZERO
@@ -848,7 +850,9 @@ func _start_leap(to: Vector3) -> void:
 	_leap_from = global_position
 	_leap_at = to + Vector3(0, 0.05, 0)
 	_leap_t = 0.0
-	_leap_secs = maxf(LEAP_SECONDS, _flat(_leap_at - _leap_from).length() / LEAP_SPEED)
+	# (Where it ends beside whoever she follows, at an easy lope: a hop of 3.4 m came down by him at 6 m/s.)
+	var by_him := follow_target != null and is_instance_valid(follow_target) and _flat(_leap_at - follow_target.global_position).length() < LEAP_BY
+	_leap_secs = maxf(LEAP_SECONDS, _flat(_leap_at - _leap_from).length() / (LEAP_SPEED_BY if by_him else LEAP_SPEED))
 	if _anim != null and _anim.has_animation(&"jump"):
 		_anim.play(&"jump", 0.08)
 

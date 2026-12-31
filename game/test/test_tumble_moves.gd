@@ -35,6 +35,25 @@ func test_a_long_jump_takes_longer() -> void:
 	assert_lt(most, FollowScript.TOP, "no faster than she runs")
 
 
+func test_a_hop_that_ends_by_him_is_an_easy_one() -> void:
+	var him := Node3D.new()
+	add_child_autofree(him)
+	him.position = Vector3(6, 0, 0)
+	var n: CharacterBody3D = NpcScript.new()
+	add_child_autofree(n)
+	n.set_physics_process(false)
+	n.set_mode_follow(him)
+	n.call("_start_leap", Vector3(3.4, 0, 0))
+	var was := n.global_position
+	var most := 0.0
+	for i in 200:
+		if not bool(n.call("_leaping", 1.0 / 60.0)):
+			break
+		most = maxf(most, Vector2(n.global_position.x - was.x, n.global_position.z - was.z).length() * 60.0)
+		was = n.global_position
+	assert_between(most, 3.0, 5.6)
+
+
 func test_she_gives_way_at_e_with_news_too() -> void:
 	var world := Node3D.new()
 	add_child_autofree(world)
