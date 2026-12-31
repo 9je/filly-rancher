@@ -4,6 +4,7 @@ extends GutTest
 
 const Reg := preload("res://char_games/registry.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
+const Traits := preload("res://systems/pony_traits.gd")
 const NOT_GAMES: Array[String] = ["char_game", "registry", "tumble_helper", "kerfuffle"]
 const MOST_WORDS := 6
 const MOST_LETTERS := 34
@@ -89,6 +90,7 @@ func test_every_line_there_is_fits() -> void:
 
 ## Set up in an empty meadow, shown, and then your turn with nobody doing anything.
 func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
+	var was_night: bool = Traits.night
 	for id in _ids():
 		var world: Node3D = add_child_autofree(Meadow.new())
 		var body := StaticBody3D.new()
@@ -112,6 +114,7 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 		g.set(&"player", you)
 		g.set(&"world", world)
 		world.add_child(g)
+		Traits.night = id == "twilight"  # (Her stars are out at night only.)
 		g.call("begin")
 		var was := ""
 		var held := 0.0
@@ -121,7 +124,10 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 		for i in 60 * 24:
 			if i % 6 == 0:
 				await get_tree().physics_frame
-			g.call("_process_game", dt, Vector2(pony.global_position.x, pony.global_position.z - you.global_position.z).length())
+			var off := (pony.global_position - you.global_position) * Vector3(1, 0, 1)
+			if off.length() > 6.5 and g.get(&"phase") == &"show":
+				you.global_position += off.normalized() * 0.1  # (Over to her: her show waits for you.)
+			g.call("_process_game", dt, off.length())
 			var line := String(g.call("task"))
 			if line == "":
 				assert_ne(line, "", "%s says nothing in its %s" % [id, g.get(&"phase")])
@@ -139,9 +145,10 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 				in_play += dt
 				if in_play > 8.0:
 					break
-		assert_gt(in_play, 0.0, id + " never got to your turn")
+		assert_gt(in_play, 0.0, "%s never got to your turn (%s, %s s)" % [id, g.get(&"phase"), g.get(&"t")])
 		assert_lte(short, 0, "%s changes its mind: last \"%s\"" % [id, was])
 		world.free()
+	Traits.night = was_night
 
 
 ## The parts a game has, by the names it gives them: each set by hand, and it still says something that fits.
