@@ -33,7 +33,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 - "ranch:_tour_beat begins while a pony's game is on": the tour waits (`_tour_tick`). Test on the source only.
 - No faults: Tumble on the tour and Trixie in her cabinet are heard and not seen on purpose (`told_over` in the shot).
 - Left as it is: "no room for her game near her" (235 in 25 h, 98 of them right at the start): she has no game there and is moved at the next part of the day (`spawner.gd` `_cramped`).
-- Still to look at: "every pony spawned" failed at 6 boots.
+- No fault: "every pony spawned" at 7 boots of late saves. The check counts those you keep now.
 
 **Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
 

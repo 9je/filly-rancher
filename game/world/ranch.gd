@@ -10522,8 +10522,9 @@ func _report(pony_count: int, prop_count: int) -> void:
 				pony.state_name(pony.state)])
 	# Without the Drifters a zone may hold fewer characters than its markers have room for at
 	# this hour (her phases); what matters is that the valley is not empty.
+	# (Late in a save those you keep are not out there: 5 to 7 are left, and that is right. The soak bots, 2026-12-31.)
 	_set_check(checks, "every pony spawned", ponies.size() == expected_ponies
-		or (not spawner.DRIFTERS and ponies.size() >= 8 and ponies.size() <= expected_ponies))
+		or (not spawner.DRIFTERS and ponies.size() >= maxi(3, 8 - _owned_named_ids().size()) and ponies.size() <= expected_ponies))
 	print("RANCH crowd named=%d stock=%d budget=%d" % [
 		spawner.named_standing(), spawner.stock_standing(), spawner.WORLD_PONY_BUDGET])
 	_set_check(checks, "the world stays inside its pony budget",
