@@ -136,6 +136,13 @@ func test_she_speaks_and_is_not_there() -> void:
 	assert_string_contains(r.lines.said[0], "pinkiepie speaks")
 
 
+func test_she_is_heard_and_not_seen_on_purpose() -> void:
+	await _look(0.2)
+	_play({"caption": "Hi!", "speaker": &"pinkiepie", "told_over": true}, 1.6)
+	await _look(1.6)
+	assert_eq(r.lines.said, [] as Array[String])
+
+
 func test_somepony_without_a_body() -> void:
 	var a := _her()
 	await _look(0.2)
@@ -189,3 +196,32 @@ func test_in_a_wall_and_under_an_arch() -> void:
 			rule._stands(r.you, "the player")
 		assert_eq(r.lines.said.size(), 1 if solid is BoxShape3D else 0, str(solid))
 		b.free()
+
+
+## The end is told in two files (last_one, more_acres): one scene that goes on, no second one on its heels.
+func test_the_end_goes_on() -> void:
+	for row: Array in [["last_one:_after_you", 0], ["want_it:_begin", 1]]:
+		r.lines.said.clear()
+		Rule.told.clear()
+		await _look(0.3)
+		rule._end_by = row[0]
+		rule._since_end = 0.05
+		_play({"time": 0.6})
+		c.by = "more_acres:run"
+		await _look(0.3)
+		assert_eq(r.lines.said.filter(func(t: String) -> bool: return t.contains("on the heels")).size(), row[1], row[0])
+		await _look(1.5)
+
+
+## Made, she is met by the Mayor at once: the screen has only just gone.
+func test_the_mayor_comes_as_the_screen_goes() -> void:
+	for row: Array in [["mayor_intro:run", 0], ["want_it:_begin", 1]]:
+		r.lines.said.clear()
+		Rule.told.clear()
+		await _look(0.3)
+		rule._was["menu"] = "CreationScreen"
+		_play({"time": 0.3})
+		c.by = row[0]
+		await _look(0.1)
+		assert_eq(r.lines.said.filter(func(t: String) -> bool: return t.contains("begins over")).size(), row[1], row[0])
+		await _look(1.5)

@@ -69,6 +69,9 @@ func _play(late: float, run := 5.2, heed := true, tier := 0, limit := 120.0) -> 
 	# (home: when the last bunny was in. What comes after that is the same length for everyone.)
 	var out := {"won": g.won, "secs": secs, "misses": g.misses, "home": home if home > 0.0 else secs}
 	gut.p("late %.1f run %.1f heed %s tier %d: %s" % [late, run, heed, tier, str(out)])
+	# (Away with it: the next one's ground is looked over for what stands on it, and this one's rocks sent it 8 m off.)
+	for n: Node3D in [g, her, you]:
+		n.free()
 	return out
 
 

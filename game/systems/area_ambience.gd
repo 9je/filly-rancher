@@ -207,8 +207,8 @@ func _player_xz() -> Vector2:
 		return Vector2.INF
 	var world: Variant = scene.get(&"rnl_world")
 	var player: Variant = scene.get(&"player")
-	if not (world is Node3D) or not (player is Node3D) or not is_instance_valid(world) \
-			or not is_instance_valid(player):
+	if not is_instance_valid(world) or not is_instance_valid(player) or not (world is Node3D) \
+			or not (player is Node3D):
 		return Vector2.INF
 	if _tagged_world != world:
 		_tagged_world = world

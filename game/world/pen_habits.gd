@@ -10,6 +10,7 @@ extends Node3D
 ## (Each looked up on mlp.fandom.com, 2026-12-27.)
 
 const GameProps := preload("res://world/game_props.gd")
+const StandsScript := preload("res://systems/stands_at.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const Critters := preload("res://encounters/critters.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
@@ -243,9 +244,9 @@ func _settle(h: Dictionary) -> void:
 	var vis := p.get(&"visuals") as Node3D
 	h.vis = vis
 	if vis != null:
-		h.rest = vis.position.y
+		h.rest = StandsScript.rest(vis)
 		if float(row[5]) > 0.0:
-			vis.create_tween().tween_property(vis, "position:y", float(h.rest) + float(row[5]), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			StandsScript.stand(vis, float(row[5]), 0.35)
 	if row[0] != &"":
 		var prop := GameProps.make(row[0])
 		root.add_child(prop)
@@ -458,7 +459,7 @@ func _end(h: Dictionary) -> void:
 	if h.get("cello") != null and is_instance_valid(h.cello):
 		h.cello.queue_free()
 	if h.get("vis") != null and is_instance_valid(h.vis) and float(OF[h.id][5]) > 0.0:
-		(h.vis as Node3D).create_tween().tween_property(h.vis, "position:y", float(h.rest), 0.25).set_trans(Tween.TRANS_QUAD)
+		StandsScript.stand(h.vis, 0.0, 0.25)
 	if h.get("root") != null and is_instance_valid(h.root):
 		var root: Node3D = h.root
 		var tw := root.create_tween()

@@ -12,7 +12,6 @@ const TIMERS := {
 	"ui/update_card.gd": 2, "world/stamp_baker.gd": 2,
 	# KNOWN, each with whoever has the file (2026-12-31): to be set right there.
 	"world/barrels.gd": 1, "world/smash.gd": 1, "world/pen.gd": 1, "world/tumble_tag.gd": 1,
-	"char_games/tumble_helper.gd": 1,
 	# Three that must run on: your eyes opening behind the new day's card, the counter that closes itself, the camera's wait for the toasts.
 	"world/ranch.gd": 3,
 }

@@ -21,6 +21,8 @@ const SEAT := 0.78
 ## The swing's own pull (rad/s2 for each radian): three seconds there and back.
 const W2 := 4.6
 const MAX_A := 1.12
+## High enough to reach a square: from here on the line is about the jump.
+const HIGH := 0.7
 const MOON := Color(1.0, 0.93, 0.55)
 const GOLD := Color(1.0, 0.84, 0.35)
 
@@ -511,6 +513,10 @@ func _leap() -> Vector2:
 
 # --- show -----------------------------------------------------------------------------
 
+func her_place() -> Vector3:
+	return on_ground(c) if _built else Vector3.INF
+
+
 func demo_focus() -> Vector3:
 	return c + dir * 2.0 + Vector3(0, 2.7, 0) if _built else Vector3.INF
 
@@ -835,8 +841,10 @@ func count() -> String:
 func task() -> String:
 	if surge >= 0.0 or _end >= 0.0:
 		return "Hold on tight"
+	if phase == &"play" and riding and _amp() < HIGH:
+		return "Hold W: swing higher"
 	if phase == &"play" and (riding or flying):
-		return "Swing high, jump: stamp a row"
+		return "SPACE in front: stamp 3 squares"
 	return "Climb on the moon swing"
 
 

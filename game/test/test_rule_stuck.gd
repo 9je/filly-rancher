@@ -91,3 +91,78 @@ func test_a_talk_that_waits_for_her_and_one_that_goes_on() -> void:
 		_mash(t)
 		r.people.runner.text = "line %d" % int(t / 4.0))
 	assert_eq(r.lines.said, [] as Array[String])
+
+
+## Twilight's slumber party holds her in the pen, a picture for every beat, and goes on without her too (day 4, 2026-12-31). The same with
+## nothing going on is stuck, whoever's lens it is.
+func test_held_in_a_story_with_a_lens_of_its_own() -> void:
+	var lens: Camera3D = add_child_autofree(Camera3D.new())
+	lens.make_current()
+	r.you.carried = Vector3(0, 0, 0)
+	r.watch(Rule.new(), 60.0, func(t: float) -> void:
+		_push(t)
+		lens.position.x = floorf(t / 10.0))
+	assert_eq(r.lines.said, [] as Array[String])
+	r.watch(Rule.new(), 22.0, _push)
+	assert_eq(r.lines.said, ["nothing goes on: she is held"] as Array[String])
+
+
+class Paddock extends Node3D:
+	func gate_point() -> Vector3:
+		return global_position + Vector3(3.9, 0, 0)
+
+
+class Slot extends RefCounted:
+	var pen: Node3D
+	func get_built() -> Node3D:
+		return pen
+
+
+## A way somewhere begins outside the gate she walks out by: the mesh has a pen as an island.
+func test_a_way_out_of_a_pen_begins_at_its_gate() -> void:
+	var slot := Slot.new()
+	slot.pen = add_child_autofree(Paddock.new())
+	slot.pen.position = Vector3(20, 0, 0)
+	assert_eq(Rule.starts_from(Vector3(21, 0, 1), [slot]), Vector3(26.4, 0, 0))
+	assert_eq(Rule.starts_from(Vector3(30, 0, 1), [slot]), Vector3(30, 0, 1))
+	slot.pen = null
+	assert_eq(Rule.starts_from(Vector3(21, 0, 1), [slot]), Vector3(21, 0, 1))
+
+
+## Gladmane goes to and fro and brags for as long as she holds the button; lens and she stand still (Las Pegasus, 2026-12-31).
+func test_held_while_somepony_goes_about() -> void:
+	r.you.set_physics_process(false)
+	var him: Node3D = add_child_autofree(Node3D.new())
+	him.add_to_group(StageActor.CAST)
+	r.watch(Rule.new(), 60.0, func(t: float) -> void: him.position.x = 1.9 * sin(t * 0.6))
+	assert_eq(r.lines.said, [] as Array[String])
+	him.position.x = 300.0
+	r.watch(Rule.new(), 22.0, func(t: float) -> void: him.position.x = 300.0 + t)
+	assert_eq(r.lines.said, ["nothing goes on: she is held"] as Array[String], "far off is not here")
+
+
+## The soak's bots ran against one tree for 8 s with five ways open beside it (-50.8, 23.0): that is no trap. Between walls it is.
+func test_against_a_tree_and_between_walls() -> void:
+	r.watch(Rule.new(), 12.0, _push)
+	assert_eq(r.lines.said, [] as Array[String], "every way is open: she may yet take one")
+	if r.you.get_child_count() == 0 or r.you.find_children("*", "CollisionShape3D", true, false).is_empty():
+		var c := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.42
+		cap.height = 1.3
+		c.shape = cap
+		c.position.y = 0.65
+		r.you.add_child(c)
+	for i in 4:
+		var b := StaticBody3D.new()
+		b.collision_layer = r.you.collision_mask
+		var c := CollisionShape3D.new()
+		c.shape = BoxShape3D.new()
+		(c.shape as BoxShape3D).size = Vector3(3, 6, 0.2)
+		b.add_child(c)
+		r.add_child(b)
+		b.rotation.y = TAU * i / 4
+		b.global_position = r.you.global_position + Vector3(sin(TAU * i / 4), 0, cos(TAU * i / 4)) * 0.7
+	await wait_physics_frames(3)
+	r.watch(Rule.new(), 10.0, _push)
+	assert_eq(r.lines.said, ["she pushes every way and can not go"] as Array[String])

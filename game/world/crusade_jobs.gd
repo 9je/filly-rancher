@@ -25,7 +25,7 @@ const SND := "res://assets/audio/scenes/"
 ## thing of one is standing on that morning. In this order, so that no two mornings are in one part of the valley.
 const ORDER: Array[String] = ["pigs", "taffy", "cannon", "table", "zip", "mind", "divers", "glider", "float"]
 const PLACES := {
-	"pigs": {"spots": [[Vector2(-79.0, 20.0), 4.71], [Vector2(-69.0, 21.0), 0.79]], "props": ["aj_pig", "aj_pail", "ap_trough", "cmc_splat", "ribbon_bow"],
+	"pigs": {"spots": [[Vector2(-69.0, 21.0), 0.79]], "props": ["aj_pig", "aj_pail", "ap_trough", "cmc_splat", "ribbon_bow"],
 		"sounds": ["improve/splash.wav", "swarm/munch.wav", "strays/groan.wav", "improve/horn.wav"]},
 	"taffy": {"spots": [[Vector2(-8.0, -33.0), 1.57], [Vector2(-38.0, -44.0), 4.71]], "props": ["cmc_puller", "cmc_taffy", "cmc_splat"],
 		"sounds": ["spike/tug.wav", "spike/creak.wav", "rainbow/boing.wav", "zero/splat.wav"]},
@@ -1326,7 +1326,7 @@ class Mind extends Job:
 	func _init() -> void:
 		title = "MIND READERS"
 		pitch = "Think what's on the card. LOUD."
-		desk = Vector2(-3.9, -2.8)
+		desk = Vector2(-4.9, -2.8)
 
 	func door() -> Vector3:
 		return at(0, 0.4)

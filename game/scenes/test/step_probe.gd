@@ -41,8 +41,8 @@ func _run() -> void:
 	# The game's own steps, as auto_quality.gd takes them, before the parts by themselves.
 	var own: Settings = ranch.get("_settings")
 	print("STEP_AUTO ", own.quality_auto, " quality ", own.quality)
-	while own.quality > 0:
-		await _try("AUTO to %s" % Settings.QUALITY_NAMES[own.quality - 1], func() -> void:
+	while own.quality > Settings.Quality.LOWEST:
+		await _try("AUTO to %s" % Settings.quality_name(own.quality - 1), func() -> void:
 			own.quality -= 1
 			own.apply_graphics(vp, false))
 	await _try("lod threshold 2", func() -> void: vp.mesh_lod_threshold = 2.0)

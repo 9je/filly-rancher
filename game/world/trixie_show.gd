@@ -243,6 +243,7 @@ func _sitter(i: int) -> void:
 	s.name = "Seat%d" % i
 	s.add_child(body)
 	_set.add_child(s)
+	preload("res://actors/pony/takes_room.gd").on(s)
 	PonyPaint.apply(body, look)
 	s.global_position = _p(ROWS[i])
 	var d: Vector3 = cab.call("stage_at") - s.global_position
@@ -832,7 +833,7 @@ func _goes_in() -> void:
 					_later(0.8, func() -> void: _speak("only", "It's only a hat."))},
 		])
 	await _film(shots)
-	for x: Node3D in [apple, bitten, hoof, hoof_b]:
+	for x: Variant in [apple, bitten, hoof, hoof_b]:
 		if is_instance_valid(x):
 			x.queue_free()
 	her.clip(&"idle")

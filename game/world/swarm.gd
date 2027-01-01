@@ -12,7 +12,6 @@ extends Node3D
 ##
 ## State is in the story: flags swarm_met, swarm_done.
 
-const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Parasprites := preload("res://world/parasprites.gd")
@@ -306,7 +305,7 @@ func _on_her_way(delta: float) -> void:
 		at.y = float(ground_fn.call(at.x, at.z))
 		her.global_position = at
 		her.face(at + _head * 10.0)
-	her.clip(Steps.of(her).pick(_pace, delta, [[0.6, &"trot"], [4.0, &"gallop"]]))
+	her.clip(&"gallop" if _pace > 4.0 else &"trot" if _pace > 0.6 else &"idle")
 	crowd.call("march", at, beat())
 	# Put away, and laid out anew by the clock's next word, when nopony is looking.
 	var lens := get_viewport().get_camera_3d()

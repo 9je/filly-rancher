@@ -66,12 +66,14 @@ func _process_game(delta: float, dist: float) -> void:
 	super(delta, dist)
 
 
+func her_place() -> Vector3:
+	return route[0] if _built else Vector3.INF
+
+
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var o := arena(arena_size())
-	if flat(o, pony.global_position) > 0.5:
-		pony.global_position = o
 	var to_p := player.global_position - o
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)

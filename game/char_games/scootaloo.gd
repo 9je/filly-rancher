@@ -99,6 +99,10 @@ func _process_game(delta: float, dist: float) -> void:
 	super(delta, dist)
 
 
+func her_place() -> Vector3:
+	return start if _set else Vector3.INF
+
+
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 4.6

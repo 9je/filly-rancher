@@ -400,7 +400,6 @@ func _spot() -> Vector3:
 ## The first time you walk in.
 func _meet() -> void:
 	state = BUSY
-	_story().call("set_flag", "sick_met")
 	var cin := Cinematic.shared(get_tree())
 	var p := player.global_position
 	await cin.play([
@@ -414,6 +413,7 @@ func _meet() -> void:
 				her.express(&"shy", 0.3)
 				_later(0.5, func() -> void: her.speak("%s/sick_followed" % HER, "They followed me home.", cin))},
 	], {"freeze": [player], "host": ranch})
+	_story().call("set_flag", "sick_met")
 	player.global_position = p
 	her.express(&"happy", 0.2)
 	if n == 0:

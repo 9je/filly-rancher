@@ -32,12 +32,23 @@ nodes = Array[Dictionary]([{
 }, {
 "text": "No home?",
 "next": "home"
+}, {
+"text": "You hide badly.",
+"next": "badly"
 }]
 }, {
 "id": "home",
 "text": "The meadow. The others forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!",
 "who": "tumble",
 "mood": "neutral",
+"flag": "tumble_joined",
+"event": "tumble_join"
+}, {
+"id": "badly",
+"text": "You walked past me twice! I waved! I'm Tumble. I'm coming. You need help!",
+"who": "tumble",
+"mood": "happy",
+"anim": "hop",
 "flag": "tumble_joined",
 "event": "tumble_join"
 }, {

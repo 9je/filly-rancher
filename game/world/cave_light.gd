@@ -170,6 +170,9 @@ func in_the_way(x: float, z: float) -> bool:
 	for s in SLEEPERS:
 		if Vector2(s.x, s.y).distance_to(p) < 1.4:
 			return true
+	# The hole with somepony in it, and the floor before it (world/caves_eyes.gd).
+	if Vector2(-5.8, 43.1).distance_to(p) < 4.8:
+		return true
 	return absf(z - 47.0) < 4.0 and absf(x) < 6.0 or absf(x) < 2.0 and z > 96.0 and z < 103.0
 
 

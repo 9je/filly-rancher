@@ -2,14 +2,19 @@
 """Blocks the code that kills only the SHIPPED game: using a node after something else freed it.
 
 A release build of Godot 4.7.2 has no freed-object checks: a method call, a property read or an `as`
-cast on a freed object reads dead memory, where the editor build prints an error and goes on. (`== null`,
-`!= null`, `is`, is_instance_valid() and a typed assignment ARE safe on one, in both builds.)
+cast on a freed object reads dead memory, where the editor build prints an error and goes on, and `is` on one
+never comes back: the game hangs. So does it die of a freed object put into a typed array, looked for in one, or
+returned from a function with a typed return. (`== null`, `!= null`, is_instance_valid() and a typed assignment ARE
+safe on one, in both builds. Measured on the release template, 2027-01-01.)
 It took the game down on 2026-12-07 (a cast) and 2026-12-24 (ranch.kept_stories after the welcome).
 
   late-check   `x = something as Node3D` and only then is_instance_valid(x): the cast already read it.
                Write  Alive.or_null(something) as Node3D
   loop         a stored list or table of nodes walked, and its entries used, with no is_instance_valid().
                Lists whose nodes nobody else can free are named in tools/freed_check_allow.txt.
+  is-first     `x is T and is_instance_valid(x)`: asked what it is before whether it is.
+  late-loop    `for n: T in [a, b]:` with the is_instance_valid(n) inside: a list written out there is made an
+               Array[T] first, and that reads each one. Write  for n: Variant in [a, b]:
 
 usage: freed_check.py [file.gd ...]     (no files: the whole game). Exit 1 if anything is found.
 It does not see: a single stored node used unguarded, or one used after an `await`.
@@ -20,7 +25,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # Engine and game node classes: what a list may hold that can be freed under it.
 NODE = re.compile(r"(Node|Node3D|Npc|Pony|StageActor|VisitSet|Building|Pen|RegionFence|CollectorPatrol|Control|Button|"
     r"CanvasItem|CharacterBody3D|\w*Light3D|\w*Body3D|Area3D|\w*Player(2D|3D)?|\w*Particles3D|\w*Instance3D|Label3?D?|"
-    r"Sprite3D|TextureRect|CollisionShape3D|Camera3D)$")
+    r"Sprite3D|TextureRect|CollisionShape3D|Camera3D|PonyActing)$")
 SAFE = r"(?:is_instance_valid\(%s\b|Alive\.or_null\(%s\b)"
 
 
@@ -55,6 +60,21 @@ def check(path, rel, allow, used):
             if re.search(r"is_instance_valid\(%s\)" % v, x):
                 found.append((i + 1, "late-check", "%s is cast before it is checked" % v))
                 break
+    for i, l in enumerate(code):
+        for m in re.finditer(r"(?<![\w.])(\w+(?:\.\w+|\[[^\[\]]+\])*) is (?:not )?[A-Z]\w*", l):
+            x = re.escape(m[1])
+            at = re.search(r"is_instance_valid\(%s\)" % x, l)
+            if at and at.start() > m.start() and not re.search(r"(?<!\w)%s (?:!=|==) null" % x, l[:m.start()]):
+                found.append((i + 1, "is-first", "%s is asked what it is before whether it is there" % m[1]))
+        m = re.match(r"^(\t*)for (\w+): *(\w+) in \[.*\]:\s*(.*)$", l)
+        if m and NODE.match(m[3]) and not re.search(r"\] *\+|\+ *\[", l):
+            body = [m[4]]
+            for x in code[i + 1:]:
+                if x.strip() and len(x) - len(x.lstrip("\t")) <= len(m[1]):
+                    break
+                body.append(x)
+            if re.search(r"is_instance_valid\(%s\)" % m[2], "\n".join(body)):
+                found.append((i + 1, "late-loop", "the list is read as %s before %s is checked" % (m[3], m[2])))
     # loops
     members = {}
     for l in code:

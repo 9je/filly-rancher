@@ -264,9 +264,9 @@ func _flop(derpy: Node3D, land: Vector3, facing: Vector3) -> void:
 	puff.emitting = true
 	get_tree().create_timer(1.6, false).timeout.connect(puff.queue_free)
 	# A second, smaller bounce as she settles, for the joke.
-	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
+	derpy.create_tween().tween_callback(func() -> void:
 		if is_instance_valid(derpy):
-			RumpBounce.kick_on(derpy, 1.0))
+			RumpBounce.kick_on(derpy, 1.0)).set_delay(0.7)
 
 
 func _fly_off(derpy: Node3D, land: Vector3, fwd: Vector3) -> void:
@@ -345,8 +345,6 @@ func sonic_rainboom() -> void:
 		await _rainboom_overhead(player)
 		_busy = false
 		return
-	if story != null:
-		story.call("set_flag", "sky_rainboom")
 	# A CUTAWAY TO THE MEADOW, NOT A LENS AT HER SHOULDER (two render checks: from wherever she
 	# stood, a cottage wall or an awning filled the frame; their trims have no collision, so no
 	# sightline test can see them). The lens cuts to the open slope south of the plaza, looking
@@ -377,6 +375,8 @@ func sonic_rainboom() -> void:
 			"look_to": b, "time": 2.4, "caption": "A Sonic Rainboom!"},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": _ranch()})
+	if story != null:
+		story.call("set_flag", "sky_rainboom")
 	_wind_up(dash, trail)
 	_busy = false
 

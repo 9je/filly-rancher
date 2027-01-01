@@ -67,6 +67,10 @@ func _ids() -> Array[StringName]:
 
 
 func _run() -> void:
+	# (With nobody at the keys the ranch makes no townsfolk, and so no Tumble: --tumble=1 stopped on its first line, and
+	# what it was to show was never seen. 2026-12-31.)
+	if args.has("tumble"):
+		(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
@@ -203,6 +207,9 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		print("HUMAN_TUMBLE with you %s" % ranch.call("tumble_with_you"))
 		if she != null:
 			she.global_position = from + Vector3(1.2, 0.2, 0.6)
+			for r: RefCounted in ranch.get_node("Watch").get("rules") if ranch.has_node("Watch") else []:
+				if String(r.call("called")) == "tumble":
+					r.set("_was", Vector3.INF)
 			she.call("set_mode_follow", player)
 	var turn := String(args.get("turn", ""))
 	if turn != "":

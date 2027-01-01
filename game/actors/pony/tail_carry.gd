@@ -35,11 +35,28 @@ var _chain: Array = []
 var _fwd := Vector3.FORWARD
 var _up := Vector3.UP
 var _bound_to: Skeleton3D
+## `carry` as drawn, and the clip she runs on. The owner sets carry and phase on her tick, sixty times a second; her body and her hair are
+## drawn on every frame, and at 144 a second one frame in six moved the tail three times as far as the rest ("it like stutters between
+## frames", playtests 2026-11-05 to 12-24). So the phase is read off the clip as it is drawn, and carry eases to what was set.
+var _carry := 0.0
+var _clip: AnimationPlayer
+const EASE := 14.0
+var _ran := ""
+var _shift := 0.0
+var _shown := 0.0
+## Your own tail only: who moves a tail by hand (world/twitchy_tail.gd, three twitches in 0.36 s) has it as it is set, springs and all.
+var goes_with_clip := false
+## Bone -> how it was laid before the springs (Leash).
+var laid := {}
 
 
 func _bind(sk: Skeleton3D) -> void:
 	_bound_to = sk
 	_chain = tail_chain(sk)
+	var up: Node = sk
+	while up != null and not goes_with_clip:
+		goes_with_clip = up.has_method(&"carry_to")
+		up = up.get_parent()
 	# Up in skeleton space (an imported armature may carry its own rotation).
 	if sk.is_inside_tree():
 		_up = (sk.global_transform.basis.inverse() * Vector3.UP).normalized()
@@ -96,19 +113,37 @@ static func turn_for(depth: int, carry_amount: float, stride_phase: float, side:
 	return Quaternion(up, yaw) * Quaternion(side, pitch)
 
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
 	if sk != _bound_to:
 		_bind(sk)
-	if _chain.is_empty() or carry <= 0.001:
+	if _chain.is_empty():
 		return
+	_carry = lerpf(_carry, carry, 1.0 - exp(-EASE * delta)) if goes_with_clip else carry
+	if _carry > 0.001:
+		_lay(sk, delta)
+	for item: Array in _chain:
+		laid[item[0]] = sk.get_bone_pose_rotation(item[0])
+
+
+func _lay(sk: Skeleton3D, delta: float) -> void:
+	var stride := phase
+	if goes_with_clip and is_instance_valid(_clip) and _clip.is_playing():
+		stride = _clip.current_animation_position / maxf(0.001, _clip.current_animation_length)
+		# From one clip into the next (a trot, a gallop, the halt) the wave goes on from where it was.
+		if _clip.current_animation != _ran:
+			_ran = _clip.current_animation
+			_shift = wrapf(_shown - stride, -0.5, 0.5)
+		_shift *= exp(-6.0 * delta)
+		stride += _shift
+		_shown = stride
 	# Positive turns about `side` raise a tail that points behind her.
 	var side := _up.cross(_fwd).normalized()
 	for item: Array in _chain:
 		var b: int = item[0]
-		var turn := turn_for(int(item[1]), carry, phase, side, _up)
+		var turn := turn_for(int(item[1]), _carry, stride, side, _up)
 		var pose := sk.get_bone_global_pose(b)
 		var want := Basis(turn) * pose.basis
 		var parent := sk.get_bone_parent(b)
@@ -132,4 +167,45 @@ static func attach(pony: Node3D) -> SkeletonModifier3D:
 	var spring := sk.get_node_or_null(^"HairSpring")
 	if spring != null:
 		sk.move_child(tc, spring.get_index())
+		var leash := Leash.new()
+		leash.name = "TailLeash"
+		leash.of = tc
+		sk.add_child(leash)
+		sk.move_child(leash, spring.get_index() + 1)
+	tc.set("_clip", pony.find_child("AnimationPlayer", true, false))
 	return tc
+
+
+## SHE TURNS ROUND AND HER TAIL STAYS ON HER. The springs hold the tail where it was in the world, with nothing to say how far that may be
+## from her: a turn about at a run (half a turn in 0.4 s) left it lying along her side, past her chest, and then it came round through her
+## (25 m/s at its end, on 2026-12-31). After the springs, no bone of it is further from how it was laid than MOST; up to FREE it is theirs.
+## And it gets from one side of her to the other by going there, no faster than SWING.
+class Leash:
+	extends SkeletonModifier3D
+	const FREE := deg_to_rad(14.0)
+	const MOST := deg_to_rad(30.0)
+	const SWING := deg_to_rad(210.0)
+	var of: SkeletonModifier3D
+	var _off := {}
+
+	func _process_modification_with_delta(delta: float) -> void:
+		var sk := get_skeleton()
+		if sk == null or not is_instance_valid(of) or not bool(of.get(&"goes_with_clip")):
+			return
+		var laid: Dictionary = of.get(&"laid")
+		for b: int in laid:
+			var was: Quaternion = laid[b]
+			var off := was.inverse() * sk.get_bone_pose_rotation(b)
+			var a := Quaternion.IDENTITY.angle_to(off)
+			if a > FREE:
+				off = Quaternion.IDENTITY.slerp(off, held(a) / a)
+			var last: Quaternion = _off.get(b, off)
+			var go := last.angle_to(off)
+			if go > SWING * delta:
+				off = last.slerp(off, SWING * delta / go)
+			_off[b] = off
+			sk.set_bone_pose_rotation(b, was * off)
+
+	## A soft end: nothing stops dead.
+	static func held(a: float) -> float:
+		return a if a <= FREE else FREE + (MOST - FREE) * (1.0 - exp((FREE - a) / (MOST - FREE)))

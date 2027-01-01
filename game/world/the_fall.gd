@@ -422,7 +422,7 @@ func _all_there(seen: bool) -> void:
 ## His plan.
 func _spike() -> Node3D:
 	var s: Variant = ranch.get("spike")
-	return s if s is Node3D and is_instance_valid(s) else null
+	return s if is_instance_valid(s) and s is Node3D else null
 
 
 ## The first picture of this place there was (encounters/scenes/mayor_intro.gd, its third shot): the same lens, the same

@@ -13,8 +13,8 @@ extends Node3D
 ## world/caves_story.gd owns it. In the story: vars caves_copy (NONE to BROKE), caves_who, caves_out_day,
 ## caves_gem_day, caves_said; flags caves_seen_pen, caves_crystal.
 
-const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const RecitalScript := preload("res://world/recital.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -457,7 +457,7 @@ func _follow(delta: float) -> void:
 	elif go < 0.1:
 		var d := p - her.global_position
 		her.rotation.y = lerp_angle(her.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-5.0 * delta))
-	_go(Steps.of(self).pick(speed, delta, [[0.35, &"walk"], [1.9, &"trot"], [4.6, &"gallop"]]))
+	_go(&"idle" if speed < 0.35 else (&"walk" if speed < 1.9 else (&"trot" if speed < 4.6 else &"gallop")))
 
 
 ## Back in, on her own four hooves.
@@ -553,7 +553,7 @@ func _buck() -> void:
 	await cin.play([
 		{"from": you - side * 3.5 + way * 0.7 + Vector3.UP * 1.35, "look": you + way * 0.35 + Vector3.UP * 0.95, "time": 1.7, "fov": 52.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
-				_later(0.75, func() -> void: player.call("play_once", &"buck"))
+				_later(1.15 - Pose.HIT, func() -> void: Pose.kick_at(player, there))
 				_later(1.15, func() -> void:
 					tale.call("_snd", "heist/kick", there, 2.0)
 					var tw := _gem.create_tween().set_parallel()

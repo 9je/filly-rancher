@@ -12,7 +12,6 @@ extends Node3D
 ##
 ## In the story: flags saw_met, saw_done.
 
-const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const SmashScript := preload("res://world/smash.gd")
@@ -514,7 +513,7 @@ func _tick(delta: float) -> void:
 	if vis != null:
 		vis.rotation = Vector3(0, lerp_angle(vis.rotation.y, atan2(-way.x, -way.y), 1.0 - exp(-12.0 * delta)), 0)
 	var an: AnimationPlayer = player.call("get_animation_player") if player.has_method("get_animation_player") else null
-	var id: StringName = Steps.of(self).pick(_v, delta, [[0.8, &"trot"]])
+	var id := &"trot" if absf(_v) > 0.8 else &"idle"
 	if an != null and an.has_animation(id) and an.current_animation != id:
 		an.play(id, 0.12)
 	# The plank, and whoever is on the far end of it.

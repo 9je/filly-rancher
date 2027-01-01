@@ -561,7 +561,7 @@ func _park() -> void:
 
 
 func _unpark() -> void:
-	for n: Node3D in [_machine, _mayor]:
+	for n: Variant in [_machine, _mayor]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_machine = null

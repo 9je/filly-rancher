@@ -918,7 +918,7 @@ func _send_home() -> void:
 	if _ring != null:
 		_ring.queue_free()
 		_ring = null
-	for n: Node in [her, angel]:
+	for n: Variant in [her, angel]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	her = null

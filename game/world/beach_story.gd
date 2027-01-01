@@ -25,6 +25,7 @@ const MenuStyleScript := preload("res://ui/menu_style.gd")
 const AfterScript := preload("res://world/beach_after.gd")
 const BoatScript := preload("res://world/beach_boat.gd")
 const TurtlesScript := preload("res://world/beach_turtles.gd")
+const StevenScript := preload("res://world/beach_steven.gd")
 
 const TOLL := 25
 ## The third day (the first is 0).
@@ -81,6 +82,8 @@ var after: Node3D
 var boat: Node3D
 ## The nest, every other later day (world/beach_turtles.gd).
 var turtles: Node3D
+## Who is on vacation here, any later day (world/beach_steven.gd).
+var steven: Node3D
 
 
 func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -100,6 +103,9 @@ func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	turtles = TurtlesScript.new()
 	add_child(turtles)
 	turtles.call("setup", self)
+	steven = StevenScript.new()
+	add_child(steven)
+	steven.call("setup", self)
 	_gate()
 
 
@@ -235,7 +241,32 @@ func knows() -> bool:
 
 ## She will walk back with you now. (If the sea has the card she wants one more low tide first.)
 func comes_home() -> bool:
-	return flag("beach_done") and (knows() or _day > int(get_v("beach_day", 0)))
+	return flag("beach_done") and _left_off() == "" and (knows() or _day > int(get_v("beach_day", 0)))
+
+
+## The end of it, if the game was closed in the middle: it is seen before she comes away with you.
+func _left_off() -> String:
+	for k: String in ["beach_laid", "beach_knot", "beach_let_go"]:
+		if bool(_story().call("is_unseen", k)):
+			return k
+	return ""
+
+
+func _see_it_out() -> void:
+	if _left_off() == "beach_let_go":
+		# At the edge of the water, wherever that is now.
+		var q := Vector2(2.0, 38.5)
+		while q.y < 90.0 and float(tide.call("depth", q.x, q.y + 1.6)) <= 0.0:
+			q.y += 0.5
+		ranch.call("_place_player", _w(q, 0.05), beach.call("yaw_to", q, q + Vector2(0, 9)))
+	_have_moon()
+	match _left_off():
+		"beach_laid":
+			_show_her()
+		"beach_knot":
+			_show_cord()
+		"beach_let_go":
+			_let_go()
 
 
 # --- the toll ---------------------------------------------------------------------------------------
@@ -478,7 +509,9 @@ func pieces() -> Array[Callable]:
 		_lay_camp, _lay_things, _lay_rows]
 	for i in ROW_N.x * 2:
 		out.append(_write_card)
-	out.append_array([_lay_hole, _lay_prints, _lay_names, _stand_her, func() -> void:
+	out.append_array([_lay_hole, _lay_prints, _lay_names, _stand_her])
+	out.append_array(steven.call("pieces"))
+	out.append_array([func() -> void:
 		_laid = true
 		lay()])
 	return out
@@ -797,6 +830,7 @@ func arrived(on: bool) -> void:
 		_her_at(Vector2(-13.6, _names[1].at.y - 1.6), _names[1].at + Vector2(0, 8))
 	after.call("arrived", on)
 	boat.call("arrived", on)
+	steven.call("new_visit")
 
 
 # --- every frame ------------------------------------------------------------------------------------
@@ -826,6 +860,9 @@ func _process(delta: float) -> void:
 	if _bank_on:
 		_hold(delta)
 	if _busy or Cinematic.is_playing() or bool(tide.get("carrying")) or bool(after.call("is_on")):
+		return
+	if her != null and her.visible and _left_off() != "" and player.is_on_floor():
+		_see_it_out()
 		return
 	for c in crabs:
 		_scuttle(c, delta)
@@ -1996,6 +2033,13 @@ var _moon_down: Node3D
 var _moon_name: SandWriting
 
 
+func _ends(how: String) -> void:
+	if not flag("beach_done"):
+		set_v("beach_day", _day)
+	set_flag("beach_done")
+	_story().call("scene_begins", how)
+
+
 ## Into the place that was kept for it.
 func _show_her() -> void:
 	_busy = true
@@ -2004,8 +2048,7 @@ func _show_her() -> void:
 		(l.n as Node3D).queue_free()
 	load_.clear()
 	set_flag("beach_laid")
-	set_flag("beach_done")
-	set_v("beach_day", _day)
+	_ends("beach_laid")
 	set_v("beach_step", int(Step.DONE))
 	step = Step.DONE
 	_lay_moon()
@@ -2039,6 +2082,7 @@ func _show_her() -> void:
 				_after(1.2, func() -> void: say("walk", "Can I walk back with you?"))},
 	])
 	tide.call("let_run")
+	_story().call("scene_seen", "beach_laid")
 	_moon_name.modulate.a = 0.9
 	her.express(&"neutral", 0.4)
 	lay(false)
@@ -2048,8 +2092,7 @@ func _show_her() -> void:
 func _show_cord() -> void:
 	_busy = true
 	set_flag("beach_knot")
-	set_flag("beach_done")
-	set_v("beach_day", _day)
+	_ends("beach_knot")
 	set_v("beach_step", int(Step.DONE))
 	step = Step.DONE
 	var a := WAITS
@@ -2103,6 +2146,7 @@ func _show_cord() -> void:
 			her.express(&"happy", 0.2)
 			_after(0.4, func() -> void: say("walk", "Can I walk back with you?"))),
 	])
+	_story().call("scene_seen", "beach_knot")
 	stick.queue_free()
 	for l in load_:
 		if is_instance_valid(l.n):
@@ -2170,8 +2214,7 @@ func _let_go() -> void:
 	var q: Vector2 = beach.call("here")
 	var t: Node3D = load_[0].n
 	load_.clear()
-	set_flag("beach_done")
-	set_v("beach_day", _day)
+	_ends("beach_let_go")
 	set_v("beach_step", int(Step.DONE))
 	step = Step.DONE
 	var out := _w(q + Vector2(0.4, 7.0))
@@ -2205,6 +2248,7 @@ func _let_go() -> void:
 		{"from": _w(q + Vector2(2.4, -6.4), 2.0), "to": _w(q + Vector2(2.6, -7.2), 2.3), "look": _w(q + Vector2(0.8, 24.0), 2.2), "time": 4.2, "fov": 46.0,
 			"call": func() -> void: her.face(_w(q + Vector2(0, 60)))},
 	])
+	_story().call("scene_seen", "beach_let_go")
 	t.queue_free()
 	tide.set("hold", NAN)
 	tide.set("gentle", false)
@@ -2354,7 +2398,9 @@ func offer(from: Vector3) -> String:
 	if int(turtles.get("state")) != 0:
 		return ""
 	var egg: String = turtles.call("offers", q)
-	return egg if egg != "" else boat.call("offers", q)
+	if egg == "":
+		egg = boat.call("offers", q)
+	return egg if egg != "" else String(steven.call("offer", from))
 
 
 func use() -> bool:
@@ -2385,6 +2431,8 @@ func use() -> bool:
 			boat.call("go")
 		"tap on an egg":
 			turtles.call("begin")
+		"say hello", "eat the cucumber", "eat the other one":
+			return bool(steven.call("use"))
 		_:
 			return pay()
 	return true

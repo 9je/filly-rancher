@@ -252,3 +252,26 @@ func test_a_skipped_film_takes_its_cues_with_it() -> void:
 			Cinematic.cue(story).tween_callback(func() -> void: said[0] += 1).set_delay(1.4)}], {"host": world})
 		await get_tree().create_timer(1.6).timeout
 		assert_eq(said[0], 0 if skipped else 1, "skipped: %s" % skipped)
+
+
+## Skipped by holding Esc, and Esc again just as the bars had gone: the scene struck its set and put you somewhere else under the pause menu
+## (the soak bot, 2027-01-01: 13 m, at the Gala).
+func test_a_pause_in_the_last_frame_of_a_scene_holds_its_end() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	await c.play([{"time": 0.05, "from": Vector3.ZERO, "look": Vector3.FORWARD}], {"host": world})
+	assert_true(c._seen_off)
+	c.play([{"time": 0.05, "from": Vector3.ZERO, "look": Vector3.FORWARD}], {"host": world})
+	for i in 400:
+		await get_tree().process_frame
+		if not c._seen_off:
+			break
+	assert_false(c._seen_off, "its last frame")
+	Cinematic.held = true
+	for i in 10:
+		await get_tree().process_frame
+	assert_true(c.playing, "it waits for you")
+	Cinematic.held = false
+	for i in 10:
+		await get_tree().process_frame
+	assert_false(c.playing, "and then it ends")

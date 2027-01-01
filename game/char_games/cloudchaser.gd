@@ -325,8 +325,17 @@ func _take_up(n: Node3D) -> void:
 
 # --- her show ----------------------------------------------------------------------------
 
+func her_place() -> Vector3:
+	return _g(-3.4, -0.9) if _built else Vector3.INF
+
+
 func demo_focus() -> Vector3:
 	return at + Vector3(0, 0.9, 0)
+
+
+## Across the way she pushes it: from behind, she was all there was to see of the ball.
+func show_from() -> Vector3:
+	return LookHere.over(self, home + Vector3(0, 0.9, 0), 8.0, 3.4) if _built else Vector3.INF
 
 
 ## She puts her shoulder to it, over one, over two: it grows. "Your turn."
@@ -877,14 +886,13 @@ func bot(want_win: bool) -> Dictionary:
 	if st == &"pack":
 		var near := INF
 		for p in puffs:
-			var d := flat(p.at, at)
+			# (One ahead of the ball, not one abeam of it: that it went round and round, half a minute long.)
+			var d := flat(p.at, at) + (2.0 * absf(((at - me) * Vector3(1, 0, 1)).signed_angle_to((p.at - at) * Vector3(1, 0, 1), Vector3.UP)) if _held else 0.0)
 			if p.t > 0.4 and d < near:
 				near = d
 				goal = p.at
 	elif st == &"fall":
 		return {"to": _fall_to if want_win and flat(me, _fall_to) > 0.4 else Vector3.INF, "still": flat(me, _fall_to) <= 0.4, "eyes": _fall_to}
-	if not want_win:
-		return {"to": home + dir * 5.0}
 	if goal == Vector3.INF:
 		return {"to": Vector3.INF, "still": true, "eyes": ball.global_position}
 	if not _held:

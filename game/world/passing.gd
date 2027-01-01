@@ -175,7 +175,7 @@ func nearest_pony() -> Node3D:
 ## Behind a shut fence, seen from where you are (actors/player/encounters.gd).
 func _shut_off(b: Node3D) -> bool:
 	var hunt: Variant = ranch.get("hunt")
-	var enc: Object = (hunt as Object).get("encounters") if hunt is Object and is_instance_valid(hunt) else null
+	var enc: Object = (hunt as Object).get("encounters") if is_instance_valid(hunt) and hunt is Object else null
 	return enc != null and enc.has_method("_fenced_off") and bool(enc.call("_fenced_off", b))
 
 
@@ -1013,11 +1013,11 @@ func _go_pops(_delta: float) -> void:
 	var words: Array = POPS[s.i]
 	BarkScript.pop(her, words[0], 0.9)
 	var i: int = s.i
-	get_tree().create_timer(1.15, false).timeout.connect(func() -> void:
+	her.create_tween().tween_callback(func() -> void:
 		if is_instance_valid(her) and not her.is_queued_for_deletion():
 			her.express(&"deadpan" if i > 0 else &"worried")
 			her.face(player.global_position)
-			BarkScript.pop(her, words[1], 1.6))
+			BarkScript.pop(her, words[1], 1.6)).set_delay(1.15)
 	s.i += 1
 	s.next = _t + 3.1
 	if int(s.i) < POPS.size():

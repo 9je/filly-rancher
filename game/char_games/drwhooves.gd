@@ -547,7 +547,7 @@ func demo_focus() -> Vector3:
 	return c + dir * 1.4 + Vector3(0, 1.1, 0)
 
 
-## Close on the one in the eyepatch; then back, for the ring of them and the machine.
+## On the one in the eyepatch (all of him: his head was a third of the picture); then back, for the ring of them and the machine.
 func show_from() -> Vector3:
 	if _demo >= 5:
 		return on_ground(c + dir * 7.4 - right * 1.0) + Vector3(0, 3.4, 0)
@@ -557,7 +557,7 @@ func show_from() -> Vector3:
 		var way := ((player.global_position - at) * Vector3(1, 0, 1)).normalized()
 		var most := -INF
 		for turn: float in [0.6, -0.6, 0.85, -0.85, 1.1, -1.1]:
-			var p := at + way.rotated(Vector3.UP, turn) * 3.7
+			var p := at + way.rotated(Vector3.UP, turn) * 5.0
 			var room := minf(1.6, flat(p, player.global_position)) - 0.2 * absf(turn)
 			for q in posts:
 				room = minf(room, 2.0 * Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(p.x, p.z), Vector2(at.x, at.z)).distance_to(Vector2(q.x, q.z)))

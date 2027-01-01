@@ -125,11 +125,24 @@ func door() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP.cross(out).normalized(), Vector3.UP, out), _wall(_dent().x, 0, 0))
 
 
-## Across the valley, something is kicking.
+## Something is kicking at the mail wall, and the card says there is a light. It is shown when you have come to it: till 2026-12-31 the lens
+## went across the valley for it, from wherever you were running (the watch, day 9).
+const SHOWN := "broke_in"
+const COME := 14.0
 func _first_night() -> void:
-	fs._busy = true
 	fs.begin_way(Ways.BROKE_IN)
+	fs._story().call("scene_begins", SHOWN)
 	outside(true)
+
+
+func _comes_to_it() -> bool:
+	# (by_itself: the wall is a story's ground, and there the pause is waived. 0.07 s after the late cart it began, 2026-12-31.)
+	return fs.step == fs.AJAR and _out != null and fs.idle() and player.is_on_floor() and bool(fs._story().call("is_unseen", SHOWN)) \
+		and player.global_position.distance_to(_marker.global_position) < COME and bool(ranch.call("by_itself"))
+
+
+func _shown() -> void:
+	fs._busy = true
 	var d := _dent()
 	var aside := StageActor.clear_set(ranch, _wall(0, 0, 4), 12.0)
 	await cin().play([
@@ -138,6 +151,7 @@ func _first_night() -> void:
 			"call": func() -> void: _kick(true)},
 	], {"freeze": [player], "host": ranch})
 	StageActor.restore_set(aside)
+	fs._story().call("scene_seen", SHOWN)
 	fs._busy = false
 
 
@@ -211,6 +225,7 @@ func offer(p: Vector3) -> String:
 
 
 func use(what: String) -> void:
+	fs._story().call("scene_seen", SHOWN)
 	if what == "go in":
 		_in_you_go()
 	else:
@@ -313,6 +328,9 @@ func _process(delta: float) -> void:
 	# Somepony who only looks: it goes on without her.
 	if _shoving and (Input.is_action_just_pressed(&"interact") or _cool < -5.0):
 		_push()
+	if fs._story() != null and _comes_to_it():
+		_shown()
+		return
 	if _stuck == null or fs._busy or Cinematic.is_playing():
 		return
 	_call -= delta
@@ -515,7 +533,7 @@ func left() -> void:
 	if _tag != null:
 		_tag.queue_free()
 		_tag = null
-	for n: Node in [_pal, _derpy, _hum, chute]:
+	for n: Variant in [_pal, _derpy, _hum, chute]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_pal = null

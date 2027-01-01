@@ -111,7 +111,7 @@ func test_every_kind_has_a_place_in_the_priority_list() -> void:
 
 func test_the_prompt_names_the_verb_for_every_kind() -> void:
 	var expected := {
-		InteractionScript.Kind.PLOT_BUILD: "E: build",
+		InteractionScript.Kind.PLOT_BUILD: "E: build a pen",
 		InteractionScript.Kind.MARKET: "E: Market, sell gems",
 		InteractionScript.Kind.BOARD: "E: read the board",
 		InteractionScript.Kind.DEPOT: "E: Depot",

@@ -8,7 +8,7 @@ const Shift := preload("res://world/late_shift.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Recital := preload("res://world/recital.gd")
 
-const SPOTS: Array[Array] = [[Vector2(-79.0, 20.0), 0.0], [Vector2(18.0, -15.0), 0.0], [Vector2(98.0, 22.0), 0.0], [Vector2(71.0, -48.0), 0.0], [Vector2(50.0, -95.0), 0.0], [Vector2(23.0, 84.0), 0.0], [Vector2(-50.0, 63.0), 0.0], [Vector2(102.0, 50.0), 0.0], [Vector2(-19.0, -109.0), 0.0], [Vector2(-109.0, -25.0), 0.0], [Vector2(-61.0, -26.0), 0.0], [Vector2(-115.0, 2.0), 0.0], [Vector2(-76.0, 63.0), 0.0]]
+const SPOTS: Array[Array] = [[Vector2(18.0, -15.0), 0.0], [Vector2(98.0, 22.0), 0.0], [Vector2(71.0, -48.0), 0.0], [Vector2(50.0, -95.0), 0.0], [Vector2(23.0, 84.0), 0.0], [Vector2(-50.0, 63.0), 0.0], [Vector2(102.0, 50.0), 0.0], [Vector2(-19.0, -109.0), 0.0], [Vector2(-109.0, -25.0), 0.0], [Vector2(-61.0, -26.0), 0.0], [Vector2(-115.0, 2.0), 0.0], [Vector2(-76.0, 63.0), 0.0]]
 const FLOWERS := 11
 const RING := 4.0
 const HOLDS := 8.0

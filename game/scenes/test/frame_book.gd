@@ -48,6 +48,7 @@ func _start(t: SceneTree, ms: float) -> void:
 	tree = t
 	over = ms
 	BootClock.on = true
+	(load("res://systems/frame_notes.gd") as GDScript).set("others_read", true)
 	BootClock.take()
 	Engine.max_fps = 60
 	RenderingServer.viewport_set_measure_render_time(tree.root.get_viewport_rid(), true)
@@ -116,6 +117,7 @@ func _look_round() -> void:
 			if not _met.has(look):
 				_met[look] = true
 				_came.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(60)])
+	_flat_round(tree.root, "")
 	var now := {}
 	for l: Light3D in tree.root.find_children("*", "Light3D", true, false):
 		if l.is_visible_in_tree():
@@ -264,9 +266,55 @@ func _new_looks() -> Array[String]:
 	return out
 
 
+## What is flat, and what is in a picture of its own (a portrait, a tag): each has pipelines too, by the kind of picture it is drawn
+## into, and the lens above sees neither.
+func _flat_round(n: Node, where: String) -> void:
+	for c in n.get_children(true):
+		var at := where
+		if c is SubViewport:
+			var v := c as SubViewport
+			if v.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+				continue
+			at = "in a picture (clear %s, msaa %d %d, hdr %s, scale %.2f) " % [v.transparent_bg, v.msaa_2d, v.msaa_3d, v.use_hdr_2d, v.scaling_3d_scale]
+		elif c is CanvasLayer and not (c as CanvasLayer).visible:
+			continue
+		elif c is CanvasItem:
+			var i := c as CanvasItem
+			if not i.visible:
+				continue
+			var m := i.material
+			var how := "-" if m == null else (m as ShaderMaterial).shader.resource_path.get_file() + str((m as ShaderMaterial).shader.get_instance_id() % 1000) if m is ShaderMaterial and (m as ShaderMaterial).shader != null else m.get_class()
+			var own: Script = i.get_script()
+			_meet("FLAT %s%s %s clip %d %s" % [at, i.get_class(), how, i.clip_children, own.resource_path.get_file() if own != null else ""], c)
+		elif c is GeometryInstance3D and at != "":
+			if (c as GeometryInstance3D).is_visible_in_tree():
+				for look in _looks_of(c):
+					_meet(at + look, c)
+		_flat_round(c, at)
+
+
+func _meet(look: String, who: Node) -> void:
+	if not _met.has(look):
+		_met[look] = true
+		_came.append("%s <- %s" % [look, str(tree.root.get_path_to(who)).right(60)])
+
+
+## On the edge of where it fades out with distance: see-through for those metres, and drawn by the see-through pipeline (2027-01-01).
+static func _half_gone(g: GeometryInstance3D) -> bool:
+	if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF or not g.is_inside_tree() or g.get_viewport().get_camera_3d() == null:
+		return false
+	var d := g.get_viewport().get_camera_3d().global_position.distance_to(g.global_transform * g.get_aabb().get_center())
+	return g.visibility_range_end > 0.0 and absf(d - g.visibility_range_end) < g.visibility_range_end_margin + 1.0 \
+			or g.visibility_range_begin > 0.0 and absf(d - g.visibility_range_begin) < g.visibility_range_begin_margin + 1.0
+
+
+static func _strip(mesh: Mesh, surface: int) -> bool:
+	return mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES or mesh is ImmediateMesh
+
+
 static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 	var out: Array[String] = []
-	if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
+	if g is Label3D or g is Sprite3D:
 		out.append(str(preload("res://systems/std_looks.gd").of_flat(g)))
 		return out
 	var mesh: Mesh = null
@@ -274,12 +322,18 @@ static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 		mesh = (g as MeshInstance3D).mesh
 	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
 		mesh = (g as MultiMeshInstance3D).multimesh.mesh
+	# (What a cloud is made of: it said "particles" here, and a cloud that had never been drawn was nothing new, 2027-01-01.)
+	elif g is GPUParticles3D and (g as GPUParticles3D).emitting:
+		mesh = (g as GPUParticles3D).draw_pass_1
+	elif g is CPUParticles3D and (g as CPUParticles3D).emitting:
+		mesh = (g as CPUParticles3D).mesh
 	for i in (mesh.get_surface_count() if mesh != null else 0):
 		var m: Material = g.material_override
 		if m == null and g is MeshInstance3D:
 			m = (g as MeshInstance3D).get_active_material(i)
 		elif m == null:
 			m = mesh.surface_get_material(i)
+		var over_it := false
 		while m != null:
 			var sh := "?"
 			if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
@@ -290,9 +344,16 @@ static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 			var look := "%s f%d%s%s%s" % [sh, (int((mesh as ArrayMesh).surface_get_format(i)) & 0xfffffff if mesh is ArrayMesh else -1), " mm" if g is MultiMeshInstance3D else "",
 				" sh" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", " skin" if g is MeshInstance3D and (g as MeshInstance3D).skin != null else ""]
 			# (Turned inside out, or fading: pipelines of their own that Godot does not make ahead.)
-			look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" fades" if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED else "")
+			look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" HALF GONE" if _half_gone(g) else "")
+			# (Strips and lines too, and the skin laid over the whole: neither was in this list, and both have pipelines of their own.)
+			if _strip(mesh, i):
+				look += " strip"
 			out.append(look)
+			if m == g.material_overlay:
+				over_it = true
 			m = m.next_pass
+			if m == null and not over_it:
+				m = g.material_overlay
 	return out
 
 
@@ -301,7 +362,31 @@ static func _built() -> int:
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH))
 
 
+const Notes := preload("res://systems/frame_notes.gd")
+var _notes: Notes
+var _look_in := 0
+
+
+## What a probe calls it; one that says nothing gets what the game itself says it is at ("game minuette", "story the hurricane",
+## "scene <who asked for it>"): tools/lag_table.py puts those in its table.
 func _where() -> String:
+	if part == "":
+		var ranch := tree.current_scene
+		if _notes == null and ranch != null and "boot_done" in ranch and bool(ranch.get("boot_done")):
+			_notes = Notes.new()
+			_notes._tree = tree
+			_notes.ranch = ranch
+			Cinematic.name_callers = true
+		if _notes == null:
+			return ""
+		_look_in -= 1
+		if not is_instance_valid(_notes.ranch):
+			_notes = null
+			return ""
+		if _look_in <= 0 or Cinematic.is_playing() != _notes.at.begins_with("scene"):
+			_look_in = 15
+			_notes.at = _notes.where()
+		return _notes.at
 	var w := part
 	if Cinematic.is_playing():
 		w += " (film)"

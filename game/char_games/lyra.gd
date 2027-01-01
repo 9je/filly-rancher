@@ -35,7 +35,6 @@ var _step := 0
 var _wait := 0.0
 var _corner := 0.0
 var _undone := false
-var _lost := 0.0
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
@@ -132,15 +131,6 @@ func _process_game(delta: float, dist: float) -> void:
 			super(delta, INF)
 			return
 	_always(delta)
-	if phase == &"show" and not _show_live and not _seated:
-		# (Behind a rock, and not getting anywhere: she is a unicorn.)
-		_lost += delta
-		if _lost > 4.5 and flat(pony.global_position, _at(4.0, -0.9)) > 2.0:
-			_lost = -INF
-			puff(pony.global_position + Vector3(0, 0.8, 0), 1.4, Color(1.0, 0.92, 0.6, 0.8))
-			pony.global_position = _at(4.0, -0.9)
-			puff(pony.global_position + Vector3(0, 0.8, 0), 1.4, Color(1.0, 0.92, 0.6, 0.8))
-			scene_cue(&"pop_up", -4.0)
 	var d := show_dist(dist)
 	if phase == &"show" and not _show_live and _corner < 12.0 and not open_line(player.global_position, home):
 		# (Round a corner from it you would miss it.)
@@ -150,6 +140,10 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 # --- what stands there -------------------------------------------------------------------
+
+func her_place() -> Vector3:
+	return _at(4.0, -0.9) if _step >= 11 and not _seated else Vector3.INF
+
 
 func _lay() -> void:
 	if pony != null:
@@ -270,7 +264,7 @@ func _horns() -> void:
 
 func _set_string(s: Dictionary, k: StringName) -> void:
 	s.k = k
-	var c: Color = {&"lit": NOTES[s.i], &"dead": DEAD, &"alarm": ALARM, &"rest": REST}[k]
+	var c: Color = {&"lit": NOTES[s.i], &"dead": DEAD, &"alarm": ALARM, &"rest": REST.lerp(NOTES[s.i], 0.45)}[k]
 	var glow: float = {&"lit": 1.3, &"dead": 0.0, &"alarm": 1.2, &"rest": 0.12}[k]
 	for q: String in ["s1", "s2"]:
 		tint(s[q], c, glow)
@@ -896,7 +890,7 @@ func task() -> String:
 
 
 func _strings_task() -> String:
-	return "Run through all five strings" if phrase == 0 or phase == &"show" else "Run glowing ones, jump gray ones"
+	return "Run through all five strings" if phrase == 0 and phase == &"play" else "Run glowing ones, jump gray ones"
 
 
 func bot(want_win: bool) -> Dictionary:

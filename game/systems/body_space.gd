@@ -45,7 +45,7 @@ static var _zones := {}
 static func set_zone(key: StringName, a: Vector3, b: Vector3, r: float, exempt: Array) -> void:
 	var ids := {}
 	for n in exempt:
-		if n is Object and is_instance_valid(n):
+		if is_instance_valid(n) and n is Object:
 			ids[(n as Object).get_instance_id()] = true
 	_zones[key] = {"a": a, "b": b, "r": r, "exempt": ids}
 	_frame = -1

@@ -138,3 +138,11 @@ func test_after_a_cut_the_board_is_there_at_once() -> void:
 		_sign.call("_process", 1.0 / 60.0)
 		if k == 11:
 			assert_between(float(_sign.get("_drawn")), 0.05, 0.95, "walked up to: it still takes a moment")
+
+
+## The engine's own distance fade starts at ten metres: a board fresh from the workshop had it, and was full of dots.
+func test_a_new_board_is_whole_at_every_distance() -> void:
+	for g: GeometryInstance3D in _sign.find_children("*", "GeometryInstance3D", true, false):
+		var m := g.material_override as BaseMaterial3D
+		if m != null and m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+			assert_lt(m.distance_fade_max_distance, 0.0, "%s fades with distance" % g.name)

@@ -27,7 +27,15 @@ const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9,
 	Vector3(-7.6, 102.2, 3.4),
 	# (world/improve_ball.gd: the old shed, tower and home by the tunnel, and later what is left of them. Fluttershy's
 	# bunny ran behind the shed, 2026-12-27.)
-	Vector3(-117.0, -6.5, 2.8), Vector3(-117.0, -18.0, 2.1), Vector3(-117.0, -31.4, 4.2)]
+	Vector3(-117.0, -6.5, 2.8), Vector3(-117.0, -18.0, 2.1), Vector3(-117.0, -31.4, 4.2),
+	# (Solid and not on it, by scenes/test/solid_probe.gd, 2026-12-31: what stands in the town's fields, a stone by the lane
+	# and a rock at the wood's edge. A quarter of the herd's own places had one of them, or the eaves below, on the ground.)
+	Vector3(-59.0, -25.75, 1.6), Vector3(-66.75, 18.5, 1.6), Vector3(-76.5, 16.0, 0.5), Vector3(-72.5, 26.25, 0.7), Vector3(20.5, -15.6, 1.7),
+	Vector3(-125.25, -46.75, 0.6), Vector3(56.0, 72.25, 1.0)]
+## Under a roof, and inside a hill: the map has what stands 2 m high, so a house's inside and its eaves were open ground on it, and
+## the hollow of the hill by the falls the roomiest of all. (x, z, wide, deep; the same probe.) Barn, Market, Depot, Farmhouse, hill.
+const COVERED: Array[Rect2] = [Rect2(-103.5, -38.5, 15.0, 15.0), Rect2(-66.5, -16.0, 6.0, 30.0), Rect2(-93.0, -9.5, 8.5, 17.0),
+	Rect2(-86.0, -38.5, 21.0, 10.0), Rect2(-87.5, -128.0, 37.5, 19.5)]
 
 ## NOT FOR PONIES' GAMES: open ground that something else plays on. (x, z, metres.) The Dizzitron (show_finds.gd) was put
 ## up in the middle of one of the FIELDS below, and Nurse Redheart's rounds were laid out round it: "didn't trigger or
@@ -63,6 +71,8 @@ static func ready() -> bool:
 			_room = PackedByteArray()
 		for t in SINCE:
 			_stamp(t)
+		for c in COVERED:
+			_cover(c)
 	return RnlLayout.active and not _room.is_empty()
 
 
@@ -71,6 +81,15 @@ static func _stamp(t: Vector3) -> void:
 	for j in range(maxi(0, floori((t.y - reach - CORNER.y) / CELL)), mini(H, ceili((t.y + reach - CORNER.y) / CELL))):
 		for i in range(maxi(0, floori((t.x - reach - CORNER.x) / CELL)), mini(W, ceili((t.x + reach - CORNER.x) / CELL))):
 			var far := Vector2(CORNER.x + (i + 0.5) * CELL - t.x, CORNER.y + (j + 0.5) * CELL - t.y).length() - t.z
+			_room[j * W + i] = mini(_room[j * W + i], int(clampf(far, 0.0, 25.0) * 10.0))
+
+
+static func _cover(c: Rect2) -> void:
+	var out := c.grow(9.0)
+	for j in range(maxi(0, floori((out.position.y - CORNER.y) / CELL)), mini(H, ceili((out.end.y - CORNER.y) / CELL))):
+		for i in range(maxi(0, floori((out.position.x - CORNER.x) / CELL)), mini(W, ceili((out.end.x - CORNER.x) / CELL))):
+			var p := Vector2(CORNER.x + (i + 0.5) * CELL, CORNER.y + (j + 0.5) * CELL)
+			var far := p.distance_to(p.clamp(c.position, c.end))
 			_room[j * W + i] = mini(_room[j * W + i], int(clampf(far, 0.0, 25.0) * 10.0))
 
 
@@ -109,11 +128,13 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 ## THE VALLEY'S OPEN PLACES (from the same map: 7 m clear all round and more; the
 ## Market, the Barn and the Farmhouse were not on it till 2026-12-24, and three of these were inside them), for a pony who lives where her game
 ## has no room (looked over again that night: bushes and a water tower had come to stand in ten of them): the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
-const FIELDS: Array[Vector2] = [Vector2(-107, -11), Vector2(-79, 20), Vector2(20, -104),
-	Vector2(-109, -23), Vector2(-100, -16), Vector2(48, 57), Vector2(-81, -21),
-	Vector2(76, -86), Vector2(-108, 1), Vector2(-113, 46), Vector2(-76, -2), Vector2(42, -102), Vector2(107, 30),
-	Vector2(33, 67), Vector2(77, -38), Vector2(-52, 42), Vector2(-52, 87), Vector2(-65, 59),
-	Vector2(26, 53), Vector2(-59, -27), Vector2(15, 84)]
+## (Read off the map again 2026-12-31, its roomiest places first, 9 m apart: of the old ones five had things standing in them.
+## Four of the new ones lay on something out of the show, show_finds.gd: test_show_finds.gd.)
+const FIELDS: Array[Vector2] = [Vector2(-105.2, -13.2), Vector2(48.2, 56.8), Vector2(-108.2, 0.8), Vector2(41.8, -102.2), Vector2(-75.8, -0.8), Vector2(33.2, 66.8),
+	Vector2(106.8, 30.2), Vector2(25.8, 53.2), Vector2(77.8, -38.2), Vector2(-51.2, 87.8), Vector2(20.8, -103.8), Vector2(32.8, -82.2),
+	Vector2(-65, 59), Vector2(15.2, 83.8), Vector2(24.2, 83.8), Vector2(33.2, 83.8), Vector2(42.2, 83.8),
+	Vector2(75.8, -85.8), Vector2(-85.8, 22.8), Vector2(-80.2, -20.8), Vector2(50.8, -110.2),
+	Vector2(-39.2, -43.2), Vector2(102.2, -3.2), Vector2(-113.8, 45.8)]
 
 
 ## Is there a middle with `need` metres round it, a short walk from `from`?
@@ -183,8 +204,10 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 					free = false
 					break
 			if free:
+				# (Those with all the room it needs before any that is a little short and nearer.)
+				var whole := 4.0 if r >= radius - 0.5 else 0.0
 				# (As one number with its place in it, so that the engine sorts them: the best first.)
-				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
+				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1 + whole) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
 	all.sort()
 	for e: int in all:
 		var k := e & 65535

@@ -47,3 +47,16 @@ func test_a_stump_is_no_tree_to_hang_a_thing_on() -> void:
 	w.tree_spots = PackedVector3Array([Vector3(1, 0, 0), Vector3(5, 0, 0)])
 	w._felled[Vector3(1, 0, 0)] = true
 	assert_eq(w.tree_near(Vector3.ZERO, 14.0), Vector3(5, 0, 0))
+
+
+## Between the wagon and the apple barn's wall there is room for her, or she hangs there (the soak bots, 2027-01-01).
+func test_room_behind_the_wagon() -> void:
+	var rnl := RnlWorld.new()
+	rnl.placements = JSON.parse_string(FileAccess.get_file_as_string(RnlWorld.DIR + "placements.json"))
+	rnl._load_sizes()
+	var e: Dictionary = rnl.placements["rnl_appleacres_wagon"]
+	for m: Array in e.xf:
+		var back := -float(m[1][3]) + float(e.aabb[1][1]) * absf(float(m[1][1]))
+		# (The wall, where it comes nearest to it.)
+		assert_gt(39.67 - back, 1.3)
+	rnl.free()

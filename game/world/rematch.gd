@@ -109,7 +109,7 @@ static func in_a_day(left: int) -> int:
 ## How many are out there whom you could walk up to and win.
 func _left_to_win() -> int:
 	var hunt: Variant = ranch.get("hunt")
-	if not (hunt is Object) or not is_instance_valid(hunt):
+	if not is_instance_valid(hunt) or not (hunt is Object):
 		return PLENTY
 	var enc: Object = hunt.get("encounters")
 	return (hunt.call("winnable") as Array).filter(func(p: Variant) -> bool:
@@ -160,15 +160,30 @@ func pick(day: int) -> StringName:
 	return StringName(may[0][2]) if not may.is_empty() else &""
 
 
-func _set_out(who: StringName) -> void:
-	var spawner: Node = ranch.get("spawner")
+func _hers(who: StringName) -> bool:
 	var hers: Array = _in_pen(who)
-	if spawner == null or hers.is_empty():
-		return
+	if hers.is_empty():
+		return false
 	id = who
 	uid = hers[0].uid
 	_kept = hers[1]
 	_data = _kept.call("get_data")
+	return true
+
+
+## This one, there, now: for whoever judges by hand (world/jumps.gd). Null: she is in no pen of yours.
+func out_now(who: StringName, at: Vector3) -> Node3D:
+	_look = {}
+	if not _hers(who):
+		return null
+	stand(at)
+	return pony
+
+
+func _set_out(who: StringName) -> void:
+	var spawner: Node = ranch.get("spawner")
+	if spawner == null or not _hers(who):
+		return
 	# One of her own fields, or any there is.
 	var own: Array = []
 	var any: Array = []

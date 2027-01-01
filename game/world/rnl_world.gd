@@ -265,6 +265,11 @@ var _kept_index := {}
 var _houses: Array[PackedVector2Array] = []
 
 
+## Off the wall, in metres (x, z). The wagon stood 0.8 m from the barn of Sweet Apple Acres, and she is 0.84 wide: come down in there from the roof
+## or the wagon she hung between the two and no way she pushed was out, up to 27 s (the soak bots, 2027-01-01, at -73, 39.4).
+const ASIDE := {"rnl_appleacres_wagon": Vector2(0.0, -0.9)}
+
+
 func _load_sizes() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SIZES))
 	if not d is Dictionary:
@@ -299,6 +304,11 @@ func _load_sizes() -> void:
 			var at := int(i) if not _kept_index.has(key) else (_kept_index[key] as Array).find(int(i))
 			if at >= 0:
 				placements[key].xf[at][2][3] = float(placements[key].xf[at][2][3]) + float(d.lift[key][i])
+	for key: String in ASIDE:
+		if placements.has(key):
+			for m: Array in placements[key].xf:
+				m[0][3] = float(m[0][3]) + ASIDE[key].x
+				m[1][3] = float(m[1][3]) - ASIDE[key].y
 	backdrop_lift = d.get("backdrop", {})
 	backdrop_houses = d.get("backdrop_houses", {})
 	tree_grow = d.trees
@@ -911,7 +921,9 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 	# (330 x 290 m each), the floating Cloudominium, the long L-shaped orchard fence.
 	if (foot > MESH_SOLID_FOOT and not is_tree) or foot > 300.0 or (key.contains("fence") and foot > 20.0):
 		var tri := CollisionShape3D.new()
-		tri.shape = _trimesh(mesh, key.contains("tent"))
+		# (And the big bushes: open at the back, a pony walked in from behind and was pushed out in front, again and again, at the lake's
+		# gate, 2026-12-31.)
+		tri.shape = _trimesh(mesh, key.contains("tent") or key.contains("bush"))
 		tri.transform = t
 		solids.add_child(tri)
 		return

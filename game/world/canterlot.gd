@@ -11,7 +11,6 @@ extends Node3D
 ##
 ## ONE ROOM AT A TIME is drawn (ROOMS): its walls, and what can be seen from it.
 
-const Steps := preload("res://systems/steps.gd")
 const GaitScript := preload("res://systems/gait.gd")
 const GameProps := preload("res://world/game_props.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
@@ -630,7 +629,7 @@ func _process(delta: float) -> void:
 		return
 	for n in _team:
 		var a := n.get_child(0).get_node_or_null(^"AnimationPlayer") as AnimationPlayer
-		var clip: StringName = Steps.of(n).pick(speed, delta, [[0.1, &"walk"], [1.4, &"trot"]])
+		var clip := &"trot" if absf(speed) > 1.4 else &"walk" if absf(speed) > 0.1 else &"idle"
 		if a != null and a.current_animation != clip:
 			a.play(clip, 0.2)
 		if a != null:

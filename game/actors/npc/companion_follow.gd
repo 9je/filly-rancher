@@ -129,8 +129,12 @@ func stalled(gap_to_aim: float, moved: float, wanted: float, delta: float) -> bo
 	return true
 
 
+## Never lands nearer to him than this.
+const LAND_OFF := 2.0
+
+
 ## Where her jump lands: the first breadcrumb 3 to 9 m on along his path that is `clear`, or
-## beside him when that is as near; INF with nowhere to land.
+## short of him when that is as near; INF with nowhere to land. (Never ON him: it was, 2026-12-31.)
 func leap_to(me: Vector3, at: Vector3, clear: Callable) -> Vector3:
 	var from := 0
 	var near_d := INF
@@ -143,9 +147,16 @@ func leap_to(me: Vector3, at: Vector3, clear: Callable) -> Vector3:
 		var d := flat(trail[i] - me).length()
 		if d > 9.0:
 			break
-		if d >= 3.0 and bool(clear.call(trail[i])):
+		if d >= 3.0 and flat(trail[i] - at).length() >= LAND_OFF and bool(clear.call(trail[i])):
 			return trail[i]
-	return at if flat(at - me).length() <= 14.0 and bool(clear.call(at)) else Vector3.INF
+	if flat(at - me).length() > 14.0:
+		return Vector3.INF
+	var back := flat(me - at).normalized() if flat(me - at).length() > 0.1 else Vector3.BACK
+	for turn: float in [0.0, 0.8, -0.8, 1.5, -1.5]:
+		var by := at + back.rotated(Vector3.UP, turn) * LAND_OFF
+		if flat(by - me).length() > 1.0 and bool(clear.call(by)):
+			return by
+	return Vector3.INF
 
 
 ## A breadcrumb to be set down on when she is lost: the newest one between 12 and 26 m from

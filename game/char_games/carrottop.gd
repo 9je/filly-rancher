@@ -283,8 +283,7 @@ func count() -> String:
 
 func task() -> String:
 	if big == &"":
-		# (One line for both: they change hands quicker than it can be read.)
-		return "E: grab carrot, pull when gold"
+		return "Press E when it turns gold" if cur >= 0 else "Grab a carrot with E"
 	if turn_kind == &"under":
 		return "Grab shivering carrots with E"
 	return "Grab the giant carrot with E" if big in [&"rise", &"free"] else "Back up, stop when bunnies look"
@@ -654,7 +653,7 @@ func _tug(delta: float) -> void:
 	# A ring that closes on it: when it is in, that is the moment. You see it coming.
 	closing.visible = not gold and pull_t < sweet_from
 	closing.global_position = spots[cur]
-	var wide := lerpf(2.1, 0.95, clampf(pull_t / sweet_from, 0.0, 1.0))
+	var wide := lerpf(1.6, 0.95, clampf(pull_t / sweet_from, 0.0, 1.0))
 	closing.scale = Vector3(wide, 1.0, wide)
 	tint(c, GOLD if gold else ORANGE, 0.7 if gold else 0.0)
 	if gold and pull_t - delta < sweet_from:

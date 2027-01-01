@@ -143,7 +143,7 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 ## Who could, the nearest first (three at most: each is asked for ground).
 func wanted(afar := false) -> Array[Node3D]:
 	var hunt: Variant = ranch.get("hunt")
-	if not (hunt is Object) or not is_instance_valid(hunt):
+	if not is_instance_valid(hunt) or not (hunt is Object):
 		return []
 	var enc: Object = hunt.get("encounters")
 	var out: Array[Node3D] = []

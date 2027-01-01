@@ -187,17 +187,22 @@ func _physics_process(delta: float) -> void:
 			b.call("follow_point", spot, 3.0)
 			index += 1
 			continue
+		# WHERE SHE MEANS TO STAND: her place in the row, or the one she has traded it for where you stopped (pony.gd _deal_places). Measured by
+		# her own, one who had traded far was called stuck and set down on whoever stood there now.
+		var place: Vector3 = b.call("place_in_line", spot) if b.has_method("place_in_line") else spot
 		if waiting:
 			spot = b.global_position
+			place = spot
 		elif b.global_position.distance_to(player.global_position) > CATCH_UP_DISTANCE \
 				and (cam == null or not cam.is_position_in_frustum(b.global_position)) \
-				and (cam == null or not cam.is_position_in_frustum(spot)):
-			b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
+				and (cam == null or not cam.is_position_in_frustum(place)):
+			b.global_position = _grounded(place) + Vector3(0.0, 0.15, 0.0)
 			b.set("velocity", Vector3.ZERO)
-		if _is_stuck(b, spot, delta, cam):
-			print("LINE_STUCK %s at (%.1f, %.1f, %.1f), %.0f m from her place in the line" % [b.name, b.global_position.x, b.global_position.y, b.global_position.z, b.global_position.distance_to(spot)])
-			b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
+		if _is_stuck(b, place, delta, cam):
+			print("LINE_STUCK %s at (%.1f, %.1f, %.1f), %.0f m from her place in the line" % [b.name, b.global_position.x, b.global_position.y, b.global_position.z, b.global_position.distance_to(place)])
+			b.global_position = _grounded(place) + Vector3(0.0, 0.15, 0.0)
 			b.set("velocity", Vector3.ZERO)
+		# (Told her own, always: whose she takes is worked out from everypony's own.)
 		b.call("follow_point", spot, lead)
 		index += 1
 

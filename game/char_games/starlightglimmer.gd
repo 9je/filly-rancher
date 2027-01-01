@@ -16,6 +16,7 @@ extends "res://char_games/char_game.gd"
 ## and the spool hangs in the glow of her horn.
 ## (Rewritten 2026-12-22: it was "walk up to her, press E", three times. 2026-12-25: 2, 3 and 4 are new.)
 
+const LookHere := preload("res://world/look_here.gd")
 const Kit := preload("res://systems/game_kit.gd")
 const NEED := 4
 const HERE := 1.7
@@ -241,6 +242,11 @@ func demo(delta: float, s: float) -> void:
 		if st_t >= pop_at:
 			_pop_out()
 			pony_act(&"hop")
+
+
+func show_from() -> Vector3:
+	# (Clear of you: before the lens you were a dotted ghost over all of it.)
+	return LookHere.over(self, c + Vector3(0, 0.9, 0), 9.5, 4.6) if not spots.is_empty() else Vector3.INF
 
 
 func demo_focus() -> Vector3:

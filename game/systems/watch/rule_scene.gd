@@ -17,7 +17,9 @@ const ASKED := 2.5
 ## (And the rides, which only E begins, a few seconds after.)
 const OF_A_GAME: Array[String] = ["bloom_ceremony", "canon_scenes", "encounters", "char_game", "race_cinematic", "appleloosa", "cloud_shift", "vegas_story"]
 ## (One asked for under the pause menu waits for it to go: systems/cinematic.gd `held`.)
-const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic", "creation_screen"]
+const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic", "creation_screen", "mayor_intro"]
+## One scene told in two files: the second is no other one.
+const GOES_ON := {"more_acres": "last_one"}
 ## Those meant to come again: another pony, another day.
 const AGAIN: Array[String] = ["send_off", "bloom_ceremony", "race_cinematic", "balloon_ride"]
 ## Said by nopony who stands there.
@@ -95,7 +97,7 @@ func _begins(c: Cinematic) -> void:
 		watch.bad(self, "%s begins while a pony's game is on" % _by, Vector3.INF, more)
 	if not String(_was.menu) in ["", "PauseMenu"] and not file in OF_A_MENU:
 		watch.bad(self, "%s begins over %s" % [_by, _was.menu], Vector3.INF, more)
-	if _since_end < CLOSE_ON and not asked and _file(_end_by) != file:
+	if _since_end < CLOSE_ON and not asked and _file(_end_by) != file and GOES_ON.get(file, "") != _file(_end_by):
 		watch.bad(self, "%s on the heels of %s" % [_by, _end_by], Vector3.INF, {"gap": snappedf(_since_end, 0.01)})
 	elif _since_end < PAUSE and _end_by != "" and not asked and _file(_end_by) != file and not file in OF_A_GAME and not file in OF_A_MENU \
 			and (not bool(_was.came) or COME_TO_HER.any(func(s: String) -> bool: return _by.begins_with(s))):
@@ -166,8 +168,10 @@ func _plays(c: Cinematic) -> void:
 			_said_t = 0.0
 			_looks = 0
 		_said_t += 0.1
+		# ("told_over" in the shot: heard and not seen on purpose, Tumble on the tour or Trixie in her cabinet.)
 		# (Twice a line, no more: the whole valley is looked through for her.)
-		if _said_t > 0.45 + 0.35 * _looks and _looks < 2 and not c.said_by in VOICES and not _file(_by) in A_CROWD:
+		if _said_t > 0.45 + 0.35 * _looks and _looks < 2 and not c.said_by in VOICES and not _file(_by) in A_CROWD \
+				and not bool(c.shot_now.get("told_over", false)):
 			_looks = 9 if _is_there(c, c.said_by, cam) else _looks + 1
 			if _looks == 2:
 				watch.bad(self, "%s speaks in %s and is not there" % [c.said_by, _by], cam, {"line": _said.left(40), "shot": _cuts})
@@ -218,7 +222,7 @@ static func _id_of(n: Node) -> StringName:
 
 func _is_there(c: Cinematic, who: StringName, cam: Vector3) -> bool:
 	var tree := c.get_tree()
-	for n: Node in tree.get_nodes_in_group(&"scene_cast") + tree.get_nodes_in_group(&"townsfolk") + c._folk:
+	for n: Variant in tree.get_nodes_in_group(&"scene_cast") + tree.get_nodes_in_group(&"townsfolk") + c._folk:
 		if not is_instance_valid(n) or not n is Node3D or (n as Node3D).global_position.distance_to(cam) > 60.0:
 			continue
 		var same := String(_id_of(n)).replace("_", "") == String(who).replace("_", "") or String(n.name).to_lower().replace("_", "").contains(String(who).replace("_", ""))

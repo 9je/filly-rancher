@@ -132,7 +132,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		# Nobody new sets out her things while another's game is on.
 		if not pony.has_meta(FIRST_TURN) and not _may_begin(pony, dist, delta):
 			return
-		if wait_turn(pony):
+		if not fits(pony) or wait_turn(pony):
 			return
 		var c := BootClock.now()
 		g = CharGamesScript.make(_game_id(pony))
@@ -141,6 +141,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		g.set(&"player", player)
 		g.set(&"world", world)
 		g.set(&"rig", rig)
+		g.set(&"shut_between", shut_between)
 		g.set(&"tier", game_tier(pony))
 		var hunt := get_parent()
 		if hunt != null and "say" in hunt:
@@ -176,8 +177,11 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	# ONE SHOW AT A TIME (filmed 2026-12-22: Berry Punch's began 10 m off while Carrot Top's was
 	# being played; both had been set up, too far apart to count as near each other).
 	if _not_begun(pony) and not pony.has_meta(FIRST_TURN) and not _nearest_waiting(pony, dist):
+		# (Her ring too: Minuette's shone all through Carrot Top's game, 2026-12-31.)
+		g.call("_ring_ahead", false)
 		return
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
+		g.call("_ring_ahead", false)
 		return
 	var lap := BootClock.now()
 	g.set_meta(&"gone_t", 0.0 if dist < GONE_FROM else float(g.get_meta(&"gone_t", 0.0)) + delta)
@@ -220,7 +224,7 @@ func _read_ahead(delta: float) -> void:
 	if not (herd is Callable) or not (herd as Callable).is_valid():
 		return
 	for p: Variant in (herd as Callable).call():
-		if not (p is Node3D) or not is_instance_valid(p):
+		if not is_instance_valid(p) or not (p is Node3D):
 			continue
 		var id := _game_id(p)
 		if _scripts.has(id) or not CharGamesScript.has_game(id):
@@ -440,6 +444,7 @@ func _physics_process(delta: float) -> void:
 	sweep_gone()
 	_keep_clear(delta)
 	_read_ahead(delta)
+	_to_where_it_fits(delta)
 
 
 ## One tick of her scene. `dist` is flat metres to the player.
@@ -694,6 +699,106 @@ func _fenced_off(pony: Node3D) -> bool:
 			return true
 	return hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off") \
 		and bool((hers as Node).call("walled_off", a, pony.global_position))
+
+
+## IS THERE ROOM FOR HER GAME A SHORT WALK FROM WHERE SHE STANDS? If not, she has none there and offers none (lead,
+## 2026-12-31: "never a game far away"): chased off among houses she is a pony who strolls, till she is back where it fits.
+## The herd is set down by the same measure (spawner.gd _need_of), so it is so wherever she was put.
+const FITS_LEAST := 7.1
+## (char_game.gd LOOK_REACH.)
+const FITS_WALK := 16.0
+const FITS_GOOD_FOR := 10.0
+## With no such place free in all the open valley (the town has two, a fresh save), what will do: a bush over its rim.
+const FITS_POOR := 6.5
+var _least := {}
+var _fit := {}
+
+
+func fits(pony: Node3D) -> bool:
+	# (Whom a story has set down somewhere plays where the story put her.)
+	if not OpenGround.ready() or not has_char_game(pony) or pony.has_meta(&"sad_pinkie") or pony.has_meta(&"canon_id") or pony.has_meta(&"pinned"):
+		return true
+	var need := CharGamesScript.size_of(_game_id(pony))
+	var at := pony.global_position
+	if need <= 0.0 or OpenGround.room(at.x, at.z) == INF:
+		return true
+	var had: Variant = _fit.get(pony.get_instance_id())
+	var now := Time.get_ticks_msec() * 0.001
+	if had != null and _flat(had[0], at) < 1.0 and now < float(had[2]):
+		return had[1]
+	need = minf(need - 0.5, float(_least.get(pony.get_instance_id(), FITS_LEAST)))
+	var ok := false
+	for m: Vector3 in OpenGround.middles(at, need + 0.5, FITS_WALK):
+		if OpenGround.room(m.x, m.z) >= need and not (shut_between.is_valid() and bool(shut_between.call(at, m))):
+			ok = true
+			break
+	_fit[pony.get_instance_id()] = [at, ok, now + FITS_GOOD_FOR]
+	return ok
+
+
+## And she goes back to where it does, while nobody is looking: one of them at a time.
+const FITS_EVERY := 0.5
+const FITS_AGAIN := 20.0
+const FITS_WITHIN := 85.0
+const FITS_OFF := 24.0
+var _fits_t := 0.0
+var _fits_i := 0
+var _fits_tried := {}
+
+
+func _to_where_it_fits(delta: float) -> void:
+	_fits_t -= delta
+	if _fits_t > 0.0 or player == null or not is_instance_valid(player) or not OpenGround.ready():
+		return
+	_fits_t = FITS_EVERY
+	var hunt := get_parent()
+	var all: Array = hunt.call("winnable") if hunt != null and hunt.has_method("winnable") else []
+	var sp: Variant = hunt.get_parent().get(&"spawner") if hunt != null and hunt.get_parent() != null else null
+	if all.is_empty() or not is_instance_valid(sp) or not sp is Object or not (sp as Object).has_method("ground_for"):
+		return
+	_fits_i = (_fits_i + 1) % all.size()
+	var p := all[_fits_i] as Pony
+	if p == null or not p.is_inside_tree() or not p.visible or p.process_mode == Node.PROCESS_MODE_DISABLED or fits(p) or under_way(p) \
+			or _is_yours(p) or p.at_your_heels() or p.is_leaving() or p.is_dashing() or p.has_meta(&"in_scene") or p.has_meta(&"coming_over") or p.has_meta(&"plays_again"):
+		return
+	var id := p.get_instance_id()
+	var now := Time.get_ticks_msec() * 0.001
+	if now < float(_fits_tried.get(id, 0.0)) or _in_sight(p.global_position):
+		return
+	_fits_tried[id] = now + FITS_AGAIN
+	var to := place_for(p, sp)
+	if to == Vector3.INF:
+		# (Nowhere: not soon again. The search for one with nowhere to go is the dearest, 7 to 12 ms of one frame.)
+		_fits_tried[id] = now + FITS_AGAIN * 6.0
+	if to == Vector3.INF or _in_sight(to) or _flat(to, p.global_position) < 0.5:
+		return
+	put_away_waving(p)
+	p.global_position = to + Vector3(0, 0.05, 0)
+	p.velocity = Vector3.ZERO
+	p.set(&"_home", p.global_position)
+
+
+## Where her game fits: where she is, the nearest free field with all of its room, or one that will do. INF: nowhere.
+func place_for(p: Node3D, sp: Object) -> Vector3:
+	if fits(p):
+		return p.global_position
+	var to: Vector3 = sp.call("ground_for", p, p.global_position, FITS_WITHIN)
+	if to != Vector3.INF:
+		return to
+	_least[p.get_instance_id()] = FITS_POOR
+	_fit.erase(p.get_instance_id())
+	if fits(p):
+		return p.global_position
+	var m: Variant = sp.call("marker_of", p)
+	return sp.call("_field_near", p.global_position, m.zone_id if m != null else &"ranch", FITS_POOR, FITS_WITHIN)
+
+
+func _in_sight(at: Vector3) -> bool:
+	if _flat(at, player.global_position) < FITS_OFF:
+		return true
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and (cam.is_position_in_frustum(at + Vector3.UP * 0.2) or cam.is_position_in_frustum(at + Vector3.UP * 1.8)) \
+		and _flat(at, player.global_position) < 90.0
 
 
 ## GROUND A SCENE HAS TAKEN: whose (its node) -> [middle, radius]. Its cast stands there and waits for you, so nopony
@@ -1126,7 +1231,7 @@ func hailed() -> Node3D:
 	# (Won this very moment: "E Lotus" over a pony already yours, and nothing came of it. Day 10, 2026-12-29.)
 	if _is_yours(p):
 		return null
-	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show():
+	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show() or not _by_staged and not fits(p):
 		return null
 	return p
 

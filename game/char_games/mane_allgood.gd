@@ -94,6 +94,10 @@ func _process_game(delta: float, dist: float) -> void:
 	super(delta, dist)
 
 
+func her_place() -> Vector3:
+	return on_ground(c) if _built else Vector3.INF
+
+
 func _build() -> void:
 	c = arena(arena_size())
 	var to := player.global_position - c
@@ -112,7 +116,6 @@ func _build() -> void:
 	beast.visible = false
 	if pony != null:
 		pony.set(&"scene_hold", true)
-		pony.global_position = on_ground(c)
 		pony_face(player.global_position)
 
 
@@ -204,7 +207,7 @@ static func _draw_print() -> Array:
 func _stamp(at: Vector3, way: Vector3) -> void:
 	_foot += 1
 	var side := Vector3(-way.z, 0, way.x) * (0.24 if _foot % 2 == 0 else -0.24)
-	var d := ground_paint(at + side, Color(0.16, 0.08, 0.02, 1.0), 0.44)
+	var d := ground_paint(at + side, Color(0.16, 0.08, 0.02, 1.0), 0.62)
 	d.texture_albedo = _print()
 	d.rotation.y = atan2(-way.x, -way.z)
 	d.add_to_group(&"wolf_prints")
@@ -387,14 +390,9 @@ func demo(delta: float, s: float) -> void:
 		pony_act(&"rear")
 		say("Oh! A timberwolf pup!")
 		_show_up = s
-	elif _show == 3 and s > 4.2:
-		_show = 4
-		_bolt()
 	elif _show == 3:
+		# (It is off as your turn begins, not before: its prints lay there old, and which way they went was over.)
 		_stand_up(s - _show_up)
-	elif _show == 4:
-		if _run(delta):
-			_show = 5
 
 
 # --- play ---------------------------------------------------------------------------------
@@ -665,7 +663,7 @@ func count() -> String:
 func task() -> String:
 	if st in [&"up", &"ride", &"calm"]:
 		return "Lean away from the tilt"
-	return "Track the pup: follow paw prints"
+	return "Follow prints, find pup 3 times"
 
 
 func bot(want_win: bool) -> Dictionary:

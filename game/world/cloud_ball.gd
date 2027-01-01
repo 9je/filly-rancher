@@ -21,7 +21,7 @@ extends Node3D
 ## In the story: flag cloud_ball_done; vars cloud_ball_day, cloud_ball_size (dm), cloud_ball_best (dm), cloud_ball_drum,
 ## cloud_ball_paid, cloud_ball_paid_had. world/cloud_shift.gd owns it.
 
-const Steps := preload("res://systems/steps.gd")
+const SmashPose := preload("res://encounters/smash_pose.gd")
 const HeldStill := preload("res://world/held_still.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -216,7 +216,7 @@ func _begin(first_: bool) -> void:
 		await _kick()
 	else:
 		ranch.call("_place_player", _p(KICK), 0.6)
-		shift.call("your_clip", &"buck")
+		player.call("play_once", &"buck")
 		shift.call("snd", "buck", _p(KICK), 0.0)
 		await _scatter()
 		await shift.call("secs", 0.1)
@@ -388,7 +388,7 @@ func _kick() -> void:
 			guide.global_position = press + Vector3(2.7, 0.05, 0.6)
 			guide.rotation.y = -PI * 0.5
 			return {}, "call": func() -> void:
-			guide.clip(&"buck")
+			SmashPose.once(guide, &"buck")
 			shift.call("after", 0.25, func() -> void:
 				shift.call("snd", "buck", press, 4.0, 20.0)
 				Cinematic.shared(get_tree()).kick(0.3))
@@ -428,7 +428,7 @@ func _kick_alone() -> void:
 			tw.tween_property(pet, "rotation:y", 1.0 - PI * 0.6, 0.9)
 			tw.tween_property(pet, "rotation:y", 1.0, 0.7)},
 		{"from": press + Vector3(11.0, 2.6, 8.0), "to": press + Vector3(10.0, 2.4, 7.2), "look": press + Vector3(1.4, 3.0, 0), "time": 2.6, "fov": 56.0, "call": func() -> void:
-			shift.call("your_clip", &"buck")
+			player.call("play_once", &"buck")
 			shift.call("after", 0.25, func() -> void:
 				shift.call("snd", "buck", press, 4.0, 20.0)
 				Cinematic.shared(get_tree()).kick(0.3))
@@ -791,7 +791,7 @@ func _ride(d: float) -> void:
 		_face = lerp_angle(_face, atan2(-vel.x, -vel.z), 1.0 - exp(-7.0 * d))
 	(player.get_node(^"Visuals") as Node3D).rotation.y = _face
 	var an: AnimationPlayer = player.call("get_animation_player")
-	var clip: StringName = Steps.of(self).pick(v, d, [[0.6, &"trot"], [5.0, &"gallop"]])
+	var clip := &"idle" if v < 0.6 else &"trot" if v < 5.0 else &"gallop"
 	if an != null and an.has_animation(clip) and an.current_animation != clip and _bump <= 0.3:
 		an.play(clip, 0.15)
 	for row in _riders:
@@ -1041,7 +1041,7 @@ func leave() -> void:
 	if is_instance_valid(_loop):
 		_loop.queue_free()
 	_loop = null
-	for n: Node in [_cam, _ball]:
+	for n: Variant in [_cam, _ball]:
 		if is_instance_valid(n):
 			n.queue_free()
 	_cam = null

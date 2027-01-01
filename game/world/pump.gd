@@ -761,8 +761,6 @@ func _swallow() -> void:
 func _first_time() -> void:
 	busy = true
 	var cols := _who()
-	_story().call("set_flag", PRIMED)
-	_mark()
 	var to := _works()
 	_level = 0.0
 	_show_level(0.0)
@@ -815,7 +813,9 @@ func _first_time() -> void:
 				_later(2.2, func() -> void: _gulp(0.7); _snd("sip", 2.0, -4.0))
 				_later(3.6, func() -> void: _gulp(0.7); _snd("sip", 2.0, -4.0, 1.15))},
 	], {"freeze": [player], "host": ranch})
-	# Skipped or not.
+	# Skipped or not. (Told once it has been seen: closed in the middle of it, it never came again.)
+	_story().call("set_flag", PRIMED)
+	_mark()
 	mayor.queue_free()
 	if is_instance_valid(hold.jar):
 		(hold.jar as Node3D).queue_free()
@@ -843,7 +843,6 @@ func _film(drinks: bool) -> void:
 	var paper: Node3D = null
 	var first: Array = []
 	if hers:
-		_story().call("set_flag", TUMBLES)
 		cols = [Color("ffa055"), Color("6ec3ff")]
 		# It stands at the hatch a moment, the tag she drew round its neck.
 		var base := _rail.global_transform
@@ -868,7 +867,9 @@ func _film(drinks: bool) -> void:
 				ranch.call("_music_dip", true)
 				_snd("jar_roll", -4.0)
 				SceneSound.play(ranch, &"acres_tune", -8.0, 0.85)}]
-	_mark()
+	# (Hers comes once: it is told, and marked, when it has been seen.)
+	if not hers:
+		_mark()
 	var to := _works()
 	var hold := {"jar": null}
 	var done := {}
@@ -906,6 +907,8 @@ func _film(drinks: bool) -> void:
 	if is_instance_valid(hold.jar):
 		(hold.jar as Node3D).queue_free()
 	if hers:
+		_story().call("set_flag", TUMBLES)
+		_mark()
 		ranch.call("_music_dip", false)
 		if is_instance_valid(paper):
 			paper.queue_free()

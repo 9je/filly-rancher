@@ -13,6 +13,7 @@ extends Node3D
 ## It is its own place under the map, like the works (rainbow_factory.gd). heist_board.gd owns it.
 
 const GameProps := preload("res://world/game_props.gd")
+const Pose := preload("res://encounters/smash_pose.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -357,7 +358,7 @@ func enter() -> void:
 		_build()
 	_place.visible = true
 	for i in through:
-		for n: Node in [_plugs[i][best(i)], _stops[i][best(i)]]:
+		for n: Variant in [_plugs[i][best(i)], _stops[i][best(i)]]:
 			if is_instance_valid(n):
 				n.queue_free()
 	ranch.call("_place_player", _p(0, 0.05, LONG * through + 1.7), PI)
@@ -524,9 +525,7 @@ func _dust(at: Vector3, n: int, c := Color(0.62, 0.42, 0.28)) -> void:
 	_place.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free())
+	get_tree().create_timer(1.6, false).timeout.connect(p.queue_free)
 
 
 # --- E ----------------------------------------------------------------------------------------------------
@@ -624,8 +623,11 @@ func _kick(k: int) -> void:
 	_kicking = true
 	_known = REMEMBER
 	var at := _p(HOLES[k], 1.0, LONG * (through + 1) - 0.5)
-	if player.has_method("play_once"):
-		player.call("play_once", &"buck")
+	Pose.kick_at(player, _p(HOLES[k], 0.0, LONG * (through + 1)), 0.8)
+	await get_tree().create_timer(Pose.HIT, false).timeout
+	if state != DIG or _place == null:
+		_kicking = false
+		return
 	_nudge(k, 0.12)
 	_dust(at, 14, Color(0.6, 0.57, 0.6))
 	if right and quiet:
@@ -785,9 +787,7 @@ func _guard(text: String) -> void:
 	_place.add_child(up)
 	up.position = Vector3(0, 1.9, LONG * through + 2.8)
 	BarkScript.pop(up, text, 2.0)
-	get_tree().create_timer(2.6, false).timeout.connect(func() -> void:
-		if is_instance_valid(up):
-			up.queue_free())
+	get_tree().create_timer(2.6, false).timeout.connect(up.queue_free)
 
 
 func _say(text: String) -> void:

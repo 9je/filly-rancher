@@ -171,7 +171,7 @@ func _stand() -> void:
 
 
 func _says(text: String) -> void:
-	if _friend is StageActor and is_instance_valid(_friend):
+	if is_instance_valid(_friend) and _friend is StageActor:
 		BarkScript.pop(_friend, text, 2.4, CREW[turn].pony)
 
 

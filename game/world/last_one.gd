@@ -181,7 +181,7 @@ func _on_the_step() -> void:
 
 func _home_again() -> void:
 	state = OFF
-	for n: Node3D in [_tag, _bag]:
+	for n: Variant in [_tag, _bag]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	spike.global_transform = _from
@@ -209,6 +209,10 @@ func _flat(p: Vector3) -> float:
 func offer(p: Vector3) -> String:
 	if Cinematic.is_playing():
 		return ""
+	# (She is laughing: that first.)
+	var games: Variant = _games()
+	if state in [WALK, OPEN] and games != null and bool(games.call("_ending_by_you")):
+		return ""
 	match state:
 		STEP:
 			return "come on, then" if _flat(spike.global_position) < 2.6 else ""
@@ -220,6 +224,19 @@ func offer(p: Vector3) -> String:
 				return "after you"
 			return "go in" if _flat(_door().origin) < 3.6 and absf(p.y - _door().origin.y) < 3.0 else ""
 	return ""
+
+
+func _games() -> Variant:
+	var hunt: Variant = ranch.get("hunt")
+	return hunt.get("encounters") if is_instance_valid(hunt) else null
+
+
+## You knock, and whatever somepony had begun with you on the way here is over. (It went on under the whole of the end: the watch, 2026-12-31.)
+func _leave_games() -> void:
+	var games: Variant = _games()
+	if games != null:
+		for pony: Node3D in games.call("live_others", null):
+			games.call("_char_end", pony)
 
 
 func use() -> bool:
@@ -297,6 +314,7 @@ func _long_way() -> Array[Vector3]:
 
 func _knock() -> void:
 	state = BUSY
+	_leave_games()
 	var d := _door()
 	var fs := ranch.call("first_sight") as Node3D
 	var at := func(x: float, y: float, z: float) -> Vector3: return _g(d * Vector3(x, 0, z)) + Vector3(0, y, 0)
@@ -378,6 +396,7 @@ func _coat() -> Color:
 
 func _go_in() -> void:
 	state = BUSY
+	_leave_games()
 	_story().call("set_var", BEEN, true)
 	ranch.call("save_game")
 	await _dark(true, 0.8)
@@ -407,6 +426,7 @@ func _go_in() -> void:
 ## stand here in the morning.
 func _after_you() -> void:
 	state = BUSY
+	_leave_games()
 	_story().call("set_var", BEEN, true)
 	ranch.call("save_game")
 	var d := _door()

@@ -18,6 +18,7 @@ extends "res://char_games/char_game.gd"
 
 const LookHere := preload("res://world/look_here.gd")
 const STOPS := 4
+const Pose := preload("res://encounters/smash_pose.gd")
 const NEXT := Color(0.45, 0.95, 0.85)
 const MARK_NEAR := 3.7
 ## How far outside his way each stands. (At 1.8 he ran you through the tower's legs, and cart and sign stood between you
@@ -60,8 +61,10 @@ func begin() -> void:
 
 ## (He laid his tour out round wherever he stood, the only one who never looked for room: 2026-12-24, a well and a
 ## barrel in the middle of it, and whoever followed him ran into them.)
+## (8, not 9.5: the valley has one such place, so he was set down 30 times in 30 where it could not be laid out, the
+## Depot's roof over his cart. His rounds take 7; the four marks outside them each find their own open spot. 2026-12-31.)
 func arena_size() -> float:
-	return 9.5
+	return 8.0
 
 
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
@@ -733,6 +736,11 @@ func _buckball(delta: float) -> void:
 				GroundCueScript.set_color(_aim, Color(0.5, 1.0, 0.5) if _good() else GOLD)
 			if st_t > by_tier(7.5, 6.0, 5.0):
 				_wide("It ain't gonna buck itself!")
+		&"kicked":
+			# (Down to where her hooves will be.)
+			ball.global_position = ball.global_position.lerp(_land + Vector3(0, 0.75, 0), 0.3)
+			if st_t >= Pose.HIT:
+				_off_it_goes()
 		&"shot":
 			_shot(delta)
 		&"scored", &"missed":
@@ -744,7 +752,7 @@ func _buckball(delta: float) -> void:
 
 func _good() -> bool:
 	var x := (_land - c).dot(across)
-	return absf(_his_x(FLIGHT) - x) < _wideness() and not (weed.visible and absf(_weed_x(FLIGHT * 0.5) - x) < 0.8)
+	return absf(_his_x(Pose.HIT + FLIGHT) - x) < _wideness() and not (weed.visible and absf(_weed_x(Pose.HIT + FLIGHT * 0.5) - x) < 0.8)
 
 
 func _wideness() -> float:
@@ -772,9 +780,12 @@ func act() -> void:
 	if not can_act():
 		return
 	_aim.visible = false
+	Pose.kick_at(player, _land, 1.2)
+	_go_on(&"kicked")
+
+
+func _off_it_goes() -> void:
 	_bucked_from = ball.global_position
-	if player.has_method("play_once"):
-		player.call("play_once", &"kick")
 	scene_cue(&"bonk", -2.0, 0.8)
 	sound(&"boom_launch", _bucked_from)
 	jolt(0.1)
@@ -936,6 +947,7 @@ func _landmark(i: int, at: Vector3, front: Vector3) -> Node3D:
 	body.add_to_group(&"lens_passes")
 	add_child(body)
 	body.global_position = at + Vector3(0, 1.5, 0)
+	gives_way(body)
 	var m := model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)
 	m.set_meta(&"solid", body)
 	return m

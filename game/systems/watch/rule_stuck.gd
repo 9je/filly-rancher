@@ -53,10 +53,22 @@ func look(dt: float) -> void:
 		_forget()
 		_no_hold(c, still, dt, fresh)
 		return
+	# (Held in a story that has its own lens on it, the slumber party in her pen: then the picture has to go on.)
+	var ride: Variant = player.get("carried")
+	if ride is Vector3 and ride != Vector3.INF and _their_lens():
+		_forget()
+		_no_hold(null, false, dt, fresh)
+		return
 	_sig_t = 0.0
 	_hold(dt)
 	_at_game(dt)
 	_goal(dt)
+
+
+func _their_lens() -> bool:
+	var cam := player.get_viewport().get_camera_3d()
+	var rig: Variant = ranch.get("_rig")
+	return cam != null and not player.is_ancestor_of(cam) and not (is_instance_valid(rig) and is_same((rig as Object).get("camera"), cam))
 
 
 ## Nothing answers her: then something has to be going on.
@@ -67,6 +79,11 @@ func _no_hold(c: Cinematic, still: bool, dt: float, fresh: bool) -> void:
 	if cam != null:
 		s += "|%s|%s" % [cam.global_position.snapped(Vector3.ONE * 0.1), cam.global_basis.z.snapped(Vector3.ONE * 0.05)]
 	s += "|%s" % player.global_position.snapped(Vector3.ONE * 0.2)
+	# (No film: somepony who goes about beside her is something going on.)
+	if c == null and not still:
+		for n: Node in player.get_tree().get_nodes_in_group(StageActor.CAST):
+			if n is Node3D and (n as Node3D).global_position.distance_squared_to(player.global_position) < 400.0:
+				s += "|%s" % (n as Node3D).global_position.snapped(Vector3.ONE * 0.5)
 	if s != _sig:
 		_sig = s
 		_sig_t = 0.0
@@ -109,6 +126,21 @@ func _forget() -> void:
 	_push_t = 0.0
 
 
+## Against a tree with the way open beside it is no trap; but after this long it is, whatever seems open (something holds her).
+const AGAINST := 15.0
+const STEP := 0.35
+
+
+## Of eight ways, those she could take a length and a half of her own in, flat or up a slope.
+func _ways_out() -> int:
+	var from := player.global_transform.translated(Vector3.UP * STEP)
+	var n := 0
+	for i in 8:
+		var to := Vector3(cos(TAU * i / 8), 0, sin(TAU * i / 8)) * 1.5
+		n += int(not player.test_move(from, to) or not player.test_move(from, to + Vector3.UP * 0.9))
+	return n
+
+
 ## She pushes three ways and more, and is where she was.
 func _hold(dt: float) -> void:
 	var at := player.global_position
@@ -125,7 +157,8 @@ func _hold(dt: float) -> void:
 	var k := posmod(roundi(yaw / (TAU / 8.0)), 8)
 	_pushed[k] = float(_pushed.get(k, 0.0)) + dt
 	_push_t += dt
-	if _push_t > 8.0 and _pushed.values().filter(func(s: float) -> bool: return s > 1.0).size() >= 4:
+	if _push_t > 8.0 and _pushed.values().filter(func(s: float) -> bool: return s > 1.0).size() >= 4 \
+			and (_push_t > AGAINST or _ways_out() < 3):
 		var by := []
 		for i in player.get_slide_collision_count():
 			var n := player.get_slide_collision(i).get_collider() as Node
@@ -215,8 +248,25 @@ func _no_way(at: Vector3) -> String:
 		return " is under the ground"
 	if not Nav.is_ready() or not player.is_on_floor():
 		return ""
-	var way: PackedVector3Array = Nav.route(player.global_position, at)
+	# (Up in a tree or on a roof she jumps down first.)
+	var from := player.global_position
+	if Pony.ground_height.is_valid() and from.y > float(Pony.ground_height.call(from.x, from.z)) + 1.0:
+		return ""
+	var way: PackedVector3Array = Nav.route(starts_from(from, ranch.call("_plot_slots") if ranch.has_method("_plot_slots") else []), at)
 	if way.is_empty():
 		return ""
 	var end := way[-1]
 	return " can not be walked to" if Vector2(end.x - at.x, end.z - at.z).length() > 5.0 else ""
+
+
+## In a pen she walks out by the gate, which the mesh has as a wall (day 4, 2026-12-31: whatever the card named was out of reach from in there).
+static func starts_from(p: Vector3, slots: Array) -> Vector3:
+	for slot: Object in slots:
+		var pen: Variant = slot.call("get_built")
+		if not is_instance_valid(pen) or not (pen as Object).has_method("gate_point"):
+			continue
+		var m: Vector3 = (pen as Node3D).global_position
+		if maxf(absf(p.x - m.x), absf(p.z - m.z)) < 4.3:
+			var g: Vector3 = pen.call("gate_point")
+			return g + ((g - m) * Vector3(1, 0, 1)).normalized() * 2.5
+	return p

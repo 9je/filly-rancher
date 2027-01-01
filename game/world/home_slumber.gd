@@ -909,11 +909,14 @@ func _leave_out(p: Node3D) -> void:
 
 ## What is drawn on her and is not her own body: the slices, a pillow held up, those she is under.
 func _worn(p: Node3D) -> Array:
-	var out: Array = p.get_children().filter(func(n: Node) -> bool: return n is Node3D and not n is Label3D and not n is CollisionShape3D and n != _drawn(p))
+	# (A list of no kind: her pillow is gone once it is thrown, and a typed list asks a thing that is gone what it is. Every release build
+	# dies of that, where a debug one only says so: soak bots, two crashes, 2027-01-01.)
+	var out: Array = []
+	out.append_array(p.get_children().filter(func(n: Node) -> bool: return n is Node3D and not n is Label3D and not n is CollisionShape3D and n != _drawn(p)))
 	if p == player:
 		out.append_array(_s.get("on_you", []))
 	var i := cast.find(p)
-	if i >= 0 and i < (_s.get("them", []) as Array).size():
+	if i >= 0 and i < (_s.get("them", []) as Array).size() and is_instance_valid(_s.them[i].held):
 		out.append(_s.them[i].held)
 	return out.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node3D).visible)
 
@@ -1250,7 +1253,7 @@ func _run_pillows(delta: float) -> void:
 		f.t += delta
 		var k := clampf(float(f.t) / float(f.T), 0.0, 1.0)
 		var to: Vector3 = f.to
-		if f.who is Node3D and is_instance_valid(f.who) and f.who != player:
+		if is_instance_valid(f.who) and f.who is Node3D and f.who != player:
 			to = (f.who as Node3D).global_position + Vector3(0, 1.1, 0)
 		(f.n as Node3D).global_position = (f.from as Vector3).lerp(to, k) + Vector3(0, sin(k * PI) * float(f.high), 0)
 		(f.n as Node3D).rotate_y(delta * 9.0)
@@ -1303,6 +1306,7 @@ func _theirs(i: int, delta: float) -> void:
 			w.wind = -1.0
 			w.next = randf_range(2.0, 3.4) + 0.35 * cast.size()
 			(w.held as Node3D).queue_free()
+			w.held = null
 			_moments().call("_clip", i, &"nod")
 			# (At each other as well: nopony is on anypony's side.)
 			var others: Array = range(cast.size()).filter(func(k: int) -> bool: return k != i and int(_s.them[k].hp) > 0)
@@ -1472,6 +1476,7 @@ func _she_is_hit(i: int) -> void:
 	w.hp -= 1
 	if w.held != null and is_instance_valid(w.held):
 		(w.held as Node).queue_free()
+	w.held = null
 	w.wind = -1.0
 	w.next = maxf(float(w.next), 1.4)
 	_moments().call("_face", i, &"wince", 1.0)
@@ -1507,6 +1512,7 @@ func _end_fight(words: String, won: bool) -> void:
 	for w: Dictionary in _s.them:
 		if w.held != null and is_instance_valid(w.held):
 			(w.held as Node).queue_free()
+		w.held = null
 		w.wind = -1.0
 	_say(words, 2.2)
 	if won and player.has_method("show_face"):

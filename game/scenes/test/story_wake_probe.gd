@@ -104,6 +104,14 @@ func _run() -> void:
 	var took: Array = ranch.call("collectors_take_owed", 0.1)
 	_ok(took.size() == 1 and (story.call("get_var", "led_out", []) as Array).size() == 1, "they take one: %s" % [took])
 	world.call("set_elapsed", 10.0 * 1200.0 + 60.0)
+	# Only by the road they come down, not wherever she runs.
+	var tag: Script = load("res://world/tumble_tag.gd")
+	var road: Vector2 = (tag.WAY[0] as Vector2).lerp(tag.WAY[1], 0.5)
+	for off: Vector2 in [Vector2(0, 45), Vector2(0, 2)]:
+		player.global_position = ranch.call("_ground_point", Vector3(road.x + off.x, 0, road.y + off.y)) + Vector3.UP * 0.1
+		player.velocity = Vector3.ZERO
+		if off.y > 9.0:
+			_ok(not await _till(func() -> bool: return Cinematic.is_playing(), 9.0, false), "not 45 m away from it")
 	_ok(await _till(func() -> bool: return Cinematic.is_playing(), 20.0, false), "and you see it")
 	for i in 6:
 		await _wait(1.9)

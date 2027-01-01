@@ -22,6 +22,7 @@ const ROAD: Array[Vector2] = [Vector2(-77, -2), Vector2(-75, -7), Vector2(-73, -
 	Vector2(-58.3, -60.8), Vector2(-55, -63.4), Vector2(-50, -64.2), Vector2(-44, -64), Vector2(-39.5, -63.9),
 	Vector2(-34.8, -65.6), Vector2(-31.8, -70), Vector2(-31, -76), Vector2(-31.5, -84)]
 const FIRST_DAY := 1
+const ThinOut := preload("res://systems/thin_out.gd")
 const WAKES_EVERY := 3
 const SPEED := 1.7
 const BOLT_SPEED := 8.5
@@ -240,7 +241,7 @@ func _stand_puller() -> void:
 
 func _clear() -> void:
 	_steps.clear()
-	for n: Node in [_cart, _lantern, _beam, _puller]:
+	for n: Variant in [_cart, _lantern, _beam, _puller]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_cart = null
@@ -266,7 +267,6 @@ func _set_off() -> void:
 	if _flag("late_cart_seen"):
 		state = ROLLING
 		return
-	_story().call("set_flag", "late_cart_seen")
 	_busy = true
 	var at := _on(1.5)
 	var way := (_on(4.0) - at).normalized()
@@ -304,6 +304,7 @@ func _set_off() -> void:
 			Cinematic.cue(self).tween_property(self, "_beam_yaw", 0.0, 0.5),
 			"from": from, "to": from - way * 0.5, "look": at + way * 1.2 + Vector3(0, 0.9, 0), "look_to": at + way * 8.0 + Vector3(0, 0.9, 0),
 			"time": 3.8, "fov": 42.0}], {"freeze": [player], "host": ranch})
+	_story().call("set_flag", "late_cart_seen")
 	StageActor.restore_set(hidden)
 	_dip(false)
 	_busy = false
@@ -392,8 +393,7 @@ func _fade(k: float) -> void:
 	_beam.albedo_mix = k
 	_beam.emission_energy = _beam_glow * k
 	for n: Node in [_cart, _lantern, _puller]:
-		for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
-			g.transparency = 1.0 - k
+		ThinOut.to(n.find_children("*", "GeometryInstance3D", true, false), k)
 		for l: OmniLight3D in n.find_children("*", "OmniLight3D", true, false):
 			if l != _lamp:
 				l.light_energy = 0.7 * k

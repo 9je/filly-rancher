@@ -720,6 +720,9 @@ func _animate() -> void:
 			w.scale = Vector3(0.25 + 0.95 * left, 0.35 + 1.3 * left, 1.0)
 			w.modulate.a = 1.0
 			tint(glass[i], RIPPLE, 0.6 + 0.5 * left + 0.15 * sin(t * 12.0))
+		elif i == cur and st == &"run" and phase == &"play" and hops == 0:
+			# (The first she makes for is the lit one, glass and all: it was gray in a gold ring. Not open yet: no ripple.)
+			tint(glass[i], RIPPLE, 0.6)
 		else:
 			tint(glass[i], GLASS, 0.15)
 

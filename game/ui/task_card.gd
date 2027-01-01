@@ -52,9 +52,9 @@ func say(words: String, count := "") -> void:
 	if not visible:
 		return
 	# An E in a line is the button that does things, whatever it is on this device.
-	var parts := HouseStyleScript.split_on_key(words, ["E"])
+	var parts := HouseStyleScript.split_on_key(words, ["E", "W", "SPACE"])
 	if String(parts[1]) != "":
-		parts[1] = InputDeviceScript.hint(&"interact")
+		parts[1] = InputDeviceScript.hint({"E": &"interact", "W": &"move_forward", "SPACE": &"jump"}[String(parts[1])])
 	HouseStyleScript.fill_glyph_row(_row, parts, SIZE)
 	_center()
 	# A new line comes in big for a moment: the eye is on the game.

@@ -3291,9 +3291,13 @@ func _came_for_it() -> bool:
 			and player.global_position.distance_to(there.global_position) < CAME_FOR_IT
 
 
+## Even the story you came for lets the last scene go first.
+const A_BREATH := 4.0
+
+
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return (room_since() or _came_for_it()) and _nothing_on()
+	return (room_since() or _room <= AFTER_A_SCENE - A_BREATH and _came_for_it()) and _nothing_on()
 
 
 ## FOR WHAT HAPPENS WHEREVER YOU ARE (Tumble's paper, somepony being led away, a word that comes): the pause after the last thing holds for it
@@ -4869,6 +4873,8 @@ func _pay_owed() -> void:
 	if n > 0:
 		_economy.grant(n)
 		_toast("+%d bits" % n)
+	if get_story().is_unseen("debt_cleared"):
+		get_tree().create_timer(6.0, false).timeout.connect(_paid_in_full)
 
 
 func _on_pause_quit() -> void:
@@ -5027,6 +5033,16 @@ func _on_debt_cleared() -> void:
 	_game_state.story.set_flag("debt_cleared")
 	_toast("Paid in full. Marigold wants a word.")
 	_novelty("story", "debt_cleared", "Paid the Company in full")
+	_game_state.story.scene_begins("debt_cleared")
+	_paid_in_full()
+	debt_cleared.emit()
+	var bus := get_node_or_null("/root/Events") if is_inside_tree() else null
+	if bus != null and bus.has_signal("debt_cleared"):
+		bus.emit_signal("debt_cleared")
+
+
+## (Once more after a load, if the game was closed before it was seen to its end: _pay_owed.)
+func _paid_in_full() -> void:
 	# THE BEAT (idea F5): Marigold, and her smile held a second too long. Her words wait for
 	# the talk (marigold_paid_up); the camera only lingers.
 	var m: Node3D = people.npc(&"marigold") if people != null else null
@@ -5035,15 +5051,12 @@ func _on_debt_cleared() -> void:
 		var front := (player.global_position - m.global_position)
 		front.y = 0.0
 		front = front.normalized() if front.length() > 0.1 else Vector3.BACK
-		Cinematic.shared(get_tree()).play([
+		await Cinematic.shared(get_tree()).play([
 			{"from": face + front * 4.0 + Vector3.UP * 0.6, "to": face + front * 2.6, "look": face,
 				"time": 2.6, "caption": "Paid in full."},
 			{"from": face + front * 2.6, "to": face + front * 2.2, "look": face, "time": 2.2},
 		], {"freeze": [player], "host": self, "can_start": scene_free})
-	debt_cleared.emit()
-	var bus := get_node_or_null("/root/Events") if is_inside_tree() else null
-	if bus != null and bus.has_signal("debt_cleared"):
-		bus.emit_signal("debt_cleared")
+		_game_state.story.scene_seen("debt_cleared")
 
 
 ## THE COLLECTOR CALLS. One rung of the ladder, served once, on the first DAWN OF A CYCLE
@@ -6803,7 +6816,6 @@ func _yard_empty_beat() -> void:
 		return
 	if people.is_talking() or not _no_other_menu_open() or Cinematic.shared(get_tree()).playing or _in_palace:
 		return
-	_game_state.story.set_flag("yard_empty_seen")
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -6817,6 +6829,8 @@ func _yard_empty_beat() -> void:
 			"look_to": at + Vector3.UP * 0.4, "time": 3.6},
 		{"from": to, "to": to, "look": at + Vector3.UP * 0.4, "time": 1.6},
 	], {"freeze": [player], "host": self})
+	# (Told once it has been seen, as every scene that is only looked at: closed in the middle of it, it comes again.)
+	_game_state.story.set_flag("yard_empty_seen")
 	if score != null and is_instance_valid(score) and score.has_method("scene_dip"):
 		score.call("scene_dip", false)
 
@@ -8289,6 +8303,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		other = other or (game and hunt.encounters.any_near(at)) or _barrels != null and String(_barrels.call("offer", at)) != ""
 		if game and hunt.encounters.any_live():
 			talk = []
+		people.e_taken = other or (game and hunt.encounters.any_live())
 		# (On the cushion at a pen's gate E is the cushion's: Old Fennel, who stands by, took it.)
 		if at_gate != "" and (_home_pass != null and bool(_home_pass.call("on_it", player.global_position)) \
 				or _home_slumber != null and bool(_home_slumber.call("on_it", player.global_position))):
@@ -8718,7 +8733,9 @@ func _card(hud: Node, words: String) -> void:
 	if words != "":
 		_card_said = words
 		_card_at = now
-	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing():
+	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing() \
+			and not (people != null and _card_said.ends_with("alk to " + String(people.call("_display_name", &"tumble")))):
+		# (Not Tumble's: she goes where she likes, and "Talk to Tumble" stood there with nothing on E.)
 		return
 	else:
 		_card_said = ""
@@ -10478,8 +10495,8 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
-			# (Or on the nearest open ground her game has room on: spawner.gd _field_near().)
-			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and TourGround.room(home.x, home.z) >= spawner._need_of(pony.get_data()) - 0.6):
+			# (Or by the nearest open ground her game has room on, a short walk at most: spawner.gd _field_near().)
+			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and spawner._game_room(home, spawner._need_of(pony.get_data()) - 0.6)):
 				in_zone = false
 				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:
@@ -10505,8 +10522,9 @@ func _report(pony_count: int, prop_count: int) -> void:
 				pony.state_name(pony.state)])
 	# Without the Drifters a zone may hold fewer characters than its markers have room for at
 	# this hour (her phases); what matters is that the valley is not empty.
+	# (Late in a save those you keep are not out there: 5 to 7 are left, and that is right. The soak bots, 2026-12-31.)
 	_set_check(checks, "every pony spawned", ponies.size() == expected_ponies
-		or (not spawner.DRIFTERS and ponies.size() >= 8 and ponies.size() <= expected_ponies))
+		or (not spawner.DRIFTERS and ponies.size() >= maxi(3, 8 - _owned_named_ids().size()) and ponies.size() <= expected_ponies))
 	print("RANCH crowd named=%d stock=%d budget=%d" % [
 		spawner.named_standing(), spawner.stock_standing(), spawner.WORLD_PONY_BUDGET])
 	_set_check(checks, "the world stays inside its pony budget",
@@ -12974,21 +12992,26 @@ func _bloom_ceremony(inst: PonyInstance) -> void:
 	# THE FIRST ONE SHE SEES IS A MOMENT (P8 idea F3): the camera comes round to her flank as
 	# her mark appears. Once; every later Bloom is the ceremony in the world, unstaged.
 	if _interactive and _game_state != null and player != null \
-			and not _game_state.story.has_flag("first_bloom_seen") \
+			and not _game_state.story.has_flag("first_bloom_seen") and not _first_bloom_on \
 			and player.global_position.distance_to(body.global_position) < BLOOM_WITNESS_M:
-		_game_state.story.set_flag("first_bloom_seen")
+		_first_bloom_on = true
 		var talent := MarkComposerScript.talent_name(StringName(str(inst.stock.get("mark", {}).get("talent", ""))))
 		var flank := body.global_position + Vector3.UP * 1.0
 		var shot := bloom_shot(body, flank)
 		var side: Vector3 = shot[0]
 		var lift: float = shot[1]
 		_clear_for_shot(body, flank, side, lift)
-		Cinematic.shared(get_tree()).play([
+		await Cinematic.shared(get_tree()).play([
 			{"from": "here", "to": flank + side * 3.4 + Vector3.UP * (0.8 + lift), "look": flank, "time": 1.6},
 			{"from": flank + side * 3.4 + Vector3.UP * (0.8 + lift), "to": flank + side * 2.2 + Vector3.UP * (0.4 + lift),
 				"look_node": body, "look_height": 1.0, "time": 2.8,
 				"caption": "%s found her mark: %s!" % [inst.display_name(), talent]},
 		], {"freeze": [player], "host": self})
+		_first_bloom_on = false
+		_game_state.story.set_flag("first_bloom_seen")
+
+
+var _first_bloom_on := false
 
 
 ## WHERE THE FIRST-BLOOM CAMERA STANDS: [side, lift, blockers] (playtest 2026-12-07 item 15:
@@ -13651,29 +13674,6 @@ func _tumble_intro() -> void:
 		t.set_mode_walk_to(player.global_position + to.normalized() * (TUMBLE_TALK_M - 0.6))
 
 
-## The arrival over the RnL valley (core-loop): high over the lake with the whole town ahead,
-## low across the square past the fountain, then west over the fields and down behind her at
-## the ranch. About 13 s; Esc skips.
-func _valley_flyover(behind: Vector3) -> Array:
-	var me := player.global_position
-	var square := Vector3(-4.0, 3.0, -6.0)
-	var back := player.global_basis.z
-	back.y = 0.0
-	back = back.normalized()
-	return [
-		# Starts inside the edge walls: from beyond them the backdrop's cut edge showed.
-		{"from": Vector3(40.0, 44.0, -122.0), "to": Vector3(18.0, 34.0, -96.0),
-			"look": Vector3(-6.0, 2.0, -10.0), "look_to": Vector3(-8.0, 2.0, -6.0),
-			"time": 5.0, "fov": 52.0, "caption": "Welcome to Ponyville"},
-		{"from": Vector3(22.0, 17.0, -36.0), "to": Vector3(-22.0, 13.0, -14.0),
-			"look": square, "look_to": Vector3(-60.0, 3.0, -4.0), "time": 4.5, "fov": 55.0},
-		# Down the line she stands on, from high behind her: the meadow behind the spawn is open,
-		# where the old sideways approach flew through the farmhouse roof.
-		{"from": behind + back * 22.0 + Vector3.UP * 14.0, "to": behind,
-			"look": me + Vector3(-6.0, 1.0, 0.0), "look_to": me + Vector3.UP * 1.2, "time": 3.8},
-	]
-
-
 var _derpy_opening_on := false
 
 
@@ -13748,7 +13748,8 @@ func _tour_tick() -> void:
 	if not TourScript.active(story.flags.keys()) or _intro_on or player == null:
 		_tour_lead(null)
 		return
-	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open():
+	# (Nor in the middle of a pony's game, as you run through the market after her: the soak bots, 2026-12-31. It waits.)
+	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open() or at_a_game():
 		return
 	var t: Npc = people.npc(&"tumble")
 	if TourScript.over_by_itself(story.flags.keys(), story.deliveries, _world.cycle_index()):
@@ -13930,7 +13931,7 @@ func _tour_beat(place: Vector3, line: String) -> void:
 	var shots: Array = [{"from": "here", "to": eye, "look": look, "time": 0.9}] if sweep else []
 	await Cinematic.shared(get_tree()).play(shots + [
 		{"from": eye, "to": eye2, "look": look, "time": hold, "with_you": eye.distance_to(p) < 8.0,
-			"caption": line, "speaker": &"tumble",
+			"caption": line, "speaker": &"tumble", "told_over": true,
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})
 	for n in aside:
@@ -14009,9 +14010,9 @@ func _gate_lures(delta: float) -> void:
 		var k := 0
 		while near < LURE_COUNT and k < far.size():
 			var p: Node3D = far[k]
-			var at := _ground_point(gate + side * (3.0 if (near % 2) == 0 else -3.0))
-			p.global_position = at + Vector3(0, 0.1, 0)
-			p.set(&"_home", at)
+			# (Room of her own, or she stays where she is: two at 3 m each side of the gate stood in whoever was there.)
+			if not spawner.stand_by_gate(p, gate, side):
+				break
 			near += 1
 			k += 1
 
@@ -14084,13 +14085,12 @@ func _arrival(_delta: float) -> void:
 		if not Cinematic.shared(get_tree()).playing and not _intro_on:
 			_play_mayor_intro()
 		return
+	# (The old map only. Told once it has been seen: closed in the middle of it, it comes again.)
 	if _interactive and not _game_state.story.has_flag("arrival_flyover"):
-		_game_state.story.set_flag("arrival_flyover")
-		var behind := player.global_position + player.global_basis.z * 4.0 + Vector3.UP * 2.4
-		if RnlLayout.active:
-			Cinematic.shared(get_tree()).play(_valley_flyover(behind), {"freeze": [player], "host": self})
+		if Cinematic.shared(get_tree()).playing:
 			return
-		Cinematic.shared(get_tree()).play([
+		var behind := player.global_position + player.global_basis.z * 4.0 + Vector3.UP * 2.4
+		await Cinematic.shared(get_tree()).play([
 			# Low, a sweep at rooftop-and-a-bit (Fable round 5, #10: from 46 m up the valley
 			# read as "one flat plane"): the rim's tree lines and the sky frame the town.
 			{"from": Vector3(62.0, 15.0, 74.0), "to": Vector3(36.0, 13.0, 48.0),
@@ -14099,6 +14099,7 @@ func _arrival(_delta: float) -> void:
 			{"from": Vector3(34.0, 9.0, 44.0), "to": behind, "look": player.global_position + Vector3.UP,
 				"look_to": player.global_position + Vector3.UP * 1.2, "time": 3.0},
 		], {"freeze": [player], "host": self})
+		_game_state.story.set_flag("arrival_flyover")
 		return
 	if Cinematic.shared(get_tree()).playing or _derpy_opening_on:
 		return
@@ -14733,7 +14734,7 @@ func _depot_cart() -> int:
 	# Act One: the dawn cart's ponies go home off camera (no send-off at dawn).
 	for e: Dictionary in _send_offs:
 		var gone: Variant = e.get("body", null)
-		if gone is Node and is_instance_valid(gone):
+		if is_instance_valid(gone) and gone is Node:
 			(gone as Node).queue_free()
 	_send_offs.clear()
 	if sent > 0:
@@ -15897,7 +15898,8 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 			if data == null or not StockPaletteScript.is_stock_id(data.id):
 				continue
 		var d: float = p.global_position.distance_squared_to(player.global_position)
-		if d < best_d:
+		# (Nor to one who has no room for her game where she stands: she would only look at you.)
+		if d < best_d and (hunt == null or hunt.encounters == null or bool(hunt.encounters.call("fits", p))):
 			best_d = d
 			best = p
 	return best
@@ -15910,7 +15912,7 @@ func in_another_place() -> bool:
 
 ## The one she is in, or null in the valley.
 func place_inside() -> Node3D:
-	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
+	for p: Variant in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
 			return p
 	return null

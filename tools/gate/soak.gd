@@ -202,6 +202,7 @@ static func flat(a: Vector3, b: Vector3) -> float:
 ## Every frame, whatever the hands are at.
 var _scene_t := 0.0
 var _scene_said := false
+var _shot_was := -1
 var _held_t := 0.0
 var _held_at := Vector3.INF
 var _fell_t := 0.0
@@ -258,7 +259,10 @@ func _process(delta: float) -> void:
 				if int(c[k]) <= 12:
 					print("SOAK_LAST " + JSON.stringify(last))
 		_watched = n
-	_scene_t = _scene_t + delta if _filming() else 0.0
+	# (One picture of it, not the whole: a day's story with four parts to play lasts five minutes, and each part has its own end.)
+	var shot := Cinematic.shared(get_tree()).shot_no if _filming() else -1
+	_scene_t = _scene_t + delta if shot >= 0 and shot == _shot_was else 0.0
+	_shot_was = shot
 	if _scene_t > SCENE_LONG and not _scene_said:
 		_scene_said = true
 		bad("a scene without an end", {"words": _caption()})
@@ -1495,6 +1499,12 @@ func _up_to(day: int) -> void:
 			var pen: Variant = s.call("get_built")
 			if make != null and pen is Node and pen.has_method("is_full") and not bool(pen.call("is_full")):
 				story.call("set_flag", "cine_" + ids[k])
+				# (She is not out there as well: the game never has two of one, and 60 findings of a night were of this, 2027-01-01.)
+				var wild: Node = ranch.get("spawner")
+				for p: Node in wild.get_children() if wild != null else []:
+					if p.has_method("get_data") and p.call("get_data") != null and p.call("get_data").id == ids[k]:
+						wild.call("forget", p)
+						p.queue_free()
 				var inst: Object = make.call("create", ids[k])
 				gs.call("add_pony", inst)
 				pen.call("add_pony", inst)

@@ -385,7 +385,7 @@ func _provided_owed() -> int:
 func _draw_purse() -> void:
 	if _wallet_label == null:
 		return
-	_wallet_label.text = "%d bits" % _shown_bits
+	_wallet_label.text = "You have %d bits" % _shown_bits
 	_owed_label.visible = balance_provider.is_valid() and not sunny()
 	_owed_label.text = "%d owed" % _shown_owed
 
