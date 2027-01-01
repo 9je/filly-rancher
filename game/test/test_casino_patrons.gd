@@ -60,3 +60,20 @@ func test_a_machine_a_regular_is_at_is_never_offered() -> void:
 				assert_gt(_hall.to_local(p).distance_to(at), 1.0, "machine %d is a regular's" % i)
 				if _hall.to_local(p).distance_to(at) <= 1.0:
 					return
+
+
+## Going to another machine she went straight through whoever plays in between, and you stood nose deep in her at the tables
+## (the soak bots, 2027-01-01).
+func test_no_regular_walks_through_another_and_you_stop_short_of_her() -> void:
+	var nearest := INF
+	for step in 12000:
+		_hall.call("tick_patrons", 0.1)
+		var all := _regulars()
+		for a: Node3D in all:
+			for b: Node3D in all:
+				if a != b:
+					nearest = minf(nearest, a.position.distance_to(b.position))
+	assert_gt(nearest, 1.2, "twenty minutes of the hall")
+	for r: Node in _regulars():
+		var body := (r.get_node(^"Body") as CollisionShape3D).shape as CapsuleShape3D
+		assert_gt(body.radius + 0.42, 1.2, "your own body stops this far from her")

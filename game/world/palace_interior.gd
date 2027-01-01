@@ -98,6 +98,8 @@ const SLOT_ROW: Array = [
 ]
 ## The machines a regular is already playing (indices into SLOT_ROW); E is not offered at those.
 const SLOT_TAKEN: Array[int] = [1, 4, 12]
+## The radius of a regular's body. (BODY_HEIGHT is no less than twice this: a capsule.)
+const GUEST_ROOM := 0.8
 const TABLES: Array[Vector3] = [Vector3(5.6, 0.0, 2.6), Vector3(5.6, 0.0, -3.6)]
 const CAGE_AT := Vector3(11.7, 0.0, 9.4)
 const BOOTH_AT := Vector3(11.7, 0.0, -9.6)
@@ -453,7 +455,7 @@ func tick_patrons(delta: float) -> void:
 	var from: int = int(_regular_slot[mover])
 	var free: Array[int] = []
 	for i in SLOT_ROW.size():
-		if _slot_group(i) == _slot_group(from) and not (i in slots_taken()):
+		if _slot_group(i) == _slot_group(from) and not (i in slots_taken()) and _way_free(from, i):
 			free.append(i)
 	if free.is_empty():
 		return
@@ -463,6 +465,14 @@ func tick_patrons(delta: float) -> void:
 	_regular_slot[mover] = to
 	mover.call("walk_to", at + _facing(float(row[2])) * 1.35, at)
 	_refresh_slot_spots()
+
+
+## Nobody at a machine she would have to pass (she walked through them), or on her way to one.
+func _way_free(from: int, to: int) -> bool:
+	for i: int in slots_taken():
+		if i > mini(from, to) and i < maxi(from, to):
+			return false
+	return true
 
 
 ## The slots station's spots: in front of every machine nobody is playing.
@@ -1083,6 +1093,8 @@ func _stand_one(who: Dictionary, _i: int) -> void:
 	var clips: Array[StringName] = [&"look", &"nod", &"talk"]
 	if who.role == "Regular":
 		clips = [&"look", &"nod", &"laugh", &"talk", &"shake", &"hop"]
+		# You walk up to her out on the floor, and a pony is longer than her collider: you stood with your nose in her.
+		((node.get_node(^"Body") as CollisionShape3D).shape as CapsuleShape3D).radius = GUEST_ROOM
 	node.start_routine(clips, who.seed)
 	if int(who.slot) >= 0:
 		_regular_slot[node] = int(who.slot)
