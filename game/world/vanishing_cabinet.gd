@@ -1195,7 +1195,7 @@ func _finale() -> void:
 					_sound(&"gate_latch", cab)
 					_hum_on(0.0))},
 		# The big one.
-		{"from": cab + r * 3.2 + f * 1.8 + Vector3(0, 1.05, 0), "to": cab + r * 2.8 + f * 1.5 + Vector3(0, 1.0, 0), "look": cab + r * 1.0 + Vector3(0, 0.95, 0), "time": 3.4, "fov": 38.0, "dof": "look",
+		{"from": cab + r * 3.2 + f * 1.8 + Vector3(0, 1.05, 0), "to": cab + r * 2.8 + f * 1.5 + Vector3(0, 1.0, 0), "look": cab + r * 1.0 + Vector3(0, 0.95, 0), "time": 3.4, "fov": 38.0, "dof": "look", "told_over": true,
 			"call": func() -> void:
 				_snd(&"drain", cab, -3.0)
 				_rattle(3.0, 0.015)

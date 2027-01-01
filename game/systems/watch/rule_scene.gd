@@ -168,8 +168,10 @@ func _plays(c: Cinematic) -> void:
 			_said_t = 0.0
 			_looks = 0
 		_said_t += 0.1
+		# ("told_over" in the shot: heard and not seen on purpose, Tumble on the tour or Trixie in her cabinet.)
 		# (Twice a line, no more: the whole valley is looked through for her.)
-		if _said_t > 0.45 + 0.35 * _looks and _looks < 2 and not c.said_by in VOICES and not _file(_by) in A_CROWD:
+		if _said_t > 0.45 + 0.35 * _looks and _looks < 2 and not c.said_by in VOICES and not _file(_by) in A_CROWD \
+				and not bool(c.shot_now.get("told_over", false)):
 			_looks = 9 if _is_there(c, c.said_by, cam) else _looks + 1
 			if _looks == 2:
 				watch.bad(self, "%s speaks in %s and is not there" % [c.said_by, _by], cam, {"line": _said.left(40), "shot": _cuts})
