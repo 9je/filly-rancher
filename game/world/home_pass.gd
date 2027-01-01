@@ -232,7 +232,8 @@ func _after(s: float, f: Callable) -> void:
 
 func _broken() -> bool:
 	var now: Dictionary = _moments().get("now")
-	return Cinematic.is_playing() or not is_instance_valid(pen) or now.is_empty() or now.kind != &"pass"
+	return Cinematic.is_playing() or not is_instance_valid(pen) or now.is_empty() or now.kind != &"pass" \
+			or cast.any(func(p: Variant) -> bool: return not is_instance_valid(p))
 
 
 func _physics_process(delta: float) -> void:

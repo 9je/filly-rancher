@@ -845,7 +845,7 @@ func _ashore() -> void:
 	if player.has_method("face_toward"):
 		player.call("face_toward", PIPE)
 	var i := 0
-	for a: StageActor in [back, lead]:
+	for a: Variant in [back, lead]:
 		if a != null and is_instance_valid(a):
 			_fold(a)
 			a.rotation = Vector3.ZERO

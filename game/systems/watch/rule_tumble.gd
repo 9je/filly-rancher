@@ -31,7 +31,7 @@ func called() -> String:
 func look(dt: float) -> void:
 	var people: Variant = ranch.get("people")
 	var t: Node3D = null
-	if people is Object and is_instance_valid(people):
+	if is_instance_valid(people) and people is Object:
 		t = (people as Object).call("npc", &"tumble")
 	if t == null or player == null or not is_instance_valid(player) or not t.is_inside_tree():
 		_was = Vector3.INF
@@ -147,7 +147,7 @@ func nearer_than_her(off: float, called_: String) -> String:
 		if float(c.distance) <= off:
 			return "%s %s %.1f" % [Interaction.Kind.keys()[int(c.kind)], c.subject, float(c.distance)]
 	var act3: Variant = ranch.get("act3")
-	if act3 is Object and is_instance_valid(act3) and not (act3.call("nearest") as Dictionary).is_empty():
+	if is_instance_valid(act3) and act3 is Object and not (act3.call("nearest") as Dictionary).is_empty():
 		return "act3"
 	return ""
 
@@ -187,7 +187,7 @@ func _at_a_game(t: Node3D, at: Vector3) -> void:
 ## The pony's game you are in, or null.
 static func game_on(ranch_: Node3D, you: Node3D) -> Node3D:
 	var hunt: Variant = ranch_.get("hunt")
-	if not hunt is Object or not is_instance_valid(hunt) or hunt.get("encounters") == null:
+	if not is_instance_valid(hunt) or not hunt is Object or hunt.get("encounters") == null:
 		return null
 	var best: Node3D = null
 	var near := 30.0

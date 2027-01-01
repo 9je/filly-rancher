@@ -85,7 +85,7 @@ func _begins() -> void:
 		if not is_instance_valid(k):
 			_play.erase(k)
 	var hunt: Variant = ranch.get("hunt")
-	if not hunt is Object or not is_instance_valid(hunt) or hunt.get("encounters") == null:
+	if not is_instance_valid(hunt) or not hunt is Object or hunt.get("encounters") == null:
 		return
 	for g: Variant in ((hunt.get("encounters") as Object).get("_games") as Dictionary).values():
 		if g == null or not is_instance_valid(g) or _play.has(g) or StringName((g as Node).get(&"phase")) != &"play":
@@ -157,7 +157,7 @@ static func places(g: Node3D) -> Array[Vector3]:
 ## A pony with a game of her own, new in the valley: is there ground for it a short walk from her, and is she out of doors?
 func _newcomer() -> void:
 	var sp: Variant = ranch.get("spawner")
-	if not sp is Object or not is_instance_valid(sp):
+	if not is_instance_valid(sp) or not sp is Object:
 		return
 	for p: Variant in (sp as Object).call("get_spawned"):
 		if not is_instance_valid(p) or _known.has((p as Node).get_instance_id()) or not (p as Node3D).is_visible_in_tree():

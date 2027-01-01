@@ -373,5 +373,5 @@ static func confetti(colors: Array[Color]) -> GPUParticles3D:
 
 
 static func _free(body: Variant) -> void:
-	if body is Node and is_instance_valid(body):
+	if is_instance_valid(body) and body is Node:
 		(body as Node).queue_free()

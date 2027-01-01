@@ -983,8 +983,8 @@ func _round() -> void:
 ## Its bullseye is laid wherever you go by: here it would be one more place to drop a letter.
 func _catapult_rests(on: bool) -> void:
 	var town: Variant = ranch.get("rnl_world")
-	var c: Variant = (town as Object).get("catapult") if town is Object and is_instance_valid(town) else null
-	if c is Object and is_instance_valid(c):
+	var c: Variant = (town as Object).get("catapult") if is_instance_valid(town) and town is Object else null
+	if is_instance_valid(c) and c is Object:
 		(c as Object).call("rest", on)
 
 

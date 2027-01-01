@@ -224,7 +224,7 @@ func _read_ahead(delta: float) -> void:
 	if not (herd is Callable) or not (herd as Callable).is_valid():
 		return
 	for p: Variant in (herd as Callable).call():
-		if not (p is Node3D) or not is_instance_valid(p):
+		if not is_instance_valid(p) or not (p is Node3D):
 			continue
 		var id := _game_id(p)
 		if _scripts.has(id) or not CharGamesScript.has_game(id):
@@ -754,7 +754,7 @@ func _to_where_it_fits(delta: float) -> void:
 	var hunt := get_parent()
 	var all: Array = hunt.call("winnable") if hunt != null and hunt.has_method("winnable") else []
 	var sp: Variant = hunt.get_parent().get(&"spawner") if hunt != null and hunt.get_parent() != null else null
-	if all.is_empty() or not sp is Object or not is_instance_valid(sp) or not (sp as Object).has_method("ground_for"):
+	if all.is_empty() or not is_instance_valid(sp) or not sp is Object or not (sp as Object).has_method("ground_for"):
 		return
 	_fits_i = (_fits_i + 1) % all.size()
 	var p := all[_fits_i] as Pony

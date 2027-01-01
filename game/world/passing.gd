@@ -175,7 +175,7 @@ func nearest_pony() -> Node3D:
 ## Behind a shut fence, seen from where you are (actors/player/encounters.gd).
 func _shut_off(b: Node3D) -> bool:
 	var hunt: Variant = ranch.get("hunt")
-	var enc: Object = (hunt as Object).get("encounters") if hunt is Object and is_instance_valid(hunt) else null
+	var enc: Object = (hunt as Object).get("encounters") if is_instance_valid(hunt) and hunt is Object else null
 	return enc != null and enc.has_method("_fenced_off") and bool(enc.call("_fenced_off", b))
 
 

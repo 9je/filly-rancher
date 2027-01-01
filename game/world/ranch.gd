@@ -14728,7 +14728,7 @@ func _depot_cart() -> int:
 	# Act One: the dawn cart's ponies go home off camera (no send-off at dawn).
 	for e: Dictionary in _send_offs:
 		var gone: Variant = e.get("body", null)
-		if gone is Node and is_instance_valid(gone):
+		if is_instance_valid(gone) and gone is Node:
 			(gone as Node).queue_free()
 	_send_offs.clear()
 	if sent > 0:
@@ -15906,7 +15906,7 @@ func in_another_place() -> bool:
 
 ## The one she is in, or null in the valley.
 func place_inside() -> Node3D:
-	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
+	for p: Variant in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
 			return p
 	return null

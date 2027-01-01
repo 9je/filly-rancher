@@ -221,7 +221,7 @@ func _home() -> void:
 	s.call("set_var", "heist_gone", (s.call("get_var", "heist_gone", []) as Array) + gone.map(func(i: StringName) -> String: return String(i)))
 	s.call("set_var", "heist_tries", int(s.call("get_var", "heist_tries", 0)) + 1)
 	var wild: Variant = ranch.get("spawner")
-	if wild is Object and is_instance_valid(wild):
+	if is_instance_valid(wild) and wild is Object:
 		(wild as Object).call("strike_gone")
 	await _she_sees()
 	works.call("leave")

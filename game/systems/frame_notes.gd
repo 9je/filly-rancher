@@ -141,7 +141,7 @@ func _look() -> void:
 
 func _phase() -> int:
 	var w: Variant = ranch.get("_world")
-	return int((w as Object).call(&"phase")) if w is Object and is_instance_valid(w) and (w as Object).has_method(&"phase") else -1
+	return int((w as Object).call(&"phase")) if is_instance_valid(w) and w is Object and (w as Object).has_method(&"phase") else -1
 
 
 ## Where the game is, in few words, the same for the same thing.
@@ -153,11 +153,11 @@ func where() -> String:
 		return "menu " + menu
 	for k: StringName in DAYS:
 		var d: Variant = ranch.get(k)
-		if d is Node and is_instance_valid(d) and (d as Node).get(&"state") in DAYS[k][1]:
+		if is_instance_valid(d) and d is Node and (d as Node).get(&"state") in DAYS[k][1]:
 			return "story " + String(DAYS[k][0])
 	for k: StringName in BUSY:
 		var d: Variant = ranch.get(k)
-		if d is Node and is_instance_valid(d) and bool((d as Node).get(&"busy")):
+		if is_instance_valid(d) and d is Node and bool((d as Node).get(&"busy")):
 			return "story " + String(BUSY[k])
 	var g := _game()
 	if g != "":
@@ -169,16 +169,16 @@ func where() -> String:
 
 func _game() -> String:
 	var hunt: Variant = ranch.get(&"hunt")
-	var enc: Variant = (hunt as Object).get(&"encounters") if hunt is Object and is_instance_valid(hunt) else null
-	if not (enc is Object) or not is_instance_valid(enc) or not (enc as Object).has_method(&"live_others"):
+	var enc: Variant = (hunt as Object).get(&"encounters") if is_instance_valid(hunt) and hunt is Object else null
+	if not is_instance_valid(enc) or not (enc is Object) or not (enc as Object).has_method(&"live_others"):
 		return ""
 	if ranch.has_method(&"at_a_game") and not bool(ranch.call(&"at_a_game")):
 		return ""
 	for p: Variant in (enc as Object).call(&"live_others", null):
-		if p is Node and is_instance_valid(p):
+		if is_instance_valid(p) and p is Node:
 			var games: Variant = (enc as Object).get(&"_games")
 			var g: Variant = games.get((p as Node).get_instance_id()) if games is Dictionary else null
-			var script := (g as Node).get_script() as Script if g is Node and is_instance_valid(g) else null
+			var script := (g as Node).get_script() as Script if is_instance_valid(g) and g is Node else null
 			return script.resource_path.get_file().get_basename() if script != null else "game"
 	return "game"
 

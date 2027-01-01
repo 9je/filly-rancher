@@ -389,7 +389,7 @@ func use() -> bool:
 
 
 func say(who: Variant, take: String, text: String) -> void:
-	if who is StageActor and is_instance_valid(who):
+	if is_instance_valid(who) and who is StageActor:
 		(who as StageActor).speak("%s/boom_%s" % [(who as StageActor).id, take], text, Cinematic.shared(get_tree()))
 
 

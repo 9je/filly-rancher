@@ -488,12 +488,13 @@ func _acted(sk: Skeleton3D) -> bool:
 
 func _heed(sk: Skeleton3D, dt: float) -> void:
 	var clip := StringName(anim.current_animation) if anim != null else &""
-	var free := attention is Node3D or not _acted(sk) and not (attention is bool) and not clip in [&"sleep", &"cower", &"gallop", &"sprint", &"graze", &"struggle", &"rear"]
+	var told := is_instance_valid(attention) and attention is Node3D
+	var free := told or not _acted(sk) and not (attention is bool) and not clip in [&"sleep", &"cower", &"gallop", &"sprint", &"graze", &"struggle", &"rear"]
 	_heed_in -= dt
 	if _heed_in <= 0.0:
 		_heed_in = 0.12 + _rng.randf() * 0.12
 		var was: Variant = heeds if is_instance_valid(heeds) else null
-		var now: Variant = (attention if attention is Node3D else _whom(sk)) if free else null
+		var now: Variant = (attention if told else _whom(sk)) if free else null
 		heeds = now
 		if now != was and now != null and _face != null and _rng.randf() < 0.6:
 			# An ear goes round to it first.
@@ -570,7 +571,7 @@ func _whom(sk: Skeleton3D) -> Node3D:
 		var off := absf(ahead.signed_angle_to(Vector3(d.x, 0, d.z).normalized(), Vector3.UP))
 		if off > CONE:
 			continue
-		var a := l.get(&"_acting") as PonyActing
+		var a := Alive.or_null(l.get(&"_acting")) as PonyActing
 		var score := far + off * 3.0 - (20.0 if a != null and is_instance_valid(a) and a.is_talking() else 0.0)
 		if score < least and (far < 6.0 or score < 0.0):
 			least = score

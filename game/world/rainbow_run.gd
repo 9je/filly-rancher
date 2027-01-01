@@ -211,7 +211,7 @@ func _paint_sky() -> void:
 
 func _frame() -> Node3D:
 	var f: Variant = ranch.get("valley_frame")
-	return f as Node3D if f is Node3D and is_instance_valid(f) else null
+	return f as Node3D if is_instance_valid(f) and f is Node3D else null
 
 
 func _open() -> bool:
@@ -1644,7 +1644,7 @@ var _far_hooves: AudioStreamPlayer
 
 ## Hooves, in the rainbow: beside you, or (`all`) everywhere.
 func _hoofbeats(on: bool, all := false) -> void:
-	for p: Node in [_hooves, _far_hooves]:
+	for p: Variant in [_hooves, _far_hooves]:
 		if p != null and is_instance_valid(p):
 			p.queue_free()
 	_hooves = null

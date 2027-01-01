@@ -497,7 +497,7 @@ func _march_on(delta: float) -> void:
 		for g: StringName in [&"townsfolk", &"pony_body", &"pony_life"]:
 			for m in odd.get_tree().get_nodes_in_group(g):
 				var b: Variant = m.get(&"mover") if g == &"pony_life" else m
-				if b is Node3D and is_instance_valid(b) and _file.any(func(s: Node3D) -> bool: return s != null and s.global_position.distance_squared_to((b as Node3D).global_position) < 16.0):
+				if is_instance_valid(b) and b is Node3D and _file.any(func(s: Node3D) -> bool: return s != null and s.global_position.distance_squared_to((b as Node3D).global_position) < 16.0):
 					_in_way.append(b)
 		_in_way.append(odd.get("player"))
 	var left := false

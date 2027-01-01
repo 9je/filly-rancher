@@ -240,7 +240,7 @@ func _stand_puller() -> void:
 
 func _clear() -> void:
 	_steps.clear()
-	for n: Node in [_cart, _lantern, _beam, _puller]:
+	for n: Variant in [_cart, _lantern, _beam, _puller]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_cart = null

@@ -384,7 +384,7 @@ func _go() -> void:
 func put_away() -> void:
 	on = false
 	_he_was_never_here()
-	for n: Node in [_chain, _rush, _hum, _car, _keys, _tube, _his]:
+	for n: Variant in [_chain, _rush, _hum, _car, _keys, _tube, _his]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_chain = null

@@ -1041,7 +1041,7 @@ func leave() -> void:
 	if is_instance_valid(_loop):
 		_loop.queue_free()
 	_loop = null
-	for n: Node in [_cam, _ball]:
+	for n: Variant in [_cam, _ball]:
 		if is_instance_valid(n):
 			n.queue_free()
 	_cam = null

@@ -318,7 +318,7 @@ func _later(secs: float, f: Callable) -> void:
 
 
 func say(who: Variant, take: String, text: String) -> void:
-	if who is StageActor and is_instance_valid(who):
+	if is_instance_valid(who) and who is StageActor:
 		(who as StageActor).speak("%s/pinkies_%s" % [(who as StageActor).id, take], text, Cinematic.shared(get_tree()))
 
 

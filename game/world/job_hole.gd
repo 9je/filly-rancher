@@ -358,7 +358,7 @@ func enter() -> void:
 		_build()
 	_place.visible = true
 	for i in through:
-		for n: Node in [_plugs[i][best(i)], _stops[i][best(i)]]:
+		for n: Variant in [_plugs[i][best(i)], _stops[i][best(i)]]:
 			if is_instance_valid(n):
 				n.queue_free()
 	ranch.call("_place_player", _p(0, 0.05, LONG * through + 1.7), PI)

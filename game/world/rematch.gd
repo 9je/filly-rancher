@@ -109,7 +109,7 @@ static func in_a_day(left: int) -> int:
 ## How many are out there whom you could walk up to and win.
 func _left_to_win() -> int:
 	var hunt: Variant = ranch.get("hunt")
-	if not (hunt is Object) or not is_instance_valid(hunt):
+	if not is_instance_valid(hunt) or not (hunt is Object):
 		return PLENTY
 	var enc: Object = hunt.get("encounters")
 	return (hunt.call("winnable") as Array).filter(func(p: Variant) -> bool:

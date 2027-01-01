@@ -832,7 +832,7 @@ func _goes_in() -> void:
 					_later(0.8, func() -> void: _speak("only", "It's only a hat."))},
 		])
 	await _film(shots)
-	for x: Node3D in [apple, bitten, hoof, hoof_b]:
+	for x: Variant in [apple, bitten, hoof, hoof_b]:
 		if is_instance_valid(x):
 			x.queue_free()
 	her.clip(&"idle")

@@ -74,7 +74,7 @@ func clear() -> void:
 	dabs = 0
 	_told = 0
 	_t = 0.0
-	for n: Node3D in [stand, jar]:
+	for n: Variant in [stand, jar]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	stand = null
