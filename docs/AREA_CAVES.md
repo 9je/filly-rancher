@@ -45,3 +45,5 @@ Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min. M
 - Days: **one**; **two** (a small one in a hurry comes after it); **low** (the lights go out ahead of it). 55 bits for keeping ahead, 20 if it had you. State caves_roll_n, _day, _best, _paid.
 
 **Somepony is still down here** (2027-01-01, `world/caves_eyes.gd`). "A Canterlot Wedding - Part 2": three bridesmaids with green eyes, and the bouquet that gets rid of them. A hole among fat crystals on the left where the Split opens, at (-6.9, 42.2), with a bouquet on a stone before it. Three pairs of eyes open in it one after another as you come, and look at you. E, "throw the bouquet": they go wide, go round after it, and all go for it; one is glad; it comes back out. "Again!" No pay, nothing kept. Models `cv_den`, `cv_eyes`, `cv_bouquet` (`props_areas.py`). Look at it: `scenes/test/areas_far.gd --what=eyes`.
+
+**The last little room** (2027-01-01, `crystal_caves.gd` `_geode`): the roof of the nook is the inside of a geode, amethyst pointing in, and its crystals are violet and pink where they were gray. Nothing hangs under 2.7 m.

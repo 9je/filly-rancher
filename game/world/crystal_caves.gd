@@ -48,8 +48,8 @@ const DEEP := 22.0
 const BOWL := 4.0
 ## Where each room ends, for its colors.
 const ENDS: Array[float] = [35.0, 97.0, 133.0, 187.0, 400.0]
-const HUE_A: Array[Color] = [Color(0.22, 0.80, 0.76), Color(0.95, 0.36, 0.70), Color(0.52, 0.86, 1.0), Color(0.70, 0.62, 1.0), Color(0.86, 0.76, 0.92)]
-const HUE_B: Array[Color] = [Color(1.0, 0.70, 0.28), Color(0.55, 0.42, 0.96), Color(0.52, 0.95, 0.76), Color(1.0, 0.62, 0.76), Color(0.72, 0.76, 0.86)]
+const HUE_A: Array[Color] = [Color(0.22, 0.80, 0.76), Color(0.95, 0.36, 0.70), Color(0.52, 0.86, 1.0), Color(0.70, 0.62, 1.0), Color(0.74, 0.50, 0.96)]
+const HUE_B: Array[Color] = [Color(1.0, 0.70, 0.28), Color(0.55, 0.42, 0.96), Color(0.52, 0.95, 0.76), Color(1.0, 0.62, 0.76), Color(0.96, 0.64, 0.86)]
 const ROCK: Array[Color] = [Color(0.50, 0.43, 0.40), Color(0.42, 0.33, 0.56), Color(0.36, 0.50, 0.64), Color(0.38, 0.36, 0.62), Color(0.48, 0.46, 0.58)]
 ## Air by room: fog, fill, sun.
 const AIR: Array = [[Color(0.10, 0.13, 0.17), Color(0.84, 0.86, 0.94), Color(1.0, 0.95, 0.85)], [Color(0.13, 0.08, 0.22), Color(0.86, 0.82, 0.98), Color(1.0, 0.92, 0.96)],
@@ -604,7 +604,7 @@ func _begin() -> void:
 	ReaderScript.task(_sums_task)
 	# Her body put together ahead (it took 90 ms on the spot).
 	PonyVisuals.order(load("res://data/ponies/marblepie.tres"))
-	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _old_workings, _old_roots, _old_ferns, _split, _looking_room, _heart, _curtains]
+	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _geode, _old_workings, _old_roots, _old_ferns, _split, _looking_room, _heart, _curtains]
 	_steps.append_array(light.call("pieces"))
 	_steps.append_array(story.call("pieces"))
 	for i in GLASS.size():
@@ -870,6 +870,34 @@ func _hang() -> void:
 			var s := rng.randf_range(0.8, 1.4) * clampf(w.z / 11.0, 0.7, 2.2)
 			xfs.append(Transform3D((Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, rng.randf() * TAU)).scaled(Vector3.ONE * s), Vector3(x, roof(x, zz) + 0.2, zz)))
 	_lots.append([&"cv_shard_b", xfs, 90.0])
+
+
+## The last little room is the inside of a geode: amethyst all over the roof of it, pointing in. (Nothing under 2.7 m: the lens, and the one
+## who sits there, have the floor.)
+func _geode() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 190
+	var few := []
+	var low := []
+	var z := 185.6
+	while z < END_GLASS - 0.5:
+		var w := way_at(0.0, z).y
+		for k in 9:
+			var x := lerpf(-w - 0.7, w + 0.7, (k + rng.randf_range(0.2, 0.8)) / 9.0)
+			var zz := z + rng.randf_range(-0.4, 0.4)
+			var at_ := Vector3(x, roof(x, zz) + 0.12, zz)
+			if at_.y < base(zz) + 2.7:
+				continue
+			var up := (Vector3(x * 0.25, base(zz) + 1.4, zz + rng.randf_range(-0.8, 0.8)) - at_).normalized()
+			var side := up.cross(Vector3.BACK).normalized()
+			var on := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU)
+			if k % 3 == 1:
+				few.append(Transform3D(on.scaled(Vector3.ONE * rng.randf_range(0.28, 0.46)), at_))
+			else:
+				low.append(Transform3D(on.scaled(Vector3.ONE * rng.randf_range(0.6, 1.0)), at_))
+		z += 1.15
+	many(&"cv_shard_b", _again(few), 40.0)
+	many(&"cv_shard_c", _again(low), 40.0)
 
 
 ## As big as trees: up out of the Split, and round the heart.
