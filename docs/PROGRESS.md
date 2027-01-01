@@ -26,9 +26,12 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 
 **Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): pictures 1408 to 1218 MB, meshes 640. A card with 4 GB or more has room. One with 2 GB is full on every preset: KNOWN LIMIT, left (it would take every picture in two sizes).
 
-**Paused for the three-helper rule:** dragon's clips cut short (games).
+**Dragon's clips and gaits: MERGED 16:06 on 01-01 (d4c03c86), reviewed; worktree gone. No helper has files now.** One mistake the review found, mended (76f8f221): on a screen faster than 60 Hz a pony moved in the physics step slid along standing (`pony_life.gd` `_still`; test_steps). Not seen on film.
+**Pushed 01-01 15:47:** 3c558459 (suite tw67, 484 of 484). Suite tw68 runs on 5c3edd22. Tests that only wait use `test/faster.gd` (19 minutes of the suite less).
 **From last night's soak, mended on 01-01 (each has a test that failed before; tonight's soak has to come back without them):**
 - "octavia / trixie / pinkiepie floats" in a pen, 1 to 6 m up, for good: every E at the pen starts a little hop, and a hop begun in the middle of another took that height for the ground. `systems/stands_at.gd` keeps the ground; hops and the things in `pen_habits.gd` go through it. v0.1.12 has the fault.
+- The big night, ponies in one another 11 times in one play: before a shut press they all went up to its edge, and let out together they all ran to one spot (`night_line.gd`: her place is behind the one before her, standing or not); on the grate two looked at the same point (`night_vent.gd`). Played again: 1 brush, 0.36 m, the same 29 s, all six out.
+- "two of ..." (440 lines): no fault of the game. 0 of 10 runs from a real new game had one. Carrot Top and the others came from the bot's own "start on day N" (mended that morning, tools/gate/soak.gd), Rainbow Dash from the old save of Dec 7 that has two of her, the Mayor from debug jumps into one story while another waited.
 - "scootaloo: sunk": the Crusaders' wagon stood where she waits for the mind readers (`crusade_jobs.gd`).
 - "ranch:_tour_beat begins while a pony's game is on": the tour waits (`_tour_tick`). Test on the source only.
 - No faults: Tumble on the tour and Trixie in her cabinet are heard and not seen on purpose (`told_over` in the shot).
