@@ -400,6 +400,14 @@ func test_every_party_comes_to_its_end() -> void:
 		while g.busy and secs < 240.0:
 			secs += STEP
 			seen[g.step] = true
+			# (Whoever the lens leaves out is asked for what she holds, a thrown pillow too: two bots' games died of it, 2027-01-01. Here the
+			# engine only says so, and that is counted at the end.)
+			# (No frame ends in here, so what is to go at the end of one goes now.)
+			for w: Dictionary in g._s.get("them", []):
+				if is_instance_valid(w.held) and (w.held as Node).is_queued_for_deletion():
+					(w.held as Node).free()
+			for c: Node3D in g.cast.filter(func(x: Variant) -> bool: return is_instance_valid(x)):
+				g._worn(c)
 			for s: String in g.worn_alone():
 				glass["worn " + s] = g.step
 			for s: String in g.on_the_glass():
@@ -431,6 +439,8 @@ func test_every_party_comes_to_its_end() -> void:
 		g.tick(0, 11 + n)
 		g._process(0.11)
 		assert_eq(g.state, Slumber.OFF, "gone by morning")
+	assert_eq(get_errors().map(func(e: Variant) -> String: return str(e.code) + str(e.rationale)).filter(func(t: String) -> bool:
+		return t.contains("TypedArray") or t.contains("freed")), [], "nothing that is gone is touched")
 
 
 func test_a_place_for_everypony() -> void:
