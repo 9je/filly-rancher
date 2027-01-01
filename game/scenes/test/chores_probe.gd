@@ -473,7 +473,8 @@ func _slumber(first := 0, end := 8) -> void:
 				if g.get("_of") == g.get("her"):
 					var o: Vector3 = g.get("_off")
 					g.set("_off", Vector3(o.x, 0.42, o.z))
-			if StringName(g.get("_cut")) in [&"face", &"over"] and (absf(cut_t - 0.5) < 0.009 or absf(cut_t - 1.5) < 0.009):
+			# (Not when lag is measured: it goes through every triangle of everypony, 300 ms at each cut, and stood in the lag table as the party's.)
+			if not "--hitches" in OS.get_cmdline_user_args() and StringName(g.get("_cut")) in [&"face", &"over"] and (absf(cut_t - 0.5) < 0.009 or absf(cut_t - 1.5) < 0.009):
 				var bad: String = await _covered(g)
 				looked += 1
 				if bad != "":
