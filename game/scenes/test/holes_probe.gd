@@ -1,12 +1,14 @@
 extends SceneTree
 ## WHERE DO YOU FALL OUT OF A PLACE? Goes there as the soak bot does, then test/holes.gd walks to every spot of it.
-##   -- --people --place=CrystalCaves [--cell=0.4] [--most=150000]      HOLE <where>   HOLES <place> spots holes   HOLES_DONE
+##   -- --people --place=CrystalCaves [--cell=0.4] [--most=150000] [--deep=1]     HOLE <where>   HOLES <place> spots holes   HOLES_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Holes := preload("res://test/holes.gd")
 const TUNNELS := {"TideBeach": ["tide_beach", "beach_open"], "GhastlyGorge": ["ghastly_gorge", ""], "CrystalCaves": ["crystal_caves", "caves_met"],
 	"DeepEverfree": ["deep_everfree", ""]}
 const RIDES := {"Appleloosa": ["appleloosa", "_ride_out", ""], "Cloudsdale": ["cloudsdale", "_ride_up", "shift"], "Canterlot": ["canterlot", "_ride_out", "story"],
 	"LasPegasus": ["las_pegasus", "_ride_out", "story"]}
+## With --deep=1, from where: x and z in its own measure (else the middle of its WAY).
+const DEEP := {"LasPegasus": [Vector2(0, 5), Vector2(42, 6), Vector2(-48.5, 6), Vector2(-48.5, -6), Vector2(0, -50), Vector2(0, -101)]}
 var ranch: Node
 var player: CharacterBody3D
 
@@ -64,6 +66,21 @@ func _run() -> void:
 		if player.global_position.distance_to(home) > 200.0 and not Cinematic.is_playing() and player.is_on_floor():
 			break
 	await _wait(3.0)
+	# Every stretch of it, not only what you reach before its story has opened the rest: from the middle of each too.
+	var from: Array[Vector3] = [player.global_position]
+	if arg("deep") != "":
+		var place: Node3D = ranch.call(TUNNELS[id][0] if TUNNELS.has(id) else RIDES[id][0])
+		var spots: Array = DEEP.get(id, [])
+		if spots.is_empty():
+			for w: Variant in (place.get_script() as Script).get_script_constant_map()["WAY"]:
+				spots.append(Vector2(w.x, w.y))
+		for k: int in [mini(2, spots.size() - 1), spots.size() / 2]:
+			player.global_position = (place.call("at", spots[k].x, spots[k].y, 1.0) as Vector3)
+			player.velocity = Vector3.ZERO
+			await _wait(10.0)
+		from.clear()
+		for v: Vector2 in spots:
+			from.append(place.call("at", v.x, v.y, 0.4))
 	print("HOLES at %s on floor %s" % [player.global_position, player.is_on_floor()])
 	var not_her: Array[RID] = [player.get_rid()]
 	for n: Node in root.find_children("*", "CharacterBody3D", true, false):
@@ -77,7 +94,21 @@ func _run() -> void:
 				var q := Vector2(-(p.z - a.z), p.x - a.x)
 				return q.x > -4.0 and q.x < 20.0 and q.y < 25.0 and (q - (c["TMID"] as Vector2)).dot(c["TWAY"] as Vector2) < -0.4
 	var t := Time.get_ticks_msec()
-	var r := Holes.find(player.get_world_3d().direct_space_state, player.global_position, player.collision_mask, 60.0, int(arg("most", "150000")), float(arg("cell", "0.4")), not_her, player.floor_max_angle, gone)
+	var r := {"holes": [] as Array[Vector3], "open": [] as Array[Vector3], "spots": 0, "all": true}
+	for start: Vector3 in from:
+		if (r.open as Array).any(func(p: Vector3) -> bool: return p.distance_to(start) < 1.5):
+			continue
+		var one := Holes.find(player.get_world_3d().direct_space_state, start, player.collision_mask, 60.0, int(arg("most", "150000")), float(arg("cell", "0.4")), not_her, player.floor_max_angle, gone)
+		print("FROM %s: %d spots, %d holes" % [start.round(), one.spots, (one.holes as Array).size()])
+		(r.holes as Array).append_array(one.holes)
+		for w: Array in one.ways:
+			var said := PackedStringArray()
+			for i in range(0, w.size(), maxi(1, w.size() / 14)):
+				said.append(str((w[i] as Vector3).snappedf(0.1)))
+			print("WAY to %s: %s" % [(w[-1] as Vector3).snappedf(0.1), " ".join(said)])
+		(r.open as Array).append_array(one.open)
+		r.spots += one.spots
+		r.all = r.all and one.all
 	for h: Vector3 in r.holes:
 		print("HOLE %s" % h.snappedf(0.1))
 	var lo := Vector3.INF

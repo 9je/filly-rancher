@@ -22,6 +22,9 @@ static func find(space: PhysicsDirectSpaceState3D, start: Vector3, mask: int, de
 	var seen := {}
 	var open: Array[Vector3] = [start]
 	var slides := {}
+	# Who came from where, and the way to each hole (every step of it).
+	var back: PackedInt32Array = [-1]
+	var ways: Array = []
 	var holes: Array[Vector3] = []
 	var at := 0
 	while at < open.size() and at < most:
@@ -54,6 +57,13 @@ static func find(space: PhysicsDirectSpaceState3D, start: Vector3, mask: int, de
 				if far[0] >= 1.0:
 					if not holes.any(func(h: Vector3) -> bool: return h.distance_to(to) < 2.0):
 						holes.append(to)
+						var way_in: Array[Vector3] = [to]
+						var k := at - 1
+						while k >= 0:
+							way_in.append(open[k])
+							k = back[k]
+						way_in.reverse()
+						ways.append(way_in)
 					continue
 				to.y -= deep * far[0]
 				if slides.has(at - 1) and to.y > p.y - 0.05:
@@ -66,5 +76,6 @@ static func find(space: PhysicsDirectSpaceState3D, start: Vector3, mask: int, de
 					var under := space.get_rest_info(q)
 					if not under.is_empty() and (under.normal as Vector3).angle_to(Vector3.UP) > steepest:
 						slides[open.size()] = true
+					back.append(at - 1)
 					open.append(to)
-	return {"holes": holes, "spots": open.size(), "all": at < most, "open": open}
+	return {"holes": holes, "spots": open.size(), "all": at < most, "open": open, "ways": ways}

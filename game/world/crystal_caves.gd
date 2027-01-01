@@ -1015,6 +1015,19 @@ func put_at(id: StringName, p: Vector3, yaw := 0.0, s := 1.0) -> Node3D:
 func _looking_room() -> void:
 	var g := GLASS[2]
 	glass(Vector3(g.x, 4.0, 115.0), Vector2(24.0, 9.6), HUE_A[2].lightened(0.5), 0.08)
+	# (In the rock past either end of it too: the ridge there is low, and one hop over it you were behind the glass, and then under
+	# everything. scenes/test/holes_probe.gd --deep=1, 2027-01-01.)
+	for z: Vector2 in [Vector2(FOLDS[2].x - 1.0, 103.0), Vector2(127.0, FOLDS[2].y + 1.0)]:
+		var b := StaticBody3D.new()
+		b.collision_layer = LayersScript.PROPS
+		b.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(0.3, 16.0, z.y - z.x)
+		cs.shape = bx
+		b.add_child(cs)
+		root.add_child(b)
+		b.position = Vector3(g.x + 0.1, 5.0, (z.x + z.y) * 0.5)
 	for z: float in [103.6, 111.3, 118.7, 126.4]:
 		put_at(&"cv_post", Vector3(g.x, h(7.0, z) - 0.2, z), z, 1.12)
 	# What stands between the light and where it wants to go.
