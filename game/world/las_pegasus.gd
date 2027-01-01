@@ -413,9 +413,10 @@ func _isle() -> void:
 	put(&"yonder", &"vg_isle", 0.0, -58.0, 0.0, 0.5, -0.05)
 	floor_(-37.0, 37.0, -37.0, 37.0)
 	floor_(-18.0, 18.0, -78.0, -37.0)
-	# Out in front you keep to the forecourt.
-	wall(-17.5, -17.0, 22.0, 37.0)
-	wall(17.0, 17.5, 22.0, 37.0)
+	# Out in front you keep to the forecourt. (Right up to the round house: from z 22 there were 4 m open on each side, and round
+	# there the isle's bare rim: scenes/test/holes_probe.gd, 2027-01-01.)
+	wall(-17.5, -17.0, 16.0, 37.0)
+	wall(17.0, 17.5, 16.0, 37.0)
 	for s: float in [-1.0, 1.0]:
 		wall(minf(s * 3.4, s * 17.0), maxf(s * 3.4, s * 17.0), 35.4, 35.8)
 	var palms := []
@@ -426,7 +427,7 @@ func _isle() -> void:
 	many(&"front", &"vg_palm", palms, true)
 	# What says "no further" to the sides: rope posts, as at the port.
 	var hedge := []
-	for i in 7:
+	for i in range(-2, 7):
 		for s: float in [-1.0, 1.0]:
 			hedge.append([s * 17.2, 23.6 + i * 2.0, 0.0, 0.5])
 	many(&"front", &"vg_minicar", hedge)
