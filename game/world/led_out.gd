@@ -63,7 +63,12 @@ func tick(phase: int) -> void:
 	# this began on the heels of that one.)
 	if _busy or phase > 1 or _story() == null or not bool(ranch.call("by_itself")) or Cinematic.is_playing() or not _by_the_road():
 		return
-	var q: Array = _story().call("get_var", VAR, [])
+	var all: Array = _story().call("get_var", VAR, [])
+	# (Brought home before you ever saw her go: it would say she is taken with her standing in the valley.)
+	var home: Array = (_story().call("get_var", "heist_out", []) as Array).map(func(id: Variant) -> String: return String(id))
+	var q := all.filter(func(id: Variant) -> bool: return not home.has(String(id)))
+	if q.size() != all.size():
+		_story().call("set_var", VAR, q)
 	if not q.is_empty() and StageActor.may_stand(StringName(str(q[0]))):
 		_show(q.duplicate())
 

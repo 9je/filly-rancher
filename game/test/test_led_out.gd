@@ -5,8 +5,13 @@ const LedOut := preload("res://world/led_out.gd")
 
 
 class Book extends RefCounted:
-	func get_var(_n: String, _d: Variant = null) -> Variant:
-		return ["berrypunch"]
+	var has := {"led_out": ["berrypunch"]}
+
+	func get_var(n: String, d: Variant = null) -> Variant:
+		return has.get(n, d)
+
+	func set_var(n: String, v: Variant) -> void:
+		has[n] = v
 
 
 class Yard extends Node3D:
@@ -53,6 +58,11 @@ func test_it_takes_its_turn() -> void:
 	it.near = true
 	it.tick(1)
 	assert_eq(it.shows, 1)
+	# Brought out on the big night before you ever came by: nopony is led past.
+	yard.book.has["heist_out"] = [&"berrypunch"]
+	it.tick(1)
+	assert_eq(it.shows, 1, "she is home")
+	assert_eq(yard.book.has["led_out"], [])
 
 
 ## It cut across the valley to the road, from wherever you were running (the soak, 2027-01-01: 22 to 78 m off). She goes past you: so you are there.
