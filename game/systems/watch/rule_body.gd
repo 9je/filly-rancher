@@ -141,7 +141,8 @@ static func faults(o: Bodies.One) -> Array:
 	var flying := in_the_air(o)
 	# HER BARREL: which way is up for it, in the world.
 	# (Somepony of a scene mid-leap or thrown turns over in the air: that is the joke.)
-	var thrown := o.kind == &"actor" and (clip in UP or faints(o))
+	# (You too: an eel spits you out head over heels, world/gorge_race.gd.)
+	var thrown := o.kind == &"actor" and (clip in UP or faints(o)) or o.kind == &"you" and absf(float(o.owner.get(&"flip"))) > 0.01
 	var world := sk.global_basis.orthonormalized()
 	for part: Array in [["hips", hip], ["chest", chest]]:
 		var b: Basis = world * (part[1] as Basis)
@@ -424,6 +425,10 @@ static func in_the_air(o: Bodies.One) -> bool:
 	if f != null and float(f.get(&"amount")) > 0.02:
 		return true
 	if o.sk.has_node(^"BatHang"):
+		return true
+	# (Dash over her line in the grass: world/rainbow_run.gd _air_her.)
+	var fly := o.sk.get_node_or_null(^"FlyPose") as SkeletonModifier3D
+	if fly != null and fly.active and fly.influence > 0.05:
 		return true
 	if o.kind == &"you":
 		return not (o.owner as CharacterBody3D).is_on_floor() or o.owner.get(&"carried") != Vector3.INF

@@ -536,6 +536,8 @@ func demo(delta: float, st: float) -> void:
 		say("Princess Bingo! Three in a row!")
 	elif _demo == 1 and st > 0.9:
 		_demo = 2
+		# (On the swing, and off it through the air: systems/watch/.)
+		pony.set_meta(&"no_floor", true)
 		pony.global_position = on_ground(c) + Vector3(0, 0.05, 0)
 		pony_face(c + dir * 9.0)
 		pony_act(&"jump")
@@ -560,6 +562,7 @@ func demo(delta: float, st: float) -> void:
 				_stamp(o)
 		if _dp.y <= 0.05 or st > 5.2:
 			_demo = 4
+			pony.remove_meta(&"no_floor")
 			hers.position = Vector3.ZERO
 			pony.global_position = on_ground(c + dir * _dp.x) + Vector3(0, 0.05, 0)
 			pony_to(spot, 6.0)
@@ -570,6 +573,8 @@ func start_play() -> void:
 	var hers: Node3D = pony.get(&"visuals")
 	if hers != null:
 		hers.position = Vector3.ZERO
+	if pony.has_meta(&"no_floor"):
+		pony.remove_meta(&"no_floor")
 	if _demo < 4:
 		pony.global_position = on_ground(pony.global_position) + Vector3(0, 0.05, 0)
 	pony_to(spot, 6.0)

@@ -1171,6 +1171,8 @@ func _finale() -> void:
 		{"from": cab + f * 4.6 - r * 1.5 + Vector3(0, 1.55, 0), "to": cab + f * 4.2 - r * 1.35 + Vector3(0, 1.5, 0), "look": cab + f * 0.5 + Vector3(0, 1.15, 0), "time": 3.6, "fov": 50.0,
 			"call": func() -> void:
 				her.stop()
+				# (Into a box she goes: systems/watch/.)
+				her.set_meta(&"no_floor", true)
 				her.global_position = door + f * 1.1
 				her.face(cab)
 				her.express(&"smug", 0.0)

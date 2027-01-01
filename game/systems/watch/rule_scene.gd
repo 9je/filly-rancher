@@ -4,6 +4,7 @@ extends "res://systems/watch/rule.gd"
 ## "Octavia ... wasn't in the cutscene", "My character standing in front of spike smoke scene blocking it").
 ## What a scene is, and who asked for it, it reads off systems/cinematic.gd; how the game stood just before, off its own last look.
 
+const Bodies := preload("res://systems/watch/pony_bodies.gd")
 const CharShape := preload("res://world/collision_layers.gd")
 const CLOSE_ON := 3.0
 ## The pause after a scene (ranch.gd AFTER_A_SCENE), less the clock's own coarseness: what begins by itself waits that long. What she walked
@@ -179,6 +180,9 @@ func _plays(c: Cinematic) -> void:
 
 ## In the hill, or in a wall. (Derpy is stuck in that hole: it is what the scene is about.)
 func _stands(a: Node3D, id: String) -> void:
+	# (Meant: in a balloon's basket, in Trixie's cabinet.)
+	if a.has_meta(Bodies.NO_FLOOR):
+		return
 	var p := a.global_position
 	if Pony.ground_height.is_valid():
 		var h := float(Pony.ground_height.call(p.x, p.z))
