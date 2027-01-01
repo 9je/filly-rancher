@@ -167,9 +167,11 @@ func _process_game(delta: float, dist: float) -> void:
 	_out_of_the_lens(delta)
 
 
+const ThinOut := preload("res://systems/thin_out.gd")
+
 ## Her tree filled the picture when you ran in under it, and her hat did when you came up from behind her (filmed 2026-12-25):
 ## what is right at your own lens, or stands between it and you, is as good as gone till it is out of the way.
-## Each: [how much of it there is, its meshes, those of them that know nothing of fading (her eyes)].
+## Each: [how much of it there is, its meshes].
 var _gone := {}
 var _see_her := 0.0
 
@@ -199,19 +201,13 @@ func _out_of_the_lens(delta: float) -> void:
 		if not _gone.has(n):
 			if not over:
 				continue
-			var all := n.find_children("*", "GeometryInstance3D", true, false)
-			_gone[n] = [1.0, all, all.filter(func(m: Node) -> bool: return m is MeshInstance3D and (String(m.name).begins_with("Base_Eye") or String(m.name).begins_with("Base_Iris")))]
+			_gone[n] = [1.0, n.find_children("*", "GeometryInstance3D", true, false)]
 		var g: Array = _gone[n]
 		var was := float(g[0])
 		var k := move_toward(was, 0.12 if over else 1.0, delta / 0.2)
 		if k == was:
 			continue
-		for m: Variant in g[1]:
-			if is_instance_valid(m):
-				(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
-		for m: Variant in g[2]:
-			if is_instance_valid(m):
-				(m as GeometryInstance3D).transparency = 1.0 - k
+		ThinOut.to(g[1], k)
 		g[0] = k
 		if k >= 1.0:
 			_gone.erase(n)
@@ -319,10 +315,8 @@ func _put_smash() -> void:
 
 
 func _exit_tree() -> void:
-	for m: Variant in _gone[pony][1] if _gone.has(pony) else []:
-		if is_instance_valid(m):
-			(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", 1.0)
-			(m as GeometryInstance3D).transparency = 0.0
+	if _gone.has(pony):
+		ThinOut.to(_gone[pony][1], 1.0)
 	for b in [_buck, _mine]:
 		if b != null and is_instance_valid(b):
 			b.queue_free()

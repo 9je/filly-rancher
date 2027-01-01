@@ -407,22 +407,6 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 			mi.material_override = worn[k][0]
 			on.add_child(mi)
 			mi.position = Vector3((k % 24 - 11.5) * 0.24, (0.5 if on == stall else -1.0) + 0.24 * (k / 24 % 9), -3.6 - 0.1 * (k / 216))
-	# AND A PONY'S OWN, SEE-THROUGH: whoever stands behind a trunk in her game is thinned out (char_games/applejack.gd), and that is a picture of
-	# its own kind: 0.7 to 1.1 s the first time anypony played it (2027-01-01). Her right side is her left one, mirrored: that too.
-	var thin := 0
-	for k in worn.size():
-		var own := (worn[k][0] as ShaderMaterial).shader if worn[k][0] is ShaderMaterial else null
-		if own == null or not own.resource_path.get_file() in ["toon.gdshader", "outline.gdshader", "pony_eye.gdshader"] and own.resource_path != "":
-			continue
-		for side: float in [1.0, -1.0]:
-			var mi := MeshInstance3D.new()
-			mi.mesh = worn[k][1]
-			mi.material_override = worn[k][0]
-			mi.transparency = 0.5
-			stall.add_child(mi)
-			mi.scale.x = side
-			mi.position = Vector3((thin % 24 - 11.5) * 0.24, 0.6 + 0.24 * (thin / 24 % 9), -3.3)
-			thin += 1
 	for shaded in 3:
 		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
 		cam.look_at(home + Vector3(0, 0.3, -7.0))
