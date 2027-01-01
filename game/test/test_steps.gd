@@ -74,3 +74,21 @@ func test_told_something_else_she_does_that() -> void:
 	d.clip(&"lie")
 	await wait_seconds(0.35)
 	assert_eq(d.anim.current_animation, "lie")
+
+
+## Moved in the physics step, she stands still in every other picture of a fast screen: told nothing, her legs have to go all the same
+## (the runaway round the bushes; review of this, 2027-01-01).
+func test_her_legs_go_on_a_fast_screen() -> void:
+	var fps := Engine.max_fps
+	Engine.max_fps = 144
+	var her := StageActor.spawn(add_child_autofree(Node3D.new()), &"applejack", Vector3.ZERO)
+	await wait_seconds(0.5)
+	her.clip(&"idle")
+	var slid := 0.0
+	for i in 120:
+		await get_tree().physics_frame
+		her.position.z += 1.6 / 60.0
+		if StringName(her.anim.current_animation) == &"idle":
+			slid += 1.0 / 60.0
+	Engine.max_fps = fps
+	assert_lt(slid, 0.4, "slid along standing")

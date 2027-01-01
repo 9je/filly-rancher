@@ -165,7 +165,7 @@ func _physics_process(delta: float) -> void:
 ## What she looks like doing it.
 func _dress(p: Dictionary, speed: float, fast: bool) -> void:
 	var a := p.node as StageActor
-	var clip: StringName = Steps.of(a).pick(speed, get_process_delta_time(), Steps.WALKS)
+	var clip: StringName = Steps.of(a).pick(speed, get_physics_process_delta_time(), Steps.WALKS)
 	if a.anim != null and a.anim.current_animation != clip:
 		a.clip(clip, 0.2)
 	var face := &"oh" if fast and not p.lost else &"worried"
