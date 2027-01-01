@@ -13,6 +13,9 @@ func called() -> String:
 func look(_dt: float) -> void:
 	if not is_instance_valid(player) or not player.is_inside_tree() or not Pony.ground_height.is_valid():
 		return
+	# (Down a gap that is there to be jumped, ghastly_gorge.gd: that place sets her up again itself.)
+	if player.has_meta(&"meant_to_fall") and Engine.get_physics_frames() - int(player.get_meta(&"meant_to_fall")) < 10:
+		return
 	var p := player.global_position
 	if player.velocity.y > FAST or p.y > float(Pony.ground_height.call(p.x, p.z)) - UNDER:
 		return

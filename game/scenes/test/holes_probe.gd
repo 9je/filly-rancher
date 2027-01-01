@@ -52,11 +52,14 @@ func _run() -> void:
 		var b: Vector2 = con["TUNNEL"][5]
 		ranch.call("_place_player", (con["MOUTH"] as Vector3) + (Vector3(b.x, 0, b.y) if id == "DeepEverfree" else Vector3(b.y, 0, -b.x)) + Vector3(0, 0.8, 0), 0.0)
 	else:
+		# (The story that leads there builds its train, balloon or stop. Its own scene is skipped; it need not end before we go.)
+		(load("res://world/jumps.gd") as GDScript).new(ranch).call("story", StringName(RIDES[id][0]))
+		await _wait(25.0)
 		var place: Node3D = ranch.call(RIDES[id][0])
 		var who: Object = place if RIDES[id][2] == "" else place.get(RIDES[id][2])
 		who.call(RIDES[id][1])
-	var home := player.global_position
-	for i in 60:
+	var home := Vector3.ZERO if RIDES.has(id) else player.global_position
+	for i in 90:
 		await _wait(1.0)
 		if player.global_position.distance_to(home) > 200.0 and not Cinematic.is_playing() and player.is_on_floor():
 			break
@@ -65,8 +68,16 @@ func _run() -> void:
 	var not_her: Array[RID] = [player.get_rid()]
 	for n: Node in root.find_children("*", "CharacterBody3D", true, false):
 		not_her.append((n as CharacterBody3D).get_rid())
+	var gone := Callable()
+	if TUNNELS.has(id):
+		var c: Dictionary = ((ranch.call(TUNNELS[id][0]) as Node3D).get_script() as Script).get_script_constant_map()
+		if c.has("AWAY") and c.has("TMID"):
+			var a: Vector3 = (c["MOUTH"] as Vector3) + (c["AWAY"] as Vector3)
+			gone = func(p: Vector3) -> bool:
+				var q := Vector2(-(p.z - a.z), p.x - a.x)
+				return q.x > -4.0 and q.x < 20.0 and q.y < 25.0 and (q - (c["TMID"] as Vector2)).dot(c["TWAY"] as Vector2) < -0.4
 	var t := Time.get_ticks_msec()
-	var r := Holes.find(player.get_world_3d().direct_space_state, player.global_position, player.collision_mask, 60.0, int(arg("most", "150000")), float(arg("cell", "0.4")), not_her)
+	var r := Holes.find(player.get_world_3d().direct_space_state, player.global_position, player.collision_mask, 60.0, int(arg("most", "150000")), float(arg("cell", "0.4")), not_her, player.floor_max_angle, gone)
 	for h: Vector3 in r.holes:
 		print("HOLE %s" % h.snappedf(0.1))
 	var lo := Vector3.INF

@@ -413,6 +413,7 @@ func _physics_process(_delta: float) -> void:
 	var here_ := here() if inside else Vector2.ZERO
 	if inside and here_.y > GAP.x - 1.5 and here_.y < GAP.y + 1.5 and local(p).y < way_at(here_.x, here_.y).z - 1.2 and not Cinematic.is_playing():
 		_down_t += _delta
+		player.set_meta(&"meant_to_fall", Engine.get_physics_frames())
 	else:
 		_down_t = 0.0
 	if inside and (p.y < o.y - 34.0 or _down_t > 1.3):
