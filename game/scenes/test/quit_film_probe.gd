@@ -7,7 +7,7 @@ extends SceneTree
 const RI := preload("res://test_input/real_input.gd")
 const TrueSave := preload("res://scenes/test/true_save.gd")
 const PLACES := {"gorge": "ghastly_gorge", "meet": "ghastly_gorge", "beach": "tide_beach", "sea": "tide_beach", "cord": "tide_beach", "vegas": "las_pegasus", "last": "las_pegasus", "con": "las_pegasus", "cider": "cider_race"}
-const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "sea": 4, "cord": 4, "vegas": 6, "last": 9, "con": 6, "cider": 4, "debt": 3, "broke": 3}
+const DAYS := {"gorge": 3, "meet": 3, "beach": 4, "sea": 4, "cord": 4, "vegas": 6, "last": 9, "con": 6, "cider": 15, "debt": 3, "broke": 3}
 ## What the book says once it is over: a scene seen, or a flag that is only of the scene.
 const KEYS := {"gorge": "gorge_win", "beach": "beach_laid", "sea": "beach_let_go", "cord": "beach_knot", "cider": "cider_word", "vegas": "vegas_flim", "last": "vegas_last", "debt": "debt_cleared", "broke": "broke_in"}
 const FLAGS := {"meet": "gorge_met", "con": "vegas_out"}

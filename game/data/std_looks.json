@@ -83,6 +83,8 @@
 	{"corners":23.0,"packed":false,"shader":"cave_beam"},
 	{"corners":31.0,"packed":false,"shader":"parasprite"},
 	{"corners":31.0,"packed":false,"shader":"parasprite_wing"},
+	{"corners":31.0,"packed":false,"shader":"parasprites"},
+	{"corners":31.0,"packed":false,"shader":"parasprites_wing"},
 	{"corners":63.0,"packed":false,"shader":"magic_aura"},
 	{"cull_mode":2.0,"disable_receive_shadows":true,"emission_enabled":true,"shading_mode":0.0,"transparency":1.0},
 	{"blend_mode":1.0,"cull_mode":2.0,"disable_receive_shadows":true,"shading_mode":0.0,"transparency":1.0},

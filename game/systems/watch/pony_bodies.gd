@@ -8,6 +8,8 @@ const Planter := preload("res://actors/pony/hoof_planter.gd")
 ## TWO WHO ARE MEANT TO TOUCH (a hug, one on the other's back, a pile of foals): whoever stands them so writes it on one of the two:
 ## set_meta(MEANT, the other) or, whoever comes, set_meta(MEANT, true); and takes it off again.
 const MEANT := &"meant_to_touch"
+## NO FLOOR UNDER HER, AND MEANT: on top of a fight that rolls, down in a bush she is about to pop out of (world/want_it.gd). On whoever moves her.
+const NO_FLOOR := &"no_floor"
 const HIPS := ["Pelvis", "DEF_Hip"]
 const CHESTS := ["Chest2", "DEF_Chest2"]
 const NECKS := ["Neck", "DEF_Neck1"]

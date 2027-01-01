@@ -421,6 +421,7 @@ func _morning() -> Array:
 			PlayScript.wild(her)
 			her.visible = true
 			her.global_position = bush + Vector3(0, -1.75, 0.1)
+			her.set_meta(PlayScript.NO_FLOOR, true)
 			her.face(h)
 			her.express(&"grin", 0.0)
 			var tw := her.create_tween()
@@ -430,6 +431,7 @@ func _morning() -> Array:
 			tw.tween_property(her, "global_position:y", bush.y + 0.1, 0.12)
 			_later(2.8, func() -> void: say(her, "hi", "Hi, girls!"))
 			_later(2.8, func() -> void:
+				her.remove_meta(PlayScript.NO_FLOOR)
 				play.snd("pop", bush, 2.0)
 				_cin().kick(0.04)
 				for k in _kids:

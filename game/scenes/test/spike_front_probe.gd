@@ -30,6 +30,7 @@ func _run() -> void:
 		if Cinematic.is_playing() and i % 20 == 0:
 			Cinematic.shared(self).skip()
 	var bad := 0
+	print("SPF begins")
 	for i in 6:
 		(ranch.call("get_story").get("flags") as Dictionary).erase(SpikeBong.FLAG)
 		(load("res://systems/watch/rule_scene.gd") as GDScript).get("told").clear()
@@ -61,9 +62,15 @@ func _run() -> void:
 		while Cinematic.is_playing():
 			await process_frame
 			all += 1
+			if all % 900 == 0:
+				var w: Variant = c.get("_caption")
+				print("SPF %d the scene goes on: %d frames, held %s, paused %s, '%s', shot %s" % [i * 60, all, c.get("held"), paused, w.text if w is Label else "", c.get("shot_no")])
+				if all >= 9000:
+					bad += 1
+					c.skip()
 			var vis := player.get_node(^"Visuals") as Node3D
 			var mid := player.global_position + Vector3.UP * 0.7
-			if vis.is_visible_in_tree() and c._camera.is_position_in_frustum(mid) \
+			if c._camera != null and vis.is_visible_in_tree() and c._camera.is_position_in_frustum(mid) \
 					and c._camera.global_position.distance_to(mid) < c._camera.global_position.distance_to(spike.global_position):
 				before += 1
 		bad += int(before > 3)

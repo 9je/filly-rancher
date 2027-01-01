@@ -304,7 +304,7 @@ static func race_of(o: Bodies.One) -> StringName:
 func floor_faults(o: Bodies.One) -> Array:
 	var clip := o.clip()
 	var sk := o.sk
-	if in_the_air(o) or clip in UP or o.legs.size() < 4:
+	if o.owner.has_meta(Bodies.NO_FLOOR) or in_the_air(o) or clip in UP or o.legs.size() < 4:
 		return []
 	var low := INF
 	for l: Array in o.legs:
