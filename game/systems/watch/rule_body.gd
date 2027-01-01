@@ -94,6 +94,11 @@ func _seen(o: Bodies.One) -> void:
 	Bodies.name_of(o)
 	var out := faults(o)
 	out.append_array(floor_faults(o))
+	# (Whole at this look: what was wrong before is over. Two jumps some seconds apart were one long float, 2027-01-01.)
+	var whose := "%d " % o.body.get_instance_id()
+	for k: String in _held.keys():
+		if k.begins_with(whose) and not out.any(func(f: Array) -> bool: return k == whose + String(f[0])):
+			_held.erase(k)
 	for f: Array in out:
 		var hold: float = f[2]
 		var k := "%d %s" % [o.body.get_instance_id(), f[0]]

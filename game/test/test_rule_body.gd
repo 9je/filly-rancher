@@ -190,6 +190,36 @@ func test_on_a_drawn_step_she_does_not_float() -> void:
 	assert_has(_floors(o), "floats", "with the step somewhere else")
 
 
+## TWO SHORT JUMPS SOME SECONDS APART ARE NOT ONE LONG FLOAT: a look at her on the ground between them ends the first.
+func test_a_hop_and_a_hop_are_no_float() -> void:
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(20, 1, 20)
+	shape.position.y = -0.5
+	ground.add_child(shape)
+	add_child_autofree(ground)
+	var ranch := Node3D.new()
+	add_child_autofree(ranch)
+	var who := Node3D.new()
+	ranch.add_child(who)
+	var body := PonyVisuals.plain("res://assets/converted/ponies/octavia.glb")
+	who.add_child(body)
+	var o := Bodies.one(body)
+	Bodies.name_of(o)
+	o.anim.play(&"idle", 0.0)
+	for between: float in [0.0, 1.0]:
+		var r := Rule.new()
+		r.set("ranch", ranch)
+		for i in 5:
+			who.position.y = 1.0 if i % 2 == 0 else between
+			await wait_physics_frames(2)
+			r.set("_t", i * 0.8)
+			r.call("_seen", o)
+		var said := (r.get("_found") as Array).any(func(f: Array) -> bool: return String(f[0]).ends_with("floats"))
+		assert_eq(said, between > 0.0, "down between them" if between == 0.0 else "up all the while")
+
+
 ## NURSE REDHEART'S PATIENTS FAINT INTO THE BED: over on their side for that long, and for no longer.
 func test_a_patient_faints() -> void:
 	var game := Node3D.new()
