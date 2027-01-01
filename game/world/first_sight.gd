@@ -404,7 +404,7 @@ func _go_out(shut: bool) -> void:
 	works.call("leave")
 	if mode != null:
 		mode.left()
-	for n: Node in [her, mayor]:
+	for n: Variant in [her, mayor]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	her = null

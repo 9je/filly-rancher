@@ -211,6 +211,9 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 				assert_true(false, "%s counts \"%s\"" % [id, far])
 				break
 			if g.get(&"phase") == &"play":
+				# (What she did to show you is not yours: 2/18 stood there before you had moved. A stranger, 2026-12-31.)
+				if in_play == 0.0 and far != "" and id not in NO_COUNT and id != "pinkamena":  # (Hers: two guests of four have kept their seats, and you see them.)
+					assert_true(far.begins_with("0"), "%s begins your turn at %s" % [id, far])
 				counted = counted or far != ""
 				in_play += dt
 				if in_play > 8.0:
@@ -219,6 +222,8 @@ func test_it_says_so_from_the_first_moment_and_does_not_flicker() -> void:
 		assert_true(counted or id in NO_COUNT, id + " never says how far you are")
 		if COUNTS.has(id):
 			var by := String(COUNTS[id])
+			if "_hers" in g:
+				g.set("_hers", 0)  # (What she had put in before you began is not counted.)
 			g.set(by, 0)
 			var none := String(g.call("count"))
 			g.set(by, 1)
@@ -251,3 +256,40 @@ func test_every_part_has_a_line() -> void:
 				parts += 1
 			g.free()
 	assert_gt(parts, 150)
+
+
+## YOU FELL THROUGH THE GROUND (at the Strip, before Rainbow Dash's race; seven films of it, 2026-12-31): her tent was set up over you as you
+## ran by, it pushed you out by the shortest way, and that was down, through a ground that only holds from above.
+func test_nothing_solid_set_down_over_you_pushes_you_through_the_ground() -> void:
+	var floor_body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var tri := ConcavePolygonShape3D.new()
+	tri.set_faces(PackedVector3Array([Vector3(-40, 0, -40), Vector3(40, 0, -40), Vector3(40, 0, 40), Vector3(-40, 0, -40), Vector3(40, 0, 40), Vector3(-40, 0, 40)]))
+	cs.shape = tri
+	floor_body.add_child(cs)
+	add_child_autofree(floor_body)
+	for tent: StringName in [&"ip_tent_a", &"ip_tent_b", &"ip_tent_c", &"ip_board"]:
+		for off: Vector3 in [Vector3.ZERO, Vector3(0.4, 0, 0.2), Vector3(0.9, 0, 0), Vector3(1.4, 0, -0.5)]:
+			var you := You.new()
+			var body := CollisionShape3D.new()
+			var cap := CapsuleShape3D.new()
+			cap.radius = 0.42
+			cap.height = 1.3
+			body.shape = cap
+			body.position.y = 0.65
+			you.add_child(body)
+			you.collision_mask = 15
+			add_child(you)
+			you.global_position = Vector3(0, 0.02, 0)
+			var g: Node3D = (load("res://char_games/rainbowdash.gd") as GDScript).new()
+			add_child(g)
+			g.set("player", you)
+			for i in 40:
+				if i == 6:
+					g.call("solid_model", tent, off, 1.0, Vector3(0, 0, 1))
+				await get_tree().physics_frame
+				you.velocity = Vector3(3.0 if i > 20 else 0.0, you.velocity.y - 0.16, 0)
+				you.move_and_slide()
+			assert_gt(you.global_position.y, -0.2, "%s set down %s from you: under the ground" % [tent, off])
+			g.free()
+			you.free()

@@ -220,7 +220,7 @@ static func _id_of(n: Node) -> StringName:
 
 func _is_there(c: Cinematic, who: StringName, cam: Vector3) -> bool:
 	var tree := c.get_tree()
-	for n: Node in tree.get_nodes_in_group(&"scene_cast") + tree.get_nodes_in_group(&"townsfolk") + c._folk:
+	for n: Variant in tree.get_nodes_in_group(&"scene_cast") + tree.get_nodes_in_group(&"townsfolk") + c._folk:
 		if not is_instance_valid(n) or not n is Node3D or (n as Node3D).global_position.distance_to(cam) > 60.0:
 			continue
 		var same := String(_id_of(n)).replace("_", "") == String(who).replace("_", "") or String(n.name).to_lower().replace("_", "").contains(String(who).replace("_", ""))

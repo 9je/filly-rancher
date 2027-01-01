@@ -826,7 +826,7 @@ func can_ask() -> bool:
 func count() -> String:
 	match part_now:
 		&"wind":
-			return "" if phase == &"show" else "%d%%" % (10 * int(clampf(power, 0.0, 1.0) * 10.0))
+			return "" if phase == &"show" else "%d%%" % (10 * int(clampf((power - 0.1) / 0.9, 0.0, 1.0) * 10.0 + 0.001))
 		&"loose":
 			return "%d%%" % (10 * int(clampf(1.0 - power, 0.0, 1.0) * 10.0))
 	return ""

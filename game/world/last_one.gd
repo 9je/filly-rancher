@@ -181,7 +181,7 @@ func _on_the_step() -> void:
 
 func _home_again() -> void:
 	state = OFF
-	for n: Node3D in [_tag, _bag]:
+	for n: Variant in [_tag, _bag]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	spike.global_transform = _from

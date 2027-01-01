@@ -122,3 +122,33 @@ func test_a_heard_conversation_is_not_news() -> void:
 	lib.mark_seen(&"repeatable_hint")
 	assert_false(lib.has_news(&"fennel", {}), "heard: no longer news")
 	assert_eq(lib.pick(&"fennel", {}), d, "but she still says it when asked")
+
+
+## Review, 2026-12-31: Tumble at 1.1 m had E, and Marigold at 1.8 m could not be spoken to.
+func test_who_lives_here_comes_before_tumble() -> void:
+	var m := _people.npc(&"marigold")
+	var t := _people.npc(&"tumble")
+	_player.global_position = m.global_position + Vector3(1.8, 0, 0)
+	t.global_position = _player.global_position + Vector3(1.1, 0, 0)
+	_flags["invited"] = true
+	assert_true(_people.has_news(&"tumble"))
+	var got := _people.candidates(_player.global_position)
+	assert_eq(got.size(), 1)
+	assert_eq(String(got[0].subject), "Marigold Mayfair")
+	m.global_position += Vector3(-20, 0, 0)
+	got = _people.candidates(_player.global_position)
+	assert_eq(got.size(), 1)
+	assert_eq(String(got[0].subject), "Tumble", "with nobody else there she is offered")
+
+
+## Her "!" only where E is hers.
+func test_no_mark_where_e_is_taken() -> void:
+	var t := _people.npc(&"tumble")
+	_flags["invited"] = true
+	_player.global_position = t.global_position + Vector3(1.1, 0, 0)
+	_people.candidates(_player.global_position)
+	await wait_seconds(0.5)
+	assert_true(_people.shows_news(&"tumble"))
+	_people.e_taken = true
+	await wait_seconds(0.5)
+	assert_false(_people.shows_news(&"tumble"))

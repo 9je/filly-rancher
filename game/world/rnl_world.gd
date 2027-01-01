@@ -911,7 +911,9 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 	# (330 x 290 m each), the floating Cloudominium, the long L-shaped orchard fence.
 	if (foot > MESH_SOLID_FOOT and not is_tree) or foot > 300.0 or (key.contains("fence") and foot > 20.0):
 		var tri := CollisionShape3D.new()
-		tri.shape = _trimesh(mesh, key.contains("tent"))
+		# (And the big bushes: open at the back, a pony walked in from behind and was pushed out in front, again and again, at the lake's
+		# gate, 2026-12-31.)
+		tri.shape = _trimesh(mesh, key.contains("tent") or key.contains("bush"))
 		tri.transform = t
 		solids.add_child(tri)
 		return

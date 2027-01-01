@@ -269,6 +269,7 @@ func _put_tree() -> void:
 	body.add_child(cs)
 	add_child(body)
 	body.global_position = tree + Vector3(0, 1.5, 0)
+	gives_way(body)
 
 
 func _put_basket() -> void:

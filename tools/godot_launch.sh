@@ -39,6 +39,8 @@ for a in "$@"; do
   args+=("$a")
 done
 if [ "$tooling" = 1 ] && [ "$has_log" = 0 ]; then
+  # (One folder a run, and nobody took them away: 1241 of them in three days, 2026-12-31. Those of runs long over go now.)
+  find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'filly-godot-log.??????' -user "$(id -un)" -mmin +180 -exec rm -r -- {} + 2>/dev/null
   exec "$real" --log-file "$(mktemp -d "${TMPDIR:-/tmp}/filly-godot-log.XXXXXX")/godot.log" "${args[@]}"
 fi
 exec "$real" "${args[@]}"

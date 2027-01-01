@@ -678,7 +678,7 @@ func _retint_mane_style_grid() -> void:
 	var paths := PackedStringArray()
 	for i in count:
 		var path := STYLE_ICONS + "mane_%d_%d.png" % [race, i]
-		if ResourceLoader.exists(path):
+		if _is_there(path):
 			paths.append(path)
 	if _recolor_cards(_mane_style_grid, paths, coat, mane, "styles"):
 		_retint_parts()
@@ -2471,6 +2471,17 @@ func _recolor_cards(grid: SwatchGrid, paths: PackedStringArray, coat: Color, hai
 	return true
 
 
+## A card's file, asked for once. (Every color let go of asked the disk for all ninety again: 6 to 13 ms of the 15 it took,
+## and 80 on a busy PC, 2026-12-31.)
+static var _there := {}
+
+
+static func _is_there(path: String) -> bool:
+	if not _there.has(path):
+		_there[path] = ResourceLoader.exists(path)
+	return _there[path]
+
+
 func _color_cards_due() -> void:
 	var until := Time.get_ticks_usec() + int(CARDS_MS * 1000.0)
 	while not _cards_due.is_empty():
@@ -2491,7 +2502,7 @@ func _retint_parts() -> void:
 		var paths := PackedStringArray()
 		for id in ids:
 			var path := STYLE_ICONS + "part_%s_%s.png" % [kind, id]
-			if ResourceLoader.exists(path):
+			if _is_there(path):
 				paths.append(path)
 		if _recolor_cards(grid, paths, coat, hair, String(kind)):
 			continue

@@ -86,6 +86,7 @@ func _build() -> void:
 	cs.position.y = 0.55
 	body.add_child(cs)
 	table.add_child(body)
+	gives_way(body)
 	part(&"cake", table, Vector3(-0.12, 0.56, 0.05), 0.8)
 	lamp = OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.42)
@@ -102,8 +103,11 @@ func _build() -> void:
 		guests.append({"node": g, "seat": at + Vector3(0, SEAT_Y, 0), "way": way, "st": &"sit", "un": 0.0, "hop": 0.0})
 	if pony != null:
 		pony.set(&"scene_hold", true)
-		pony.global_position = _her_place()
 		pony_face(c)
+
+
+func her_place() -> Vector3:
+	return _her_place() if _built else Vector3.INF
 
 
 func _her_place() -> Vector3:

@@ -8303,6 +8303,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		other = other or (game and hunt.encounters.any_near(at)) or _barrels != null and String(_barrels.call("offer", at)) != ""
 		if game and hunt.encounters.any_live():
 			talk = []
+		people.e_taken = other or (game and hunt.encounters.any_live())
 		# (On the cushion at a pen's gate E is the cushion's: Old Fennel, who stands by, took it.)
 		if at_gate != "" and (_home_pass != null and bool(_home_pass.call("on_it", player.global_position)) \
 				or _home_slumber != null and bool(_home_slumber.call("on_it", player.global_position))):
@@ -8732,7 +8733,9 @@ func _card(hud: Node, words: String) -> void:
 	if words != "":
 		_card_said = words
 		_card_at = now
-	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing():
+	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing() \
+			and not (people != null and _card_said.ends_with("alk to " + String(people.call("_display_name", &"tumble")))):
+		# (Not Tumble's: she goes where she likes, and "Talk to Tumble" stood there with nothing on E.)
 		return
 	else:
 		_card_said = ""
@@ -10492,8 +10495,8 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
-			# (Or on the nearest open ground her game has room on: spawner.gd _field_near().)
-			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and TourGround.room(home.x, home.z) >= spawner._need_of(pony.get_data()) - 0.6):
+			# (Or by the nearest open ground her game has room on, a short walk at most: spawner.gd _field_near().)
+			if from_marker > spawner.reach_of(marker) + 0.01 and not (from_marker <= spawner.FIELD_WITHIN and spawner._game_room(home, spawner._need_of(pony.get_data()) - 0.6)):
 				in_zone = false
 				print("RANCH out of her zone: %s, %.1f m of %.1f" % [pony.name, from_marker, spawner.reach_of(marker)])
 		if offset > GROUND_TOLERANCE:
@@ -14005,9 +14008,9 @@ func _gate_lures(delta: float) -> void:
 		var k := 0
 		while near < LURE_COUNT and k < far.size():
 			var p: Node3D = far[k]
-			var at := _ground_point(gate + side * (3.0 if (near % 2) == 0 else -3.0))
-			p.global_position = at + Vector3(0, 0.1, 0)
-			p.set(&"_home", at)
+			# (Room of her own, or she stays where she is: two at 3 m each side of the gate stood in whoever was there.)
+			if not spawner.stand_by_gate(p, gate, side):
+				break
 			near += 1
 			k += 1
 
@@ -14729,7 +14732,7 @@ func _depot_cart() -> int:
 	# Act One: the dawn cart's ponies go home off camera (no send-off at dawn).
 	for e: Dictionary in _send_offs:
 		var gone: Variant = e.get("body", null)
-		if gone is Node and is_instance_valid(gone):
+		if is_instance_valid(gone) and gone is Node:
 			(gone as Node).queue_free()
 	_send_offs.clear()
 	if sent > 0:
@@ -15893,7 +15896,8 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 			if data == null or not StockPaletteScript.is_stock_id(data.id):
 				continue
 		var d: float = p.global_position.distance_squared_to(player.global_position)
-		if d < best_d:
+		# (Nor to one who has no room for her game where she stands: she would only look at you.)
+		if d < best_d and (hunt == null or hunt.encounters == null or bool(hunt.encounters.call("fits", p))):
 			best_d = d
 			best = p
 	return best
@@ -15906,7 +15910,7 @@ func in_another_place() -> bool:
 
 ## The one she is in, or null in the valley.
 func place_inside() -> Node3D:
-	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
+	for p: Variant in [_deep, _apple, _caves, _cloud, _beach, _gorge, _gala, _vegas, _rainbow_factory]:
 		if p != null and is_instance_valid(p) and bool(p.get("inside")):
 			return p
 	return null

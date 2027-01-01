@@ -240,7 +240,7 @@ func _struck() -> void:
 	_busy = false
 	mark = -1
 	_stare = -1
-	for x: Node in [_loop, _line, _line2, _ring, _arrow]:
+	for x: Variant in [_loop, _line, _line2, _ring, _arrow]:
 		if x != null and is_instance_valid(x):
 			x.queue_free()
 	_loop = null

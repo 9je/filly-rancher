@@ -682,7 +682,7 @@ func hush() -> void:
 	press = 1.0
 	if dash != null:
 		dash.express(&"wince", 0.1)
-	for p: AudioStreamPlayer in [_whine, _wind, music]:
+	for p: Variant in [_whine, _wind, music]:
 		if p != null and is_instance_valid(p):
 			p.create_tween().tween_property(p, "volume_db", -60.0, 0.8)
 	day.call("hall", "hush", -3.0)

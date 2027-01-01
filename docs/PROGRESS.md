@@ -11,18 +11,20 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | Agent | Worktree, branch | Its files |
 |---|---|---|
 | lead | ground2, wt-ground2 | shared code (list in AGENT_BRIEF.md), docs, tools/slot.sh, watch.gd, the beach |
-| soak: MERGED 27d52912, both parts; now what the bot found (a skin without its bones, a freed lambda, three jumps, boarding by E), due 16:30 | sky, wt31-soak | tools/soak*, tools/gate/soak.gd |
-| ponies (rules 2, 8): 9a48f6f5 SENT BACK 13:10 (dash given up far off, followers left at doorways, sleepers turn their heads). Due 15:30; shaking and the 42 games after it | ponies, wt31-ponies | rule_overlap, rule_body, rule_pulled, pony_bodies; actors/pony/*, world/spawner.gd, herd, pen code |
-| tumble + game spots (3, 6): 7a39a199 SENT BACK 13:05 (games began 23-37 m from you; two ponies jump in view; Tumble beats other townsponies for E). Reach goes back to 16 m, room comes from where she stands. Due 16:00 | tumble, wt31-tumble | rule_tumble, rule_spawn; Tumble's own scripts, npc.gd, open_ground, games_need, canon_spots, hunt.gd, char_game.gd (where a game is set down) |
-| scenes, stuck, pause (5, 7, 11): MERGED at 84183931 (12:20); goes on with whole days under the watch, and quitting in the middle of a film (25 scenes) | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, bark.gd, pause_menu, stage_actor, heist_board, human_days, story timers |
-| frames, low preset, friend log (4): a2e025b8 sent back 14:45 for one point (auto quality can give up on a slow PC) and small ones; merges after that. NO autoload above Updater, ever | films, wt31-low | rule_frame, frame_notes; auto_quality, friend_log, perf_log, render_budget, settings |
-| words (1): MERGED e6f476c2; strangers 37 of 42 clear (14:00, goal 35 reached); now the fall at the Strip, the last five games, small looks, due 17:00 | words, wt31-words | char_games/* words, counts, starting pictures, look_here |
+| soak: MERGED 16:40 with all it found (ba23207c); worktree gone | -- | -- |
+| ponies (rules 2, 8): all MERGED 19:20 after its third review (left behind after a stop: open 0 of 30, doorway 0 of 30; the lake's gate 5 of 25, was 9; one leaving the line no longer sets two on one place). Known: they walk more when you shuffle in 1 m steps | nobody | |
+| tumble + game spots (3, 6): all MERGED (17:43: she brakes at your side, steps back to 1.85 m when a talk begins too close, stands beside a taken spot); reviewed by the lead; worktree gone. Known: 84 of 932 placements still with a fault, 68 where a pony has no room and offers no game; Tumble's head shakes at a trot; Night Light's swing sets off "upside down" | -- | -- |
+| scenes, stuck, pause (5, 7, 11): MERGED at 84183931 (12:20); quit in the middle of a film MERGED 14:50 (a36d5499; 4 of ~11 real runs done); goes on with the rest and days 6, 8, 10, 12 | life, wt30-life | rule_scene, rule_stuck, rule_pause; systems/cinematic, bark.gd, pause_menu, stage_actor, heist_board, human_days, story timers | PAUSED (three helpers at most): left are the con, the mail wall, cider, days 8 and 12
+| frames, low preset, friend log (4): MERGED 15:20 (b91690dd). Not seen on a screen yet: Lowest and back to High. NO autoload above Updater, ever | films, wt31-low | rule_frame, frame_notes; auto_quality, friend_log, perf_log, render_budget, settings |
+| words (1): round 4 MERGED 16:36 (the last five games, the fall at the Strip); worktree gone. A new stranger has still to judge those five | -- | -- |
 | barrels, the kick (encounters/smash_pose.gd: play_once(&"buck"/"kick"/"dig")), eight rude replies: MERGED 14:40, worktree gone | -- | -- |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
-**Merge of wt31-ponies takes along:** ranch.gd _gate_lures: `if not spawner.stand_by_gate(p, gate, side): break` for the block that sets p's place.
-**Pushed:** 2a5cb65e (tw58 clean, 12:50). tw59 on 2a1666f8 done 13:46: 462 files, only faults in two tests (mended 1121b1ca) and the old test_spawner. **Running:** tw60 from 13:48, with the barrels, the soak bot and those two; pushed when clean.
-**Tonight:** pack from the merged code about 18:00 (tools/soak_build.sh), the lag jobs alone (gpu_queue/alone), then the bots: tools/soak.sh 8 2 linux & tools/soak.sh 8 1 wine.
+**Paused for the three-helper rule:** scenes (life, life-run), dragon's clips cut short (games). They go on once Tumble is merged.
+**Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
+
+**What a release build dies of and a debug one only says:** `gone as T`, `gone is T` (hangs), a typed list's append/has/find/erase with a freed thing, `for n: Node in [gone]`. is_instance_valid comes FIRST. tools/freed_check.py (in parse_sweep) looks for it.
+**Tonight:** `setsid nohup bash scratchpad/night.sh 8` once Tumble is merged and the full tests are through, by about 21:00 at the latest without it: builds the pack, three bots for 8 hours, then puts the 29 lag runs in the queue one at a time. Log scratchpad/night.log, report scratchpad/soak/night_report.txt.
 **No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
 ## 2026-12-31, 14:25 -- first minutes shown to two strangers (18 stills): 12 sure, 6 guessing

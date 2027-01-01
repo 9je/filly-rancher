@@ -1495,6 +1495,12 @@ func _up_to(day: int) -> void:
 			var pen: Variant = s.call("get_built")
 			if make != null and pen is Node and pen.has_method("is_full") and not bool(pen.call("is_full")):
 				story.call("set_flag", "cine_" + ids[k])
+				# (She is not out there as well: the game never has two of one, and 60 findings of a night were of this, 2027-01-01.)
+				var wild: Node = ranch.get("spawner")
+				for p: Node in wild.get_children() if wild != null else []:
+					if p.has_method("get_data") and p.call("get_data") != null and p.call("get_data").id == ids[k]:
+						wild.call("forget", p)
+						p.queue_free()
 				var inst: Object = make.call("create", ids[k])
 				gs.call("add_pony", inst)
 				pen.call("add_pony", inst)

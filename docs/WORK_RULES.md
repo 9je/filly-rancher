@@ -120,3 +120,14 @@ DAILY HANDOFF TO ME
 Don't stop to ask me questions except the v0.1.13 release yes. Pick
 the reasonable option, log it, keep going.
 ```
+
+## Adjustments from the owner, 2026-12-31 about 16:45 (these win over the text above where they differ)
+
+> 1. Budget: stay under 17% of the weekly limit per day through Jan 4. Max 3 helpers at once. Check usage before each dispatch. If the 5-hour window passes 70%, drop to one helper.
+> 2. Spend helpers only on work that needs judgment: fixes, reviews, the stranger clarity test. Soak bots, lag runs and the test suite are scripts. Run those unattended overnight and read only the summary of violations, not full logs.
+> 3. Nothing new until ponies piling up and Tumble are merged and pass review. Those two come before everything.
+> 4. The test that fails when the PC is busy: do not rerun until it passes. Find out why it fails under load. If it is a timing bug, my friend's PC will hit it.
+> 5. Floor fall-through: finish the same fix in every other game before calling it done.
+> 6. Tonight: soak bots on the exported build for the whole night, then lag measurement alone. Morning report leads with those.
+
+(Reckoning: 33 % of the week was used at 16:33 on Dec 31.)

@@ -168,7 +168,8 @@ func _lift(dist_m: float, shy := Vector3.ZERO) -> void:
 
 
 func _joint(k: int, flap: float) -> Vector3:
-	return Vector3(0, sin(t * 12.0 + k * 1.2) * 0.1 * flap * k, 0.46 * k - 0.23)
+	# (In a loose S, and waving at both ends: dead straight, it was a painted board.)
+	return Vector3(sin(k * 1.5 + t * 3.0 * flap) * 0.2, sin(t * 12.0 + k * 1.2) * 0.09 * flap * (k + 1.0), 0.44 * k - 0.23)
 
 
 ## The wound scarf on her neck, following it as she nods and hops.
@@ -208,7 +209,7 @@ func _scarf(delta: float) -> void:
 		var a := _joint(k, flap)
 		var b := _joint(k + 1, flap)
 		segs[k].position = (a + b) * 0.5
-		segs[k].rotation.x = -atan2(b.y - a.y, b.z - a.z)
+		segs[k].rotation = Vector3(-atan2(b.y - a.y, b.z - a.z), atan2(b.x - a.x, b.z - a.z), 0)
 	scarf.look_at(scarf.global_position + wind, Vector3.UP)
 	match st:
 		&"worn":

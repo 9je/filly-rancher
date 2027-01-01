@@ -111,7 +111,18 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 			_own_look(pony, data)
 		BootClock.lap("pony clothes", c)
 		UnseenScript.mind(pony)
+		_known(pony, StringName(data.get_meta(AS, data.id)))
 	return pony
+
+
+## EVERY PONY BODY THERE IS, whoever stands it anywhere (systems/watch/pony_bodies.gd looks at them all), and whose it is.
+const DRAWN := &"drawn_pony"
+const WHOSE := &"whose_body"
+
+
+static func _known(body: Node3D, whose: StringName) -> void:
+	body.add_to_group(DRAWN)
+	body.set_meta(WHOSE, whose)
 
 
 ## BODIES PUT TOGETHER AHEAD, ON WORKERS (lag 1A, 2026-12-22). One body is 8 to 30 ms of
@@ -184,6 +195,7 @@ static func plain(model_path: String) -> Node3D:
 		body = _plain(model_path)
 	GaitClips.apply(body, model_path)
 	LowClipsScript.apply(body, model_path)
+	_known(body, &"")
 	return body
 
 
@@ -191,6 +203,8 @@ static func _plain(model_path: String) -> Node3D:
 	var body: Node3D = (load(model_path) as PackedScene).instantiate()
 	PonyParts.wear(body, model_path, true)
 	PonyRigScript.attach_hair_simulation(body)
+	# The donors come with both pairs of wings out: one of them is for flying (build() does the same). Pip wore both, day in, day out.
+	PonyWingsScript.set_spread(body, false)
 	return body
 
 

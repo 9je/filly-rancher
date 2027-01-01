@@ -48,13 +48,22 @@ func story(id: StringName) -> bool:
 		for f: String in o.begun:
 			tale.call("set_flag", f)
 		tale.call("set_flag", o.done)
+	# (And of it, and of what comes after it, nothing is: the recital after the see-saw was long over, and nopony stood there. A story's
+	# flags and numbers all begin with the same word, as its first flag does.)
+	var from := Cal.ORDER.find(s)
+	for o: Dictionary in Cal.ORDER.slice(from):
+		tale.get("vars").erase(Cal.key(o.id))
+		var word := String(o.done).get_slice("_", 0) + "_"
+		for book: String in ["flags", "vars"]:
+			for k: String in (tale.get(book) as Dictionary).keys():
+				if k.begins_with(word):
+					tale.get(book).erase(k)
 	if s.has("after"):
 		tale.call("set_flag", s.after)
 	# (Whoever it is about is somepony you know: ranch.gd _may_begin.)
 	for who in [&"fluttershy", &"trixie", &"octavia", &"rainbowdash", &"twilight", &"applejack", &"derpyhooves", &"pinkiepie", &"maudpie"]:
 		tale.call("set_flag", CanonSpotsScript.flag(who))
-	for f: Node in ranch.call("get_region_fences"):
-		f.call("set_open", true)
+	_gates()
 	tale.call("set_var", Cal.key(id), day)
 	(ranch.get("_world") as Object).call("set_elapsed", day * DAY_S + (700.0 if id in EVENING else 260.0))
 	# (The boast on the stage is only stood up with you in the town.)
@@ -75,6 +84,10 @@ func story(id: StringName) -> bool:
 			break
 	if at == Vector3.INF:
 		return false
+	# (The train is 600 bits, and pressing E without them only said so: the bot stood there for a minute.)
+	var purse: Object = ranch.get("_economy")
+	if id == &"appleloosa" and purse != null and not bool(purse.call("can_afford", 600)):
+		purse.call("grant", 600)
 	place(at, 9.0)
 	return true
 
@@ -88,8 +101,7 @@ func game(id: StringName) -> bool:
 	(ranch.get("_world") as Object).call("set_elapsed", (ranch.get("_world").call("cycle_index") as int) * DAY_S + (720.0 if id == &"twilight" else 200.0))
 	enc.set("_rest_at", Vector3.INF)
 	# (Behind a shut fence the ground is asleep, and so is she: Apple Bloom.)
-	for f: Node in ranch.call("get_region_fences"):
-		f.call("set_open", true)
+	_gates()
 	var h := func(x: float, z: float) -> float: return float(ranch.get("terrain").call("height_at", x, z))
 	var at := player.global_position
 	if CanonSpotsScript.has(id):
@@ -109,7 +121,18 @@ func game(id: StringName) -> bool:
 	for i in range(due.size() - 1, -1, -1):
 		if (due[i]["data"] as PonyData).id == data.id:
 			due.remove_at(i)
-	var pony: Node3D = sp.call("spawn_guest", data, {}, at + Vector3(0, 0.05, 0))
+	# (She lives with you: then it is her other go, as the valley gives it, and the one in the pen is put away for it. Lyra, Pinkie:
+	# nopony is stood up twice, and nothing came of the jump, 2026-12-31.)
+	var again: Node3D = ranch.call("rematch")
+	var other: Node3D = again.get("pony")
+	if other != null and is_instance_valid(other):
+		sp.call("forget", other)
+		other.free()
+		again.call("_gone")
+	# (Your line is not her pen: whoever follows you, or was sent, is stood up here all the same.)
+	var pony: Node3D = again.call("out_now", data.id, at + Vector3(0, 0.05, 0))
+	if pony == null:
+		pony = sp.call("spawn_guest", data, {}, at + Vector3(0, 0.05, 0), 7.0, "", true)
 	if pony == null:
 		return false
 	pony.remove_meta(&"canon_id")
@@ -131,6 +154,17 @@ func place(at: Vector3, d: float) -> void:
 			break
 	var to := at - from
 	ranch.call("_place_player", (ranch.call("_ground_point", from) as Vector3) + Vector3(0, 0.2, 0), atan2(-to.x, -to.z))
+
+
+## Every fence open, and yours to have open: ranch.gd _apply_permits() shuts those whose permit you have not got again at the next new day
+## (the lake, and the hurricane with it: the soak bot, twice, 2026-12-31).
+func _gates() -> void:
+	var state: Object = ranch.get("_game_state")
+	for f: Node in ranch.call("get_region_fences"):
+		var land: Object = f.call("region")
+		if state != null and land != null and not (state.get("unlocks") as Array).has(String(land.call("permit_id"))):
+			(state.get("unlocks") as Array).append(String(land.call("permit_id")))
+		f.call("set_open", true)
 
 
 func hour(s: float) -> void:

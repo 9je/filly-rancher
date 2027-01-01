@@ -76,12 +76,12 @@ var _mood_ears := 0.0
 var _mood_brow := 0.0
 var _mood_lid := 0.0
 var _look_yaw := 0.0
-var _last_usec := 0
 var _bones := {}
 var _closed := 0.0
 var _eyes: Array[ShaderMaterial] = []
 var _lid_written := -1.0
 var _delta_last := 0.016
+var _last_frame := -1
 
 
 func _ready() -> void:
@@ -114,6 +114,9 @@ func _find(name: String) -> int:
 	var i := sk.find_bone(name) if sk != null else -1
 	if i < 0 and sk != null and ALIASES.has(name):
 		i = sk.find_bone(ALIASES[name])
+	# (The PonySFM cast's: without it their heads went round on a stiff neck, six tenths of the way.)
+	if i < 0 and sk != null and name == "Neck1":
+		i = sk.find_bone("Neck")
 	_bones[name] = i
 	return i
 
@@ -150,13 +153,16 @@ func channels_found() -> Dictionary:
 		"ear_l": _find("LeftEar") >= 0, "ear_r": _find("RightEar") >= 0, "jaw": _find("Javv") >= 0}
 
 
+## (By the game's own time since her last pose, not by the clock on the wall: a head eased by that one came round later in a slow second than
+## the pony did, and in a run at a fixed step not as it does in play. The frames gone by, and not the time the skeleton hands over: posed by a
+## film her body is stopped, that time is 0, and her head stayed as it was turned.)
 func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
-	var now := Time.get_ticks_usec()
-	var delta := 0.016 if _last_usec == 0 else clampf((now - _last_usec) / 1_000_000.0, 0.0, 0.1)
-	_last_usec = now
+	var frame := Engine.get_process_frames()
+	var delta := 0.016 if _last_frame < 0 else clampf((frame - _last_frame) * get_process_delta_time(), 0.0, 0.1)
+	_last_frame = frame
 	_delta_last = delta
 	_tick(delta)
 	var lid := clampf(_mood_lid + _blink_amount(), 0.0, 1.0)
@@ -313,15 +319,15 @@ func _tick(delta: float) -> void:
 	if look_target != Vector3.INF and look_weight > 0.0:
 		var sk := get_skeleton()
 		var local := sk.global_transform.affine_inverse() * look_target
-		# Donor rigs face -Z (export_blend.py --rotate-z 180, the convention pony.gd and
-		# player.gd use); yaw toward the target from there.
-		var raw := atan2(-local.x, -local.z)
+		# (The rigs face +Z in their own space, as the gaze above has it. This took her for facing -Z: she never turned her head to
+		# anypony before her, and a little when they were behind. test_head_turn.gd, 2026-12-31.)
+		var raw := atan2(local.x, local.z)
 		# BEHIND HER SHE LOOKS AHEAD (P8, playtest 2026-11-08 item 31: a pony next to an AFK
 		# player vibrated her head). With the target behind, the angle sits near +-180 and
 		# flips sign as the target crosses her centre line, so the clamp threw her head from
-		# +look_max to -look_max on alternate frames. Past what she can turn to, she doesn't.
-		if absf(raw) <= look_max + LOOK_GIVE_UP:
-			want = clampf(raw, -look_max, look_max) * look_weight
+		# +look_max to -look_max on alternate frames. Past what she can turn to she lets it go,
+		# little by little: let go all at once, one who stood just there had her head going too.
+		want = clampf(raw, -look_max, look_max) * look_weight * (1.0 - smoothstep(look_max, look_max + LOOK_GIVE_UP, absf(raw)))
 	_look_yaw = lerpf(_look_yaw, want, clampf(delta * 6.0, 0.0, 1.0))
 
 

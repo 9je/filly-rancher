@@ -877,4 +877,6 @@ func play_shot() -> Array:
 		set_meta(&"look_b", across if across.dot(player.global_position - home) >= 0.0 else -across)
 	shot_fades = false
 	var on: Vector3 = get_meta(&"look_a")
-	return [on + (get_meta(&"look_b") as Vector3) * 8.0 + Vector3(0, 4.2, 0), on + Vector3(0, 0.8, 0)]
+	# (You at the edge of it no more: half way to you.)
+	var mid := on.lerp(player.global_position, 0.4)
+	return [mid + (get_meta(&"look_b") as Vector3) * 9.5 + Vector3(0, 4.6, 0), mid + Vector3(0, 0.8, 0)]

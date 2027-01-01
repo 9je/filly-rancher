@@ -533,7 +533,7 @@ func left() -> void:
 	if _tag != null:
 		_tag.queue_free()
 		_tag = null
-	for n: Node in [_pal, _derpy, _hum, chute]:
+	for n: Variant in [_pal, _derpy, _hum, chute]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_pal = null

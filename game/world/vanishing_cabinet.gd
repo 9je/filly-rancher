@@ -621,6 +621,7 @@ func _build_one() -> void:
 	n.name = "Crowd%d" % i
 	n.add_child(body)
 	add_child(n)
+	preload("res://actors/pony/takes_room.gd").on(n)
 	PonyPaint.apply(body, look)
 	n.global_position = _p((SHOW_CROWD if broken() else CROWD)[i])
 	var d := stage_at() + Vector3(1.6, 0, 0) - n.global_position
@@ -812,14 +813,14 @@ func rocket(from: Vector3, high := 15.0) -> void:
 	var tw := head.create_tween()
 	tw.tween_property(head, "global_position", top, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	for k in 9:
-		get_tree().create_timer(0.09 * k + 0.05, false).timeout.connect(func() -> void:
+		head.create_tween().tween_callback(func() -> void:
 			if not is_instance_valid(head):
 				return
 			var t := _star(head.global_position, 0.55 * big, Color(1.0, 0.75, 0.35))
 			var t2 := t.create_tween()
 			t2.tween_property(t, "scale", Vector3.ONE * 0.05, 0.5)
 			t2.parallel().tween_property(t, "global_position:y", t.global_position.y - 0.8, 0.5)
-			t2.tween_callback(t.queue_free))
+			t2.tween_callback(t.queue_free)).set_delay(0.09 * k + 0.05)
 	tw.tween_callback(func() -> void:
 		var cols: Array[Color] = [MAGIC, Color(1.0, 0.85, 0.35), HERS]
 		for ring in 3:
@@ -1041,9 +1042,7 @@ func _shut_on(n: Node3D) -> void:
 	_doors_to(0.0, 0.25)
 	_kit(&"rump_thud", -8.0)
 	if n != null:
-		get_tree().create_timer(0.25, false).timeout.connect(func() -> void:
-			if is_instance_valid(n):
-				n.queue_free())
+		get_tree().create_timer(0.25, false).timeout.connect(n.queue_free)
 
 
 ## It shakes, and jar `i` fills.

@@ -225,7 +225,8 @@ func _simmer(delta: float) -> void:
 		return
 	jet_t += delta
 	var k := clampf(jet_t / 0.5, 0.0, 1.0)
-	_spout_to((0.5 + 0.1 * sin(t * 11.0)) * k + 0.03)
+	# (Out over the foam: strangers saw a hoop and no jet, twice.)
+	_spout_to((1.0 + 0.12 * sin(t * 11.0)) * k + 0.03)
 	spout.rotation.y += delta * 2.5
 	_bub_t -= delta
 	if _bub_t <= 0.0:
@@ -367,6 +368,8 @@ func step(delta: float, _dist: float) -> void:
 func _launch() -> void:
 	_blow()
 	flying = true
+	if part_now == &"bath" and lit < 4:
+		LookHere.at(self, c)  # (Up in the air the bath was behind you, and where it wants foam with it.)
 	air_t = 0.0
 	_up_y = 0.0
 	var body := player as CharacterBody3D
@@ -649,12 +652,11 @@ func task() -> String:
 	if _faller != null:
 		return "Dodge the big shadow"
 	var out := part_now == &"plug" and _in < _hits
-	# (One order while you learn it: up on the water, and down where there is no foam yet. It said "Land" to who had not found the way up.)
-	if part_now == &"bath" and lit < 4:
+	if phase == &"show":
 		return "Ride jet up, splash into bath"
 	if flying:
-		return "Land on the plug" if out else "Land in the bath, make foam"
-	return "Ride the jet to the plug" if out else "Run onto the bubbling jet"
+		return "Land on the plug" if out else "Steer down where foam is missing"
+	return "Ride the jet to the plug" if out else "Run onto the ringed water jet"
 
 
 func bot(want_win: bool) -> Dictionary:

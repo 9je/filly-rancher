@@ -31,6 +31,9 @@ func _process_modification() -> void:
 
 ## On `body` if she is one, off if not.
 static func fit(body: Node3D, on: bool) -> void:
+	# (Every body that is painted comes by here: it is somepony else's now, not its donor's (PonyVisuals._known writes a name after this).)
+	if body.has_meta(&"whose_body"):
+		body.set_meta(&"whose_body", &"")
 	for sk: Skeleton3D in body.find_children("*", "Skeleton3D", true, false):
 		var had := sk.get_node_or_null(^"FillyBuild")
 		if on and had == null:

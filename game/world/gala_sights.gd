@@ -238,7 +238,7 @@ func _all_home() -> void:
 	_was = ""
 	_told = false
 	_pie_t = -1.0
-	for n: Node3D in [spike, aj, so, _cart, _pie]:
+	for n: Variant in [spike, aj, so, _cart, _pie]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	for b in _bursts:

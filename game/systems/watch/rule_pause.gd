@@ -35,7 +35,10 @@ func _sheet(pm: Object) -> String:
 			return "dream"
 	if pm == null or not bool(pm.call("is_open")):
 		return ""
-	return "%s %s %s" % [pm.call("page"), pm.get("_letter_id"), pm.call("settings_menu_open")]
+	# (In the settings it stops the waiting for a key, or shuts the box that asks: soak bot, 2026-12-31.)
+	var sets: Object = pm.call("settings_menu") if pm.has_method("settings_menu") else null
+	var asks := sets != null and sets.get("_modal") is CanvasItem and (sets.get("_modal") as CanvasItem).visible
+	return "%s %s %s %s %s" % [pm.call("page"), pm.get("_letter_id"), pm.call("settings_menu_open"), sets.get("_capturing") if sets != null else "", asks]
 
 
 func look(dt: float) -> void:
@@ -56,7 +59,8 @@ func look(dt: float) -> void:
 	_held = Input.is_action_pressed(&"pause")
 	# While it is up nothing moves; when it goes all is as it was.
 	if bool(now.mine):
-		if _paused_at.is_empty():
+		# (Shut and up again within the 0.4 s below: the world ran in between, as it should. Soak bots that mash, 2027-01-01.)
+		if _paused_at.is_empty() or _paused_at.has("gone"):
 			_paused_at = now
 			_paused_at["t"] = 0.0
 		_paused_at.t += dt

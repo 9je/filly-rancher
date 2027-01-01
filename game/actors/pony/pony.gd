@@ -933,6 +933,7 @@ func _physics_process(delta: float) -> void:
 	if posed:
 		# (Still hers to be played with: hunt.gd passes over a pony whose tick is off, and her game stopped with it.)
 		show_full()
+		_eyes_off_you()
 		return
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
@@ -1018,7 +1019,10 @@ func _physics_process(delta: float) -> void:
 	# through her faster than the two can ease apart.
 	# And not up to one she is about to touch (PS1 item 17b): the step toward a body within
 	# BodySpace.CLEARANCE is dropped too, so a walker turns aside rather than nosing in.
-	var touching := BodySpaceScript.push_on(self) + BodySpaceScript.aside_on(self)
+	var touching := BodySpaceScript.push_on(self)
+	# (The last step to a spot at somebody's side she takes till they touch: with a hand's breadth between, she hung just out of reach.)
+	if state != State.DASH or _flat2(global_position, _dash_point) > 1.7:
+		touching += BodySpaceScript.aside_on(self)
 	var wished := desired.length()
 	if touching != Vector3.ZERO and desired != Vector3.ZERO:
 		var out_of := touching.normalized()
@@ -1028,10 +1032,42 @@ func _physics_process(delta: float) -> void:
 			# Somepony square in her way: she stops for a moment, rather than starting and
 			# stopping on alternate ticks (N35), and if it lasts picks somewhere else to go.
 			if desired.length() < wished * 0.35:
-				_blocked = BLOCKED_SECONDS if state != State.APPROACH else BLOCKED_APPROACH
+				if state != State.FOLLOW:
+					_blocked = BLOCKED_SECONDS if state != State.APPROACH else BLOCKED_APPROACH
+				elif _by_her_place():
+					# (In the line behind you as you stand, with another on her place: she waits. Farther off she goes on: held wherever
+					# she touched somebody, those behind you in a doorway stayed there.)
+					_blocked = BLOCKED_APPROACH
+				else:
+					# (Between her and it stands one who has come to her own: round her.)
+					desired = _step_on_round(out_of, wished, delta)
 				_give_up_wander()
+				# SENT TO WHERE SOMEBODY STANDS, UP TO THEM IS THERE. Nobody gets within 0.6 m of a spot with a body on it, so
+				# she never came: a step in, a push out, every other tick, at your side ("ponies shaking back and forth when
+				# you stand in a specific spot"; Rainbow Dash and Lotus Blossom at their games, rule_body.gd, 2026-12-31).
+				# Only with somebody ON it: round one beside it, or in the way, she goes.
+				if state == State.DASH:
+					desired = _round_them(out_of, wished, delta)
+	# (And along a wall beside the doorway her place is through: this near it there is no route to ask for, _nav_aim.)
+	if state == State.FOLLOW and desired != Vector3.ZERO and not _by_her_place():
+		if is_on_wall():
+			var off := get_wall_normal() * Vector3(1, 0, 1)
+			if off.length() > 0.5 and desired.normalized().dot(-off.normalized()) > 0.7:
+				_wall_off = off.normalized()
+				_wall_for = ALONG_WALL
+		if touching != Vector3.ZERO or is_on_wall():
+			_spot_was = Vector3.INF
+			_set_back = 0
+		else:
+			_put_back(desired.normalized())
+		if _wall_for > 0.0:
+			_wall_for -= delta
+			# (On along it while it is still between: turned back into it five times a second, her head and heels went to and fro.)
+			if _wall_for <= 0.0 and not _open_to(global_position, desired.normalized() * 0.8):
+				_wall_for = ALONG_WALL
+			desired = _step_on_round(_wall_off, desired.length(), delta)
 	_blocked = maxf(0.0, _blocked - delta)
-	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH):
+	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH or state == State.FOLLOW and not _line_moves()):
 		desired = Vector3.ZERO
 	# Held from turning (_update_facing), she does not walk off backwards or sideways: she
 	# waits for the room to turn, which the push gives her.
@@ -1280,14 +1316,41 @@ func _update_gaze_target() -> void:
 	if face == null:
 		return
 	var calm := state == State.IDLE or state == State.GRAZE or state == State.WANDER or state == State.APPROACH
+	# (Asleep, lying, cowering or with her nose in the grass her head is the clip's. In a film her eyes are for whoever speaks, pony_life.gd.)
+	if state == State.GRAZE or scene_pose in HEAD_STAYS or Cinematic.is_playing():
+		calm = false
 	if calm and _player != null and is_instance_valid(_player) \
 			and (is_coy() or _player.global_position.distance_to(global_position) < GAZE_RADIUS):
 		face.gaze_at = _player.global_position + Vector3(0, 1.2, 0)
 		face.look_target = face.gaze_at
 		face.look_weight = move_toward(face.look_weight, 0.8, 0.05)
+		_eyes_on_you = true
 	else:
+		_eyes_off_you()
+
+
+## Clips in which her head is not turned after you.
+const HEAD_STAYS: Array[StringName] = [&"sleep", &"lie", &"cower", &"graze"]
+var _eyes_on_you := false
+
+
+## She lets you go: her neck comes back by itself (PonyFace eases it). Once, and only what was her own look at you: whoever holds her
+## then (a game, a film, her pen's moments) may turn her head after this and is not fought over it.
+func _eyes_off_you() -> void:
+	if not _eyes_on_you:
+		return
+	_eyes_on_you = false
+	var face := _face_ref()
+	if face != null:
 		face.gaze_at = Vector3.INF
-		face.look_weight = move_toward(face.look_weight, 0.0, 0.05)
+		face.look_target = Vector3.INF
+		face.look_weight = 0.0
+
+
+## (A film stops her where she stands, systems/cinematic.gd _freeze: her tick would never come to it.)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED:
+		_eyes_off_you()
 
 
 ## Within this many metres a calm pony who has noticed the player gives her the coy look.
@@ -2350,6 +2413,8 @@ func _facing_direction(desired: Vector3) -> Vector3:
 		var watch := _follow_watch.global_position - global_position
 		watch.y = 0.0
 		return watch if watch.length() > 1.2 else Vector3.ZERO
+	if Engine.get_physics_frames() - _turned_at <= TURNED_TICKS:
+		return Vector3.ZERO
 	if trust_engaged and state == State.IDLE and _player != null and is_instance_valid(_player):
 		# Being won over, she keeps an eye on you: the read is in her face.
 		var eye := _player.global_position - global_position
@@ -2374,6 +2439,19 @@ func face(direction: Vector3) -> void:
 		return
 	_visual_yaw = atan2(-direction.x, -direction.z)
 	visuals.rotation.y = _visual_yaw
+	_turned_at = Engine.get_physics_frames()
+	# (Turned to you, she goes on looking at you.)
+	if _player != null and is_instance_valid(_player):
+		var you := _player.global_position - global_position
+		if absf(angle_difference(_visual_yaw, atan2(-you.x, -you.z))) < 0.35:
+			_turned_at = -1000
+
+
+## WHO TURNS HER HAS THE SAY while they go on doing it. Nurse Redheart's game turned her to the patient every frame and she turned
+## herself back to you every tick: to and fro without end (the watch, days 2 and 9, 2026-12-31; "ponies shaking back and forth").
+## Applejack's does it with each apple she kicks, near half a second apart: so it is till she moves, or two seconds without another word.
+var _turned_at := -1000
+const TURNED_TICKS := 120
 
 
 ## Whether her last turn was held by BodySpace.turn_allowed (a neighbour in the way).
@@ -2383,6 +2461,18 @@ var _turn_latch := 0.0
 ## Seconds she has been held from turning, and how long before she lets the turn go.
 var _held_for := 0.0
 const TURN_GIVE_UP := 0.7
+
+
+## Is there room for the turn she has just made from `before`? IN THE LINE SHE SHOULDERS ROUND (review of 252cd340, 2026-12-31): a hand's
+## breadth of air on every side was asked of five who come to a stop together, none had it, and none walks backwards, so nopony made room
+## and all stood for good, their backs to their places. She turns till she leans on her neighbor, and both ease apart (BodySpace.push_on).
+const LEANS_ON := 0.05
+
+
+func _may_turn(before: Dictionary) -> bool:
+	var after := body_footprint()
+	return BodySpaceScript.turn_allowed(self, before, after) \
+		or state == State.FOLLOW and BodySpaceScript.closest_gap(self, after) > -LEANS_ON
 
 
 func _update_facing(direction: Vector3, delta: float) -> void:
@@ -2414,7 +2504,7 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 		visuals.rotation.y = before - step
 		step = -step
 	if not room_before.is_empty() and absf(step) > 1e-4 \
-			and not BodySpaceScript.turn_allowed(self, room_before, body_footprint()):
+			and not _may_turn(room_before):
 		# COMMITTED, AND THAT WAY IS BLOCKED TOO: SHE WAITS (playtest 2026-12-21 N35, "ponies
 		# shaking back and forth"). Trying the other way again here swung her between the two
 		# every tick, up to 180 reversals in 8 s (scenes/test/pony_shake_probe.gd).
@@ -2423,7 +2513,7 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 			_turn_held = true
 		else:
 			visuals.rotation.y = before - step
-			if not BodySpaceScript.turn_allowed(self, room_before, body_footprint()):
+			if not _may_turn(room_before):
 				visuals.rotation.y = before
 				_turn_held = true
 			else:
@@ -2683,6 +2773,14 @@ var _follow_watch: Node3D = null
 const FOLLOW_TOP_SPEED := 8.4
 ## Within this of her point she stands.
 const FOLLOW_ARRIVE := 0.45
+## And standing behind one who stands, she stands till it is this far off: nudged a hand's breadth she does not turn about for it.
+const FOLLOW_SET_OFF := 1.1
+var _in_place := false
+var _follow_goal := Vector3.INF
+## Slower than this whoever she follows stands (m/s).
+const LEAD_STANDS := 0.3
+## Which way her place in the line is going (flat, unit length once it goes).
+var _line_way := Vector3.ZERO
 ## How hard she closes a gap: metres a second per metre behind.
 const FOLLOW_GAIN := 1.6
 ## Nearer the player than this she steps round him, not into him.
@@ -2698,6 +2796,9 @@ func adopt_record(instance: PonyInstance) -> void:
 func start_following(watch: Node3D) -> void:
 	_follow_watch = watch
 	_follow_point = Vector3.INF
+	_takes = null
+	_place_at = Vector3.INF
+	_way_there.clear()
 	trust_engaged = false
 	_bolt_left = 0.0
 	_treat_at = Vector3.INF
@@ -2726,18 +2827,283 @@ func at_your_heels() -> bool:
 
 ## Where to be this tick, and how fast the one she follows is moving (m/s).
 func follow_point(point: Vector3, lead_speed: float) -> void:
+	if _follow_point != Vector3.INF and lead_speed >= LEAD_STANDS:
+		var by := (point - _follow_point) * Vector3(1, 0, 1)
+		if by.length_squared() > 1e-7:
+			_line_way = _line_way.lerp(by.normalized(), 0.2)
+	elif lead_speed < LEAD_STANDS:
+		_line_way = Vector3.ZERO
 	_follow_point = point
 	_follow_lead = lead_speed
+	# (Told to wait where she stands, follower_line.gd `waiting`: that is her place, and nopony else's.)
+	_stays = point == global_position
+	if _stays:
+		_takes = null
+		_place_at = Vector3.INF
+	if _way_there.is_empty() or _flat2(_way_there[-1], point) > 0.25:
+		if not _way_there.is_empty() and _flat2(_way_there[-1], point) > 9.0:
+			_way_there.clear()
+		_way_there.append(point)
+		if _way_there.size() > 40:
+			_way_there.remove_at(0)
+
+
+## THE WAY HER PLACE WENT IS A WAY SHE CAN GO: it came behind you, through the doorway. With a wall between her and it, and it too near to ask
+## for a route (NAV_FROM), she felt her way along the wall, as often as not away from the door, and gave up 5 m along it.
+var _way_there := PackedVector3Array()
+var _trail_aim := Vector3.INF
+var _trail_look := 0
+var _trail_goal := Vector3.INF
+## She looks so far for it (m): farther, a ray sees no bank and no water between.
+const TRAIL_SEEN := 6.0
+
+
+func _by_the_trail(goal: Vector3) -> Vector3:
+	var tick := Engine.get_physics_frames()
+	if tick < _trail_look and _trail_look - tick <= 12 and _flat2(goal, _trail_goal) < 0.01:
+		return _trail_aim
+	_trail_look = tick + 12
+	_trail_goal = goal
+	_trail_aim = goal
+	if _flat2(goal, global_position) < TRAIL_SEEN * TRAIL_SEEN and _clear_to(goal):
+		return goal
+	_trail_aim = Vector3.INF
+	var way := _takes._way_there if _takes != null and is_instance_valid(_takes) else _way_there
+	for i in range(way.size() - 1, -1, -1):
+		var off := _flat2(way[i], global_position)
+		if off > 0.09 and off < TRAIL_SEEN * TRAIL_SEEN and _clear_to(way[i]):
+			_trail_aim = way[i]
+			break
+	return _trail_aim
+
+
+## No wall, fence or trunk between her and `at`.
+func _clear_to(at: Vector3) -> bool:
+	var up := Vector3.UP * 0.7
+	var q := PhysicsRayQueryParameters3D.create(global_position + up, at + up, LayersScript.PONY_BARRIER)
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## WHO TAKES WHICH PLACE, DEALT AGAIN WHERE YOU STOP (review of 252cd340, 2026-12-31; owner: ponies piling up). Each had her own place behind
+## you and went for it whoever was in between: one who stood in a doorway, in her place, kept in all whose place was past her, and those
+## behind you as you turned back had to go through one another. After a stop 26 of 42 lines left somepony behind for good. Two whose ways
+## are shorter so trade places: the one in the doorway goes on and the next takes hers. Nor do two places lie on one another, as they did
+## where your trail comes back on itself.
+const PLACES_APART := 1.6
+const DEAL_EVERY := 30
+## Not for less than this (m, squared), or two would trade to and fro.
+const WORTH_TRADING := 1.0
+## {who is followed: [tick of the last deal]}
+static var _dealt := {}
+## Whose place she takes (null: her own), and where that is while the line stands.
+var _takes: Pony = null
+var _place_at := Vector3.INF
+var _stays := false
+## Where she was at the last deal; how often she has traded for somepony's sake since you stopped, and at most does.
+var _dealt_from := Vector3.INF
+var _made_way := 0
+const MADE_WAY := 5
+## Having made way she keeps what she got for so long (ticks): dealt by the distance alone, the next deal gave each her old place back.
+const KEEPS_IT := 180
+var _made_at := -KEEPS_IT
+## So often she trades for the shorter way while you stand: by the time it is used up all know where they go.
+const TRADES := 6
+var _traded := 0
+
+
+func _my_place() -> Vector3:
+	if _stays or _follow_watch == null or not is_instance_valid(_follow_watch):
+		return _follow_point
+	if _takes != null and (not is_instance_valid(_takes) or _takes._follow_watch != _follow_watch or not _takes.is_following()):
+		# (She is gone, and the place she had taken is free, not hers: all begin with their own again. One alone went back to hers and ran
+		# beside whoever had it, 1.1 m apart, 2026-12-31.)
+		for n: Node in get_tree().get_nodes_in_group(BODY_GROUP):
+			var p := n as Pony
+			if p != null and p._follow_watch == _follow_watch:
+				p._takes = null
+				p._place_at = Vector3.INF
+	if _line_moves():
+		_place_at = Vector3.INF
+		_dealt_from = Vector3.INF
+		_made_way = 0
+		_traded = 0
+		_made_at = -KEEPS_IT
+		return _takes._follow_point if _takes != null else _follow_point
+	var tick := Engine.get_physics_frames()
+	var last: int = _dealt.get(_follow_watch.get_instance_id(), -DEAL_EVERY)
+	if tick - last >= DEAL_EVERY and (_place_at == Vector3.INF or not _in_place) or tick < last:
+		_dealt[_follow_watch.get_instance_id()] = tick
+		_deal_places()
+	return _place_at if _place_at != Vector3.INF else _takes._follow_point if _takes != null else _follow_point
+
+
+## Where she means to stand, for the line to measure her by: not `own`, the place in its row, once she has traded.
+func place_in_line(own: Vector3) -> Vector3:
+	if _place_at != Vector3.INF and not _line_moves():
+		return _place_at
+	return _takes._follow_point if _takes != null and is_instance_valid(_takes) and _takes._follow_point != Vector3.INF else own
+
+
+static func _flat2(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length_squared()
+
+
+func _deal_places() -> void:
+	var line: Array[Pony] = []
+	for n: Node in get_tree().get_nodes_in_group(BODY_GROUP):
+		var p := n as Pony
+		if p != null and p.is_following() and p._follow_watch == _follow_watch and p._follow_point != Vector3.INF and not p._line_moves() and not p._stays:
+			line.append(p)
+	var places: Array[Vector3] = []
+	for p in line:
+		places.append(p._clear_of(p._in_reach(p._follow_point), places))
+	# Whose place each has now; one held twice, or by nopony any more, and all begin with their own.
+	var has: Array[int] = []
+	for p in line:
+		has.append(line.find(p._takes) if p._takes != null else line.find(p))
+	for i in line.size():
+		if has.count(i) != 1:
+			has.assign(range(line.size()))
+			break
+	var tick := Engine.get_physics_frames()
+	for again in line.size():
+		var traded := false
+		for a in line.size():
+			for b in a:
+				if tick - line[a]._made_at < KEEPS_IT or tick - line[b]._made_at < KEEPS_IT or line[a]._traded >= TRADES or line[b]._traded >= TRADES:
+					continue
+				var now := _flat2(line[a].global_position, places[has[a]]) + _flat2(line[b].global_position, places[has[b]])
+				var then := _flat2(line[a].global_position, places[has[b]]) + _flat2(line[b].global_position, places[has[a]])
+				if then < now - WORTH_TRADING:
+					var hers := has[a]
+					has[a] = has[b]
+					has[b] = hers
+					traded = true
+					line[a]._traded += 1
+					line[b]._traded += 1
+		if not traded:
+			break
+	# AND SHE WHO GETS NOWHERE TRADES WITH THE ONE WHO STANDS IN FRONT OF HER, the longer way or not: that one is nearer the door by a body.
+	for b in line.size():
+		var p := line[b]
+		var stuck := p._place_at != Vector3.INF and not p._in_place and _flat2(p._dealt_from, p.global_position) < 0.06
+		p._dealt_from = p.global_position
+		if not stuck or p._made_way >= MADE_WAY:
+			continue
+		var aim := p._trail_aim if p._trail_aim != Vector3.INF else places[has[b]]
+		var ahead := -1
+		for a in line.size():
+			var her := line[a]
+			if a == b or not her._in_place or _flat2(her.global_position, p.global_position) > 4.0 \
+					or _flat2(her.global_position, aim) >= _flat2(p.global_position, aim):
+				continue
+			if ahead < 0 or _flat2(her.global_position, p.global_position) < _flat2(line[ahead].global_position, p.global_position):
+				ahead = a
+		if ahead >= 0:
+			var hers := has[ahead]
+			has[ahead] = has[b]
+			has[b] = hers
+			p._made_way += 1
+			line[ahead]._made_way += 1
+			p._made_at = tick
+			line[ahead]._made_at = tick
+	for i in line.size():
+		var p := line[i]
+		p._takes = line[has[i]] if has[i] != i else null
+		if p._place_at == Vector3.INF or _flat2(p._place_at, places[has[i]]) > 0.09:
+			p._place_at = places[has[i]]
+			p._blocked = 0.0
+			p._turned_back = 0
+
+
+## `place`, or the nearest to it with room beside those already given.
+func _clear_of(place: Vector3, given: Array[Vector3]) -> Vector3:
+	var free := func(at: Vector3) -> bool:
+		return given.all(func(g: Vector3) -> bool: return _flat2(g, at) >= PLACES_APART * PLACES_APART)
+	if free.call(place):
+		return place
+	for far: float in [0.7, 1.2, 1.7, 2.3]:
+		for k in 8:
+			var way := Vector3(far, 0, 0).rotated(Vector3.UP, k * TAU / 8.0)
+			if free.call(place + way) and _flat2(place + way, _follow_watch.global_position) >= FOLLOW_CLEAR * FOLLOW_CLEAR and _open_to(place, way):
+				return place + way
+	return place
+
+
+func _line_moves() -> bool:
+	return _follow_lead >= LEAD_STANDS
+
+
+## A PLACE SHE CAN STAND ON. Behind you as you stood still it lay in the ring round you she keeps out of (FOLLOW_CLEAR): in a step for her
+## place, out a step for you, and round to look at you between, up to 40 times in a second and a half (Lyra, 2026-12-31). On the ring
+## then, on her own side of the walls: as near to where it was as there is ground with nothing between you.
+const ROUND_YOU: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]
+var _reach_for := Vector3.INF
+var _reach_you := Vector3.INF
+var _reach_at := Vector3.INF
+
+
+func _in_reach(point: Vector3) -> Vector3:
+	if _line_moves() or _follow_watch == null or not is_instance_valid(_follow_watch):
+		return point
+	var c := _follow_watch.global_position
+	var off := (point - c) * Vector3(1, 0, 1)
+	if off.length() >= FOLLOW_CLEAR:
+		return point
+	# (Looked for once, not each tick: you stand.)
+	if _reach_at != Vector3.INF and _reach_for.distance_squared_to(point) < 0.04 and _reach_you.distance_squared_to(c) < 0.04:
+		return _reach_at
+	if off.length() < 0.3:
+		off = (global_position - c) * Vector3(1, 0, 1)
+	if off.length() < 0.01:
+		return point
+	_reach_for = point
+	_reach_you = c
+	_reach_at = point
+	off = off.normalized() * (FOLLOW_CLEAR + 0.1)
+	for turn in ROUND_YOU:
+		var way := off.rotated(Vector3.UP, turn)
+		if _open_to(c, way):
+			_reach_at = Vector3(c.x + way.x, point.y, c.z + way.z)
+			break
+	return _reach_at
+
+
+## Ground to stand on at the end of `way` from `from`, a body's room past it, and no wall, fence or drop between.
+func _open_to(from: Vector3, way: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var up := from + Vector3.UP * 0.7
+	var q := PhysicsRayQueryParameters3D.create(up, up + way + way.normalized() * 0.5, LayersScript.PONY_BARRIER)
+	q.exclude = [get_rid()]
+	if not space.intersect_ray(q).is_empty():
+		return false
+	q = PhysicsRayQueryParameters3D.create(up + way + Vector3.UP, up + way + Vector3.DOWN * 2.2, LayersScript.WORLD)
+	return not space.intersect_ray(q).is_empty()
+
+
+func _by_her_place() -> bool:
+	return Vector2(_follow_goal.x - global_position.x, _follow_goal.z - global_position.z).length() < FOLLOW_SET_OFF
 
 
 func _state_follow() -> Vector3:
 	if _follow_point == Vector3.INF:
 		return Vector3.ZERO
-	var to := _follow_point - global_position
+	var goal := _in_reach(_my_place())
+	_follow_goal = goal
+	var to := goal - global_position
 	to.y = 0.0
 	var gap := to.length()
-	if gap < FOLLOW_ARRIVE:
-		return Vector3.ZERO
+	# IN HER PLACE BEHIND ONE WHO WALKS SHE WALKS WITH HIM. Stopping there until it had gone on without her, she started and stopped
+	# all the way: 70 changes of clip in seven seconds behind one at a trot.
+	if _line_moves():
+		_in_place = false
+		if gap < FOLLOW_ARRIVE:
+			return _line_way * _follow_lead * 0.95 + to * FOLLOW_GAIN
+	else:
+		_in_place = gap < (FOLLOW_SET_OFF if _in_place else FOLLOW_ARRIVE)
+		if _in_place:
+			return Vector3.ZERO
 	# Ease in to her spot rather than snapping to a stop: the speed falls with the gap, never
 	# under a slow walk until she is there, and never far past the leader's own pace unless
 	# she has fallen behind.
@@ -2747,8 +3113,11 @@ func _state_follow() -> Vector3:
 	var heading := to / gap
 	# Far from her spot (walking home to the pen yard, catching up), she takes the valley's
 	# route round whatever stands between, not the straight line into it (G9; see _nav_aim).
-	var aim := _nav_aim(_follow_point, get_physics_process_delta_time())
-	if aim != _follow_point:
+	# (While you stand, the way you came first: at the lake's gate the route led 20 m round, where you had walked straight in.)
+	var aim := _by_the_trail(goal) if not _line_moves() else Vector3.INF
+	if aim == Vector3.INF:
+		aim = _nav_aim(goal, get_physics_process_delta_time())
+	if aim != goal:
 		var leg := aim - global_position
 		leg.y = 0.0
 		if leg.length_squared() > 0.0001:
@@ -2882,6 +3251,9 @@ signal dash_finished
 func dash_to(point: Vector3, speed: float) -> void:
 	if state == State.HELD or state == State.LEAVING or state == State.FOLLOW:
 		return
+	if _still_beside(point):
+		return
+	_beside_from = Vector3.INF
 	_dash_point = point
 	_dash_speed = speed
 	_bolt_left = 0.0
@@ -2896,6 +3268,115 @@ func dash_to(point: Vector3, speed: float) -> void:
 	_dash_stuck = 0
 
 
+## ROUND THEM, a step to the side where a step on would be into them, and the same way round till she is past. Somebody on her very
+## spot, or no nearer to it after GOES_ROUND of that: where she is will do.
+const GOES_ROUND := 1.5
+## Only this near it does it matter who stands on her spot: asked from anywhere, somepony in the way 4 m off had her give up 10 m short.
+const BY_HER_SPOT := 2.2
+const TRIES_AGAIN := 120
+## Flank to flank with one who stands on it.
+const BESIDE := 0.88
+var _round_side := 0.0
+var _round_tick := -1000
+var _near_spot := INF
+var _no_nearer := 0.0
+var _beside_from := Vector3.INF
+var _beside_tick := -1000
+
+
+func _step_round(goal: Vector3, out_of: Vector3, wished: float, delta: float) -> Vector3:
+	var to := (goal - global_position) * Vector3(1, 0, 1)
+	var tick := Engine.get_physics_frames()
+	var aside := out_of.cross(Vector3.UP).normalized()
+	if tick - _round_tick > 30 or _round_side == 0.0:
+		_round_side = 1.0 if aside.dot(to) >= 0.0 else -1.0
+		_near_spot = INF
+		_no_nearer = 0.0
+	_round_tick = tick
+	if to.length() < _near_spot - 0.05:
+		_near_spot = to.length()
+		_no_nearer = 0.0
+		_turned_back = 0
+	_no_nearer += delta
+	return aside * _round_side * minf(wished, 2.0)
+
+
+## In the line: the other way round after a while of no nearer, and after a few of those there is no way: she stands (till you walk on, or it is time to try again).
+const TURNS_BACK := 3
+const NO_WAY := 8.0
+var _turned_back := 0
+
+
+func _step_on_round(out_of: Vector3, wished: float, delta: float) -> Vector3:
+	var step := _step_round(_follow_goal, out_of, wished, delta)
+	if _no_nearer > GOES_ROUND:
+		_round_side = -_round_side
+		_no_nearer = 0.0
+		_turned_back += 1
+		if _turned_back >= TURNS_BACK:
+			_turned_back = 0
+			_blocked = NO_WAY
+	return step
+
+
+## SHE RUNS ON THE SPOT, with nobody and no wall in the way (a lip in the ground at the lake: three ticks on and set back 0.1 m, 41 times
+## to and fro in a second and a half, 1.4 m from her place). Put back three times against the way she goes, she stands.
+var _spot_was := Vector3.INF
+var _set_back := 0
+var _set_back_tick := -1000
+
+
+func _put_back(way: Vector3) -> void:
+	var now := Engine.get_physics_frames()
+	# (Her own way there: one who has run on past her place comes back by herself.)
+	if _spot_was != Vector3.INF and velocity.dot(way) > 0.3 and (global_position - _spot_was).dot(way) < -0.03 and global_position.distance_to(_spot_was) < 0.5:
+		_set_back = _set_back + 1 if now - _set_back_tick < 20 else 1
+		_set_back_tick = now
+	_spot_was = global_position
+	if _set_back >= 3 and not _line_moves():
+		_set_back = 0
+		_blocked = NO_WAY
+		velocity = Vector3(0, velocity.y, 0)
+
+
+## So long she goes along a wall she has come up against (s).
+const ALONG_WALL := 0.2
+var _wall_off := Vector3.ZERO
+var _wall_for := 0.0
+
+
+func _round_them(out_of: Vector3, wished: float, delta: float) -> Vector3:
+	var step := _step_round(_dash_point, out_of, wished, delta)
+	# (Round you to your side, where her nose comes down by an apple at your hooves; end on to you, a body's length off, it is out of her
+	# reach: 2 of 18 came to eat it, encounters.gd buck_eat.)
+	var far := ((_dash_point - global_position) * Vector3(1, 0, 1)).length()
+	if far < BESIDE or far < BY_HER_SPOT and _no_nearer > GOES_ROUND:
+		_state_timer = 0.0
+		_beside_from = global_position
+		_beside_tick = Engine.get_physics_frames()
+		return Vector3.ZERO
+	return step
+
+
+## Sent again to where she could not get a moment ago, by a game that sends her on whenever she stops: she stays, till it is free or it is
+## time for another try.
+func _still_beside(point: Vector3) -> bool:
+	return state != State.DASH and _beside_from != Vector3.INF and _dash_point.distance_squared_to(point) < 0.09 \
+		and _beside_from.distance_squared_to(global_position) < 0.64 \
+		and Vector2(global_position.x - point.x, global_position.z - point.z).length() < BY_HER_SPOT \
+		and (_taken(point) or Engine.get_physics_frames() - _beside_tick < TRIES_AGAIN)
+
+
+## Does somebody stand on `point`?
+func _taken(point: Vector3) -> bool:
+	for n in BodySpaceScript._members:
+		if is_instance_valid(n) and n != self and (n as Node3D).is_visible_in_tree() \
+				and Vector2(n.global_position.x - point.x, n.global_position.z - point.z).length() < STANDS_ON \
+				and absf(n.global_position.y - global_position.y) < 2.0:
+			return true
+	return false
+
+
 func is_dashing() -> bool:
 	return state == State.DASH
 
@@ -2905,6 +3386,8 @@ func is_dashing() -> bool:
 ## half a second: round it on one side, then the other; five times over, and where she is will do.
 const DASH_LOOK := 0.5
 const DASH_TRIES := 5
+## Somebody's middle this near a spot: they stand on it. (An apple 0.35 m from your middle is beside you: there is room for her nose.)
+const STANDS_ON := 0.3
 var _dash_from := Vector3.INF
 var _dash_look := 0.0
 var _dash_round := 0.0  # which way round she is going, radians off the straight line

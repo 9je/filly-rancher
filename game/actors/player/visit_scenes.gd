@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 		int(world.call("phase")) == WorldStateScript.Phase.DAY, player)
 	# And one whose set is not up yet has nothing to show you.
 	for e: Dictionary in VISITS:
-		var up := _sets.get(e["id"]) as VisitSet
+		var up := Alive.or_null(_sets.get(e["id"])) as VisitSet
 		if gates.has(e["host"]) and (up == null or up.played or not _cast_ready(e, r, pens[e["host"]], player.global_position)):
 			gates[e["host"]] = pens[e["host"]].gate_point() + Vector3(0, 0, 9999.0)
 	var v := check(gs.get("story"), gates, int(world.call("cycle_index")),
@@ -358,7 +358,7 @@ func _play(v: Dictionary, pen: Pen) -> void:
 	var player := r.get("player") as Node3D
 	print("VISIT_TRIGGER %s %d" % [String(v["id"]), Engine.get_process_frames()])
 	var before := CanonScenesScript.snapshot(r)
-	var s := _sets[v["id"]] as VisitSet
+	var s := Alive.or_null(_sets[v["id"]]) as VisitSet
 	var script := _script_of(v)
 	Staging.skippable = true
 	await script.call("run", s, player)
