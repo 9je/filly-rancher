@@ -299,10 +299,22 @@ func test_they_sit_on_the_burst_mattress() -> void:
 	assert_eq(seen, 2, "thrown there, and put there")
 
 
-## Apple Bloom stood with her legs through the front of the recital's stage (day 12 whole, 2027-01-01): a deck 0.4 m high is something too.
+## Apple Bloom stood with her legs through the front of the recital's stage (day 12 whole, 2027-01-01), and the late one's flowers would stand
+## in its chairs: the stage is there every day, and which of them is laid first is chance.
+func test_no_place_in_the_recitals_rows() -> void:
+	var recital: Script = load("res://world/recital.gd")
+	var rows: Vector2 = recital.STAGE - Vector2(0, 3.5).rotated(-recital.YAW - PI)
+	var all := {"flowers": load("res://world/late_beds.gd").SPOTS, "camp": load("res://world/crusader_camp.gd").SPOTS}
+	for id: String in Jobs.PLACES:
+		all[id] = Jobs.PLACES[id].spots
+	for id: String in all:
+		for spot: Array in all[id]:
+			assert_gt(minf(recital.STAGE.distance_to(spot[0]), rows.distance_to(spot[0])), 8.0, "%s %s" % [id, spot[0]])
+
+
+## A deck 0.4 m high is something too.
 func test_a_low_stage_is_no_bare_ground() -> void:
-	var was: Array = Jobs.PLACES["pigs"].spots
-	var at: Vector2 = was[0][0]
+	var at: Vector2 = Jobs.PLACES["pigs"].spots[0][0]
 	you.global_position = Vector3(at.x + 1.0, 0, at.y + 14.0)
 	assert_eq(s._at(&"pigs")[0], at)
 	var b := StaticBody3D.new()
@@ -312,6 +324,6 @@ func test_a_low_stage_is_no_bare_ground() -> void:
 	(c.shape as BoxShape3D).size = Vector3(4.6, 0.4, 3.4)
 	b.add_child(c)
 	home.add_child(b)
-	b.global_position = Vector3(-79.5, 0.2, 23.0)
+	b.global_position = Vector3(at.x - 0.5, 0.2, at.y + 3.0)
 	await wait_physics_frames(3)
-	assert_eq(s._at(&"pigs")[0], was[1][0])
+	assert_eq(s._at(&"pigs"), [])
