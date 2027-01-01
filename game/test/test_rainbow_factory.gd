@@ -114,3 +114,18 @@ func _ranch_double() -> Node3D:
 	add_child_autofree(ranch)
 	ranch.set("sky_rig", ranch)
 	return ranch
+
+
+## Every spot a pony gets to in there has ground under it.
+func test_nowhere_in_it_do_you_fall_out() -> void:
+	var works := Works.new()
+	add_child_autofree(works)
+	works.setup(null, null)
+	works.build()
+	await wait_physics_frames(3)
+	var start: Vector3 = works.call("at", 2.5, 2.85, 2.0)
+	var r: Dictionary = preload("res://test/holes.gd").find(works.get_world_3d().direct_space_state, start, CollisionLayers.WORLD | CollisionLayers.PROPS | CollisionLayers.PONY)
+	gut.p("%d spots, whole %s, far end %.1f" % [r.spots, r.all, (r.open as Array).reduce(func(m: float, p: Vector3) -> float: return maxf(m, p.z), 0.0)])
+	for h: Vector3 in r.holes:
+		gut.p("HOLE %s" % (h - Works.ORIGIN).snappedf(0.1))
+	assert_eq((r.holes as Array).size(), 0, "spots over nothing")

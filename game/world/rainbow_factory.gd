@@ -566,12 +566,14 @@ func _build_coats(on: Node3D) -> void:
 		_block(Vector3(0.5, 5, 19), Vector3(s - 0.1 * signf(IN_X - s), 2.4, 13))
 	for s: float in [-1.0, 1.0]:
 		pour.box("gun_d", Vector3(2.5, 4.6, 0.2), Vector3(IN_X + s * 3.35, 2.3, 4.0))
+		# (As solid as it looks, and the floor as far as it is drawn: beside the front you walked through it and fell for 50 m.)
+		_block(Vector3(2.9, 5, 0.4), Vector3(IN_X + s * 3.5, 2.4, 4.0))
 	pour.box("gun_d", Vector3(4.4, 1.1, 0.2), Vector3(IN_X, 4.0, 4.0))
 	pour.box("gun_d", Vector3(9.3, 0.2, 18.4), Vector3(IN_X, 4.5, 13.1))
 	pour.box("tile_l", Vector3(9.0, 0.12, 12.0), Vector3(IN_X, 4.36, 16.0))
-	_block(Vector3(10, 1, 18), Vector3(IN_X, -0.5, 14.9))
+	_block(Vector3(10, 1, 20.1), Vector3(IN_X, -0.5, 13.85))
 	pour.box("gun", Vector3(4.2, 0.1, 1.5), Vector3(IN_X, -0.05, 22.85))
-	_block(Vector3(10, 0.5, 17), Vector3(IN_X, 4.75, 14.4))
+	_block(Vector3(10, 0.5, 19.1), Vector3(IN_X, 4.75, 13.35))
 	pour.box("gun", Vector3(9.0, 0.1, 6.1), Vector3(IN_X, -0.07, 7.0))
 	var tiles := [[], []]
 	for i in 15:
