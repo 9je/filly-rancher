@@ -25,6 +25,7 @@ const ZapScript := preload("res://world/everfree_zap.gd")
 const HydraScript := preload("res://world/everfree_hydra.gd")
 const FacesScript := preload("res://world/everfree_faces.gd")
 const MeetsScript := preload("res://world/everfree_meets.gd")
+const StandScript := preload("res://world/everfree_stand.gd")
 const JokeScript := preload("res://world/everfree_joke.gd")
 const OrganScript := preload("res://world/everfree_organ.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -100,6 +101,8 @@ var joke: Node3D
 var faces: Node3D
 ## Who is met on the way in (world/everfree_meets.gd).
 var meets: Node3D
+## What is behind the thrones (world/everfree_stand.gd).
+var stand: Node3D
 var _scrap: Control
 var _camp_s := 0.0
 var _len := 0.0
@@ -143,6 +146,9 @@ func setup(deep_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	meets = MeetsScript.new()
 	add_child(meets)
 	meets.call("setup", self)
+	stand = StandScript.new()
+	add_child(stand)
+	stand.call("setup", self)
 	_shut()
 
 
@@ -1265,13 +1271,16 @@ func offer(p: Vector3) -> String:
 	word = hydra.call("offer", p)
 	if word == "":
 		word = zap.call("offer", p)
-	return word if word != "" or int(zap.get("state")) != 0 else String(meets.call("offer", p))
+	if word != "" or int(zap.get("state")) != 0:
+		return word
+	word = meets.call("offer", p)
+	return word if word != "" else String(stand.call("offer", p))
 
 
 func use() -> bool:
 	if int(organ.get("state")) != 0:
 		return bool(organ.call("use"))
-	return bool(after.call("use")) or bool(hydra.call("use")) or int(hydra.get("state")) == 0 and (bool(zap.call("use")) or int(zap.get("state")) == 0 and bool(meets.call("use")))
+	return bool(after.call("use")) or bool(hydra.call("use")) or int(hydra.get("state")) == 0 and (bool(zap.call("use")) or int(zap.get("state")) == 0 and (bool(meets.call("use")) or bool(stand.call("use"))))
 
 
 func lead() -> Node3D:
