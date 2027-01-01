@@ -20,7 +20,13 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | barrels, the kick (encounters/smash_pose.gd: play_once(&"buck"/"kick"/"dig")), eight rude replies: MERGED 14:40, worktree gone | -- | -- |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
-**Paused for the three-helper rule:** scenes (life, life-run), dragon's clips cut short (games). They go on once Tumble is merged.
+| RUNNING since 12:55 on 01-01: Tumble again (shaking, floating, in you, in the lens) | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
+| RUNNING since 12:55 on 01-01: scenes (the row above, no longer paused), plus led_out, want_it, mayor_intro over name entry, scenes without an end | life, wt30-life | as above, those scenes |
+| RUNNING since 12:55 on 01-01: areas | areas, wt31-areas | crystal_caves*, everfree*, tide_beach* (the beach is no longer the lead's) |
+
+**Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): a card with 2 GB is full on any of them. NOT LOOKED INTO.
+
+**Paused for the three-helper rule:** dragon's clips cut short (games).
 **Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
 
 **What a release build dies of and a debug one only says:** `gone as T`, `gone is T` (hangs), a typed list's append/has/find/erase with a freed thing, `for n: Node in [gone]`. is_instance_valid comes FIRST. tools/freed_check.py (in parse_sweep) looks for it.
