@@ -946,9 +946,8 @@ func _follow_step(delta: float) -> Vector3:
 	var aim := _follow.aim(me, at, _steady_way(vel, delta))
 	if aim == Vector3.INF:
 		_follow_was = Vector3.INF
-		if cam != null and FollowScript.blocks(me, cam.global_position, at):
-			return FollowScript.aside(me, cam.global_position, at) * walk_speed * 1.6
-		return Vector3.ZERO
+		return _aside(me, cam, at, delta)
+	_aside_t = 0.0
 	var to := _flat(aim - me)
 	var speed := FollowScript.pace(gap, vel.length())
 	if _easy_t > 0.0:
@@ -976,6 +975,26 @@ func _steady_way(vel: Vector3, delta: float) -> Vector3:
 	if going > 0.6:
 		_your_way = _your_way.lerp(vel / going, 1.0 - exp(-delta / WAY_SECONDS)) if _your_way.length() > 0.1 else vel / going
 	return _your_way.normalized() * going if _your_way.length() > 0.1 else vel
+
+
+## Settled, and right between the lens and you: a step to one side, and to that side till she is out of it, with her eyes on you. (The
+## lens going round by her, she was told left and right in turn and spun between them, 10 degrees in a frame: soak, 2027-01-01.)
+const IN_SHOT_SECONDS := 0.2
+var _aside_t := 0.0
+var _aside_way := Vector3.ZERO
+
+
+func _aside(me: Vector3, cam: Camera3D, at: Vector3, delta: float) -> Vector3:
+	if cam == null or not FollowScript.blocks(me, cam.global_position, at):
+		_aside_t = 0.0
+		return Vector3.ZERO
+	_aside_t += delta
+	var way := FollowScript.aside(me, cam.global_position, at)
+	if _aside_t <= IN_SHOT_SECONDS:
+		_aside_way = way
+		return Vector3.ZERO
+	_aside_way = way if way.dot(_aside_way) >= 0.0 else -way
+	return _aside_way * walk_speed * 1.6
 
 
 ## Is `p` in the camera's view (her whole height)?
@@ -1108,7 +1127,9 @@ func _turn_as_she_goes(goal: Vector3, desired: Vector3, delta: float) -> void:
 	var was := _yaw
 	var v := _flat(velocity)
 	var to := Vector3.ZERO
-	if v.length() > GOING and (goal != Vector3.ZERO or v.length() > NUDGE):
+	if _aside_t > 0.0:
+		pass
+	elif v.length() > GOING and (goal != Vector3.ZERO or v.length() > NUDGE):
 		to = v
 	elif goal != Vector3.ZERO:
 		to = desired

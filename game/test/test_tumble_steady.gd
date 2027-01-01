@@ -167,3 +167,25 @@ func test_put_out_of_a_wall_she_is_not_put_into_you() -> void:
 	n.call("_not_into_you")
 	assert_almost_eq(Vector2(n.position.x, n.position.z).length(), 2.0, 0.1)
 	assert_lt(n.position.x, 1.0, "on this side of the wall")
+
+
+## She stands by you and you look about: the lens goes round past her, to and fro.
+func test_the_lens_going_by_does_not_spin_her() -> void:
+	var two: Array = await _two(Vector3(0, 0.02, 3.0))
+	var n: CharacterBody3D = two[0]
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.make_current()
+	await wait_physics_frames(60)
+	var rule: RefCounted = RuleBody.new()
+	var w := {}
+	var most := 0
+	var wide := 0.0
+	for i in 400:
+		cam.position = Vector3(0, 2, 6).rotated(Vector3.UP, 0.25 * sin(i * 0.35))
+		await get_tree().physics_frame
+		rule.set("_t", float(rule.get("_t")) + 1.0 / 60.0)
+		most = maxi(most, int(rule.call("_to_and_fro", w, "yaw", float(n.get("_yaw")), 0.006, true)))
+		wide = maxf(wide, rad_to_deg(float(w.yaw[3])))
+	gut.p("the lens: %d times, widest %.1f degrees" % [most, wide])
+	assert_lt(most, 4)
