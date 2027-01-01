@@ -24,7 +24,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | RUNNING since 12:55 on 01-01: scenes (the row above, no longer paused), plus led_out, want_it, mayor_intro over name entry, scenes without an end | life, wt30-life | as above, those scenes |
 | RUNNING since 12:55 on 01-01: areas | areas, wt31-areas | crystal_caves*, everfree*, tide_beach* (the beach is no longer the lead's) |
 
-**Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): a card with 2 GB is full on any of them. NOT LOOKED INTO.
+**Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): pictures 1408 to 1218 MB, meshes 640. A card with 4 GB or more has room. One with 2 GB is full on every preset: KNOWN LIMIT, left (it would take every picture in two sizes).
 
 **Paused for the three-helper rule:** dragon's clips cut short (games).
 **Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
