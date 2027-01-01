@@ -8,6 +8,18 @@ const Bodies := preload("res://systems/watch/pony_bodies.gd")
 const WHO: Array[String] = ["octavia", "derpyhooves", "applebloom", "mane_allgood", "twilight", "rainbowdash", "fluttershy", "applejack"]
 
 
+const Faster := preload("res://test/faster.gd")
+var _clock := []
+
+
+func before_all() -> void:
+	_clock = Faster.start()
+
+
+func after_all() -> void:
+	Faster.stop(_clock)
+
+
 func _body(id: String) -> Node3D:
 	var b := PonyVisuals.build(load("res://data/ponies/%s.tres" % id))
 	add_child_autofree(b)

@@ -5,6 +5,18 @@ extends GutTest
 const Rule := preload("res://systems/watch/rule_body.gd")
 
 
+const Faster := preload("res://test/faster.gd")
+var _clock := []
+
+
+func before_all() -> void:
+	_clock = Faster.start()
+
+
+func after_all() -> void:
+	Faster.stop(_clock)
+
+
 func _floor() -> void:
 	_block(Vector3(0, -0.5, 0), Vector3(400, 1, 400), 0xFFFF)
 

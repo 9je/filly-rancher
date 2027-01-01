@@ -4,6 +4,9 @@ extends GutTest
 ## Pen, left for a minute and a half: they use the paddock rather than heaping in its middle,
 ## nobody stands inside anybody, and nobody is past the rails.
 
+const Faster := preload("res://test/faster.gd")
+var _clock := []
+
 const PenScript := preload("res://world/pen.gd")
 const PonyInstanceScript := preload("res://systems/pony_instance.gd")
 const EIGHT := [&"twilight", &"rarity", &"pinkiepie", &"rainbowdash", &"applejack", &"fluttershy",
@@ -11,10 +14,12 @@ const EIGHT := [&"twilight", &"rarity", &"pinkiepie", &"rainbowdash", &"applejac
 
 
 func before_all() -> void:
+	_clock = Faster.start()
 	PonyTraits.quirks_enabled = false
 
 
 func after_all() -> void:
+	Faster.stop(_clock)
 	PonyTraits.quirks_enabled = true
 
 

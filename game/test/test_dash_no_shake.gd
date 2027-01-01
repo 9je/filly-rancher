@@ -12,6 +12,18 @@ class Stander:
 		return false
 
 
+const Faster := preload("res://test/faster.gd")
+var _clock := []
+
+
+func before_all() -> void:
+	_clock = Faster.start()
+
+
+func after_all() -> void:
+	Faster.stop(_clock)
+
+
 func _floor() -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()

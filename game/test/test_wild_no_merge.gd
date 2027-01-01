@@ -29,6 +29,18 @@ class Walker:
 		return false
 
 
+const Faster := preload("res://test/faster.gd")
+var _clock := []
+
+
+func before_all() -> void:
+	_clock = Faster.start()
+
+
+func after_all() -> void:
+	Faster.stop(_clock)
+
+
 func _drawn(p: Node3D) -> Dictionary:
 	var fp := BodySpace.footprint_of(p)
 	if fp.is_empty():
