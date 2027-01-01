@@ -373,7 +373,8 @@ func _make_way() -> void:
 		return
 	for id: StringName in npcs:
 		var n := npc(id)
-		if n == null or id == &"tumble" or _made_way.has(id) or n.mode != NpcScript.Mode.STAND or n.has_meta(&"in_scene") or not n.is_visible_in_tree():
+		# (Tumble at your heels makes room herself, systems/tumble_helper.gd; waiting as one of the town she does it like the rest.)
+		if n == null or id == &"tumble" and _tags_along(id) or _made_way.has(id) or n.mode != NpcScript.Mode.STAND or n.has_meta(&"in_scene") or not n.is_visible_in_tree():
 			continue
 		var mid := (_game_at + player.global_position) * 0.5
 		var off := (n.global_position - mid) * Vector3(1, 0, 1)
