@@ -139,3 +139,30 @@ func test_held_while_somepony_goes_about() -> void:
 	him.position.x = 300.0
 	r.watch(Rule.new(), 22.0, func(t: float) -> void: him.position.x = 300.0 + t)
 	assert_eq(r.lines.said, ["nothing goes on: she is held"] as Array[String], "far off is not here")
+
+
+## The soak's bots ran against one tree for 8 s with five ways open beside it (-50.8, 23.0): that is no trap. Between walls it is.
+func test_against_a_tree_and_between_walls() -> void:
+	r.watch(Rule.new(), 12.0, _push)
+	assert_eq(r.lines.said, [] as Array[String], "every way is open: she may yet take one")
+	if r.you.get_child_count() == 0 or r.you.find_children("*", "CollisionShape3D", true, false).is_empty():
+		var c := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.42
+		cap.height = 1.3
+		c.shape = cap
+		c.position.y = 0.65
+		r.you.add_child(c)
+	for i in 4:
+		var b := StaticBody3D.new()
+		b.collision_layer = r.you.collision_mask
+		var c := CollisionShape3D.new()
+		c.shape = BoxShape3D.new()
+		(c.shape as BoxShape3D).size = Vector3(3, 6, 0.2)
+		b.add_child(c)
+		r.add_child(b)
+		b.rotation.y = TAU * i / 4
+		b.global_position = r.you.global_position + Vector3(sin(TAU * i / 4), 0, cos(TAU * i / 4)) * 0.7
+	await wait_physics_frames(3)
+	r.watch(Rule.new(), 10.0, _push)
+	assert_eq(r.lines.said, ["she pushes every way and can not go"] as Array[String])

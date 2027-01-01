@@ -97,8 +97,27 @@ func _run() -> void:
 const SPOTS: Array[Vector3] = [Vector3(-73.0, 3.05, 38.9), Vector3(-74.5, 3.05, 38.7), Vector3(-78.7, 3.0, 21.3), Vector3(-95.1, 3.2, 21.3), Vector3(-50.8, 3.7, 23.0), Vector3(-50.4, 2.8, 23.1), Vector3(-49.3, 3.55, 23.2), Vector3(-48.6, 2.7, 23.3),
 	Vector3(-34.5, 2.0, 32.3), Vector3(-73.0, 3.4, 39.4), Vector3(-72.6, 3.5, 39.5), Vector3(-73.2, 3.5, 39.4), Vector3(-88.3, 3.9, -12.5), Vector3(-130.4, 18.8, 4.8)]
 
+const FACTORY: Array[Vector3] = [Vector3(6.6, -156.8, 20.8), Vector3(3.0, -157.2, 0.5), Vector3(-3.0, -156.4, 25.4), Vector3(9.7, -156.3, 24.0), Vector3(10.0, -157.2, 24.0), Vector3(1.2, -156.8, 5.4), Vector3(6.6, -157.2, 21.6)]
+const GORGE: Array[Vector3] = [Vector3(2166.6, -13.8, 32.9), Vector3(2032.3, -12.1, 6.1)]
+
 func _spots() -> void:
-	for at in SPOTS:
+	if not "--inside" in OS.get_cmdline_user_args():
+		await _stand_at(SPOTS)
+		return
+	ranch.call("rainbow_factory").call("enter")
+	await _ticks(2.0)
+	await _stand_at(FACTORY)
+	ranch.call("rainbow_factory").call("leave")
+	await _ticks(2.0)
+	ranch.call("ghastly_gorge").call("show_for_probe")
+	for i in 20:
+		await _ticks(0.5)
+		Cinematic.shared(self).skip()
+	await _stand_at(GORGE)
+
+
+func _stand_at(spots: Array[Vector3]) -> void:
+	for at in spots:
 		var line := []
 		var most := 0.0
 		for i in WAYS * 2:
