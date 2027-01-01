@@ -59,7 +59,8 @@ func look(dt: float) -> void:
 	_held = Input.is_action_pressed(&"pause")
 	# While it is up nothing moves; when it goes all is as it was.
 	if bool(now.mine):
-		if _paused_at.is_empty():
+		# (Shut and up again within the 0.4 s below: the world ran in between, as it should. Soak bots that mash, 2027-01-01.)
+		if _paused_at.is_empty() or _paused_at.has("gone"):
 			_paused_at = now
 			_paused_at["t"] = 0.0
 		_paused_at.t += dt

@@ -58,6 +58,17 @@ func test_the_world_that_goes_on_under_it() -> void:
 	assert_has(r.lines.said, "the clock runs under the pause menu")
 
 
+## Shut, and up again a quarter of a second later: two pauses, and the world ran between them.
+func test_shut_and_up_again_at_once() -> void:
+	r.watch(Rule.new(), 5.0, func(t: float) -> void:
+		_tap(t)
+		r.pm.up = t > 0.6 and t < 2.0 or t > 2.3 and t < 4.0
+		get_tree().paused = r.pm.up
+		if not r.pm.up:
+			r._world.now += 1.0 / 30.0)
+	assert_eq(r.lines.said, [] as Array[String])
+
+
 func test_the_world_that_does_not_come_back() -> void:
 	r.watch(Rule.new(), 5.0, func(t: float) -> void:
 		_opens(t)
