@@ -1322,7 +1322,7 @@ class Mind extends Job:
 	func _init() -> void:
 		title = "MIND READERS"
 		pitch = "Think what's on the card. LOUD."
-		desk = Vector2(-3.9, -2.8)
+		desk = Vector2(-4.9, -2.8)
 
 	func door() -> Vector3:
 		return at(0, 0.4)

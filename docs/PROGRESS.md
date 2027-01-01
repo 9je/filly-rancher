@@ -27,6 +27,13 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 **Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): pictures 1408 to 1218 MB, meshes 640. A card with 4 GB or more has room. One with 2 GB is full on every preset: KNOWN LIMIT, left (it would take every picture in two sizes).
 
 **Paused for the three-helper rule:** dragon's clips cut short (games).
+**From last night's soak, mended on 01-01 (each has a test that failed before; tonight's soak has to come back without them):**
+- "octavia / trixie / pinkiepie floats" in a pen, 1 to 6 m up, for good: every E at the pen starts a little hop, and a hop begun in the middle of another took that height for the ground. `systems/stands_at.gd` keeps the ground; hops and the things in `pen_habits.gd` go through it. v0.1.12 has the fault.
+- "scootaloo: sunk": the Crusaders' wagon stood where she waits for the mind readers (`crusade_jobs.gd`).
+- "ranch:_tour_beat begins while a pony's game is on": the tour waits (`_tour_tick`). Test on the source only.
+- No faults: Tumble on the tour and Trixie in her cabinet are heard and not seen on purpose (`told_over` in the shot).
+- Still to look at: "no room for her game near her" (179), "every pony spawned" failed at 6 boots.
+
 **Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
 
 **What a release build dies of and a debug one only says:** `gone as T`, `gone is T` (hangs), a typed list's append/has/find/erase with a freed thing, `for n: Node in [gone]`. is_instance_valid comes FIRST. tools/freed_check.py (in parse_sweep) looks for it.
