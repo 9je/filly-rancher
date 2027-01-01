@@ -403,16 +403,20 @@ func _aboard(on: bool) -> void:
 	place.call("solid", not on)
 	player.set_physics_process(not on)
 	# (No ground under you in a basket, and its rim round you: systems/watch/.)
-	for who: Node in [player, guide]:
-		if is_instance_valid(who):
-			if on:
-				who.set_meta(&"no_floor", true)
-			elif who.has_meta(&"no_floor"):
-				who.remove_meta(&"no_floor")
+	_no_ground(player, on)
+	if is_instance_valid(guide):
+		_no_ground(guide, on)
 	quiet(on)
 	if not on:
 		_aloft = Callable()
 		visuals().rotation = Vector3(0, visuals().rotation.y, 0)
+
+
+func _no_ground(who: Node, on: bool) -> void:
+	if on:
+		who.set_meta(&"no_floor", true)
+	elif who.has_meta(&"no_floor"):
+		who.remove_meta(&"no_floor")
 
 
 ## You all, in the basket, wherever it is.
