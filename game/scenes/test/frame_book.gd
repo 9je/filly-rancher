@@ -117,6 +117,7 @@ func _look_round() -> void:
 			if not _met.has(look):
 				_met[look] = true
 				_came.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(60)])
+	_flat_round(tree.root, "")
 	var now := {}
 	for l: Light3D in tree.root.find_children("*", "Light3D", true, false):
 		if l.is_visible_in_tree():
@@ -265,6 +266,39 @@ func _new_looks() -> Array[String]:
 	return out
 
 
+## What is flat, and what is in a picture of its own (a portrait, a tag): each has pipelines too, by the kind of picture it is drawn
+## into, and the lens above sees neither.
+func _flat_round(n: Node, where: String) -> void:
+	for c in n.get_children(true):
+		var at := where
+		if c is SubViewport:
+			var v := c as SubViewport
+			if v.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+				continue
+			at = "in a picture (clear %s, msaa %d %d, hdr %s, scale %.2f) " % [v.transparent_bg, v.msaa_2d, v.msaa_3d, v.use_hdr_2d, v.scaling_3d_scale]
+		elif c is CanvasLayer and not (c as CanvasLayer).visible:
+			continue
+		elif c is CanvasItem:
+			var i := c as CanvasItem
+			if not i.visible:
+				continue
+			var m := i.material
+			var how := "-" if m == null else (m as ShaderMaterial).shader.resource_path.get_file() + str((m as ShaderMaterial).shader.get_instance_id() % 1000) if m is ShaderMaterial and (m as ShaderMaterial).shader != null else m.get_class()
+			var own: Script = i.get_script()
+			_meet("FLAT %s%s %s clip %d %s" % [at, i.get_class(), how, i.clip_children, own.resource_path.get_file() if own != null else ""], c)
+		elif c is GeometryInstance3D and at != "":
+			if (c as GeometryInstance3D).is_visible_in_tree():
+				for look in _looks_of(c):
+					_meet(at + look, c)
+		_flat_round(c, at)
+
+
+func _meet(look: String, who: Node) -> void:
+	if not _met.has(look):
+		_met[look] = true
+		_came.append("%s <- %s" % [look, str(tree.root.get_path_to(who)).right(60)])
+
+
 ## On the edge of where it fades out with distance: see-through for those metres, and drawn by the see-through pipeline (2027-01-01).
 static func _half_gone(g: GeometryInstance3D) -> bool:
 	if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF or not g.is_inside_tree() or g.get_viewport().get_camera_3d() == null:
@@ -280,7 +314,7 @@ static func _strip(mesh: Mesh, surface: int) -> bool:
 
 static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 	var out: Array[String] = []
-	if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
+	if g is Label3D or g is Sprite3D:
 		out.append(str(preload("res://systems/std_looks.gd").of_flat(g)))
 		return out
 	var mesh: Mesh = null
@@ -288,6 +322,11 @@ static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 		mesh = (g as MeshInstance3D).mesh
 	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
 		mesh = (g as MultiMeshInstance3D).multimesh.mesh
+	# (What a cloud is made of: it said "particles" here, and a cloud that had never been drawn was nothing new, 2027-01-01.)
+	elif g is GPUParticles3D and (g as GPUParticles3D).emitting:
+		mesh = (g as GPUParticles3D).draw_pass_1
+	elif g is CPUParticles3D and (g as CPUParticles3D).emitting:
+		mesh = (g as CPUParticles3D).mesh
 	for i in (mesh.get_surface_count() if mesh != null else 0):
 		var m: Material = g.material_override
 		if m == null and g is MeshInstance3D:

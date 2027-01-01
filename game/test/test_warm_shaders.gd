@@ -79,3 +79,17 @@ func test_words_in_the_air_come_back_as_they_were() -> void:
 		var f := Std.flat(looks)
 		assert_eq(JSON.stringify(Std.of_flat(f), "", true), JSON.stringify(looks, "", true).replace(".0", ""))
 		f.free()
+
+
+## The dust of whatever breaks was made while the game loads and drawn for the first time in play: 0.5 to 0.9 s (2027-01-01).
+func test_what_a_cloud_is_made_of_is_on_the_tour() -> void:
+	var tour: GDScript = load("res://systems/shader_warmup.gd")
+	var valley := Node3D.new()
+	add_child_autofree(valley)
+	var p := GPUParticles3D.new()
+	p.emitting = false
+	p.draw_pass_1 = (load("res://world/smash.gd") as GDScript).call("lump")
+	valley.add_child(p)
+	var worn: Array = tour.call("_worn_in", valley, [])
+	assert_eq(worn.size(), 1)
+	assert_string_contains(tour.source_code, 'smash.gd") as GDScript).call("lump")')

@@ -336,6 +336,12 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/ghastly_gorge.gd") as GDScript).call("warm", stall)
 	(load("res://world/sand_writing.gd") as GDScript).call("warm", stall)
 	(load("res://systems/horn_glow.gd") as GDScript).call("warm", stall, ranch.get("player"))
+	# (The dust of whatever breaks: it was made here and never drawn, and the first puff of it stopped the game for 0.5 to 0.9 s, in
+	# Applejack's game, the duel and wherever else something broke first, 2027-01-01.)
+	var lump := MeshInstance3D.new()
+	lump.mesh = (load("res://world/smash.gd") as GDScript).call("lump")
+	stall.add_child(lump)
+	lump.position = Vector3(-2.0, 1.5, -5.0)
 	# (Looks that are written out in a script and in no file: the lamps' light in the air on the Everfree path. And
 	# Spike's glass and smoke.)
 	var ray := MeshInstance3D.new()
@@ -487,6 +493,10 @@ static func _worn_in(ranch: Node3D, had: Array) -> Array:
 			mesh = (g as MeshInstance3D).mesh
 		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
 			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		elif g is GPUParticles3D:
+			mesh = (g as GPUParticles3D).draw_pass_1
+		elif g is CPUParticles3D:
+			mesh = (g as CPUParticles3D).mesh
 		for i in (mesh.get_surface_count() if mesh != null else 0):
 			var m: Material = g.material_override
 			if m == null:
