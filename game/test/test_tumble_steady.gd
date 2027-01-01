@@ -217,3 +217,24 @@ func test_in_her_place_beside_you_she_is_still() -> void:
 			most = maxi(most, int(rule.call("_to_and_fro", w, "yaw", float(n.get("_yaw")), 0.006, true)))
 	gut.p("in her place: %d times" % most)
 	assert_lt(most, 4)
+
+
+## She stands at the rim of a game, and you run up to her and back and about: what pushes her out of your way comes and goes.
+func test_stood_somewhere_your_passing_does_not_shake_her() -> void:
+	var two: Array = await _two(Vector3(0, 0.02, 0))
+	var n: CharacterBody3D = two[0]
+	var you: CharacterBody3D = two[1]
+	you.position = Vector3(0.3, 0.02, 3.5)
+	n.set_mode_stand(Vector3.ZERO)
+	var rule: RefCounted = RuleBody.new()
+	var w := {}
+	var most := 0
+	for i in 480:
+		var at := Vector3(0.3, 0, 2.3 + 1.0 * cos(i * 0.06))
+		you.position = Vector3(at.x, 0.02, at.z)
+		you.velocity = Vector3(0, 0, -4.8 if sin(i * 0.06) > 0.0 else 4.8).rotated(Vector3.UP, 0.4 if (i / 2) % 2 == 0 else -0.4)
+		await get_tree().physics_frame
+		rule.set("_t", float(rule.get("_t")) + 1.0 / 60.0)
+		most = maxi(most, int(rule.call("_to_and_fro", w, "yaw", float(n.get("_yaw")), 0.006, true)))
+	gut.p("stood: %d times" % most)
+	assert_lt(most, 5)

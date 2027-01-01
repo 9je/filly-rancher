@@ -522,7 +522,6 @@ const HELD_OFF := 0.35
 const HELD_SECONDS := 0.8
 const BESIDE := 2.2
 const CROWDED_SECONDS := 1.5
-const NUDGE := 1.3
 var _held_off := 0.0
 var _crowded := 0.0
 
@@ -711,10 +710,10 @@ func _physics_process(delta: float) -> void:
 		_settled_at = global_position
 	# (She backs off with her eyes on you.)
 	# (Nudged aside she steps aside, and does not turn about for it either.)
-	if mode == Mode.FOLLOW and not hold_still:
+	if not hold_still:
 		_turn_as_she_goes(goal, desired, delta)
 	else:
-		_turn(Vector3.ZERO if hold_still or goal == Vector3.ZERO and desired.length() <= NUDGE else desired, delta)
+		_turn(Vector3.ZERO, delta)
 	_animate()
 
 
@@ -1123,11 +1122,13 @@ var _mid := false
 var _worn_bare: Dictionary = {}
 
 
-## At your heels she faces the way her hooves take her, not the way she would like to go, and comes round to it smoothly: to and fro
+## She faces the way her hooves take her, not the way she would like to go, and comes round to it smoothly: to and fro
 ## in what she wants does not show in her (soak, 2027-01-01).
 const TURN_GAIN := 6.0
 const TURN_EASE := 24.0
 const GOING := 0.6
+## Out of your way with nowhere to go herself she steps aside and looks at you, up to this fast.
+const NUDGED_FAR := 2.2
 var _turn_v := 0.0
 
 
@@ -1137,7 +1138,7 @@ func _turn_as_she_goes(goal: Vector3, desired: Vector3, delta: float) -> void:
 	var to := Vector3.ZERO
 	if _aside_t > 0.0:
 		pass
-	elif v.length() > GOING and (goal != Vector3.ZERO or v.length() > NUDGE):
+	elif v.length() > GOING and (goal != Vector3.ZERO or v.length() > NUDGED_FAR):
 		to = v
 	elif goal != Vector3.ZERO:
 		to = desired
