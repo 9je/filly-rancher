@@ -20,7 +20,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | barrels, the kick (encounters/smash_pose.gd: play_once(&"buck"/"kick"/"dig")), eight rude replies: MERGED 14:40, worktree gone | -- | -- |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
-| RUNNING: Tumble again. Reviewed 15:00 on 01-01: shakes cured, FIX FIRST (runs backward when called away from the lens; bodies swing after a talk); with the helper, then the same reviewer | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
+| Tumble again (shakes, running backward, swinging after a talk, pacing, stop and go): reviewed twice, MERGED 15:34 on 01-01 (be6951db). Left: passes through you for a moment when you double back at 8 m/s; stays in a talk's shot on a bridge under 2.4 m wide. Not seen on a screen or in an exported build yet: tonight's soak | gone | none |
 | scenes again (led_out, want_it, mayor_intro over name entry, scenes without an end): REVIEWED, MERGED 14:48 on 01-01 (327af5ac); worktree removed | gone | none |
 | areas (the stand of the Elements, the eyes and the bouquet, Steven Magnet on vacation, the last little room): MERGED 15:10 on 01-01 (e46d7580), cold runs without a freeze; worktree removed | gone | none |
 
