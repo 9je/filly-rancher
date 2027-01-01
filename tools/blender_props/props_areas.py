@@ -165,3 +165,101 @@ def _():
     _ivy(p, rng, -7.5, -4.5, .1, .2, 3)
     _ivy(p, rng, 4.0, 7.0, .1, .2, 3)
     return [p]
+
+
+# "A Canterlot Wedding - Part 2", gallery 103, 105, 119 to 123 (looked at 2027-01-01): three bridesmaids in the dark, green eyes; a
+# bouquet of white lilies and lavender in a white paper cone; "I WANT IT!"
+@model("cv_bouquet")
+def _():
+    """Stands on the point of its cone, .95 high, the flowers up."""
+    p = Part("Bouquet", sharp=50)
+    p.lathe("white", [(.02, 0), (.09, .16), (.20, .44), (.23, .47), (.19, .45), (0, .40)], 12, wave=.03, waves=6)
+    p.ring("sky", .105, .022, (0, .18, 0), seg=14, rs=5)
+    for k in range(7):
+        a = math.tau * k / 7
+        p.leaf("teal_d" if k % 2 else "leaf", .34, .12, (math.sin(a) * .14, .42, math.cos(a) * .14), (38, math.degrees(a), 0), rows=3)
+    for k, (x, z, y) in enumerate(((-.07, -.05, .96), (.08, -.06, 1.02), (.0, .02, .90), (-.15, .0, .80), (.16, .01, .82))):
+        p.tube("leaf_d", [(x * .4, .40, z * .4), (x, y - .30, z)], .012, 5, 1)
+        for j in range(5):
+            p.ball("violet_l" if (j + k) % 2 else "pearl_s", (.046 - .005 * j, .045, .046 - .005 * j), (x, y - .30 + .07 * j, z), seg=7, rings=5)
+    for k in range(5):
+        # A lily: six petals, and a yellow heart.
+        a = math.tau * k / 5 + .3
+        o = Vector((math.sin(a) * .17, .53, math.cos(a) * .17))
+        for j in range(6):
+            p.leaf("white" if j % 2 else "pearl", .17, .08, tuple(o), (52, 60 * j + k * 20, 0), rows=3)
+        p.tube("gold", [tuple(o), tuple(o + Vector((math.sin(a) * .05, .10, math.cos(a) * .05)))], .014, 5, 1)
+    return [p]
+
+
+@model("cv_eyes")
+def _():
+    """Eyes in the dark, a pair, 0 between them, looking +z. Mean, Wide and Glad are three ways to look; Dot is what is in the eye."""
+    out = []
+    m = Part("Mean")
+    w = Part("Wide")
+    g = Part("Glad")
+    d = Part("Dot")
+    for s in (-1, 1):
+        # (Seen from before, the slant goes down to the nose.)
+        m.plate("tint", [(s * x, y) for x, y in ((.05, .01), (.12, -.07), (.22, -.08), (.30, .0), (.33, .14), (.20, .09))][::s], .02, bevel=0)
+        w.plate("tint", [(s * .19 + math.cos(a) * .14, .03 + math.sin(a) * .18) for a in [math.tau * i / 16 for i in range(16)]], .02, bevel=0)
+        g.tube("tint", [(s * (.06 + .045 * i), .0 + .11 * math.sin(math.pi * i / 6), 0) for i in range(7)], [.012, .03, .034, .034, .034, .03, .012], 6, 1)
+        d.plate("black", [(s * .18 + math.cos(a) * .035, .02 + math.sin(a) * .055) for a in [math.tau * i / 10 for i in range(10)]], .03, bevel=0)
+    for p in (m, w, g, d):
+        out.append(p)
+    return out
+
+
+# "Slice of Life", Steven Magnet's gallery 17 to 23 (looked at 2027-01-01): the day at the spa.
+@model("bch_spa")
+def _():
+    """What he wears on vacation, laid on his head as it is modeled at (0, 6.6, 0) in vp_steven, the origin that point: SliceR and SliceL, cucumber on
+    each eye; Rollers, pink, in his hair."""
+    out = []
+    for s, name in ((-1, "SliceR"), (1, "SliceL")):
+        at = (s * .29, .70, .66)
+        p = Part(name, at)
+        rot = (76, s * 14, 0)
+        M = xf(at, rot)
+        p.disc("leaf_d", .27, .06, seg=20, bevel=.015, M=M)
+        p.disc("leaf_l", .245, .07, seg=20, bevel=.01, M=M)
+        p.disc("lime_l", .17, .078, seg=16, bevel=.005, M=M)
+        for k in range(6):
+            a = math.tau * k / 6
+            p.ball("white", (.018, .012, .038), tuple(M @ Vector((math.sin(a) * .11, .078, math.cos(a) * .11))), (76, s * 14, 0), 6, 4)
+        out.append(p)
+    r = Part("Rollers", sharp=50)
+    for x, y, z, tip in ((0, 1.62, .86, 0), (-.56, 1.42, .58, 24), (.56, 1.42, .58, -24), (0, 2.28, .72, 0), (-.56, 2.08, .42, 24), (.56, 2.08, .42, -24)):
+        r.disc("pink", .20, .54, seg=14, bevel=.03, M=xf((x, y, z), (0, 0, 90 + tip)) @ Matrix.Translation((0, -.27, 0)))
+        for q in (-.30, .24):
+            r.disc("pink_d", .225, .07, seg=14, bevel=.02, M=xf((x, y, z), (0, 0, 90 + tip)) @ Matrix.Translation((0, q, 0)))
+    out.append(r)
+    return out
+
+
+@model("cv_den")
+def _():
+    """A hole among fat crystals at the foot of a wall, 4.6 wide and 2.6 high, its front +z, 2.6 deep: Gem (cave crystal) and Dark, what is in it."""
+    g = Part("Gem", sharp=12)
+    for k, (x, z, tx, ty, tz, r) in enumerate(((-2.95, .1, -2.0, 3.5, .1, .58), (2.95, .0, 1.9, 3.7, .0, .62), (-3.5, -.5, -3.0, 4.6, -.9, .7), (3.6, -.6, 3.3, 4.0, -.7, .62),
+                                               (-1.5, -.5, -.9, 5.2, -.5, .95), (.2, -.5, .5, 5.9, -.7, .95), (1.7, -.6, 2.3, 5.0, -.8, .85), (-3.7, .5, -4.2, 1.5, 1.0, .36), (3.7, .5, 4.4, 1.7, .9, .38))):
+        lift = 2.35 if k in (4, 5, 6) else -.5
+        crystal(g, (x, lift, z), (tx, ty, tz), r, seed=300 + k)
+    d = Part("Dark", sharp=60)
+    # Inside out, and nothing outside: a low dome, open to the front.
+    n, m = 14, 6
+    v, f = [], []
+    for j in range(m + 1):
+        z = -2.6 * math.sin(math.pi / 2 * j / m) + .05 - .01 * j
+        s = math.cos(math.pi / 2 * j / m) ** .6 if j < m else .04
+        for i in range(n + 1):
+            a = math.pi * i / n
+            v.append((math.cos(a) * 2.5 * s, -.05 + math.sin(a) * 3.1 * s, z))
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            f.append([a, a + 1, a + n + 2, a + n + 1])
+    d.add(v, f, "black")
+    d.add([(-2.55, .03, .1), (2.55, .03, .1), (1.9, .03, -1.6), (0, .03, -2.5), (-1.9, .03, -1.6)], [[0, 1, 2, 3, 4]], "black")
+    return [g, d]

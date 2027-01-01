@@ -25,6 +25,7 @@ const MenuStyleScript := preload("res://ui/menu_style.gd")
 const AfterScript := preload("res://world/beach_after.gd")
 const BoatScript := preload("res://world/beach_boat.gd")
 const TurtlesScript := preload("res://world/beach_turtles.gd")
+const StevenScript := preload("res://world/beach_steven.gd")
 
 const TOLL := 25
 ## The third day (the first is 0).
@@ -81,6 +82,8 @@ var after: Node3D
 var boat: Node3D
 ## The nest, every other later day (world/beach_turtles.gd).
 var turtles: Node3D
+## Who is on vacation here, any later day (world/beach_steven.gd).
+var steven: Node3D
 
 
 func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -100,6 +103,9 @@ func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	turtles = TurtlesScript.new()
 	add_child(turtles)
 	turtles.call("setup", self)
+	steven = StevenScript.new()
+	add_child(steven)
+	steven.call("setup", self)
 	_gate()
 
 
@@ -503,7 +509,9 @@ func pieces() -> Array[Callable]:
 		_lay_camp, _lay_things, _lay_rows]
 	for i in ROW_N.x * 2:
 		out.append(_write_card)
-	out.append_array([_lay_hole, _lay_prints, _lay_names, _stand_her, func() -> void:
+	out.append_array([_lay_hole, _lay_prints, _lay_names, _stand_her])
+	out.append_array(steven.call("pieces"))
+	out.append_array([func() -> void:
 		_laid = true
 		lay()])
 	return out
@@ -822,6 +830,7 @@ func arrived(on: bool) -> void:
 		_her_at(Vector2(-13.6, _names[1].at.y - 1.6), _names[1].at + Vector2(0, 8))
 	after.call("arrived", on)
 	boat.call("arrived", on)
+	steven.call("new_visit")
 
 
 # --- every frame ------------------------------------------------------------------------------------
@@ -2389,7 +2398,9 @@ func offer(from: Vector3) -> String:
 	if int(turtles.get("state")) != 0:
 		return ""
 	var egg: String = turtles.call("offers", q)
-	return egg if egg != "" else boat.call("offers", q)
+	if egg == "":
+		egg = boat.call("offers", q)
+	return egg if egg != "" else String(steven.call("offer", from))
 
 
 func use() -> bool:
@@ -2420,6 +2431,8 @@ func use() -> bool:
 			boat.call("go")
 		"tap on an egg":
 			turtles.call("begin")
+		"say hello", "eat the cucumber", "eat the other one":
+			return bool(steven.call("use"))
 		_:
 			return pay()
 	return true
