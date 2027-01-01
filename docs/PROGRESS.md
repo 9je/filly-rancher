@@ -20,8 +20,8 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | barrels, the kick (encounters/smash_pose.gd: play_once(&"buck"/"kick"/"dig")), eight rude replies: MERGED 14:40, worktree gone | -- | -- |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
-| RUNNING since 12:55 on 01-01: Tumble again (shaking, floating, in you, in the lens) | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
-| RUNNING since 12:55 on 01-01: scenes (the row above, no longer paused), plus led_out, want_it, mayor_intro over name entry, scenes without an end | life, wt30-life | as above, those scenes |
+| RUNNING: Tumble again. Reviewed 15:00 on 01-01: shakes cured, FIX FIRST (runs backward when called away from the lens; bodies swing after a talk); with the helper, then the same reviewer | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
+| scenes again (led_out, want_it, mayor_intro over name entry, scenes without an end): REVIEWED, MERGED 14:48 on 01-01 (327af5ac); worktree removed | gone | none |
 | RUNNING since 12:55 on 01-01: areas | areas, wt31-areas | crystal_caves*, everfree*, tide_beach* (the beach is no longer the lead's) |
 
 **Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): pictures 1408 to 1218 MB, meshes 640. A card with 4 GB or more has room. One with 2 GB is full on every preset: KNOWN LIMIT, left (it would take every picture in two sizes).
