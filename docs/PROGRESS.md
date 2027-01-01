@@ -22,7 +22,7 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 
 | RUNNING: Tumble again. Reviewed 15:00 on 01-01: shakes cured, FIX FIRST (runs backward when called away from the lens; bodies swing after a talk); with the helper, then the same reviewer | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
 | scenes again (led_out, want_it, mayor_intro over name entry, scenes without an end): REVIEWED, MERGED 14:48 on 01-01 (327af5ac); worktree removed | gone | none |
-| RUNNING since 12:55 on 01-01: areas | areas, wt31-areas | crystal_caves*, everfree*, tide_beach* (the beach is no longer the lead's) |
+| areas (the stand of the Elements, the eyes and the bouquet, Steven Magnet on vacation, the last little room): MERGED 15:10 on 01-01 (e46d7580), cold runs without a freeze; worktree removed | gone | none |
 
 **Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): pictures 1408 to 1218 MB, meshes 640. A card with 4 GB or more has room. One with 2 GB is full on every preset: KNOWN LIMIT, left (it would take every picture in two sizes).
 
@@ -32,7 +32,8 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 - "scootaloo: sunk": the Crusaders' wagon stood where she waits for the mind readers (`crusade_jobs.gd`).
 - "ranch:_tour_beat begins while a pony's game is on": the tour waits (`_tour_tick`). Test on the source only.
 - No faults: Tumble on the tour and Trixie in her cabinet are heard and not seen on purpose (`told_over` in the shot).
-- Still to look at: "no room for her game near her" (179), "every pony spawned" failed at 6 boots.
+- Left as it is: "no room for her game near her" (235 in 25 h, 98 of them right at the start): she has no game there and is moved at the next part of the day (`spawner.gd` `_cramped`).
+- Still to look at: "every pony spawned" failed at 6 boots.
 
 **Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
 
