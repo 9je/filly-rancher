@@ -30,6 +30,10 @@ const NEAR := 2.6
 const STEP := 0.15
 ## She wants this much longer than it takes her.
 const SURE := 0.25
+## So much of `gap` from the one before her, standing or not: at a press that is shut they wait behind one another.
+const CLOSE := 1.0
+## Let out, she comes to her own place in the line, as far back as this from where you let her out.
+const REACH := 3.9
 
 ## Each: node, on (metres along the trail), lost (bool), waits (bool), gone (bool).
 var line: Array[Dictionary] = []
@@ -65,7 +69,7 @@ func with_you() -> int:
 ## She falls in at the end, from where she stands.
 func add(node: Node3D) -> void:
 	var p := {"node": node, "on": length(), "lost": false, "waits": false, "gone": false, "in": false,
-		"side": 1.0 if line.size() % 2 == 0 else -1.0, "off": Vector3.ZERO}
+		"side": 1.0 if line.size() % 2 == 0 else -1.0, "off": Vector3.ZERO, "from": length()}
 	line.append(p)
 	joined.emit(node, with_you())
 
@@ -99,6 +103,9 @@ func tick(delta: float, you: Vector3, run: bool, at := Vector3.INF) -> void:
 		_at.append(_at[-1] + d)
 	var end := length()
 	var behind := 0
+	# Two and two, or one: who goes before her, on her own side.
+	var files := 2 if beside > 0.0 else 1
+	var before: Array[Dictionary] = []
 	for p in line:
 		if p.gone:
 			continue
@@ -118,7 +125,12 @@ func tick(delta: float, you: Vector3, run: bool, at := Vector3.INF) -> void:
 			p.lost = true
 			lost.emit(p.node)
 			continue
-		_go(p, end - back, delta)
+		var want := end - back
+		p.side = 1.0 if behind % 2 == 1 else -1.0
+		if before.size() >= files:
+			want = minf(want, float(before[-files].on) - gap * CLOSE)
+		before.append(p)
+		_go(p, want, delta)
 	_forget()
 
 
@@ -134,6 +146,8 @@ func _go(p: Dictionary, want: float, delta: float) -> void:
 	var speed := (BOLT if running else TROT) * delta
 	var to: Vector3
 	# Just let out, she comes to the trail first; from then on she is on it.
+	if not p.in:
+		p.on = maxf(minf(float(p.on), want), maxf(float(p.from) - REACH, _at[0]))
 	var here: Vector3 = place(p.on) + p.off
 	if not p.in and _flat(node.global_position, here) > 0.3:
 		to = node.global_position.move_toward(here, speed)

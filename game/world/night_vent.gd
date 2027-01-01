@@ -73,7 +73,7 @@ func begin(ids: Array[StringName], have: Dictionary) -> void:
 	_build()
 	for i in ids.size():
 		var a := StageActor.spawn(self, ids[i], global_position + _place(i))
-		a.face(global_position + GRATE)
+		a.face(_looks_at(i))
 		a.express(&"worried", 0.0)
 		Worn.put_on(a)
 		queue.append(a)
@@ -103,6 +103,11 @@ func _place(i: int) -> Vector3:
 	return GRATE + Vector3(0.75 * (1.0 if k % 2 == 0 else -1.0) + 0.5, 0, -1.9 - 1.05 * (k / 2))
 
 
+## The two on the grate look ahead, side by side (turned to the middle of it, each had her head in the other's); the rest look at them.
+func _looks_at(i: int) -> Vector3:
+	return global_position + (_place(i) + Vector3(0, 0, 4) if i < each else GRATE)
+
+
 func _step_up() -> void:
 	for i in queue.size():
 		var a := queue[i]
@@ -112,7 +117,7 @@ func _step_up() -> void:
 			a.face(to)
 			a.glide([to], clampf(a.global_position.distance_to(to) / 3.6, 0.15, 0.7)).tween_callback(func() -> void:
 				a.clip(&"idle")
-				a.face(global_position + GRATE + Vector3(0, 0, 4 if i < each else 0)))
+				a.face(_looks_at(i)))
 	for i in mini(each, queue.size()):
 		queue[i].express(&"oh", 0.1)
 

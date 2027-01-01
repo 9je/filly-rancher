@@ -118,3 +118,48 @@ func test_a_pressed_pony_never_moves_again() -> void:
 	var where := a.global_position
 	_walk(Vector3.BACK, 2.0, 3.0)
 	assert_eq(a.global_position, where)
+
+
+## The nearest two of them, of those who stand.
+func _nearest() -> float:
+	var best := INF
+	for a: Dictionary in line.line:
+		for b: Dictionary in line.line:
+			if a != b:
+				best = minf(best, (a.node as Node3D).global_position.distance_to((b.node as Node3D).global_position))
+	return best
+
+
+## Before a press that stayed shut they all went up to its edge, and stood in one another (the big night, 2027-01-01).
+func test_they_wait_behind_one_another() -> void:
+	line.beside = 0.55
+	line.gap = 1.0
+	line.far = 30.0
+	line.danger(Rect2(-2, 6, 4, 2), func(_a: float, _b: float) -> bool: return true)
+	for i in 6:
+		_pony(Vector3(0.45 * (1 if i % 2 == 0 else -1), 0, -1 - 0.75 * i))
+	_walk(Vector3.BACK, 5.0, 2.6)
+	_walk(Vector3.ZERO, 3.0, 0.0)
+	assert_gt(_nearest(), 0.85)
+	assert_gt((line.line[0].node as Node3D).global_position.z, 5.5, "the first of them right before it")
+
+
+## With one of them lost the next one is beside somepony else, and was on the same side as her.
+func test_one_lost_and_the_rest_are_still_two_and_two() -> void:
+	line.beside = 0.55
+	for i in 5:
+		_pony(Vector3(0.45 * (1 if i % 2 == 0 else -1), 0, -1 - 0.75 * i))
+	_walk(Vector3.BACK, 3.0, 2.6)
+	line.line[1].lost = true
+	(line.line[1].node as Node3D).global_position = Vector3(50, 0, 0)
+	_walk(Vector3.BACK, 2.0, 2.6)
+	assert_gt(_nearest(), 0.85)
+
+
+## Let out two or three at a time they all ran to the spot where you stood.
+func test_let_out_together() -> void:
+	_walk(Vector3.BACK, 2.0, 2.6)
+	for i in 3:
+		_pony(Vector3(1.5, 0, 3.4 + 1.1 * i))
+	_walk(Vector3.ZERO, 3.0, 0.0)
+	assert_gt(_nearest(), 0.85)
