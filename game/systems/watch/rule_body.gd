@@ -479,7 +479,7 @@ func _shaking() -> void:
 		var yaw := _to_and_fro(w, "yaw", atan2(g.basis.z.x, g.basis.z.z), 0.006, true)
 		var n := maxi(yaw, maxi(_to_and_fro(w, "x", g.origin.x, 0.004, false), _to_and_fro(w, "z", g.origin.z, 0.004, false)))
 		if n >= SHAKES:
-			watch.bad(self, "%s: shakes" % o.called(), g.origin, {"times": n, "turning": yaw, "kind": o.kind, "clip": o.clip(), "state": str(o.owner.get("state"))})
+			watch.bad(self, "%s: shakes" % o.called(), g.origin, {"times": n, "turning": yaw, "wide": [snappedf(rad_to_deg(float(w.yaw[3])), 0.1), snappedf(maxf(float(w.x[3]), float(w.z[3])), 0.001)], "kind": o.kind, "clip": o.clip(), "state": str(o.owner.get("state"))})
 	if _ways.size() > 120:
 		_ways = {}
 
@@ -487,7 +487,7 @@ func _shaking() -> void:
 ## How often `v` has gone back on itself lately, by more than `least` each time.
 func _to_and_fro(w: Dictionary, k: String, v: float, least: float, angle: bool) -> int:
 	if not w.has(k):
-		w[k] = [v, 0.0, []]
+		w[k] = [v, 0.0, [], 0.0]
 		return 0
 	var s: Array = w[k]
 	var by := angle_difference(s[0], v) if angle else v - float(s[0])
@@ -497,8 +497,12 @@ func _to_and_fro(w: Dictionary, k: String, v: float, least: float, angle: bool) 
 		if s[1] != 0.0 and signf(by) != s[1]:
 			times.append(_t)
 		s[1] = signf(by)
+		# (The widest of them, for whoever reads it: seen or not?)
+		s[3] = maxf(s[3], absf(by))
 	while not times.is_empty() and _t - float(times[0]) > SHAKE_IN:
 		times.pop_front()
+	if times.is_empty():
+		s[3] = 0.0
 	return times.size()
 
 
@@ -523,6 +527,7 @@ func _head_goes() -> void:
 ## through you.
 const TAIL_FAST := 10.0
 const TAIL_LEAST := 0.12
+const TAIL_LONG := 0.8
 
 
 func _tail_goes() -> void:
@@ -543,10 +548,13 @@ func _tail_goes() -> void:
 	var dt := sk.get_process_delta_time()
 	var yaw := _you.body.global_rotation.y
 	_tail_before.append([snappedf(on.distance_to(_tail_was) if _tail_was != Vector3.INF else 0.0, 0.01), roundi(dt * 1000.0), roundi(rad_to_deg(angle_difference(_yaw_was, yaw)))])
+	# (She whips round under it and it stays where it was for a moment: 483 of a night's 557 were that, up to 26 degrees in one frame. By her
+	# hips that is no leap of the tail's.)
+	var spun := absf(angle_difference(_yaw_was, yaw))
 	_yaw_was = yaw
 	if _tail_before.size() > 6:
 		_tail_before.pop_front()
-	if _tail_was != Vector3.INF and on.distance_to(_tail_was) > maxf(TAIL_LEAST, TAIL_FAST * sk.get_process_delta_time()):
+	if _tail_was != Vector3.INF and on.distance_to(_tail_was) > maxf(TAIL_LEAST, TAIL_FAST * dt) + spun * TAIL_LONG:
 		_tail_jumps.append(_t)
 		if _tail_jumps.size() > 2 and _t - float(_tail_jumps[-3]) < 1.0:
 			_found.append(["you: tail jumps", _you.body.global_position, {"m": snappedf(on.distance_to(_tail_was), 0.01), "clip": _you.clip(),
