@@ -2916,8 +2916,13 @@ func _my_place() -> Vector3:
 	if _stays or _follow_watch == null or not is_instance_valid(_follow_watch):
 		return _follow_point
 	if _takes != null and (not is_instance_valid(_takes) or _takes._follow_watch != _follow_watch or not _takes.is_following()):
-		_takes = null
-		_place_at = Vector3.INF
+		# (She is gone, and the place she had taken is free, not hers: all begin with their own again. One alone went back to hers and ran
+		# beside whoever had it, 1.1 m apart, 2026-12-31.)
+		for n: Node in get_tree().get_nodes_in_group(BODY_GROUP):
+			var p := n as Pony
+			if p != null and p._follow_watch == _follow_watch:
+				p._takes = null
+				p._place_at = Vector3.INF
 	if _line_moves():
 		_place_at = Vector3.INF
 		_dealt_from = Vector3.INF

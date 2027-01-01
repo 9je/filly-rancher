@@ -441,6 +441,38 @@ func test_told_to_wait_nopony_goes_to_anothers_place() -> void:
 		assert_lt(_flat(five[i].global_position, stood[i]), 0.5, "she waits")
 
 
+## Three have traded round and one of them goes, while you walk: each of the rest has a place to herself (review of 3fe63fa1: whoever had taken
+## hers fell back on her own, where somepony else already ran).
+func test_one_leaves_and_no_two_run_for_one_place() -> void:
+	_floor()
+	var u := _five(Vector3.ZERO)
+	var him: Him = u.him
+	him.pace = 4.5
+	for t in 120:
+		him.position.x += 4.5 / 60.0
+		await get_tree().physics_frame
+	var five := (u.line as FollowerLine).bodies()
+	five[0].set("_takes", five[1])
+	five[1].set("_takes", five[2])
+	five[2].set("_takes", five[0])
+	(five[2] as Pony).stop_following()
+	var on_one := 0
+	for t in 30:
+		him.position.x += 4.5 / 60.0
+		await get_tree().physics_frame
+		# (Out of the line she is told nothing more; the line here still holds her body, so she is sent off again.)
+		(five[2] as Pony).stop_following()
+		if t < 5:
+			continue
+		var goals: Array = []
+		for i in [0, 1, 3, 4]:
+			goals.append((five[i] as Pony)._my_place())
+		for i in goals.size():
+			for j in i:
+				on_one += int(_flat(goals[i], goals[j]) < 1.0)
+	assert_eq(on_one, 0, "a place each")
+
+
 ## Her place is past a long wall and there is no way to it: she looks for one a while, and does not swing to and fro at it.
 func test_a_place_past_a_wall_does_not_have_her_swinging() -> void:
 	_floor()
