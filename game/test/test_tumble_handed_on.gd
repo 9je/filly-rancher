@@ -13,6 +13,24 @@ class Runner:
 		position += velocity * delta
 
 
+## (Eight times as fast, each step as long as ever: in real time it waited four minutes.)
+const FASTER := 8
+var _most_steps := 0
+
+
+func before_all() -> void:
+	_most_steps = Engine.max_physics_steps_per_frame
+	Engine.physics_ticks_per_second = 60 * FASTER
+	Engine.time_scale = FASTER
+	Engine.max_physics_steps_per_frame = 4 * FASTER
+
+
+func after_all() -> void:
+	Engine.physics_ticks_per_second = 60
+	Engine.time_scale = 1.0
+	Engine.max_physics_steps_per_frame = _most_steps
+
+
 func _box(size: Vector3, at: Vector3, layer: int) -> Node3D:
 	var b := StaticBody3D.new()
 	b.collision_layer = layer
