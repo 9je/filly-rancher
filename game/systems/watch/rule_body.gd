@@ -36,7 +36,7 @@ var _asked: Array = []
 var _close: Array[Bodies.One] = []
 ## What was found, for the next look: [what, where, more].
 var _found: Array = []
-## body id + what -> [since, last seen]: one is looked at once a second or so, so what must have held is counted here.
+## body id + what -> [since, last seen, whole looks after it]: one is looked at once a second or so, so what must have held is counted here.
 var _held := {}
 ## body id -> how it has turned and moved: [yaw, sign, times, at, way, times].
 var _ways := {}
@@ -94,18 +94,23 @@ func _seen(o: Bodies.One) -> void:
 	Bodies.name_of(o)
 	var out := faults(o)
 	out.append_array(floor_faults(o))
-	# (Whole at this look: what was wrong before is over. Two jumps some seconds apart were one long float, 2027-01-01.)
+	# (Whole at this look: what was wrong before is over. Two jumps some seconds apart were one long float, 2027-01-01. But a leg that is
+	# bent at one point of every stride is whole at the next look and bent at the one after: for what is not the floor, two whole looks.)
 	var whose := "%d " % o.body.get_instance_id()
 	for k: String in _held.keys():
 		if k.begins_with(whose) and not out.any(func(f: Array) -> bool: return k == whose + String(f[0])):
-			_held.erase(k)
+			var h: Array = _held[k]
+			h[2] += 1
+			if int(h[2]) > 1 or k == whose + "floats" or k == whose + "sunk" or k == whose + "under the ground":
+				_held.erase(k)
 	for f: Array in out:
 		var hold: float = f[2]
 		var k := "%d %s" % [o.body.get_instance_id(), f[0]]
-		var h: Array = _held.get(k, [_t, _t])
+		var h: Array = _held.get(k, [_t, _t, 0])
 		if _t - float(h[1]) > 6.0:
-			h = [_t, _t]
+			h = [_t, _t, 0]
 		h[1] = _t
+		h[2] = 0
 		_held[k] = h
 		if _t - float(h[0]) >= hold:
 			var more: Dictionary = f[1]

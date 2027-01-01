@@ -549,18 +549,58 @@ func _talk_room() -> Vector3:
 	return Vector3.ZERO
 
 
-## In your talk with somepony else she stood between the lens and you to its end (soak, 2027-01-01: 10 s of one).
-func _out_of_the_shot() -> Vector3:
+## In your talk with somepony else she stood between the lens and you to its end (soak, 2027-01-01: 10 s of one). One way out is looked
+## for, all of it free, and that one is kept for the whole talk; with none she stands. (Asked anew each step, in a lane or on a ledge
+## she paced from side to side to the end of it: review, the same day.)
+enum Shot { NEW, GOING, OUT, STAYS }
+const SHOT_CLEAR := 0.95
+const SHOT_SECONDS := 2.5
+var _shot := Shot.NEW
+var _shot_way := Vector3.ZERO
+var _shot_left := 0.0
+var _shot_t := 0.0
+
+
+func _out_of_the_shot(delta: float) -> Vector3:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if mode != Mode.FOLLOW or cam == null or watch == null or not is_instance_valid(watch) \
-			or not FollowScript.blocks(global_position, cam.global_position, watch.global_position):
+	if _shot == Shot.STAYS or mode != Mode.FOLLOW or cam == null or watch == null or not is_instance_valid(watch):
 		return Vector3.ZERO
-	var way := FollowScript.aside(global_position, cam.global_position, watch.global_position)
-	var space := get_world_3d().direct_space_state
-	for side: float in [1.0, -1.0]:
-		if _ray_room(space, global_position + Vector3.UP * 0.8, way * side, 1.0) >= 1.0 and _floor_at(space, global_position + way * side * 0.5):
-			return way * side * 1.2
+	if _shot == Shot.GOING:
+		_shot_left -= maxf(0.0, _flat(velocity).dot(_shot_way)) * delta
+		_shot_t += delta
+		if _shot_left > 0.0 and _shot_t < SHOT_SECONDS:
+			return _shot_way * 1.2
+		_shot = Shot.OUT if _shot_left <= 0.0 else Shot.STAYS
+		return Vector3.ZERO
+	if not FollowScript.blocks(global_position, cam.global_position, watch.global_position):
+		return Vector3.ZERO
+	var near := FollowScript.aside(global_position, cam.global_position, watch.global_position)
+	var off := absf(near.dot(_flat(global_position - watch.global_position)))
+	for way: Vector3 in [near, -near]:
+		# (The lens has come round after her: on the way she went, or not at all.)
+		if _shot == Shot.OUT and way.dot(_shot_way) < 0.3:
+			continue
+		var far := SHOT_CLEAR - off if way == near else SHOT_CLEAR + off
+		if _way_free(way, far):
+			_shot = Shot.GOING
+			_shot_way = way
+			_shot_left = far
+			_shot_t = 0.0
+			return way * 1.2
+	_shot = Shot.STAYS
 	return Vector3.ZERO
+
+
+## Nothing in the way for `far` and her own width, and ground under all of it.
+func _way_free(way: Vector3, far: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	for up: float in [0.35, 0.8]:
+		if _ray_room(space, global_position + Vector3.UP * up, way, far + 0.5) < far + 0.5:
+			return false
+	for k in range(1, ceili((far + 0.3) / 0.3) + 1):
+		if not _floor_at(space, global_position + way * minf(k * 0.3, far + 0.3)):
+			return false
+	return true
 
 
 func _floor_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
@@ -599,10 +639,33 @@ func _fall_rescue() -> void:
 var _settled_at := Vector3.INF
 
 
+## SOMEBODY ELSE HAD HER (a scene that stops her own steps, set_physics_process(false)): what she was in the middle of is over. A jump
+## went on along its old arc when she was let go again, from wherever she had been stood (review, 2027-01-01). The pause menu is no scene.
+var _stepped := -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_taken_back()
+	elif what == NOTIFICATION_UNPAUSED and _stepped >= 0:
+		_stepped = Engine.get_physics_frames()
+
+
+func _taken_back() -> void:
+	if _stepped >= 0 and Engine.get_physics_frames() - _stepped > 2:
+		_leap_t = -1.0
+		_turn_v = 0.0
+		_aside_t = 0.0
+		_stepped = -1
+
+
 func _physics_process(delta: float) -> void:
+	_taken_back()
+	_stepped = Engine.get_physics_frames()
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
+	# (Not in the middle of a jump: where that comes down is looked at before it.)
 	_rescue_check -= delta
-	if _rescue_check <= 0.0:
+	if _rescue_check <= 0.0 and _leap_t < 0.0:
 		_rescue_check = 0.5
 		if Building.rescue_body(self) and watch != null and is_instance_valid(watch):
 			_not_into_you()
@@ -615,6 +678,7 @@ func _physics_process(delta: float) -> void:
 	if _leaping(delta):
 		return
 	var desired := Vector3.ZERO
+	var aside_was := _aside_t
 	match mode:
 		Mode.FOLLOW:
 			if elsewhere.is_valid() and bool(elsewhere.call()):
@@ -645,6 +709,9 @@ func _physics_process(delta: float) -> void:
 			# (Back once nobody has been in her for a while, and not a step in for every step out.)
 			if back.length() > 0.6 and _crowded <= 0.0:
 				desired = back.normalized() * walk_speed
+	# (Nobody told her to step aside this time: a game, a walk or a talk has her, and she goes nose first.)
+	if _aside_t == aside_was:
+		_aside_t = 0.0
 	var goal := desired
 	_crowded = maxf(0.0, _crowded - delta)
 	var apart := _separation()
@@ -688,7 +755,9 @@ func _physics_process(delta: float) -> void:
 	if hold_still:
 		# In a conversation: nothing moves her (see hold_still), but for a step back at its start when you came up so close that her
 		# head was in yours (rule_overlap.gd, 2026-12-31).
-		desired = _talk_room() + _out_of_the_shot()
+		desired = _talk_room() + _out_of_the_shot(delta)
+	else:
+		_shot = Shot.NEW
 	# Quick off the mark when she is keeping up with somepony fast.
 	var accel := maxf(ACCEL, desired.length() * 3.0)
 	var h := Vector3(velocity.x, 0, velocity.z)
@@ -713,6 +782,7 @@ func _physics_process(delta: float) -> void:
 	if not hold_still:
 		_turn_as_she_goes(goal, desired, delta)
 	else:
+		_turn_v = 0.0
 		_turn(Vector3.ZERO, delta)
 	_animate()
 
@@ -763,6 +833,7 @@ var _leap_secs := LEAP_SECONDS
 var _leap_t := -1.0
 var _leap_from := Vector3.ZERO
 var _leap_at := Vector3.ZERO
+var _leap_last := Vector3.ZERO
 var _follow_was := Vector3.INF
 var _lost_t := 0.0
 var _lost_best := INF
@@ -780,7 +851,10 @@ func _not_into_you() -> void:
 	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
 		var at := you + way.rotated(Vector3.UP, turn) * FollowScript.LAND_OFF
 		at.y = global_position.y
-		if _clear_at(at) and _floor_at(space, at):
+		# (Over a fence she would be shut in there, or out.)
+		var open := [0.35, 0.8, 1.6].all(func(up: float) -> bool:
+			return _ray_room(space, Vector3(you.x, at.y + up, you.z), (at - you).slide(Vector3.UP).normalized(), FollowScript.LAND_OFF + 0.4) >= FollowScript.LAND_OFF + 0.4)
+		if open and _clear_at(at) and _floor_at(space, at):
 			global_position = at
 			return
 
@@ -961,18 +1035,42 @@ func _follow_step(delta: float) -> Vector3:
 			_start_leap(land)
 	# (You push at a wall: she is in her place beside you, and stays in it till it is a step away. On its very point she went on and
 	# off every frame, toward it and round to you.)
-	_in_place = gap < FollowScript.START and to.length() < (IN_PLACE_OUT if _in_place else IN_PLACE)
-	return to.normalized() * speed if to.length() > 0.05 and not _in_place else Vector3.ZERO
+	# (And only then: as you dawdled on or turned about, her place went with you, and she stood and set off again after it. By where you
+	# are, not by how your legs go.)
+	var went := _flat(at - _you_were).length() / maxf(delta, 0.0001) if _you_were != Vector3.INF else 0.0
+	_you_were = at
+	_you_went = lerpf(_you_went, minf(went, 20.0), 1.0 - exp(-delta / 0.15))
+	_in_place = _you_went < 0.3 and gap < FollowScript.START and to.length() < (IN_PLACE_OUT if _in_place else IN_PLACE)
+	if _in_place:
+		return Vector3.ZERO
+	# (Beside you she goes along with you, and mends her place as she goes. By the place alone she stopped whenever a turn of yours
+	# brought it to her, and set off after it again.)
+	var along := Vector3.ZERO
+	if gap < FollowScript.START and vel.length() > 0.6:
+		var way := _your_way.normalized()
+		along = way * minf(vel.length(), _you_went) * ALONG
+		# (Nor back for it, as you turn to her side: you are on your way past her.)
+		var back := -to.dot(way)
+		if back > 0.0 and back < BACK_FOR_IT and _you_went > 0.3:
+			to += way * back
+	var go := to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
+	return (go + along).limit_length(maxf(speed, along.length()))
+
+
+const ALONG := 0.6
+const BACK_FOR_IT := 1.4
 
 
 const IN_PLACE := 0.15
 const IN_PLACE_OUT := 0.5
 var _in_place := false
+var _you_were := Vector3.INF
+var _you_went := 0.0
 
 
 ## YOUR WAY WITHOUT THE WIGGLE: her place is beside where you are heading, two meters out, so every turn of yours threw it about and her
 ## after it (soak, 2027-01-01: goal 65 degrees round from one frame to the next, her body 8 to 14). As fast as you go, where you have gone
-## this last third of a second.
+## this last third of a second; at a stroll, where a wiggle of hers would show more, two thirds.
 const WAY_SECONDS := 0.35
 var _your_way := Vector3.ZERO
 
@@ -980,7 +1078,7 @@ var _your_way := Vector3.ZERO
 func _steady_way(vel: Vector3, delta: float) -> Vector3:
 	var going := vel.length()
 	if going > 0.6:
-		_your_way = _your_way.lerp(vel / going, 1.0 - exp(-delta / WAY_SECONDS)) if _your_way.length() > 0.1 else vel / going
+		_your_way = _your_way.lerp(vel / going, 1.0 - exp(-delta / (WAY_SECONDS * clampf(3.0 / going, 1.0, 2.0)))) if _your_way.length() > 0.1 else vel / going
 	return _your_way.normalized() * going if _your_way.length() > 0.1 else vel
 
 
@@ -1039,9 +1137,15 @@ func _draw_leap() -> void:
 func _leaping(delta: float) -> bool:
 	if _leap_t < 0.0:
 		return false
+	# (Somebody has put her elsewhere since: there she is.)
+	if _leap_t > 0.0 and global_position.distance_squared_to(_leap_last) > 0.0025:
+		_leap_t = -1.0
+		return false
+	_turn_v = 0.0
 	_leap_t += delta / _leap_secs
 	var u := clampf(_leap_t, 0.0, 1.0)
 	global_position = _leap_from.lerp(_leap_at, u) + Vector3(0, LEAP_HEIGHT * 4.0 * u * (1.0 - u), 0)
+	_leap_last = global_position
 	_turn(_flat(_leap_at - _leap_from), delta)
 	if u >= 1.0:
 		_leap_t = -1.0
@@ -1130,10 +1234,14 @@ const GOING := 0.6
 ## Out of your way with nowhere to go herself she steps aside and looks at you, up to this fast.
 const NUDGED_FAR := 2.2
 var _turn_v := 0.0
+var _yaw_left := 0.0
 
 
 func _turn_as_she_goes(goal: Vector3, desired: Vector3, delta: float) -> void:
 	var was := _yaw
+	# (Turned by somebody else since, a scene or _face_open: the turn she was in is over.)
+	if absf(angle_difference(_yaw_left, _yaw)) > 0.001:
+		_turn_v = 0.0
 	var v := _flat(velocity)
 	var to := Vector3.ZERO
 	if _aside_t > 0.0:
@@ -1147,6 +1255,7 @@ func _turn_as_she_goes(goal: Vector3, desired: Vector3, delta: float) -> void:
 	var want := angle_difference(was, _yaw) / (1.0 - exp(-5.0 * delta)) if delta > 0.0 else 0.0
 	_turn_v = lerpf(_turn_v, want * TURN_GAIN, 1.0 - exp(-TURN_EASE * delta))
 	_yaw = was + _turn_v * delta
+	_yaw_left = _yaw
 	_visuals.rotation.y = _yaw
 
 

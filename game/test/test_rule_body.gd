@@ -222,6 +222,31 @@ func test_a_hop_and_a_hop_are_no_float() -> void:
 		assert_eq(said, between > 0.0, "down between them" if between == 0.0 else "up all the while")
 
 
+## WRONG AT ONE POINT OF EVERY STRIDE, whole at every other look: told all the same, and not when it was only twice with a while between.
+func test_a_fault_that_comes_with_the_stride_is_told() -> void:
+	var ranch := Node3D.new()
+	add_child_autofree(ranch)
+	var body := PonyVisuals.plain("res://assets/converted/ponies/octavia.glb")
+	ranch.add_child(body)
+	var o := Bodies.one(body)
+	Bodies.name_of(o)
+	o.anim.play(&"idle", 0.0)
+	await wait_physics_frames(2)
+	o.anim.pause()
+	var hip := o.hip
+	var was := o.sk.get_bone_pose_rotation(hip)
+	for every: int in [2, 4]:
+		var r := Rule.new()
+		r.set("ranch", ranch)
+		for i in 9:
+			# (On her side: held 0.3 s before it is told.)
+			o.sk.set_bone_pose_rotation(hip, Quaternion(Vector3.FORWARD, 0.9) * was if i % every == 0 else was)
+			r.set("_t", i * 0.25)
+			r.call("_seen", o)
+		var said := (r.get("_found") as Array).any(func(f: Array) -> bool: return String(f[0]).ends_with("on her side"))
+		assert_eq(said, every == 2, "every %d looks" % every)
+
+
 ## NURSE REDHEART'S PATIENTS FAINT INTO THE BED: over on their side for that long, and for no longer.
 func test_a_patient_faints() -> void:
 	var game := Node3D.new()
