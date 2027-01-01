@@ -104,6 +104,9 @@ func _spots() -> void:
 	if not "--inside" in OS.get_cmdline_user_args():
 		await _stand_at(SPOTS)
 		return
+	if "--far" in OS.get_cmdline_user_args():
+		await _far_ones()
+		return
 	ranch.call("rainbow_factory").call("enter")
 	await _ticks(2.0)
 	await _stand_at(FACTORY)
@@ -114,6 +117,27 @@ func _spots() -> void:
 		await _ticks(0.5)
 		Cinematic.shared(self).skip()
 	await _stand_at(GORGE)
+
+
+func _far_ones() -> void:
+	var deep: Object = ranch.call("deep_everfree")
+	deep.call("_build")
+	deep.set("inside", true)
+	(deep.get("rnl") as Node3D).visible = false
+	ranch.call("in_the_wood", true)
+	await _ticks(4.0)
+	await _stand_at([Vector3(1022.3, 4.6, 221.0), Vector3(1023.9, 4.3, 209.1)])
+	deep.set("inside", false)
+	ranch.call("in_the_wood", false)
+	var caves: Object = ranch.call("crystal_caves")
+	caves.call("_build")
+	caves.call("step_in", true)
+	await _ticks(4.0)
+	await _stand_at([Vector3(2517.3, 2.7, -718.8)])
+	caves.call("step_in", false)
+	ranch.call("appleloosa").call("show_for_probe")
+	await _ticks(4.0)
+	await _stand_at([Vector3(890.7, 10.4, -894.6)])
 
 
 func _stand_at(spots: Array[Vector3]) -> void:
