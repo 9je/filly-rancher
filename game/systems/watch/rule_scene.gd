@@ -17,7 +17,7 @@ const ASKED := 2.5
 ## (And the rides, which only E begins, a few seconds after.)
 const OF_A_GAME: Array[String] = ["bloom_ceremony", "canon_scenes", "encounters", "char_game", "race_cinematic", "appleloosa", "cloud_shift", "vegas_story"]
 ## (One asked for under the pause menu waits for it to go: systems/cinematic.gd `held`.)
-const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic", "creation_screen"]
+const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic", "creation_screen", "mayor_intro"]
 ## One scene told in two files: the second is no other one.
 const GOES_ON := {"more_acres": "last_one"}
 ## Those meant to come again: another pony, another day.

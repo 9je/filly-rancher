@@ -188,6 +188,8 @@ func test_on_a_drawn_step_she_does_not_float() -> void:
 	assert_eq(_floors(o), [], "on her step")
 	step.position.x = 4.0
 	assert_has(_floors(o), "floats", "with the step somewhere else")
+	o.owner.set_meta(Bodies.NO_FLOOR, true)
+	assert_eq(_floors(o), [], "on top of the fight (world/want_play.gd): meant")
 
 
 ## NURSE REDHEART'S PATIENTS FAINT INTO THE BED: over on their side for that long, and for no longer.

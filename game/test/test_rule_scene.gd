@@ -204,3 +204,17 @@ func test_the_end_goes_on() -> void:
 		await _look(0.3)
 		assert_eq(r.lines.said.filter(func(t: String) -> bool: return t.contains("on the heels")).size(), row[1], row[0])
 		await _look(1.5)
+
+
+## Made, she is met by the Mayor at once: the screen has only just gone.
+func test_the_mayor_comes_as_the_screen_goes() -> void:
+	for row: Array in [["mayor_intro:run", 0], ["want_it:_begin", 1]]:
+		r.lines.said.clear()
+		Rule.told.clear()
+		await _look(0.3)
+		rule._was["menu"] = "CreationScreen"
+		_play({"time": 0.3})
+		c.by = row[0]
+		await _look(0.1)
+		assert_eq(r.lines.said.filter(func(t: String) -> bool: return t.contains("begins over")).size(), row[1], row[0])
+		await _look(1.5)

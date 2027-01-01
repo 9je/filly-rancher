@@ -61,11 +61,19 @@ static func card(names: Array) -> String:
 func tick(phase: int) -> void:
 	# (It comes to her wherever she is, so scene_free() is not enough: that also says yes, with no wait, to whatever she walked up to, and
 	# this began on the heels of that one.)
-	if _busy or phase > 1 or _story() == null or not bool(ranch.call("by_itself")) or Cinematic.is_playing():
+	if _busy or phase > 1 or _story() == null or not bool(ranch.call("by_itself")) or Cinematic.is_playing() or not _by_the_road():
 		return
 	var q: Array = _story().call("get_var", VAR, [])
 	if not q.is_empty() and StageActor.may_stand(StringName(str(q[0]))):
 		_show(q.duplicate())
+
+
+## THEY GO PAST YOU, so you are there: your own door is, and Sunny Acres'. From wherever you ran it was a cut across the valley (the soak,
+## 2027-01-01). Not by the road this morning: they come on another.
+const BY := 18.0
+func _by_the_road() -> bool:
+	var you := Vector2(player.global_position.x, player.global_position.z)
+	return Geometry2D.get_closest_point_to_segment(you, TagScript.WAY[0] + Vector2(0, -3.0), TagScript.WAY[1]).distance_to(you) < BY
 
 
 func _g(p: Vector2, up := 0.0) -> Vector3:
