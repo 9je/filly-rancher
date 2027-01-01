@@ -384,6 +384,7 @@ func test_stand_by_a_pony_and_e_begins_hers_whatever_else_is_on() -> void:
 	enc.hail(enc.hailed())
 	assert_false(enc.active(other), "the other's is over")
 	assert_true(her.has_meta(&"first_turn"), "and hers begins")
+	assert_eq(enc.offer("E"), "", "she has heard you: nothing to press while she goes to where it begins (19 s of it, 2027-01-01)")
 
 
 ## Day 1, 2026-12-27: "E Aloe" with a full line, and the press began nothing.

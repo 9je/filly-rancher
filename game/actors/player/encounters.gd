@@ -1228,6 +1228,10 @@ func hailed() -> Node3D:
 		return null
 	if not _by_staged and not handles(p) or not _by_staged and under_way(p):
 		return null
+	# (She has heard you, and is on her way to where it begins. The button stood there for 19 s, and every further press turned her
+	# round to you again: Lyra, in the first minutes of a new game, 2027-01-01.)
+	if _has_heard(p):
+		return null
 	# (Won this very moment: "E Lotus" over a pony already yours, and nothing came of it. Day 10, 2026-12-29.)
 	if _is_yours(p):
 		return null
@@ -1244,6 +1248,16 @@ func _on_show() -> bool:
 			if lens != null and is_instance_valid(lens) and (lens as Camera3D).current:
 				return true
 	return false
+
+
+## Asked, and hers not begun yet. Not for ever: should it never begin, you can ask again.
+const HEARD_FOR := 8.0
+const HEARD_AT := &"heard_at"
+
+
+func _has_heard(pony: Node3D) -> bool:
+	return pony.has_meta(FIRST_TURN) and pony.has_meta(HEARD_AT) \
+		and Engine.get_physics_frames() - int(pony.get_meta(HEARD_AT)) < HEARD_FOR * Engine.physics_ticks_per_second
 
 
 func hail(pony: Node3D) -> void:
@@ -1265,7 +1279,8 @@ func hail(pony: Node3D) -> void:
 			_release(other)
 	_rest_at = Vector3.INF
 	pony.set_meta(FIRST_TURN, true)
-	if pony.has_method("face_toward"):
+	pony.set_meta(HEARD_AT, Engine.get_physics_frames())
+	if pony.has_method("face_toward") and not (pony.has_method("is_dashing") and bool(pony.call("is_dashing"))):
 		pony.call("face_toward", (player as Node3D).global_position)
 
 

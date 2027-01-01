@@ -1,22 +1,22 @@
 extends RefCounted
-## WHERE CAN YOU GO WITH NO GROUND UNDER YOU? From `start` over everything a pony's body gets to, a step of 0.3 m at a time, walking
+## WHERE CAN YOU GO WITH NO GROUND UNDER YOU? From `start` over everything a pony's body gets to, a step of `CELL` m at a time, walking
 ## or at the top of a jump, and straight down from there. What comes back: every first spot over nothing. (The soak bots fell out of
 ## the factory 50 times in a night by a gap beside a wall, 2027-01-01.)
 
-const CELL := 0.3
 ## The player's own (player.tscn); a little thinner, so that no true gap is missed.
 const RADIUS := 0.40
 const HEIGHT := 1.3
 const UP: Array[float] = [0.12, 1.05]
 
 
-static func find(space: PhysicsDirectSpaceState3D, start: Vector3, mask: int, deep := 40.0, most := 60000) -> Dictionary:
+static func find(space: PhysicsDirectSpaceState3D, start: Vector3, mask: int, deep := 40.0, most := 60000, CELL := 0.3, not_her: Array[RID] = []) -> Dictionary:
 	var body := CapsuleShape3D.new()
 	body.radius = RADIUS
 	body.height = HEIGHT
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = body
 	q.collision_mask = mask
+	q.exclude = not_her
 	var mid := Vector3.UP * HEIGHT * 0.5
 	var seen := {}
 	var open: Array[Vector3] = [start]

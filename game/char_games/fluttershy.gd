@@ -1539,7 +1539,7 @@ func task() -> String:
 		return "Carry the bunny to her"
 	if _nearest().is_empty():
 		return "Give the bunny his treat" if _has_treat else "Fetch what the bunny wants"
-	return "Creep to bunny, stop if yellow"
+	return "Creep with C, stop if yellow"
 
 
 func bot(want_win: bool) -> Dictionary:

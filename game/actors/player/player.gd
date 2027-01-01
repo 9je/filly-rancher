@@ -1041,7 +1041,8 @@ func _draw_between_ticks(fraction: float) -> void:
 ## FELL THROUGH THE WORLD: the townsponies had this since 2026-12-18 (npc.gd) and she did not, and fell for as long as
 ## anypony watched. Twice a second where she stands is noted; falling, far under the last of those and with nothing at all
 ## below her, she is set down on the newest one that still has ground.
-const FALL_FAR := 45.0
+## (The clouds catch her themselves, 13 m down: world/cloud_feel.gd.)
+const FALL_FAR := 20.0
 const FALL_NOTES := 8
 var _stood: Array[Vector3] = []
 

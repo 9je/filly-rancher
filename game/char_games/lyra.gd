@@ -883,14 +883,14 @@ func task() -> String:
 		&"five":
 			return "Jump and slap the hand"
 		&"there":
-			return "Jump red strings, get the case"
+			return "SPACE over red, get the case"
 		&"back", &"end":
-			return "Carry it back over the strings" if turn_kind == &"secret" else "Watch her"
+			return "Bring her case over the strings" if turn_kind == &"secret" else "Watch her"
 	return _strings_task()
 
 
 func _strings_task() -> String:
-	return "Run through all five strings" if phrase == 0 and phase == &"play" else "Run glowing ones, jump gray ones"
+	return "Run through all five strings" if phrase == 0 and phase == &"play" else "Run glowing, SPACE over gray"
 
 
 func bot(want_win: bool) -> Dictionary:
