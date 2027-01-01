@@ -715,6 +715,7 @@ func play() -> int:
 
 
 const HomeTalkScript := preload("res://actors/pony/home_talk.gd")
+const StandsScript := preload("res://systems/stands_at.gd")
 
 
 ## Whoever stands nearest `at` in here, or null.
@@ -764,17 +765,11 @@ func _hop(body: Node, delay: float) -> void:
 	var vis := body.get_node_or_null("Visuals") as Node3D
 	if vis == null:
 		return
-	var base := vis.position.y
-	var tw := body.create_tween()
-	tw.tween_interval(delay)
-	for h in [0.45, 0.25]:
-		tw.tween_property(vis, "position:y", base + h, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(vis, "position:y", base, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		# (Heard as she lands: a pony with no line of her own answered your hello without a sound.)
-		tw.tween_callback(func() -> void:
-			var sound := get_node_or_null(^"/root/Sound")
-			if sound != null:
-				sound.call("play_at", &"hoof_grass", vis.global_position, 4.0 if h > 0.3 else 0.0))
+	# (Heard as she lands: a pony with no line of her own answered your hello without a sound.)
+	StandsScript.hop(vis, [0.45, 0.25] as Array[float], delay, func(high: float) -> void:
+		var sound := get_node_or_null(^"/root/Sound")
+		if sound != null:
+			sound.call("play_at", &"hoof_grass", vis.global_position, 4.0 if high > 0.3 else 0.0))
 
 
 func _tick_play(delta: float) -> void:

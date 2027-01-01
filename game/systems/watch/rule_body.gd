@@ -295,6 +295,19 @@ static func race_of(o: Bodies.One) -> StringName:
 	return StringName(DonorTable.load_table().find(StringName(d.model_path.get_file().get_basename())).get("race", ""))
 
 
+## What a body in the air was last stopped by: "floor" first if it thinks it stands.
+func _held_up_by(o: Bodies.One) -> String:
+	var b := o.body as CharacterBody3D
+	if b == null:
+		return ""
+	var out := "floor " if b.is_on_floor() else "air "
+	for i in b.get_slide_collision_count():
+		var c := b.get_slide_collision(i).get_collider() as Node
+		if c != null:
+			out += String(c.get_path()).right(48) + " "
+	return out
+
+
 ## Under the floor, or over it with nothing under her.
 func floor_faults(o: Bodies.One) -> Array:
 	var clip := o.clip()
@@ -328,7 +341,7 @@ func floor_faults(o: Bodies.One) -> Array:
 			return [["under the ground", {"m": snappedf(grass - low, 0.01)}, 0.5]]
 		return []
 	if gap > FLOATS and not _on_something(o, low):
-		return [["floats", {"m": snappedf(gap, 0.01), "over": on}, 1.0]]
+		return [["floats", {"m": snappedf(gap, 0.01), "over": on, "on": _held_up_by(o)}, 1.0]]
 	if gap < -SUNK and not clip in LOW and not clip in SAT:
 		return [["sunk", {"m": snappedf(-gap, 0.01), "in": on}, 0.5]]
 	return []
