@@ -539,7 +539,7 @@ func _pal_to(to: Vector2, delta: float) -> void:
 	var fast := clampf(d.length() * 2.6, 0.0, 6.5)
 	if d.length() > 0.15:
 		_pal_p += d.normalized() * minf(d.length(), fast * delta)
-	stand(pal, _pal_p.x, _pal_p.y, 0, Vector2(1, 0.12), Steps.of(pal).pick(fast, delta, [[1.2, &"trot"]]))
+	stand(pal, _pal_p.x, _pal_p.y, 0, Vector2(1, 0.12), &"trot" if fast > 1.2 else &"idle")
 
 
 func _pal_after(delta: float, behind: float) -> void:
