@@ -776,12 +776,18 @@ func _behind() -> void:
 	var turn := Basis(Vector3.UP, atan2(-d.z, d.x)) * Basis(Vector3.BACK, atan2(d.y, Vector2(d.x, d.z).length()))
 	var y := h(BRIDGE_X, 171.0)
 	var r := _put(&"ef_rafter", 0.0, 171.0, 0.0, 1.0, false)
+	var flat: Array[Node3D] = [r]
 	r.transform = Transform3D(turn, (RAFTER[0] + RAFTER[1]) * 0.5 + Vector3(0, y, 0))
 	for s: float in [-1.0, 1.0]:
 		var b := _put(&"ef_banner_sun" if s < 0.0 else &"ef_banner_moon", 0.0, 171.0, 0.0, 1.0, false)
 		b.transform = Transform3D(Basis(Vector3.UP, PI + atan2(-d.z, d.x)) * Basis(Vector3.BACK, 0.03 * s), r.transform * Vector3(s * 1.75, -0.36, 0))
+		flat.append(b)
 		for i in 2:
-			_put(&"ef_flags", BRIDGE_X + s * 2.0, 178.5 + i * 4.0, PI * 0.5 * i, 1.0, false, 0.05)
+			flat.append(_put(&"ef_flags", BRIDGE_X + s * 2.0, 178.5 + i * 4.0, PI * 0.5 * i, 1.0, false, 0.05))
+	# (Ten meters up, or flat on the ground: a shade of theirs is a draw in every shadow map and nothing to see.)
+	for n in flat:
+		for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _castle_floor() -> void:

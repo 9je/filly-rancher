@@ -64,6 +64,7 @@ func lay() -> void:
 		var m := stand.find_child("Mark%d*" % i, true, false) as Node3D
 		marks.append(m)
 		GameProps.tint(m, STONE)
+		_no_shade(m)
 	shine = OmniLight3D.new()
 	shine.light_color = Color(0.62, 0.76, 1.0)
 	shine.omni_range = 9.0
@@ -80,8 +81,15 @@ func lay() -> void:
 		hen.scale = Vector3.ONE * 1.7
 		_home = Vector3(0.05, 4.68, 0.1)
 		hen.position = _home
-		small(hen, 60.0)
+		small(hen, 24.0)
+		_no_shade(hen)
 	_sounds.ask(HEARD)
+
+
+## (A draw for every part in every shadow map, for a shade nopony can make out.)
+static func _no_shade(n: Node3D) -> void:
+	for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false) + ([n] if n is GeometryInstance3D else []):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _gone(i: int) -> bool:
