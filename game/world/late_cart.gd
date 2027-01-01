@@ -22,6 +22,7 @@ const ROAD: Array[Vector2] = [Vector2(-77, -2), Vector2(-75, -7), Vector2(-73, -
 	Vector2(-58.3, -60.8), Vector2(-55, -63.4), Vector2(-50, -64.2), Vector2(-44, -64), Vector2(-39.5, -63.9),
 	Vector2(-34.8, -65.6), Vector2(-31.8, -70), Vector2(-31, -76), Vector2(-31.5, -84)]
 const FIRST_DAY := 1
+const ThinOut := preload("res://systems/thin_out.gd")
 const WAKES_EVERY := 3
 const SPEED := 1.7
 const BOLT_SPEED := 8.5
@@ -392,8 +393,7 @@ func _fade(k: float) -> void:
 	_beam.albedo_mix = k
 	_beam.emission_energy = _beam_glow * k
 	for n: Node in [_cart, _lantern, _puller]:
-		for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
-			g.transparency = 1.0 - k
+		ThinOut.to(n.find_children("*", "GeometryInstance3D", true, false), k)
 		for l: OmniLight3D in n.find_children("*", "OmniLight3D", true, false):
 			if l != _lamp:
 				l.light_energy = 0.7 * k

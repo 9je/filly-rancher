@@ -265,6 +265,19 @@ func _new_looks() -> Array[String]:
 	return out
 
 
+## On the edge of where it fades out with distance: see-through for those metres, and drawn by the see-through pipeline (2027-01-01).
+static func _half_gone(g: GeometryInstance3D) -> bool:
+	if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF or not g.is_inside_tree() or g.get_viewport().get_camera_3d() == null:
+		return false
+	var d := g.get_viewport().get_camera_3d().global_position.distance_to(g.global_transform * g.get_aabb().get_center())
+	return g.visibility_range_end > 0.0 and absf(d - g.visibility_range_end) < g.visibility_range_end_margin + 1.0 \
+			or g.visibility_range_begin > 0.0 and absf(d - g.visibility_range_begin) < g.visibility_range_begin_margin + 1.0
+
+
+static func _strip(mesh: Mesh, surface: int) -> bool:
+	return mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES or mesh is ImmediateMesh
+
+
 static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 	var out: Array[String] = []
 	if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
@@ -281,6 +294,7 @@ static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 			m = (g as MeshInstance3D).get_active_material(i)
 		elif m == null:
 			m = mesh.surface_get_material(i)
+		var over_it := false
 		while m != null:
 			var sh := "?"
 			if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
@@ -291,9 +305,16 @@ static func _looks_of(g: GeometryInstance3D) -> Array[String]:
 			var look := "%s f%d%s%s%s" % [sh, (int((mesh as ArrayMesh).surface_get_format(i)) & 0xfffffff if mesh is ArrayMesh else -1), " mm" if g is MultiMeshInstance3D else "",
 				" sh" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", " skin" if g is MeshInstance3D and (g as MeshInstance3D).skin != null else ""]
 			# (Turned inside out, or fading: pipelines of their own that Godot does not make ahead.)
-			look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" fades" if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED else "")
+			look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" HALF GONE" if _half_gone(g) else "")
+			# (Strips and lines too, and the skin laid over the whole: neither was in this list, and both have pipelines of their own.)
+			if _strip(mesh, i):
+				look += " strip"
 			out.append(look)
+			if m == g.material_overlay:
+				over_it = true
 			m = m.next_pass
+			if m == null and not over_it:
+				m = g.material_overlay
 	return out
 
 
