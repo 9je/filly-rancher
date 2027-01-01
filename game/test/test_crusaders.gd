@@ -327,3 +327,18 @@ func test_a_low_stage_is_no_bare_ground() -> void:
 	b.global_position = Vector3(at.x - 0.5, 0.2, at.y + 3.0)
 	await wait_physics_frames(3)
 	assert_eq(s._at(&"pigs"), [])
+
+
+## Scootaloo waited for the mind readers with her legs in their own wagon (the soak bots, 2026-12-31). One of them may sit ON it.
+func test_nopony_waits_in_the_wagon() -> void:
+	var day := 1
+	for id: String in Jobs.ORDER:
+		day += 1
+		if s != null:
+			s.queue_free()
+			_stand()
+		await _come(day, id)
+		for a: Node3D in s.live():
+			var q: Vector3 = (s.get("_wagon") as Node3D).global_position - a.global_position
+			if a.global_position.y < 0.2:
+				assert_gt(Vector2(q.x, q.z).length(), 1.05, "%s, %s" % [id, a.get("id")])

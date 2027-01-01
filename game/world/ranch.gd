@@ -13747,7 +13747,8 @@ func _tour_tick() -> void:
 	if not TourScript.active(story.flags.keys()) or _intro_on or player == null:
 		_tour_lead(null)
 		return
-	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open():
+	# (Nor in the middle of a pony's game, as you run through the market after her: the soak bots, 2026-12-31. It waits.)
+	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open() or at_a_game():
 		return
 	var t: Npc = people.npc(&"tumble")
 	if TourScript.over_by_itself(story.flags.keys(), story.deliveries, _world.cycle_index()):
@@ -13929,7 +13930,7 @@ func _tour_beat(place: Vector3, line: String) -> void:
 	var shots: Array = [{"from": "here", "to": eye, "look": look, "time": 0.9}] if sweep else []
 	await Cinematic.shared(get_tree()).play(shots + [
 		{"from": eye, "to": eye2, "look": look, "time": hold, "with_you": eye.distance_to(p) < 8.0,
-			"caption": line, "speaker": &"tumble",
+			"caption": line, "speaker": &"tumble", "told_over": true,
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})
 	for n in aside:

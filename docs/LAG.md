@@ -37,6 +37,14 @@ What did it, in one line each:
 - **Cold pipelines (needs a screen: through the GPU queue).** `tools/hitch_run.sh cold <tag> <probe> --people --looks`. The
   last line must say `Stood still for a pipeline: 0`. If not, `CAME` under the slow frame lists what was in the lens for the
   first time. Three runs that found it: `passing_film`; `place_hitch --place=gorge`; `valley_probe` with the leaves race.
+- **See-through is another look.** `GeometryInstance3D.transparency` above 0 (and a distance fade) makes the card write a new
+  pipeline for every shape it is set on, 0.5 to 1 s each on a fresh install, in the middle of play. Thin things out in dots
+  instead: `ThinOut.to(meshes, k)` (systems/thin_out.gd); test_thin_out.gd lets nobody else use `.transparency`. Warming the
+  see-through looks on the loading screen only moved the wait there (24 to 30 s of loading): tried and taken out, 2027-01-01.
+- **What breaks leaves dust.** A mesh that is first drawn in play (a puff's lump, a swarm) has its own shape of vertex: it
+  belongs on the loading tour (`shader_warmup.gd`) or in `data/std_looks.json` with the right `corners` (the swarm: 31).
+  Cold on 2027-01-01, `Stood still for a pipeline: 0`: Applejack, Rarity, Derpy, Soarin, the duel, the swarm, the
+  hurricane, a pen visit, passing ponies.
 - **Ordinary frames, worst frames, nodes.** `scenes/test/lag_map.gd` (its head has the command). `--only=` one of `pens`,
   `town`, `meadow`, `gallop`, `save`, `menus`; and `unseen`, `offer`, `depot`, `gala` switch the mended thing on and off.
 - **Which function.** `tools/frame_profile.py` around any of them.
@@ -67,7 +75,7 @@ Not the game, though it looks like it:
 - A game's first tick: 59 to 66 ms where Minuette's begins (GPU), 20 to 23 of it her body loading.
 - The casino's race floor 31 ms, the Jackpot sign 43, a gray pony's coat 30, a jump 46: once each, with the profiler on.
 - The first tick of the pump 13 ms, the recital 8 to 11, the mail round 7. Only when all stories open on one day.
-- Not measured: the swarm, the hurricane, the duel of magic, the slumber party.
+- Not measured yet: the slumber party and the other big story days; all are in the queue for the night of 2027-01-01.
 - `VALLEY_BAKE_STALE ... rnl.res (slower start)`: the valley's bake is older than the valley. **Make it anew before a
   release** with `scenes/test/bake_valley.gd`.
 - The graphics card is not the trouble here: 2 to 3 ms a picture on the dev PC. A weak card has not been tried.

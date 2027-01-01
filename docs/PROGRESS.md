@@ -20,13 +20,21 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | barrels, the kick (encounters/smash_pose.gd: play_once(&"buck"/"kick"/"dig")), eight rude replies: MERGED 14:40, worktree gone | -- | -- |
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
-| RUNNING since 12:55 on 01-01: Tumble again (shaking, floating, in you, in the lens) | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
-| RUNNING since 12:55 on 01-01: scenes (the row above, no longer paused), plus led_out, want_it, mayor_intro over name entry, scenes without an end | life, wt30-life | as above, those scenes |
-| RUNNING since 12:55 on 01-01: areas | areas, wt31-areas | crystal_caves*, everfree*, tide_beach* (the beach is no longer the lead's) |
+| RUNNING: Tumble again. Reviewed 15:00 on 01-01: shakes cured, FIX FIRST (runs backward when called away from the lens; bodies swing after a talk); with the helper, then the same reviewer | tumble, wt31-tumble | npc.gd, tumble*.gd, tumble_helper.gd, rule_tumble.gd, rule_body.gd |
+| scenes again (led_out, want_it, mayor_intro over name entry, scenes without an end): REVIEWED, MERGED 14:48 on 01-01 (327af5ac); worktree removed | gone | none |
+| areas (the stand of the Elements, the eyes and the bouquet, Steven Magnet on vacation, the last little room): MERGED 15:10 on 01-01 (e46d7580), cold runs without a freeze; worktree removed | gone | none |
 
 **Presets on the owner's PC, 1080p:** graphics work per frame High 1.9 ms, Medium 1.16, Low 0.82, Lowest 0.73. Video memory hardly falls (2330, 2166, 2099, 2089 MB): pictures 1408 to 1218 MB, meshes 640. A card with 4 GB or more has room. One with 2 GB is full on every preset: KNOWN LIMIT, left (it would take every picture in two sizes).
 
 **Paused for the three-helper rule:** dragon's clips cut short (games).
+**From last night's soak, mended on 01-01 (each has a test that failed before; tonight's soak has to come back without them):**
+- "octavia / trixie / pinkiepie floats" in a pen, 1 to 6 m up, for good: every E at the pen starts a little hop, and a hop begun in the middle of another took that height for the ground. `systems/stands_at.gd` keeps the ground; hops and the things in `pen_habits.gd` go through it. v0.1.12 has the fault.
+- "scootaloo: sunk": the Crusaders' wagon stood where she waits for the mind readers (`crusade_jobs.gd`).
+- "ranch:_tour_beat begins while a pony's game is on": the tour waits (`_tour_tick`). Test on the source only.
+- No faults: Tumble on the tour and Trixie in her cabinet are heard and not seen on purpose (`told_over` in the shot).
+- Left as it is: "no room for her game near her" (235 in 25 h, 98 of them right at the start): she has no game there and is moved at the next part of the day (`spawner.gd` `_cramped`).
+- Still to look at: "every pony spawned" failed at 6 boots.
+
 **Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
 
 **What a release build dies of and a debug one only says:** `gone as T`, `gone is T` (hangs), a typed list's append/has/find/erase with a freed thing, `for n: Node in [gone]`. is_instance_valid comes FIRST. tools/freed_check.py (in parse_sweep) looks for it.

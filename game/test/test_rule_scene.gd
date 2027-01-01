@@ -136,6 +136,13 @@ func test_she_speaks_and_is_not_there() -> void:
 	assert_string_contains(r.lines.said[0], "pinkiepie speaks")
 
 
+func test_she_is_heard_and_not_seen_on_purpose() -> void:
+	await _look(0.2)
+	_play({"caption": "Hi!", "speaker": &"pinkiepie", "told_over": true}, 1.6)
+	await _look(1.6)
+	assert_eq(r.lines.said, [] as Array[String])
+
+
 func test_somepony_without_a_body() -> void:
 	var a := _her()
 	await _look(0.2)

@@ -85,3 +85,10 @@ func test_the_tour_is_over_on_day_three_for_whoever_kept_her() -> void:
 	assert_false(TourScript.over_by_itself(f, 0, 1))
 	assert_true(TourScript.over_by_itself(f, 0, 2))
 	assert_false(TourScript.over_by_itself(f, 1, 2), "sent: Tumble says so herself")
+
+
+## Running after a pony through the market in the middle of her game set off Tumble's look at it (the soak bots, 2026-12-31).
+func test_a_stop_waits_for_the_game_you_are_in() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var tick := src.substr(src.find("func _tour_tick"), src.find("func _tour_beat") - src.find("func _tour_tick"))
+	assert_true(tick.find("at_a_game()") > 0 and tick.find("at_a_game()") < tick.find("_tour_beat("))
