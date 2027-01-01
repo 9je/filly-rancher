@@ -1355,8 +1355,8 @@ func _build_side(side_name: String, outward: Vector3, along: Vector3, is_gate: b
 		_slab("%sHeader" % side_name,
 			_side_size(along, GATE_WIDTH, 0.22, 0.16),
 			Vector3(header_at.x, GATE_CLEARANCE + 0.11, header_at.z), post_mat, false)
-		# The leaf. Two bars and a diagonal would be prettier; two bars is what reads at
-		# this scale and it is one shape instead of five.
+		# The leaf: two bars, an upright at each end and a brace across. (Swung open, two bare bars ended in the air
+		# right beside you: 2027-01-01.)
 		#
 		# HUNG ON A HINGE at the low jamb so it can swing open for the player. The bars are
 		# children of the hinge rather than of the pen -- that is the only reason a rotation
@@ -1366,19 +1366,38 @@ func _build_side(side_name: String, outward: Vector3, along: Vector3, is_gate: b
 		var hinge_at := line + along * -half_gate
 		_gate_hinge.position = Vector3(hinge_at.x, 0.0, hinge_at.z)
 		add_child(_gate_hinge)
-		for bar_h in [0.45, 1.25]:
-			var bar_mesh := BoxMesh.new()
-			bar_mesh.size = _side_size(along, GATE_WIDTH - 0.10, 0.16, 0.08)
-			bar_mesh.material = gate_mat
-			var bar := MeshInstance3D.new()
-			bar.name = "%sGateBar%d" % [side_name, roundi(bar_h * 100.0)]
-			bar.mesh = bar_mesh
-			bar.position = along * half_gate + Vector3.UP * bar_h
-			_gate_hinge.add_child(bar)
+		var leaf := MeshInstance3D.new()
+		leaf.name = "%sGateLeaf" % side_name
+		leaf.mesh = leaf_mesh(GATE_WIDTH - 0.10, [0.45, 1.25], gate_mat)
+		leaf.transform = Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), along * 0.05)
+		_gate_hinge.add_child(leaf)
 		_gate_sensor = _build_gate_sensor(side_name, line)
 
 	# --- the barrier ------------------------------------------------------------------------
 	_add_barrier(side_name, outward, along, is_gate)
+
+
+## A farm gate from x = 0 to `leaf`, bars at `heights`, in one mesh: the bars, an upright at each end, and a brace from the
+## hinge's foot up to the far end (thinner than the bars, or their faces flicker). world/region_fence.gd hangs it too.
+static func leaf_mesh(leaf: float, heights: Array, mat: Material) -> ArrayMesh:
+	var low := float(heights[0])
+	var high := float(heights[-1])
+	var mid := Vector3(leaf * 0.5, (low + high) * 0.5, 0)
+	var parts: Array = []
+	for h: float in heights:
+		parts.append([Vector3(leaf, 0.16, 0.08), Transform3D(Basis(), Vector3(leaf * 0.5, h, 0))])
+	for x: float in [0.07, leaf - 0.07]:
+		parts.append([Vector3(0.14, high - low + 0.34, 0.11), Transform3D(Basis(), Vector3(x, mid.y, 0))])
+	var brace := Vector2(leaf - 0.28, high - low)
+	parts.append([Vector3(brace.length(), 0.12, 0.05), Transform3D(Basis(Vector3.BACK, brace.angle()), mid)])
+	var st := SurfaceTool.new()
+	for part: Array in parts:
+		var box := BoxMesh.new()
+		box.size = part[0]
+		st.append_from(box, 0, part[1])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	return mesh
 
 
 ## THE COLLIDER, and the one place this file's geometry is deliberately not what you see.

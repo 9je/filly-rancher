@@ -291,14 +291,9 @@ func _gate_segment(p0: Vector3, p1: Vector3, mat: StandardMaterial3D,
 	_hinge.rotation.y = yaw + deg_to_rad(-_angle)
 
 	var leaf_mat := PenScript._material_static(PenScript.GATE_COLOR)
-	for h: float in PenScript.RAIL_HEIGHTS:
-		var box := BoxMesh.new()
-		box.size = Vector3(leaf, PenScript.RAIL_THICKNESS, PenScript.RAIL_DEPTH)
-		box.material = leaf_mat
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = box
-		mesh.position = Vector3(leaf * 0.5, h, 0.0)
-		_hinge.add_child(mesh)
+	var hung := MeshInstance3D.new()
+	hung.mesh = PenScript.leaf_mesh(leaf, PenScript.RAIL_HEIGHTS, leaf_mat)
+	_hinge.add_child(hung)
 
 	# ONE SOLID SLAB rather than three bars: the bars are what you look at, but a pony
 	# nosing at a shut gate should meet a gate and not the gap between its rails.
