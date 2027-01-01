@@ -189,3 +189,31 @@ func test_the_lens_going_by_does_not_spin_her() -> void:
 		wide = maxf(wide, rad_to_deg(float(w.yaw[3])))
 	gut.p("the lens: %d times, widest %.1f degrees" % [most, wide])
 	assert_lt(most, 4)
+
+
+## You push at a wall: as fast as ever by your legs, and not a step on.
+class Pusher:
+	extends CharacterBody3D
+
+
+func test_in_her_place_beside_you_she_is_still() -> void:
+	_box(Vector3(120, 1, 160), Vector3(0, -0.5, 0), LayersScript.TERRAIN)
+	var you := Pusher.new()
+	add_child_autofree(you)
+	you.velocity = Vector3(0, 0, -5.2)
+	var n: CharacterBody3D = NpcScript.new()
+	n.position = Vector3(1.0, 0.02, 9.0)
+	add_child_autofree(n)
+	n.watch = you
+	n.set_mode_follow(you)
+	var rule: RefCounted = RuleBody.new()
+	var w := {}
+	var most := 0
+	for i in 600:
+		you.velocity = Vector3(0, 0, -5.2).rotated(Vector3.UP, 0.1 * sin(i * 0.15))
+		await get_tree().physics_frame
+		rule.set("_t", float(rule.get("_t")) + 1.0 / 60.0)
+		if i > 240:
+			most = maxi(most, int(rule.call("_to_and_fro", w, "yaw", float(n.get("_yaw")), 0.006, true)))
+	gut.p("in her place: %d times" % most)
+	assert_lt(most, 4)

@@ -960,7 +960,15 @@ func _follow_step(delta: float) -> Vector3:
 		var land := _follow.leap_to(me, at, func(p: Vector3) -> bool: return _clear_at(p + Vector3(0, 0.1, 0)))
 		if land != Vector3.INF:
 			_start_leap(land)
-	return to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
+	# (You push at a wall: she is in her place beside you, and stays in it till it is a step away. On its very point she went on and
+	# off every frame, toward it and round to you.)
+	_in_place = gap < FollowScript.START and to.length() < (IN_PLACE_OUT if _in_place else IN_PLACE)
+	return to.normalized() * speed if to.length() > 0.05 and not _in_place else Vector3.ZERO
+
+
+const IN_PLACE := 0.15
+const IN_PLACE_OUT := 0.5
+var _in_place := false
 
 
 ## YOUR WAY WITHOUT THE WIGGLE: her place is beside where you are heading, two meters out, so every turn of yours threw it about and her

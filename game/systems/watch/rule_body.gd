@@ -500,14 +500,12 @@ func _to_and_fro(w: Dictionary, k: String, v: float, least: float, angle: bool) 
 	var times: Array = s[2]
 	if absf(by) > least and absf(by) < 1.0:
 		if s[1] != 0.0 and signf(by) != s[1]:
-			times.append(_t)
+			times.append([_t, absf(by)])
 		s[1] = signf(by)
-		# (The widest of them, for whoever reads it: seen or not?)
-		s[3] = maxf(s[3], absf(by))
-	while not times.is_empty() and _t - float(times[0]) > SHAKE_IN:
+	while not times.is_empty() and _t - float(times[0][0]) > SHAKE_IN:
 		times.pop_front()
-	if times.is_empty():
-		s[3] = 0.0
+	# (The widest step back of those counted, for whoever reads it: seen or not?)
+	s[3] = times.reduce(func(most: float, one: Array) -> float: return maxf(most, one[1]), 0.0)
 	return times.size()
 
 
