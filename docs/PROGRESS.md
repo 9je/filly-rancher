@@ -21,7 +21,9 @@ Films are cut: those not needed lie in scratchpad/gpu_queue/held, the lag runs i
 | dragon, Cloudsdale, Appleloosa: MERGED af8d9aa6; its next part has the pause checks of the Appleloosa and Cloudsdale games (41793a2a). That merge conflicts in salt_bar.gd and twitchy_tail.gd: keep the pause checks of BOTH sides | games, wt30-dragon | world/dragon*, magic_duel, cloudsdale*, cloud_*, appleloosa*, apple_*, salt_bar, swarm, dash_kite, twitchy_tail |
 
 **Paused for the three-helper rule:** scenes (life, life-run), dragon's clips cut short (games). They go on once Tumble is merged.
-**Pushed:** 23:39, a86f1e91, with the followers' third part in. Full tests tw65: all 483 files pass in ONE run on exactly that code.
+**Pushed:** 05:15 on 01-01, 7fab1596: two crashes of release builds (the slumber party's thrown pillow, seen twice by the soak bots; a pony's mouth put away before a scene, seen in a test, also in v0.1.12) and some 50 places of the same kind. tw66: all 483 files pass in one run on that code. Since then only the watch's rules and the soak bot (own tests pass).
+
+**What a release build dies of and a debug one only says:** `gone as T`, `gone is T` (hangs), a typed list's append/has/find/erase with a freed thing, `for n: Node in [gone]`. is_instance_valid comes FIRST. tools/freed_check.py (in parse_sweep) looks for it.
 **Tonight:** `setsid nohup bash scratchpad/night.sh 8` once Tumble is merged and the full tests are through, by about 21:00 at the latest without it: builds the pack, three bots for 8 hours, then puts the 29 lag runs in the queue one at a time. Log scratchpad/night.log, report scratchpad/soak/night_report.txt.
 **No size cap any more** (owner, 11:30): efficient, and no lingering files. A worktree goes once its branch is merged and its films are taken.
 
