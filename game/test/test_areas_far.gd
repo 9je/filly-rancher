@@ -26,3 +26,38 @@ func test_five_stones_and_each_has_a_pony_and_a_color() -> void:
 func test_the_rafter_and_what_hangs_on_it_are_over_her_head() -> void:
 	# (Banners 5.2 m long, a pony two; the wall before them 5.3 at most, so half of each is seen over it.)
 	assert_gt(minf(Deep.RAFTER[0].y, Deep.RAFTER[1].y) - 0.4 - 5.2, 3.0)
+
+
+const Caves := preload("res://world/crystal_caves.gd")
+const Light := preload("res://world/cave_light.gd")
+const Eyes := preload("res://world/caves_eyes.gd")
+const Beach := preload("res://world/tide_beach.gd")
+const Steven := preload("res://world/beach_steven.gd")
+const Tide := preload("res://world/beach_tide.gd")
+
+
+func test_the_hole_is_by_the_wall_and_out_of_the_gems_reach() -> void:
+	var w := Caves.way_at(Eyes.AT.x, Eyes.AT.y)
+	assert_between(w.x, -4.2, 1.0, "by the wall")
+	for g in Light.GEMS:
+		assert_gt(g.distance_to(Eyes.AT), Eyes.NEAR, "a gem is leaned on, not past")
+	for s in Light.SLEEPERS:
+		assert_gt(Vector2(s.x, s.y).distance_to(Eyes.AT), 5.0, "room by the one that sleeps")
+
+
+## He lies where the water begins: in it, clear of the humps, the wreck and the whale, at every height of the sea.
+func test_steven_goes_out_with_the_sea_and_is_in_nothings_way() -> void:
+	var t := 0.0
+	while t < 88.0:
+		var level := Tide.at_time(t)
+		var z := Steven.edge(Beach.SLOPE, level) + Steven.OFF
+		assert_between(z, 45.0, 185.0)
+		for k in Beach.KNOLLS:
+			assert_gt(Vector2(k.x, k.y).distance_to(Vector2(Steven.X, z)), k.z + 1.5, "a hump at %.0f" % z)
+		t += 2.0
+
+
+func test_what_they_say_is_short() -> void:
+	for l: String in Eyes.LINES + Eyes.AFTER:
+		assert_lt(l.length(), 28, l)
+		assert_false(l.contains("—"), l)

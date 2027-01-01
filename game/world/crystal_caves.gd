@@ -558,7 +558,7 @@ func _air(z: float) -> Dictionary:
 
 ## Read off the disk ahead, on their own threads: the first of each, asked for as it was stood up, held a
 ## frame for half a second and more on a cold disk.
-const MODELS := "big cart crate gate geode geode_half heart hollow mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
+const MODELS := "big bouquet cart crate den eyes gate geode geode_half heart hollow mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
 const SOUNDS := "beam bite_1 bite_2 bite_3 cart clack clack_in fall gate glass grow_1 grow_2 grow_3 grow_4 heart lean patter shatter stone tick wake_1 wake_2 wake_3 wake_4 wake_5"
 var _asked: Array[String] = []
 var _held: Array[Resource] = []
@@ -785,6 +785,9 @@ func _walls(k: int) -> void:
 			continue
 		# Nor behind the pane by the rails: a slab stood in front of her in it, and it showed nopony.
 		if x < GLASS[0].x and absf(z - 19.0) < 1.5 + 2.4 * s:
+			continue
+		# Nor in the hole with somepony in it (world/caves_eyes.gd).
+		if Vector2(x, z).distance_to(Vector2(-7.6, 41.6)) < 1.8 + 1.75 * s:
 			continue
 		var y := base(z)
 		if gap(x, z) > 0.4:

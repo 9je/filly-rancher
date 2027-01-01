@@ -25,8 +25,12 @@ func _run() -> void:
 	for f: String in ["caves_met", "beach_open", "stray_met", "stray_told", "stray_down"]:
 		story.call("set_flag", f)
 	if a.has("done"):
-		for f: String in ["caves_found", "wood_met", "wood_found", "beach_met", "beach_done", "beach_laid"]:
+		for f: String in ["caves_found", "wood_met", "wood_found", "beach_met", "beach_done", "beach_laid", "beach_hers"]:
 			story.call("set_flag", f)
+	if a.has("done"):
+		story.call("set_var", "beach_step", 7)
+		story.call("set_var", "beach_day", 6)
+		story.call("set_var", "valley_steven", int(a.get("tail", "2")))
 	story.call("set_var", "caves_step", int(a.get("step", "12" if a.has("done") else "0")))
 	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 * 8.0 + 330.0)
 	var player := ranch.get("player") as CharacterBody3D
@@ -55,7 +59,7 @@ func _run() -> void:
 			await process_frame
 			if Cinematic.is_playing():
 				Cinematic.shared(self).skip()
-		if p.size() > 4:
+		if p.size() > 4 and p[4] != "":
 			rig.set("_look_pitch", p[4].to_float())
 			for i in 20:
 				await process_frame
@@ -63,6 +67,20 @@ func _run() -> void:
 		root.get_texture().get_image().save_jpg(out.path_join(p[1] + ".jpg"), 0.92)
 		print("STILL %s %s draws=%d prims=%d at=%s" % [p[0], p[1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), player.global_position])
+		# And what E does there: so many times, a picture every 0.6 s.
+		if p.size() > 5:
+			var ev: Object = load("res://test_input/real_input.gd")
+			ranch.set("_interactive", true)
+			var k := 0
+			for n in p[5].to_int():
+				ev.press(&"interact")
+				await create_timer(0.1).timeout
+				ev.release(&"interact")
+				for q in 8:
+					await create_timer(0.6).timeout
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_jpg(out.path_join("%s_e%02d.jpg" % [p[1], k]), 0.9)
+					k += 1
 	print("AREA_STILLS_DONE")
 	quit()
 

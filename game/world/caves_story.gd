@@ -23,6 +23,7 @@ const CopyScript := preload("res://world/caves_copy.gd")
 const AgainScript := preload("res://world/caves_again.gd")
 const RunScript := preload("res://world/caves_run.gd")
 const RollScript := preload("res://world/caves_roll.gd")
+const EyesScript := preload("res://world/caves_eyes.gd")
 
 const MET := "caves_met"
 const FOUND := "caves_found"
@@ -78,6 +79,8 @@ var again: Node3D
 var run: Node3D
 ## The round one behind the heart, on any later day (world/caves_roll.gd).
 var roll: Node3D
+## Who is still down here (world/caves_eyes.gd).
+var eyes: Node3D
 ## Ponies you sent, as she does them, by which of her faces (0, 2, 3).
 var _known := {}
 
@@ -106,6 +109,9 @@ func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	roll = RollScript.new()
 	add_child(roll)
 	roll.call("setup", self)
+	eyes = EyesScript.new()
+	add_child(eyes)
+	eyes.call("setup", self)
 
 
 # --- the story ------------------------------------------------------------------------------
@@ -565,7 +571,7 @@ func _after(secs: float, f: Callable) -> void:
 # --- laid out with the caves -----------------------------------------------------------------------------
 
 func pieces() -> Array[Callable]:
-	return [_lay_me, _lay_her, _lay_known.bind(0), _lay_known.bind(2), _lay_known.bind(3), _lay_marble_in, _lay_nook, _lay_rides, func() -> void:
+	return [_lay_me, _lay_her, _lay_known.bind(0), _lay_known.bind(2), _lay_known.bind(3), _lay_marble_in, _lay_nook, _lay_rides, func() -> void: eyes.call("lay"), func() -> void:
 		_laid = true
 		if int(light.call("step")) >= _light_const("PANES_FROM"):
 			tune = &"night"
@@ -1180,7 +1186,8 @@ func offer(from: Vector3) -> String:
 		var down: String = run.call("offer", l)
 		if down != "":
 			return down
-	return light.call("offer", from)
+	var lean: String = light.call("offer", from)
+	return lean if lean != "" else String(eyes.call("offer", from))
 
 
 func use() -> bool:
@@ -1197,6 +1204,8 @@ func use() -> bool:
 			run.call("go")
 		"give it a push":
 			roll.call("go")
+		"throw the bouquet":
+			return bool(eyes.call("use"))
 		_:
 			return bool(light.call("use"))
 	return true
