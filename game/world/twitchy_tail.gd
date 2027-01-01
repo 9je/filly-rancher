@@ -8,6 +8,7 @@ extends Node3D
 ## She leaves the mattress there. It stays there.
 ## vars tail_n (days done), tail_day; flags tail_done.
 
+const Steps := preload("res://systems/steps.gd")
 const HeldStill := preload("res://world/held_still.gd")
 const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
@@ -567,7 +568,7 @@ func _walk(delta: float) -> void:
 	var quick := go.length() / maxf(delta, 0.001)
 	if quick > 0.5:
 		her.rotation.y = lerp_angle(her.rotation.y, atan2(-go.x, -go.z), clampf(delta * 7.0, 0.0, 1.0))
-	her.clip(&"trot" if quick > 0.7 else &"idle", 0.2)
+	her.clip(Steps.of(her).pick(quick, delta, [[0.7, &"trot"]]), 0.2)
 	_beat -= delta
 	if _beat <= 0.0:
 		var far := _far(_g(UNDER))

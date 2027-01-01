@@ -10,6 +10,7 @@ extends Node3D
 ## Nothing can be lost. Whom it rolls over runs on top of it a while, and is thrown off ahead. If you do nothing at all,
 ## the ring comes to it.
 
+const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -950,7 +951,7 @@ func _you_run(delta: float) -> void:
 	if _v.length() > 0.8:
 		var d := _v.normalized()
 		_face = _face.slerp(d, 1.0 - exp(-14.0 * delta)) if _face.dot(d) > -0.98 else d
-	clip(&"struggle" if _tug > 0.2 else (&"jump" if _up > 0.05 else (&"gallop" if _v.length() > 4.0 else (&"trot" if _v.length() > 0.8 else &"idle"))))
+	clip(&"struggle" if _tug > 0.2 else (&"jump" if _up > 0.05 else Steps.of(self).pick(_v.length(), delta, Steps.RUNS)))
 	you(g(_p), _face, _up, Vector3(0, 0, 0.12 * sin(_t * 30.0) if _tug > 0.0 else 0.0))
 	_under.global_position = g(_p)
 

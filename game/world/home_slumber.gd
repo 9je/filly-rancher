@@ -1345,12 +1345,16 @@ func _theirs(i: int, delta: float) -> void:
 		(_s.held as Array).append(w.held)
 
 
+## As long as her look takes; at 1.3 s neither it nor her sitting down was seen to its end.
+const HER_TURN := 3.1
+
+
 ## Twilight, who gets it in the face, asks for it to stop, and then finds that she likes it.
 func _hers(delta: float) -> void:
 	_s.her -= delta
 	# (Book, fight, book: there must be something about this in there.)
-	var was_up := int((float(_s.t) - delta) / 1.3) % 2
-	if int(float(_s.t) / 1.3) % 2 != was_up:
+	var was_up := int((float(_s.t) - delta) / HER_TURN) % 2
+	if int(float(_s.t) / HER_TURN) % 2 != was_up:
 		her.face(at(BOOK) if was_up == 1 else at(Vector2(0.4, 1.0)))
 		her.clip(&"look" if was_up == 1 else &"sit")
 		if int(_s.her_n) < 3:

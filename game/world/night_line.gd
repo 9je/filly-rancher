@@ -101,7 +101,9 @@ func tick(delta: float, you: Vector3, run: bool, at := Vector3.INF) -> void:
 	if d >= STEP:
 		_trail.append(you)
 		_at.append(_at[-1] + d)
-	var end := length()
+	# (With what is walked since the last mark: by the marks alone each of them went a step, stood, went a step, twelve times in
+	# three seconds. Clip watch, 2026-12-31.)
+	var end := length() + you.distance_to(_trail[-1])
 	var behind := 0
 	# Two and two, or one: who goes before her, on her own side.
 	var files := 2 if beside > 0.0 else 1
@@ -113,7 +115,7 @@ func tick(delta: float, you: Vector3, run: bool, at := Vector3.INF) -> void:
 			if _flat(p.node.global_position, at) < NEAR:
 				p.lost = false
 				# To the end of it, by the way you came to her.
-				p.on = end
+				p.on = length()
 				line.erase(p)
 				line.append(p)
 				found.emit(p.node)

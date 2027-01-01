@@ -12,6 +12,7 @@ extends RefCounted
 ##   divers   DEEP SEA DIVERS  the lake          haul up what they find. It is the plug.  ("The Show Stoppers")
 ##   float    PARADE PONIES    the south meadow  clear the road before the pumpkin. It has no brake.  ("One Bad Apple")
 
+const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const SolidScript := preload("res://world/appleloosa.gd")
@@ -287,9 +288,12 @@ class Job extends Node3D:
 		var a := who(randi() % 3)
 		if a == null or host.call("_flat", here()) > 30.0:
 			return
+		# (Still at the last one: she finishes that.)
+		if a.anim == null or a.anim.current_animation in ["hop", "nod", "look"]:
+			return
 		a.face(you().global_position)
 		a.clip([&"hop", &"nod", &"look"][randi() % 3], 0.12)
-		a.create_tween().tween_callback(func() -> void: a.clip(&"idle")).set_delay(1.2)
+		Steps.then(a)
 
 	func after(_delta: float) -> void: pass
 

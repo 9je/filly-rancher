@@ -10,6 +10,7 @@ extends Node3D
 ## Nothing can be lost: in the end they go in by themselves, and in the end nopony can bear a wall.
 ## No bodies and no physics: a list of them, and one flip book each (pinkie_crowd.gd).
 
+const Steps := preload("res://systems/steps.gd")
 const Crowd := preload("res://world/pinkie_crowd.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -636,7 +637,7 @@ func _you_run(delta: float) -> void:
 		honk()
 	if _v.length() > 0.8:
 		_face = _face.slerp(_v.normalized(), 1.0 - exp(-14.0 * delta)) if _face.dot(_v.normalized()) > -0.98 else _v.normalized()
-	clip(&"struggle" if _down > 0.25 else (&"jump" if _up > 0.05 else (&"gallop" if _v.length() > 4.0 else (&"trot" if _v.length() > 0.8 else &"idle"))))
+	clip(&"struggle" if _down > 0.25 else (&"jump" if _up > 0.05 else Steps.of(self).pick(_v.length(), delta, Steps.RUNS)))
 	you(g(_p), _face, _up)
 	_under.global_position = g(_p)
 

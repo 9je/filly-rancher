@@ -350,14 +350,16 @@ func _folk_step(delta: float) -> void:
 		var p := xz(n)
 		var d: Vector2 = (goal as Vector2) - p
 		if d.length() < 0.12:
-			n.clip(&"idle")
 			if f.has("to"):
 				f.erase("to")
+				n.clip(&"idle")
 			else:
 				var r: Array = ROUNDS[k]
 				f["leg"] = (int(f.get("leg", 0)) + 1) % (r[0] as Array).size()
 				# The corner of a street is no place to stop.
 				f["rest"] = float(r[1]) if not (k == 0 and int(f.leg) in [2, 0]) else 0.0
+				if float(f.rest) > 0.0:
+					n.clip(&"idle")
 				if k == 1:
 					_load[1].visible = int(f.leg) == 1
 			continue

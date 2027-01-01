@@ -407,7 +407,7 @@ func _run_you(delta: float, fast: float, room: Rect2, push := Vector2.ZERO) -> v
 	if _hurt > 0.25:
 		clip(&"lie")
 	else:
-		clip(&"jump" if _up > 0.05 else (&"gallop" if _v.length() > 4.0 else (&"trot" if _v.length() > 0.8 else &"idle")))
+		clip(&"jump" if _up > 0.05 else Steps.of(self).pick(_v.length(), delta, Steps.RUNS))
 	you(m(_p.x, _p.y), _face, _up)
 	_under.global_position = m(_p.x, _p.y)
 

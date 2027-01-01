@@ -103,11 +103,25 @@ func _run() -> void:
 var _costs: PackedFloat32Array = []
 func _cost(n_: Node) -> void:
 	n_.set_process(false)
+	var was := _has(n_)
 	var t0 := Time.get_ticks_usec()
 	n_.call("_process", root.get_process_delta_time())
 	_costs.append((Time.get_ticks_usec() - t0) / 1000.0)
 	if _costs[-1] > 6.0:
 		print("SKY slow: %.1f ms at %s, state %s" % [_costs[-1], n_.get("left") if "left" in n_ else n_.get("t"), n_.get("state")])
+		print("SKY slow, what it had: %s then %s" % [was, _has(n_)])
+
+
+## What came or went in that frame says which lines ran.
+func _has(n_: Node) -> Dictionary:
+	var out := {"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT)}
+	for k: String in ["state", "_next", "fed", "standing", "_cool"]:
+		if k in n_:
+			out[k] = n_.get(k)
+	for k: String in ["herd", "_pies"]:
+		if k in n_:
+			out[k] = (n_.get(k) as Array).size()
+	return out
 
 
 func _say_costs() -> void:

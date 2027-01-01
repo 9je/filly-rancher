@@ -246,6 +246,9 @@ func _feel(dt: float) -> void:
 	_was = at
 	var a := (v - _v) / dt
 	_v = _v.lerp(v, 1.0 - exp(-dt * 18.0))
+	# (A body moved in the physics step stands still in every other picture of a 144 Hz screen. That is no stop.)
+	_still = 0.0 if Vector2(v.x, v.z).length() > 0.35 else _still + dt
+	_since += dt
 	var here := mover.global_basis.orthonormalized().inverse() * a.limit_length(26.0)
 	# Hung back by what sets her off, thrown on by what stops her, over a spring that goes a little past.
 	var pull := -here * Vector3(0.9, 0.35, 0.9)
@@ -273,6 +276,13 @@ func _feel(dt: float) -> void:
 ## How long another gait would have suited her better, and how long before she takes it.
 var _other := 0.0
 const STAYS := 0.16
+## Having just changed of herself, she waits this long before she does again.
+const STAYS_ON := 0.45
+## Not moved for this long, she has stopped.
+const STOOD := 0.025
+var _since := 9.0
+## Over the ground in this frame alone (_v comes after it: stopped from a gallop, she was off again at a walk on what was left of it).
+var _still := 0.0
 
 
 ## The gait her legs took of themselves, in place of the one she was told.
@@ -314,8 +324,9 @@ func _stride(dt: float) -> void:
 				# (Getting up to speed or slowing down she passes through all of them: only one she stays in for a moment. Pokey Pierce
 				# went through eight in three seconds, 2026-12-31. Far too fast for her legs, she does not wait.)
 				_other = _other + dt if better != clip and pace < 3.0 else (1.0 if better != clip else 0.0)
-				if better != clip and _other >= STAYS and better in GAITS and anim.has_animation(better):
+				if better != clip and _other >= (STAYS if _since > STAYS_ON else STAYS_ON) and better in GAITS and anim.has_animation(better):
 					_other = 0.0
+					_since = 0.0
 					GaitBlend.step_into(anim, better)
 					_took = better
 					clip = better
@@ -336,7 +347,7 @@ func _stride(dt: float) -> void:
 	var idle := clip == &"idle" or clip == &"talk" or clip == &"" and (anim.assigned_animation == "" or StringName(anim.assigned_animation) in GAITS)
 	if clip == &"" and idle and flat < 0.1 and anim.has_animation(&"idle"):
 		anim.play(&"idle", 0.2)
-	if idle and flat > 0.35 and flat < 4.5 and absf(_v.y) < 0.4 and not _stepping:
+	if idle and flat > 0.35 and _still < STOOD and flat < 4.5 and absf(_v.y) < 0.4 and not _stepping:
 		_drift += dt
 		if _drift > 0.07:
 			var go := GaitScript.clip_for_speed(flat / maxf(0.2, mover.global_basis.get_scale().y * get_skeleton().scale.y))

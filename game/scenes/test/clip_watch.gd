@@ -85,7 +85,7 @@ func _began(to: StringName, id: int) -> void:
 		_short[again] = int(_short.get(again, 0)) + 1
 		if _short[again] in [4, 12, 40]:
 			print("SHORT x%d %s %s at %.0f%% -> %s |%s" % [_short[again], a.owner.name if a.owner != null else a.get_path(), was.is, 100.0 * float(was.at) / float(was.long), to, by])
-	_due.append({"a": id, "s": s.get_instance_id(), "was": was, "to": to, "pose": _pose(s), "by": by, "t": 0})
+	_due.append({"a": id, "s": s.get_instance_id(), "was": was, "to": to, "pose": _pose(s), "by": by, "t": 0, "hid": a.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL})
 	_was[id] = {}
 
 
@@ -159,6 +159,9 @@ func _look(q: Dictionary) -> void:
 			who = str(p.get("id")) if p.get("id") != null and str(p.get("id")) != "" else String(p.name)
 			break
 		p = p.get_parent()
+	# (Out of the picture her clip goes on five times a second, a whole blend in one of them: systems/unseen.gd. Nopony sees that.)
+	if (q.hid or a.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL) and not p is Pony:
+		return
 	var key := "%s>%s%s" % [q.was.is, q.to, q.by]
 	_times[key] = int(_times.get(key, 0)) + 1
 	if far < float(_worst.get(key, 0.0)) * 1.25 and _times[key] not in [5, 20, 80]:

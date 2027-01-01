@@ -434,8 +434,10 @@ func _lead(delta: float) -> void:
 		host.rotation.y = lerp_angle(host.rotation.y, atan2(-to.x, -to.y), 1.0 - exp(-9.0 * delta))
 		host.clip(&"gallop" if _went_on else &"trot")
 	else:
-		host.clip(&"idle")
-		_turn(host, player.global_position, delta)
+		# (Only going by, he does not stop for one frame at each.)
+		if not _went_on or _lead_i >= last:
+			host.clip(&"idle")
+			_turn(host, player.global_position, delta)
 		var job: StringName = stop[2]
 		if to.length() <= 0.3 and gap < 8.0 and _said != _lead_i:
 			_said = _lead_i

@@ -16,6 +16,7 @@ extends Node3D
 ##
 ## Only this room. night_heist.gd calls begin() and hears done().
 
+const Steps := preload("res://systems/steps.gd")
 signal done(ready: Array[StringName], taken: Array[StringName])
 
 const Worn := preload("res://world/worn_tag.gd")
@@ -337,9 +338,7 @@ func _unline(p: Dictionary) -> void:
 
 func _dress(p: Dictionary, speed: float, fast: bool) -> void:
 	var a := p.node as StageActor
-	var clip := &"idle"
-	if speed > 0.3:
-		clip = &"gallop" if speed > 4.6 else &"trot" if speed > 1.7 else &"walk"
+	var clip: StringName = Steps.of(a).pick(speed, get_physics_process_delta_time(), Steps.WALKS)
 	if a.anim != null and a.anim.current_animation != clip:
 		a.clip(clip, 0.2)
 	var face := &"oh" if fast else &"worried"

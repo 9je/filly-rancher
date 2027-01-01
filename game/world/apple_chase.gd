@@ -4,6 +4,7 @@ extends Node3D
 ## All of it on world/apple_line.gd, where the train stands still and the desert goes by, so she walks
 ## a real roof with her own legs.
 
+const Steps := preload("res://systems/steps.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PITCH := 10.4
@@ -946,6 +947,6 @@ func walk_her(delta: float) -> void:
 		var q := her.global_position + step
 		her.global_position = story.call("on_ground", q.x - o.x, q.z - o.z)
 		her.rotation.y = lerp_angle(her.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * delta))
-		her.clip(&"gallop" if v > 4.0 else &"trot")
+		her.clip(Steps.of(her).pick(v, delta, Steps.RUNS))
 	else:
 		her.clip(&"idle")
