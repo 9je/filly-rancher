@@ -16,7 +16,7 @@ const WHO: Array[StringName] = [&"applejack", &"fluttershy", &"pinkiepie", &"rar
 const HUES: Array[Color] = [Color(1.0, 0.56, 0.18), Color(1.0, 0.55, 0.78), Color(0.35, 0.76, 1.0), Color(0.72, 0.45, 1.0), Color(1.0, 0.26, 0.24)]
 const STAR := Color(1.0, 0.42, 0.86)
 const STONE := Color(0.56, 0.55, 0.64)
-const NEAR := 5.4
+const NEAR := 6.6
 const APART := 0.62
 const HEARD := "caves/heart caves/stone caves/wake_1 caves/wake_2 caves/wake_3 caves/wake_4 caves/wake_5 strays/knock vegas/zap"
 
