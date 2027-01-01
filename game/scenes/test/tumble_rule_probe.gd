@@ -151,6 +151,69 @@ func _log_her(you_go: float) -> void:
 	_gap_was = gap
 
 
+## HOW WIDE SHE SHAKES (soak, 2027-01-01: "tumble: shakes" in every run): you go from place to place as the soak does, by eight ways of
+## the keys and the lens turning after, at a run and at a walk, and how often her heading goes back on itself by how much.
+func _shake() -> void:
+	var was_yaw := 0.0
+	for run: bool in [true, false]:
+		for legs: Array in [[Vector2(-20, -96), Vector2(40, -100), Vector2(70, -85)], [Vector2(0, 14), Vector2(-30, -10), Vector2(-60, 20), Vector2(-75, 5)], [Vector2(75, -40), Vector2(95, 20), Vector2(60, 40)]]:
+			var at: Vector2 = legs[0]
+			await _put(_ground(at.x, at.y), (legs[1] as Vector2 - at).angle())
+			var n := 0
+			var backs: Array = []
+			var sign_ := 0.0
+			var rows := PackedStringArray()
+			var told := 0
+			var pos_was := _her().global_position
+			was_yaw = float(_her().get("_yaw"))
+			for k in range(1, legs.size()):
+				var to: Vector2 = legs[k]
+				var until := 0
+				while until < 900:
+					until += 1
+					n += 1
+					var here := player.global_position
+					var way := Vector3(to.x - here.x, 0, to.y - here.z)
+					if way.length() < 2.0:
+						break
+					way = way.normalized()
+					var cam := player.get_viewport().get_camera_3d()
+					var f := (-cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+					var x := way.dot(f.cross(Vector3.UP))
+					var y := way.dot(f)
+					for a: Array in [[&"move_forward", y > 0.38], [&"move_back", y < -0.38], [&"move_right", x > 0.38], [&"move_left", x < -0.38], [&"sprint", run]]:
+						if a[1]:
+							Input.action_press(a[0])
+						else:
+							Input.action_release(a[0])
+					rig.call("add_look_delta", clampf(angle_difference(rig.global_rotation.y, atan2(-way.x, -way.z)) * 1.4, -1, 1) * 2.5 * DT, 0.0)
+					await physics_frame
+					var t := _her()
+					var yaw := float(t.get("_yaw"))
+					var by := rad_to_deg(angle_difference(was_yaw, yaw))
+					was_yaw = yaw
+					var fl: RefCounted = t.get("_follow")
+					var gap := Vector2(t.global_position.x - player.global_position.x, t.global_position.z - player.global_position.z).length()
+					rows.append("yaw %.1f by %.2f vel %.1f/%.0f you %.1f/%.0f gap %.2f settled %s leap %.1f" % [rad_to_deg(yaw), by, Vector2(t.velocity.x, t.velocity.z).length(), rad_to_deg(atan2(-t.velocity.x, -t.velocity.z)),
+						Vector2(player.velocity.x, player.velocity.z).length(), rad_to_deg(atan2(-player.velocity.x, -player.velocity.z)), gap, fl.get("settled"), float(t.get("_leap_t"))])
+					pos_was = t.global_position
+					if absf(by) > 0.34:
+						if sign_ != 0.0 and signf(by) != sign_:
+							backs.append([n, absf(by)])
+						sign_ = signf(by)
+					var lately := backs.filter(func(b: Array) -> bool: return n - int(b[0]) < 90)
+					if lately.size() >= 9 and told < 2 and args.has("log"):
+						told += 1
+						print("SHAKE_LOG\n  ", "\n  ".join(rows.slice(-40)))
+						backs.clear()
+			for a in [&"move_forward", &"move_back", &"move_right", &"move_left", &"sprint"]:
+				Input.action_release(a)
+			var wide := backs.map(func(b: Array) -> float: return b[1])
+			wide.sort()
+			print("TRP ", JSON.stringify({"case": "shake", "run": run, "from": at, "secs": snappedf(n * DT, 0.1), "backs": wide.size(), "over1": wide.filter(func(w: float) -> bool: return w > 1.0).size(),
+				"over2": wide.filter(func(w: float) -> bool: return w > 2.0).size(), "most": snappedf(wide[-1], 0.1) if wide.size() > 0 else 0.0, "told": told}))
+
+
 func _hop() -> void:
 	await _travel(true)
 

@@ -31,7 +31,8 @@ class Farm:
 	var act3: Object = null
 	var _on_offer := {}
 	var others: Array[Dictionary] = []
-	func blocking_menu() -> String: return ""
+	var menu := ""
+	func blocking_menu() -> String: return menu
 	func at_a_game() -> bool: return hunt != null
 	func interaction_candidates() -> Array[Dictionary]: return others
 
@@ -172,6 +173,17 @@ func test_between_the_lens_and_you() -> void:
 	await _run(0.8)
 	assert_eq(_said(), [])
 	await _run(0.5)
+	assert_eq(_said(), ["Tumble between the lens and you"])
+
+
+## A menu lies over the picture: who stands where behind it is nobody's business. (A talk is no menu.)
+func test_under_a_menu_she_is_in_nobodys_way() -> void:
+	tumble.position = Vector3(0, 0, 2)
+	farm.menu = "PauseMenu"
+	await _run(1.5)
+	assert_eq(_said(), [])
+	farm.menu = "talk"
+	await _run(1.3)
 	assert_eq(_said(), ["Tumble between the lens and you"])
 
 

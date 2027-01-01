@@ -48,7 +48,10 @@ func look(dt: float) -> void:
 		if _was != Vector3.INF:
 			_moves(t, at, you, steps, cam)
 		_e(people, t, at, you, dt, cam)
-		_in_the_way(at, you, cam)
+		# (Time stands still, or a menu lies over the picture: nobody can step aside, and nobody is looking past her. 9 of the
+		# soak's 19, 2027-01-01. A talk is no menu: that picture is the one you look at.)
+		if not player.get_tree().paused and String(ranch.call("blocking_menu")) in ["", "talk"]:
+			_in_the_way(at, you, cam)
 		if not bool((people as Object).call("is_talking")):
 			_at_a_game(t, at)
 	_was = at if shown else Vector3.INF
