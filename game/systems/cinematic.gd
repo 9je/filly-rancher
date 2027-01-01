@@ -392,6 +392,10 @@ var _left := {}
 ## play() ends in here, and whoever called it has struck the set by the time emit() returns: their cast is queued but
 ## not yet freed, so AfterScene can still see one of them off.
 func _hand_back() -> void:
+	# (A pause in this very frame: it ends when the menu is gone.)
+	if held:
+		create_tween().tween_callback(_hand_back)
+		return
 	_at_end.emit()
 	if not _seen_off:
 		return

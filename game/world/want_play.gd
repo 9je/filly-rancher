@@ -56,6 +56,8 @@ const LAST := 125.0
 const SMALL := 1.25
 const BIG := 3.4
 const LUMPS := 40
+## (systems/watch/pony_bodies.gd)
+const NO_FLOOR := &"no_floor"
 
 var ranch: Node3D
 var player: CharacterBody3D
@@ -398,6 +400,8 @@ func strike() -> void:
 
 func quit_part() -> void:
 	mode = NONE
+	if is_instance_valid(player):
+		player.remove_meta(NO_FLOOR)
 	HornGlow.fade(caster)
 	set_process(false)
 	_hold(false)
@@ -1076,6 +1080,7 @@ func _into(f: Fan) -> void:
 ## Under it, and up the other side: a few steps on top, and off.
 func _ride(delta: float) -> void:
 	_on_top += delta
+	player.set_meta(NO_FLOOR, true)
 	var k := clampf(_on_top / 0.3, 0.0, 1.0)
 	_p = _bounds(_p.lerp(b, 1.0 - exp(-12.0 * delta)))
 	_up = lerpf(_up, r * 2.0 - 0.15 + 0.1 * sin(_t * 22.0), k)
@@ -1086,6 +1091,7 @@ func _ride(delta: float) -> void:
 	_under.global_position = g(_p)
 	if _on_top > 1.25:
 		_on_top = -1.0
+		player.remove_meta(NO_FLOOR)
 		var out := (MID - b).normalized() if b.distance_to(MID) > 4.0 else (bv.normalized() if bv.length() > 0.5 else Vector2(0, 1))
 		_v = out * 10.0
 		_p = _bounds(b + out * (r * 0.5))

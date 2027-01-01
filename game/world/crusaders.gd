@@ -218,9 +218,10 @@ func _bare(at: Vector2) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var c := CylinderShape3D.new()
 	c.radius = 4.5
-	c.height = 1.6
+	# (From 0.25 m up: the deck of the recital's stage is 0.4, and from 0.7 it was not seen.)
+	c.height = 2.05
 	q.shape = c
-	q.transform = Transform3D(Basis(), g(at.x, at.y, 1.5))
+	q.transform = Transform3D(Basis(), g(at.x, at.y, 1.275))
 	q.collision_mask = LayersScript.PROPS
 	# (The valley's own things are on the map, and it was chosen by that.)
 	return not player.get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool:

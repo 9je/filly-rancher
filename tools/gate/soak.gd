@@ -202,6 +202,7 @@ static func flat(a: Vector3, b: Vector3) -> float:
 ## Every frame, whatever the hands are at.
 var _scene_t := 0.0
 var _scene_said := false
+var _shot_was := -1
 var _held_t := 0.0
 var _held_at := Vector3.INF
 var _fell_t := 0.0
@@ -258,7 +259,10 @@ func _process(delta: float) -> void:
 				if int(c[k]) <= 12:
 					print("SOAK_LAST " + JSON.stringify(last))
 		_watched = n
-	_scene_t = _scene_t + delta if _filming() else 0.0
+	# (One picture of it, not the whole: a day's story with four parts to play lasts five minutes, and each part has its own end.)
+	var shot := Cinematic.shared(get_tree()).shot_no if _filming() else -1
+	_scene_t = _scene_t + delta if shot >= 0 and shot == _shot_was else 0.0
+	_shot_was = shot
 	if _scene_t > SCENE_LONG and not _scene_said:
 		_scene_said = true
 		bad("a scene without an end", {"words": _caption()})

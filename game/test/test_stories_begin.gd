@@ -73,6 +73,9 @@ func test_on_a_storys_spot_only_the_story_skips_the_pause() -> void:
 	r.set("_room", 12.0)
 	assert_true(r.call("scene_free"), "the story you came for")
 	assert_false(r.call("by_itself"), "but nothing that only happens to be about")
+	# (Pinkie by the swarm, 2.5 s after the Mayor had measured the paw print: a breath first, the watch 2026-12-31.)
+	r.set("_room", r.AFTER_A_SCENE - 2.5)
+	assert_false(r.call("scene_free"), "not on the heels of another")
 	r.set("_room", 0.0)
 	assert_true(r.call("by_itself"))
 	for f: String in ["tumble_paper", "led_out", "runaway"]:

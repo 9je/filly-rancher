@@ -126,6 +126,21 @@ func _forget() -> void:
 	_push_t = 0.0
 
 
+## Against a tree with the way open beside it is no trap; but after this long it is, whatever seems open (something holds her).
+const AGAINST := 15.0
+const STEP := 0.35
+
+
+## Of eight ways, those she could take a length and a half of her own in, flat or up a slope.
+func _ways_out() -> int:
+	var from := player.global_transform.translated(Vector3.UP * STEP)
+	var n := 0
+	for i in 8:
+		var to := Vector3(cos(TAU * i / 8), 0, sin(TAU * i / 8)) * 1.5
+		n += int(not player.test_move(from, to) or not player.test_move(from, to + Vector3.UP * 0.9))
+	return n
+
+
 ## She pushes three ways and more, and is where she was.
 func _hold(dt: float) -> void:
 	var at := player.global_position
@@ -142,7 +157,8 @@ func _hold(dt: float) -> void:
 	var k := posmod(roundi(yaw / (TAU / 8.0)), 8)
 	_pushed[k] = float(_pushed.get(k, 0.0)) + dt
 	_push_t += dt
-	if _push_t > 8.0 and _pushed.values().filter(func(s: float) -> bool: return s > 1.0).size() >= 4:
+	if _push_t > 8.0 and _pushed.values().filter(func(s: float) -> bool: return s > 1.0).size() >= 4 \
+			and (_push_t > AGAINST or _ways_out() < 3):
 		var by := []
 		for i in player.get_slide_collision_count():
 			var n := player.get_slide_collision(i).get_collider() as Node

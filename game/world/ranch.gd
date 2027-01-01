@@ -3291,9 +3291,13 @@ func _came_for_it() -> bool:
 			and player.global_position.distance_to(there.global_position) < CAME_FOR_IT
 
 
+## Even the story you came for lets the last scene go first.
+const A_BREATH := 4.0
+
+
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return (room_since() or _came_for_it()) and _nothing_on()
+	return (room_since() or _room <= AFTER_A_SCENE - A_BREATH and _came_for_it()) and _nothing_on()
 
 
 ## FOR WHAT HAPPENS WHEREVER YOU ARE (Tumble's paper, somepony being led away, a word that comes): the pause after the last thing holds for it
