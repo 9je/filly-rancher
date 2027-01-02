@@ -33,7 +33,8 @@ func look(_dt: float) -> void:
 	for o in all:
 		ats.append(o.body.global_position)
 		var id := Bodies.name_of(o)
-		if id != &"":
+		# (A Collector is a trade, not a name: several go about the town in the evening.)
+		if id != &"" and id != &"collector_visit":
 			if named.has(id) and (named[id] as Bodies.One).owner != o.owner:
 				var first: Bodies.One = named[id]
 				watch.bad(self, "two of %s" % id, ats[-1], {"one": _who(first), "other": _who(o), "apart": snappedf(first.body.global_position.distance_to(ats[-1]), 0.1)}, HOLD)
