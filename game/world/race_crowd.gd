@@ -146,6 +146,9 @@ func _sit_down(s: Array) -> void:
 		n.queue_free()
 		return
 	n.add_child(body)
+	# (On a bench: systems/watch/.)
+	n.set_meta(&"no_floor", true)
+	body.set_meta(&"no_floor", true)
 	if look != null:
 		PonyPaint.apply(body, look)
 	else:
