@@ -64,6 +64,10 @@ Leaves this list only when it was reproduced with real keys, has a rule or test 
 | Q42 | Constant winning s oi t them being immediately forced into the next | Changed: after a game nothing begins by itself within 24 m; E beside a pony begins hers at once (test_encounte | |
 | Q44 | that was the end of our testing we were too tired and game was a bit boring with the spread out ponies and then randomly a ton of ponies on you one after another | Better, measured (the same six played stretches of Days 1 to 5, about 67 minutes each time, human_days.gd --pa | |
 
+## Seen by the bots, not reproduced
+
+A pony in your line shakes as she walks past the pens (Caramel 15 degrees, Cheerilee 14, Milky Way, Lyra, Pinkie Pie 1 to 2; 2027-01-02). Two and five led there on the real keys for 283 s each: none (`game/scenes/test/line_shakes.gd`). Not fixed.
+
 ## Seen in a film or picture, not yet replayed by hand or by the soak
 
 P2 P4 P5 P6 P11 P12 P13 P14 P16 P17 P18 P19 P21 P22 P23 P25 P28 P30 P31 P33 P35 P37 P38 P39 P40 P42 P43 P44 P45 P48 P49 P52 P53 P54 P56 P57 P60 P61 P62 P63 P64 P65 P66 P67 P68 P69 P70 P71 P73 P75 P76 P77 P80 P81 P83 P84 P85 P86 P87 P88 P89 P90 P92 P93 P94 P95 P96 P97 P98 P99 P102 P103 P107 P109 P111 P112 P113 P115 P120 P123 P132 P140 P141 P142
