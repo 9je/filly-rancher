@@ -355,3 +355,14 @@ func test_what_the_present_puts_out_of_sight_is_not_in_your_way() -> void:
 			n += int(not b.is_visible_in_tree())
 			assert_eq(b.can_process(), b.is_visible_in_tree(), "%s, away %s" % [b.get_parent().name, away])
 	assert_gt(n, 0)
+
+
+func test_they_call_twice_and_then_they_wait() -> void:
+	await _come(DAY, "taffy")
+	# (From afar, then from right there.)
+	for off: float in [30.0, 4.0]:
+		you.global_position = s.job.here() + Vector3(0, 0, off)
+		var was: int = s._calls
+		for i in 400:
+			s._shout(0.25)
+		assert_eq(s._calls - was, 2, "%.0f m off, for 100 s" % off)

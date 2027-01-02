@@ -28,6 +28,9 @@ static func may(ranch: Node, her: Node) -> bool:
 static func busy(ranch: Node) -> bool:
 	if ranch == null:
 		return false
+	# (Nor in the pause after the last thing: "My pigs are out!" in the very frame Fluttershy's bunnies were home. Played 2027-01-02.)
+	if ranch.has_method(&"room_since") and not bool(ranch.call(&"room_since")):
+		return true
 	for f: StringName in [&"at_a_game", &"mid_story"]:
 		if ranch.has_method(f) and bool(ranch.call(f)):
 			return true

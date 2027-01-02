@@ -49,6 +49,7 @@ const BOX_AFTER := 5
 const BOX_PAY := 150
 const SUN_PAY := 20
 const CALL_EVERY := 13.0
+const CallsYou := preload("res://world/calls_you.gd")
 
 enum { CLOSED, WAIT, PLAY, WRONG, OVER, BOX }
 
@@ -695,7 +696,11 @@ func _shout(delta: float) -> void:
 	if not _free():
 		return
 	var far := _flat(job.here())
+	# (Twice from afar and twice when you stand there, as everypony else with an errand: they shouted every 13 s without end, from up to
+	# 90 m off. Played 2027-01-02; owner 2026-12-26 of another: "wouldn't shut up".)
 	if far < 9.0 and state == WAIT:
+		if not CallsYou.may(ranch, job):
+			return
 		var words := job.pitch
 		if _calls % 2 == 1 and box() == "took":
 			words = "Sunny Acres is proud of us."
@@ -704,7 +709,7 @@ func _shout(delta: float) -> void:
 		say(_calls, words, 3.0)
 		_calls += 1
 		return
-	if state == BOX and (far < 14.0 or _box.t >= 0.0):
+	if state == BOX and (far < 14.0 or _box.t >= 0.0) or not CallsYou.may(ranch, self):
 		return
 	say(_calls, shout(), 3.2)
 	_calls += 1

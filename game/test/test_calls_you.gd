@@ -11,7 +11,10 @@ class Leads extends Node:
 class Town extends Node:
 	var game := false
 	var story := false
+	var room := true
 	var _strays: Node
+	func room_since() -> bool:
+		return room
 	func at_a_game() -> bool:
 		return game
 	func mid_story() -> bool:
@@ -92,3 +95,13 @@ func test_never_while_you_fetch_the_bunnies() -> void:
 	tale.strays = {0: gone, 1: b}
 	gone.free()
 	assert_true(CallsYou.may(town, her), "the errand lies there and you are elsewhere (and one that is no more is no bunny)")
+
+
+## "My pigs are out!" in the very frame Fluttershy's bunnies were home (played 2027-01-02).
+func test_nor_right_after_the_last_thing() -> void:
+	var town: Town = autofree(Town.new())
+	var her: Node = autofree(Node.new())
+	town.room = false
+	assert_false(CallsYou.may(town, her))
+	town.room = true
+	assert_true(CallsYou.may(town, her), "and a little later she does")
