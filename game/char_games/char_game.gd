@@ -442,8 +442,11 @@ func outro_step(delta: float) -> void:
 		show_mood(manner(&"end"), 1.5)
 	_run_lens(delta)
 	# (She looks at you, whatever her game last had her look at.)
-	if _shot_way != Vector3.ZERO and not pony.call("is_dashing") and way_of(pony).dot(_to_you()) < 0.94:
-		pony_face(you)
+	if _shot_way != Vector3.ZERO and not pony.call("is_dashing"):
+		if pony.has_method("turn_to"):
+			pony.call("turn_to", you)
+		elif way_of(pony).dot(_to_you()) < 0.94:
+			pony_face(you)
 	# (Not while she runs rings round you: the view would go round with her.)
 	if _lens == null and not (_ending == &"lap" and _out_t < 1.5):
 		_look_at_her()

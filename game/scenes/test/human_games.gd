@@ -6,6 +6,7 @@ extends SceneTree
 ##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often)
 ##        [--turn=N] (which turn of events, for a game that has several) [--all=1] (film the show and six seconds of the end
 ##        as well) [--big=1] (at full size) [--after=S --till=S] (only that stretch, seconds of play)
+##        [--off=1] (won, you walk off at once, five seconds)
 ##        [--ask=/abs/dir] (two pictures of each game's start, her show and two seconds of play, with every word on the screen: ASK lines)
 ##        With --trace=1, and in a game of several events, "PART <seconds> <event> <where in it> misses <n>" as each begins.
 ##   HUMAN {json}   one a game          HUMAN_DONE <n>
@@ -310,6 +311,15 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 				_walls.clear()
 				_wall = 0
 			h._tally(g.play_t)
+			# (--off=1: won, and off you go at once, as people do, all through her thank-you.)
+			if args.has("off"):
+				h.let_go()
+				h._key(&"move_forward", true)
+				for i in 300:
+					if i % 75 == 74:
+						h._key(&"move_left", (i / 75) % 2 == 0)
+					await physics_frame
+				h.let_go()
 			if args.has("all") and args.has("frames") and g.play_t <= float(args.get("till", "999")):
 				h.let_go()
 				for i in 360:

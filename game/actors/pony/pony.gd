@@ -2454,6 +2454,21 @@ var _turned_at := -1000
 const TURNED_TICKS := 120
 
 
+## Turned to `at` a little each tick, the short way, whoever stands beside her; said again every tick for as long as it is meant.
+## Won, with you going past her, she began to turn the long way round (you stood in the short one) and her game snapped her back to you
+## at 20 degrees, five times a second and more: nearly every pony, as you won her (the soak, 2027-01-02; scenes/test/her_shakes.gd --off=1).
+func turn_to(at: Vector3) -> void:
+	var to := at - global_position
+	if Vector2(to.x, to.z).length() < 0.2:
+		return
+	_visual_yaw = atan2(-to.x, -to.z)
+	_turned_at = Engine.get_physics_frames() - TURNED_TICKS + 2
+	_turns_free = Engine.get_physics_frames()
+
+
+var _turns_free := -1000
+
+
 ## Whether her last turn was held by BodySpace.turn_allowed (a neighbour in the way).
 var _turn_held := false
 ## The way round she committed to when the short way was blocked (+1, -1; 0 for none).
@@ -2487,7 +2502,10 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 	# Nor for the last of a turn, too small to bring her nose a millimetre nearer anypony
 	# (BodySpace.turn_too_small).
 	var swing := absf(angle_difference(before, lerp_angle(before, _visual_yaw, weight)))
-	var turning := swing > 1e-4 and not BodySpaceScript.turn_too_small(swing, absf(visuals.scale.x)) \
+	var free := Engine.get_physics_frames() - _turns_free <= 2
+	if free:
+		_turn_latch = 0.0
+	var turning := not free and swing > 1e-4 and not BodySpaceScript.turn_too_small(swing, absf(visuals.scale.x)) \
 		and BodySpaceScript.has_near(self) and not BodySpaceScript.turn_is_free(self)
 	var room_before := body_footprint() if turning else {}
 	visuals.rotation.y = lerp_angle(visuals.rotation.y, _visual_yaw, weight)
