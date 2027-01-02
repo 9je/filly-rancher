@@ -1234,7 +1234,7 @@ func _told() -> void:
 				_after(1.5, func() -> void: _take_off(worn, hung)),
 			})
 	# Four, in a row: the same little house on every one. The bells, and no other sound.
-	shots.append({"from": mid - along * 1.2 + out * 1.75 - Vector3(0, 0.1, 0), "to": mid + along * 0.55 + out * 1.75 - Vector3(0, 0.1, 0), "look": mid - along * 1.2 - Vector3(0, 0.2, 0), "look_to": mid + along * 0.55 - Vector3(0, 0.2, 0), "time": 4.6, "fov": 40.0, "ease": "linear", "dof_amount": 0.0,
+	shots.append({"told_over": true, "from": mid - along * 1.2 + out * 1.75 - Vector3(0, 0.1, 0), "to": mid + along * 0.55 + out * 1.75 - Vector3(0, 0.1, 0), "look": mid - along * 1.2 - Vector3(0, 0.2, 0), "look_to": mid + along * 0.55 - Vector3(0, 0.2, 0), "time": 4.6, "fov": 40.0, "ease": "linear", "dof_amount": 0.0,
 		"call": func() -> void:
 			if hung != null:
 				hung.visible = true
