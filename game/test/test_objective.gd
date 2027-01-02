@@ -288,3 +288,21 @@ func test_with_every_pen_full_the_card_says_what_makes_room() -> void:
 	assert_eq(said.call(&"none"), [&"", "Bits for a bigger pen: 40/150"])
 	s.route = "steward"
 	assert_eq(StringName(said.call(&"none")[0]), &"depot")
+
+
+## The lines the ranch writes over them, a pony's name in them: six words as well (2027-01-02: "Bramble Butterworth has news: look for the
+## gold bubble" stood across the whole top of the screen).
+func test_the_ranchs_own_lines_are_short_too() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var from := src.find("seen.call(\"get_data\") != null:")
+	var part := src.substr(from, src.find("var where: Node3D = _guide_place", from) - from)
+	var re := RegEx.create_from_string("\"([^\"\\n]* [^\"\\n]*)\"")
+	var n := 0
+	for line in part.split("\n"):
+		if line.strip_edges().begins_with("#"):
+			continue
+		for m in re.search_all(line):
+			n += 1
+			var words := m.get_string(1).replace("%s", "Bramble Butterworth")
+			assert_lt(words.split(" ", false).size(), 7, words)
+	assert_gt(n, 5, "the lines are found")

@@ -15989,22 +15989,25 @@ func _update_guide(delta: float) -> void:
 				# Says what to do (OVERHAUL M4, skipper_5 stood 3-10 min under "follow the
 				# sparkles" five times), and never "Tumble saw Pony" for a Drifter.
 				var sd := seen.call("get_data") as PonyData
-				var who := "a rare pony" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
+				var rare := StockPaletteScript.is_stock_id(sd.id)
 				# Tumble's sighting once she is with you (D5, 2026-12-20); no catching: she is
 				# found and won.
-				o["words"] = ("Tumble saw %s: find her!" % who) if tumble_with_you() \
-					else "%s spotted: find her!" % (who.left(1).to_upper() + who.substr(1))
+				# (Six words at most, with a name of two: test_objective.gd.)
+				if rare:
+					o["words"] = "Tumble saw a rare pony!" if tumble_with_you() else "A rare pony: find her!"
+				else:
+					o["words"] = ("Tumble saw %s: find her!" if tumble_with_you() else "%s spotted: find her!") % sd.display_name
 			# WHO HAS NEWS, BY NAME (OVERHAUL M2: the naive bot stood 94 s under "Somepony has
 			# news", which says neither who nor where).
 			if StringName(o.get("id", &"")) == &"talk":
 				var who := _guide_news_npc()
 				if who != null and who.get("character_id") != null:
 					o = o.duplicate()
-					o["words"] = "%s has news: look for the gold bubble" % String(
+					o["words"] = "Talk to %s: gold bubble" % String(
 						people.call("_display_name", StringName(who.get("character_id"))))
 			if StringName(o.get("id", &"")) == &"bloomed" and not _bloom_call.is_empty():
 				o = o.duplicate()
-				o["words"] = "%s found her mark: come and see" % String(_bloom_call.get("name", "Somepony"))
+				o["words"] = "See %s: new mark!" % String(_bloom_call.get("name", "Somepony"))
 			var where: Node3D = _guide_place(StringName(o.get("goal", &"")))[0] as Node3D if not o.is_empty() else null
 			var d := -1.0
 			if where != null and player != null:
