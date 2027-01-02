@@ -983,7 +983,9 @@ func _in_way(at: Vector3, to: Vector3) -> bool:
 ## The show, from near enough to see what she does.
 func _show_shot(delta: float) -> void:
 	var into := false
-	if show_lens and phase == &"show" and _show_live and t - _show_from < show_seconds - 0.7:
+	# (Not while you are off somewhere else: the show's clock stands still then, and its camera kept the picture for as long, with no
+	# button by anypony you stood beside. Carrot Top's, 26 m off, 25 s: played 2027-01-02.)
+	if show_lens and phase == &"show" and _show_live and t - _show_from < show_seconds - 0.7 and not far_from_it():
 		var want := demo_focus()
 		if want != Vector3.INF:
 			_lens_focus = want if _lens_focus == Vector3.INF else _lens_focus.lerp(want, 1.0 - exp(-delta * 5.0))

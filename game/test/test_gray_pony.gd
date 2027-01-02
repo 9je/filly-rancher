@@ -23,6 +23,10 @@ class FakeState extends RefCounted:
 
 class FakeRanch extends Node3D:
 	var _game_state := FakeState.new()
+	var bag := Bag.new()
+	var toasts: Array[String] = []
+	func _current_inventory() -> Object: return bag
+	func _toast(words: String) -> void: toasts.append(words)
 
 
 class Bag extends RefCounted:
@@ -105,6 +109,34 @@ func test_the_card_says_what_to_do_and_nothing_when_there_is_nothing() -> void:
 	assert_eq(gray.call("card"), "")
 	ranch._game_state.story.v = {}
 	assert_eq(gray.call("card"), "", "not before you have met her")
+
+
+## ...and the card has the day's story on it most days: by her row with nothing for it, it is said there (Q38, played 2027-01-02).
+func test_by_her_row_with_nothing_for_it_you_are_told_once() -> void:
+	gray.call("new_day", 1)
+	gray.set("state", GrayPony.WATCHING)
+	var floor_ := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	floor_.add_child(cs)
+	ranch.add_child(floor_)
+	var foot := CollisionShape3D.new()
+	foot.shape = SphereShape3D.new()
+	player.add_child(foot)
+	player.global_position = gray.call("hollow") + Vector3(0, 0.5, 0)
+	await wait_physics_frames(2)
+	player.velocity = Vector3(0, -1, 0)
+	player.move_and_slide()
+	assert_true(player.is_on_floor())
+	gray.call("_tell", 12.0)
+	assert_eq(ranch.toasts.size(), 0, "not from over there")
+	gray.call("_tell", 1.0)
+	gray.call("_tell", 1.0)
+	assert_eq(ranch.toasts, ["The gray pony wants a daffodil"] as Array[String], "once")
+	gray.call("_tell", 30.0)
+	ranch.bag.has = {&"daffodil": 1}
+	gray.call("_tell", 1.0)
+	assert_eq(ranch.toasts.size(), 1, "with one in your bag the button says it")
 
 
 ## Fluttershy's sick barn wrote "gray_day" too, and sent her away for the day (2026-12-27).

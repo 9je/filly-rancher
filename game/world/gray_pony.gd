@@ -362,6 +362,7 @@ func _process(delta: float) -> void:
 		return
 	if fed_today() and not has_jar():
 		return
+	_tell(far)
 	match state:
 		AWAY:
 			if far < NEAR * 2.0 and _at_hand() and far < NEAR and _free():
@@ -378,6 +379,20 @@ func _process(delta: float) -> void:
 			elif her != null and not bool(her.call("is_dashing")):
 				_face(player.global_position if _still < 2.0 else hollow())
 				_still = fmod(_still + 0.2, 5.0)
+
+
+## BY HER ROW WITH NOTHING FOR IT: what is missing, said once each time you come. The card says it only when the day has no story of
+## its own, and on most days one has: you stood there with no button and no word (Q38, played 2027-01-02).
+var _told := false
+
+
+func _tell(far: float) -> void:
+	if far > NEAR:
+		_told = false
+	elif not _told and state == WATCHING and far <= GIVE_RADIUS + ROW_R and card() != "" and _free():
+		_told = true
+		if offer(player.global_position, ranch.call("_current_inventory")) == "":
+			ranch.call("_toast", card())
 
 
 func _free() -> bool:
