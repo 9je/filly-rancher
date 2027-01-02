@@ -4717,6 +4717,9 @@ func unstick() -> void:
 	# round her by its own word, and no way out but a load. There it is where that place last set her down.
 	var there := place_inside()
 	if there != null:
+		# (A game there holds her: it lets her go first.)
+		if player != null and not player.is_physics_processing():
+			HeldStill.let_go()
 		_note_place(there)
 		_place_player(_set_down_at, _set_down_yaw)
 		_toast("Back on solid ground.")
@@ -4732,6 +4735,7 @@ func unstick() -> void:
 ## only. The camera starts on the player, drifts to the cart, and holds on her face.
 const TwistCartScript := preload("res://world/twist_cart.gd")
 const BarkScript := preload("res://ui/bark.gd")
+const HeldStill := preload("res://world/held_still.gd")
 var _twist: Node3D = null
 
 

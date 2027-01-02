@@ -44,4 +44,5 @@ static func take() -> String:
 ## One line at once for a single thing that took over 30 ms.
 static func big(what: String, since: int) -> void:
 	if on and Time.get_ticks_usec() - since > 30000:
-		print("BOOT_BIG %5.0f ms  %s" % [(Time.get_ticks_usec() - since) / 1000.0, what])
+		# (Off the main thread nopony sees it.)
+		print("BOOT_BIG %5.0f ms  %s%s" % [(Time.get_ticks_usec() - since) / 1000.0, what, "" if OS.get_thread_caller_id() == OS.get_main_thread_id() else "  (beside)"])

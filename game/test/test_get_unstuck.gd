@@ -45,3 +45,31 @@ func test_in_a_far_place_it_is_where_that_place_set_her_down() -> void:
 	assert_lt(player.global_position.length(), 300.0, "in the valley")
 	ranch.set("_vegas", was)
 	far.queue_free()
+
+
+## A game there that holds her still (taking the picture in Appleloosa, the soak of 2027-01-02): Unstuck ends it, once.
+func test_a_game_that_holds_her_lets_go() -> void:
+	const HeldStill := preload("res://world/held_still.gd")
+	var was: Variant = ranch.get("_vegas")
+	var far := Far.new()
+	ranch.add_child(far)
+	ranch.set("_vegas", far)
+	var player: Node3D = ranch.get("player")
+	ranch.call("_place_player", Vector3(-5200.0, 260.0, 96.0), 0.0)
+	ranch.call("unstick")
+	assert_false(HeldStill.walked_away(), "nothing holds her: no game after this one is ended by it")
+	player.set_physics_process(false)
+	ranch.call("unstick")
+	assert_true(HeldStill.walked_away(), "the game hears of it")
+	assert_false(HeldStill.walked_away(), "once")
+	player.set_physics_process(true)
+	ranch.set("_vegas", was)
+	far.queue_free()
+
+
+## And it says so on the screen: whoever does not know of the step back is held for good.
+func test_every_game_you_may_leave_says_how() -> void:
+	for f: String in ["apple_fun", "apple_station", "salt_bar"]:
+		var src := FileAccess.get_file_as_string("res://world/%s.gd" % f)
+		assert_string_contains(src, "HeldStill.walked_away()")
+		assert_string_contains(src, "walk away")

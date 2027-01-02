@@ -8,10 +8,11 @@ var _g: Glass
 var _print: Print
 
 
-func open(key: String) -> void:
+func open(key: String, back: String) -> void:
 	layer = 5
 	_g = Glass.new()
 	_g.key = key
+	_g.back = back
 	add_child(_g)
 
 
@@ -32,6 +33,7 @@ func develop(img: Image, marks: Array[Vector2]) -> void:
 
 class Glass extends Control:
 	var key := ""
+	var back := ""
 
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,7 +50,7 @@ class Glass extends Control:
 		draw_rect(r.grow(5 * k), Color("c9964a"), false, 10 * k)
 		var c := Color("fff4dc")
 		var f := get_theme_default_font()
-		draw_string(f, Vector2(0, size.y * 0.965), "%s: when they all look" % key, HORIZONTAL_ALIGNMENT_CENTER, size.x, int(34 * k), c)
+		draw_string(f, Vector2(0, size.y * 0.965), "%s: when they all look      %s: walk away" % [key, back], HORIZONTAL_ALIGNMENT_CENTER, size.x, int(34 * k), c)
 		for x: float in [0.0, 1.0]:
 			for y: float in [0.0, 1.0]:
 				var at := r.position + r.size * Vector2(x, y) + Vector2(1 - 2 * x, 1 - 2 * y) * 34 * k
