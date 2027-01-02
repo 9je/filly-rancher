@@ -180,6 +180,11 @@ func _opens(l: Node3D) -> void:
 			Cinematic.shared(self).skip()
 		await physics_frame
 		t += 1.0 / 60.0
+		if int(t * 60.0) % 300 == 0:
+			var on: Object = (ranch.get("hunt") as Object).get("encounters") if ranch.get("hunt") != null else null
+			print("DOOR %2.0f s: state %s phase %s, free %s, room %s, nothing on %s, game %s (%s), story %s, talk %s, scene %s, menu '%s', at %s, door %.1f m off, last_spike %s, day %s" % [t, l.get("state"), ranch.get("_world").call("phase"),
+				ranch.call("scene_free"), ranch.call("room_since"), ranch.call("_nothing_on"), ranch.call("at_a_game"), on.call("live_id") if on != null and on.has_method("live_id") else "", ranch.call("mid_story"),
+				ranch.get("people").call("is_talking"), Cinematic.is_playing(), ranch.call("blocking_menu"), player.global_position.snappedf(0.1), l.call("_flat", (l.call("_door") as Transform3D).origin), ranch.call("get_story").call("get_var", "last_spike", "none"), l.get("_day")])
 	_ok(int(l.get("state")) == 4, "the door is open (state %s, day %s)" % [l.get("state"), ranch.get("_world").call("cycle_index")])
 
 

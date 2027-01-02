@@ -25,6 +25,8 @@ const ENOUGH := 8
 const PAY := 10000
 const SPIKE_DAY := "last_spike"
 const BEEN := "last_seen"
+## The day her door last opened.
+const OPENED := "last_opened"
 const GREEN := Color("6fca4f")
 const PACE := 2.7
 const WAITS := 8.0
@@ -115,7 +117,9 @@ func tick(phase: int, day: int) -> void:
 	var gone := int(_var(SPIKE_DAY, -1))
 	if gone >= 0:
 		_no_spike()
-		if state == OFF and day > gone and phase < 2 and bool(ranch.call("scene_free")):
+		# (Open when you saved today: open when you come back. It waited for a quiet moment like a scene, and with somepony's game begun
+		# beside you the door you had quit at stayed shut: ending_probe.gd --stages=again, 2027-01-02.)
+		if state == OFF and day > gone and phase < 2 and (int(_var(OPENED, -1)) == day or bool(ranch.call("scene_free"))):
 			_open_door()
 		elif state == OPEN and phase >= 2:
 			_shut_door()
@@ -364,6 +368,7 @@ func _knock() -> void:
 
 func _open_door() -> void:
 	state = OPEN
+	_story().call("set_var", OPENED, _day)
 	_greeted = false
 	(ranch.call("first_sight") as Node3D).call("_shine", true)
 	var d := _door()
