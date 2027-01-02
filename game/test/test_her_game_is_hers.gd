@@ -90,6 +90,36 @@ func test_every_pony_is_there_in_her_own_game() -> void:
 		her.free()
 
 
+## YOU WALK OFF IN THE MIDDLE OF HER SHOW, AND THE PICTURE COMES WITH YOU (Q16, played 2027-01-02). The show waits for you to come
+## back, and its camera waited too: 25 s of Carrot Top from 26 m off, and no button by anypony you stood beside.
+func test_her_camera_lets_go_of_you_when_you_walk_off() -> void:
+	var cam := Camera3D.new()
+	w.add_child(cam)
+	cam.global_position = Vector3(0, 2, 9)
+	cam.make_current()
+	var her := _pony("carrottop", Vector3(0, 0, -2))
+	var g := CharGames.make(&"carrottop")
+	for k: Array in [[&"pony", her], [&"player", you], [&"world", w], [&"rig", Node3D.new()]]:
+		g.set(k[0], k[1])
+	w.add_child(g.get(&"rig"))
+	w.add_child(g)
+	g.call("begin")
+	for i in 400:
+		g.call("_process_game", DT, 4.0)
+		if g.get(&"_lens") != null and bool(g.get(&"_show_live")) and i > 60:
+			break
+		if i > 60:
+			await wait_physics_frames(1)
+	assert_not_null(g.get(&"_lens"), "her show has the picture")
+	you.global_position = Vector3(40, 0, 4)
+	assert_true(g.call("far_from_it"))
+	for i in 60:
+		g.call("_process_game", DT, 42.0)
+	assert_null(g.get(&"_lens"), "and lets go of it")
+	assert_true(cam.current, "yours again")
+	assert_eq(g.get(&"phase"), &"show", "the show itself waits for you")
+
+
 ## Her game never begins for one who is not there to be seen.
 func test_nopony_hidden_begins_a_game() -> void:
 	var hunt: Node = HuntScript.new()
