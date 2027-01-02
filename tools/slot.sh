@@ -4,6 +4,9 @@
 # SLOTS at once (4), each started only with 4.5 GB free, one start at a time.   SLOT_ALONE=1: all of them, for measuring lag:
 # waits till nobody else runs and lets nobody else begin. At the desk (scratchpad/OWNER_PLAYING) tools/quiet.sh takes over.
 S=/home/admin/Documents/filly-rancher/scratchpad/slots; N=${SLOTS:-4}; mkdir -p "$S"
+# THE NIGHT'S BOTS GO FIRST (tools/soak.sh): two places more than anybody else may ask for. In one draw with the tests and the helpers the
+# Windows one stood 35 minutes waiting (2027-01-02). The 4.5 GB are asked of them too.
+case "$*" in */soak/run.sh*) N=6;; esac
 say() { echo "slot: $* ($(date +%T))" >&2; }
 # A picture is waiting for its 12 GB (gpu_run.sh): nobody new begins till it runs, for ten minutes at most.
 film_waits() {
