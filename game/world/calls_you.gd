@@ -59,13 +59,15 @@ static func with_the_bunnies(ranch: Node) -> bool:
 		return true
 	var you: Variant = ranch.get("player")
 	# (Told, and about to set out: "My pigs are out!" was the first thing said after "They're all from the same home.")
-	if you is Node3D and (strays as Node).has_method("camp_at") and not bool((strays as Node).call("down")) and bool((strays as Node).call("_flag", "stray_told")) \
+	if is_instance_valid(you) and you is Node3D and (strays as Node).has_method("camp_at") and not bool((strays as Node).call("down")) and bool((strays as Node).call("_flag", "stray_told")) \
 			and (you as Node3D).global_position.distance_to((strays as Node).call("camp_at")) < BY_HER:
 		return true
 	var loose: Variant = (strays as Node).get("strays")
-	if not loose is Dictionary or not you is Node3D:
+	if not loose is Dictionary or not is_instance_valid(you) or not you is Node3D:
 		return false
-	for s: Object in (loose as Dictionary).values():
+	for s: Variant in (loose as Dictionary).values():
+		if not is_instance_valid(s):
+			continue
 		var d := ((s.get("at") as Vector3) - (you as Node3D).global_position) * Vector3(1, 0, 1)
 		# (Only those still out, or on their way to you: WILD 0, COMING 1.)
 		if int(s.get("mode")) in [0, 1] and d.length() < CREEPING:

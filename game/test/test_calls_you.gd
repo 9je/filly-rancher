@@ -88,4 +88,7 @@ func test_never_while_you_fetch_the_bunnies() -> void:
 	tale.told = true
 	assert_false(CallsYou.may(town, her), "told, and they are about to set out")
 	tale.told = false
-	assert_true(CallsYou.may(town, her), "the errand lies there and you are elsewhere")
+	var gone := Node3D.new()
+	tale.strays = {0: gone, 1: b}
+	gone.free()
+	assert_true(CallsYou.may(town, her), "the errand lies there and you are elsewhere (and one that is no more is no bunny)")
