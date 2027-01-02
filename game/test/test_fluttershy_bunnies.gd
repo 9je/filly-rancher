@@ -46,6 +46,10 @@ func _play(late: float, run := 5.2, heed := true, tier := 0, limit := 120.0) -> 
 	var secs := 0.0
 	var had := 0
 	var home := 0.0
+	# For each fright: how long its yellow or red mark had been up over it by then.
+	var lit := {}
+	var warned := 9.0
+	var frights := 0
 	while secs < limit and not g.won:
 		secs += DT
 		var b: Dictionary = g.bot(true)
@@ -62,12 +66,19 @@ func _play(late: float, run := 5.2, heed := true, tier := 0, limit := 120.0) -> 
 		you.global_position += you.velocity * DT
 		her.slide(DT)
 		g._process_game(DT, Vector2(her.global_position.x - you.global_position.x, her.global_position.z - you.global_position.z).length())
+		if g.misses > frights:
+			frights = g.misses
+			for i: int in lit:
+				if g.bunnies[i].st == &"bolt" and g.bunnies[i].t < DT * 1.5:
+					warned = minf(warned, lit[i])
+		for i in range(1, g.bunnies.size()):
+			lit[i] = float(lit.get(i, 0.0)) + DT if (g.bunnies[i].sign as Node3D).visible else 0.0
 		assert_true(g.got >= had, "one you have is never lost")
 		had = g.got
 		if home == 0.0 and g._mode == &"beast":
 			home = secs
 	# (home: when the last bunny was in. What comes after that is the same length for everyone.)
-	var out := {"won": g.won, "secs": secs, "misses": g.misses, "home": home if home > 0.0 else secs}
+	var out := {"won": g.won, "secs": secs, "misses": g.misses, "home": home if home > 0.0 else secs, "warned": warned}
 	gut.p("late %.1f run %.1f heed %s tier %d: %s" % [late, run, heed, tier, str(out)])
 	# (Away with it: the next one's ground is looked over for what stands on it, and this one's rocks sent it 8 m off.)
 	for n: Node3D in [g, her, you]:
@@ -112,11 +123,16 @@ func test_running_at_them_is_a_bad_plan() -> void:
 		GameScript.ask_seed = turn
 		var r := _play(0.0, 5.2, false, 0, 90.0)
 		assert_gt(r.misses, 2, "they see you coming")
+		# (A frightened one sat down with a green ring under it, and was off again 0.1 to 0.35 s later: four frights in five
+		# seconds, for somebody who stops half a second after the yellow. human_games.gd, 2027-01-02.)
+		assert_gte(r.warned, 0.5, "and you have seen it coming each time")
 		frights += r.misses
 		rash += r.home
 		careful += _play(0.25).home
 	GameScript.ask_seed = -1
-	assert_gt(frights, 40)
+	# (29 in six rounds, each with its warning. They were over 130, most of them the same bunny off again and again from
+	# under a green light.)
+	assert_gt(frights, 20)
 	assert_gt(rash, careful * 1.12, "and it is slower than doing it her way")
 
 

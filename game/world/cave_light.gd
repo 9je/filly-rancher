@@ -745,6 +745,7 @@ func use() -> bool:
 	_snd("caves/lean", _gems[on].at, -4.0)
 	_end_on = null
 	_end_for = 0.0
+	_look_level(true)
 	if _hum.stream != null:
 		_hum.play()
 	tell(1, "The light goes where you look.")
@@ -766,11 +767,23 @@ func let_go() -> void:
 	if on < 0:
 		return
 	on = -1
+	_look_level(false)
 	player.set("speed_mult", 1.0)
 	_rest = 0.0
 	_close = 0.0
 	_end_on = null
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.4)
+
+
+## THE LIGHT GOES WHERE SHE LOOKS, so the view may not look anywhere by itself. With the last gem right behind her, as she comes
+## to it, the lens climbed over it and looked at the floor, 46 degrees off the heart she was turned to, till she looked up past
+## 12 degrees and it all swung round (human_caves.gd: never done in 60 s by either hand, 2027-01-02).
+func _look_level(yes: bool) -> void:
+	var hunt: Variant = ranch.get("hunt") if ranch != null else null
+	var games: Variant = (hunt as Object).get("encounters") if hunt is Object else null
+	var rig: Variant = (games as Object).get("rig") if games is Object else null
+	if is_instance_valid(rig):
+		(rig as Object).set("keep_level", yes)
 
 
 func _physics_process(delta: float) -> void:
