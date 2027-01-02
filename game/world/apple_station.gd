@@ -417,7 +417,7 @@ func _haul() -> void:
 	cam.global_position = at(Vector2(-38.0, -32.2), 2.9)
 	cam.look_at(at(Vector2(-58.0, -28.7), 1.0))
 	cam.current = true
-	story.call("_hint", "Hold %s. Let go when it kicks." % story.call("key", &"interact"))
+	story.call("_hint", "Hold %s. Let go when it kicks.   %s: walk away" % [story.call("key", &"interact"), story.call("key", &"move_back")])
 	var host := _host()
 	_host_way.clear()
 	host.global_position = at(Vector2(-47.0, -26.2))
@@ -433,7 +433,7 @@ func _haul() -> void:
 		var d := get_process_delta_time()
 		var on := Input.is_action_pressed(&"interact")
 		let = let or not on
-		if Input.is_action_just_pressed(&"move_back"):
+		if HeldStill.walked_away():
 			break
 		if kicking > 0.0:
 			kicking -= d

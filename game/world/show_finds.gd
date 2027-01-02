@@ -1504,6 +1504,7 @@ func _bats_up(n: Node3D) -> void:
 
 func _hang_her(n: Node3D) -> void:
 	var her := StageActorScript.spawn(n, &"fluttershy", n.global_position)
+	her.set_meta(&"meant_upside", true)  # (She hangs with them: systems/watch/)
 	her.name = "Her"
 	her.only_one(false)
 	Bat.dress(her)

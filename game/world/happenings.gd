@@ -393,7 +393,7 @@ func film_sighting(pick: PonyData, at: Vector3, lure: String) -> void:
 		Cinematic.shared(ranch.get_tree()).play([
 			{"from": "here", "to": eye, "look_node": sighting, "look_height": 1.0, "time": 1.2},
 			{"from": eye, "to": near, "look_node": sighting,
-				"look_height": 1.0, "time": 2.2, "caption": caption, "speaker": speaker},
+				"look_height": 1.0, "time": 2.2, "caption": caption, "speaker": speaker, "told_over": true},
 		], {"freeze": [player], "host": ranch})
 
 

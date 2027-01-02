@@ -82,6 +82,8 @@ func _ready() -> void:
 	_jump_list = arg("jump-to", "").split(",", false)
 	_bed_at = rng.randf_range(120.0, 1150.0)
 	Cinematic.name_callers = true
+	# The button for the log opens its folder: a bot pressed it, and three windows stood open on the owner's screen (2027-01-02).
+	(load("res://systems/friend_log.gd") as GDScript).set(&"shell", func(_where: String) -> int: return OK)
 	var bi: GDScript = load("res://world/boot_intent.gd")
 	bi.set("driven", true)
 	bi.set("bot", true)

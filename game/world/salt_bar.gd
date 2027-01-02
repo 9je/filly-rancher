@@ -330,7 +330,7 @@ func _contest() -> void:
 			# (The key back is the pause menu's own while it is up.)
 			if is_inside_tree() and get_tree().paused:
 				continue
-			if not _here() or Input.is_action_just_pressed(&"move_back"):
+			if not _here() or HeldStill.walked_away():
 				how = "left"
 			elif absf(lean) >= 1.0:
 				if saves > 0:
@@ -568,7 +568,7 @@ func _secs(s: float, may_go := true) -> bool:
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
-		if not _here() or may_go and act == "contest" and Input.is_action_just_pressed(&"move_back"):
+		if not _here() or may_go and act == "contest" and HeldStill.walked_away():
 			return false
 	return true
 

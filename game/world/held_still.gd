@@ -20,3 +20,19 @@ static func frame(n: Node) -> bool:
 
 static func secs(n: Node, s: float) -> void:
 	await n.get_tree().create_timer(s, false).timeout
+
+
+## WALKED AWAY FROM IT: a step back, or the menu's Unstuck (ranch.gd unstick). A game that holds her still until she wins it or steps back
+## said nowhere that she could, and Unstuck told her "Back on solid ground" and left her held (the soak in Appleloosa, 2027-01-02).
+static var _let_go_until := 0
+
+
+static func let_go() -> void:
+	_let_go_until = Time.get_ticks_msec() + 2000
+
+
+static func walked_away() -> bool:
+	if Time.get_ticks_msec() < _let_go_until:
+		_let_go_until = 0
+		return true
+	return Input.is_action_just_pressed(&"move_back")

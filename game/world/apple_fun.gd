@@ -572,7 +572,7 @@ func _pitch() -> void:
 		host.face(at(Vector2(30, -9)))
 		host.clip(&"idle")
 	_lens(at(MARK + Vector2(-4.5, 1.7), 3.3), at(Vector2(30.0, -9.6), 0.6), 50.0)
-	story.call("_hint", "%s %s: aim   hold %s: throw" % [story.call("key", &"move_left"), story.call("key", &"move_right"), story.call("key", &"interact")])
+	story.call("_hint", "%s %s: aim   hold %s: throw   %s: walk away" % [story.call("key", &"move_left"), story.call("key", &"move_right"), story.call("key", &"interact"), story.call("key", &"move_back")])
 	var ring := _ring()
 	add_child(ring)
 	bare = [0, 1, 2, 3, 4]
@@ -607,7 +607,7 @@ func _pitch() -> void:
 			break
 		var d := get_process_delta_time()
 		aim = clampf(aim + Input.get_axis(&"move_left", &"move_right") * 0.75 * d, -0.74, 0.74)
-		if Input.is_action_just_pressed(&"move_back"):
+		if HeldStill.walked_away():
 			quit = true
 		var on := Input.is_action_pressed(&"interact")
 		let = let or not on
@@ -932,7 +932,7 @@ func _picture() -> void:
 	_cam.fov = 40.0
 	var box := Finder.new()
 	add_child(box)
-	box.call("open", story.call("key", &"interact"))
+	box.call("open", story.call("key", &"interact"), story.call("key", &"move_back"))
 	var good := false
 	var quit := false
 	var plan: Array = []
@@ -951,7 +951,7 @@ func _picture() -> void:
 			span = float(plan[0]) + STILL
 			clock_ = 0.0
 		_play_mess(who, plan, clock_)
-		if Input.is_action_just_pressed(&"move_back"):
+		if HeldStill.walked_away():
 			quit = true
 		if not Input.is_action_pressed(&"interact"):
 			let = true
