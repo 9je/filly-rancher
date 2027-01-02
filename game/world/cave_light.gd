@@ -779,9 +779,12 @@ func let_go() -> void:
 ## to it, the lens climbed over it and looked at the floor, 46 degrees off the heart she was turned to, till she looked up past
 ## 12 degrees and it all swung round (human_caves.gd: never done in 60 s by either hand, 2027-01-02).
 func _look_level(yes: bool) -> void:
-	var hunt: Variant = ranch.get("hunt") if ranch != null else null
-	var games: Variant = (hunt as Object).get("encounters") if hunt is Object else null
-	var rig: Variant = (games as Object).get("rig") if games is Object else null
+	# (Each asked first whether it is still there: the ranch may be on its way out too.)
+	var rig: Variant = ranch
+	for of: StringName in [&"hunt", &"encounters", &"rig"]:
+		if not is_instance_valid(rig):
+			return
+		rig = (rig as Object).get(of)
 	if is_instance_valid(rig):
 		(rig as Object).set("keep_level", yes)
 
@@ -1294,5 +1297,6 @@ func _snd(id: String, l: Vector3, db := 0.0, pitch := 1.0) -> void:
 
 ## (Never leave her rooted: the caves may go while she leans.)
 func _exit_tree() -> void:
+	_look_level(false)
 	if on >= 0 and is_instance_valid(player):
 		player.set("speed_mult", 1.0)

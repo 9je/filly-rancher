@@ -311,6 +311,7 @@ class Job extends Node3D:
 		drop_all()
 
 	## (The present stands where they play: nothing of the job is out while it does.)
+	## (Nor in your way: what is hidden is still solid. The taffy puller stood there unseen, 1.8 m of it, 2027-01-02.)
 	func stow(away: bool) -> void:
 		for c in get_children():
 			if not c is Node3D or c in [host.get("_wagon"), host.get("_board"), host.get("_box")]:
@@ -318,9 +319,15 @@ class Job extends Node3D:
 			if away and (c as Node3D).visible:
 				c.set_meta(&"stowed", true)
 				(c as Node3D).visible = false
+				_solid_again(c, false)
 			elif not away and c.has_meta(&"stowed"):
 				c.remove_meta(&"stowed")
 				(c as Node3D).visible = true
+				_solid_again(c, true)
+
+	func _solid_again(n: Node, yes: bool) -> void:
+		for b: Node in n.find_children("*", "StaticBody3D", true, false) + ([n] if n is StaticBody3D else []):
+			b.process_mode = Node.PROCESS_MODE_INHERIT if yes else Node.PROCESS_MODE_DISABLED
 
 
 # --- pigs ------------------------------------------------------------------------------------------------------------------

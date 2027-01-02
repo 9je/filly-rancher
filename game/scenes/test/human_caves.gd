@@ -6,7 +6,7 @@ extends SceneTree
 ##   HUMAN_CAVE {json}  one a step:
 ##     lean: s till the light was in hand; dropped: times it let go of her by itself; blocked: s with her eyes on what it
 ##     is after and the light somewhere else; jumps: times the light leapt over 20 degrees while her eyes had not
-##   HUMAN_DONE <n>
+##   HUMAN_DONE <n>     (The last step is for one skill a run: whoever comes second finds the caves done, and "won" stays -1.)
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Human := preload("res://scenes/test/human_player.gd")
 const CharGame := preload("res://char_games/char_game.gd")

@@ -342,3 +342,16 @@ func test_nopony_waits_in_the_wagon() -> void:
 			var q: Vector3 = (s.get("_wagon") as Node3D).global_position - a.global_position
 			if a.global_position.y < 0.2:
 				assert_gt(Vector2(q.x, q.z).length(), 1.05, "%s, %s" % [id, a.get("id")])
+
+
+## P138 ("invisible things you walk around"): the present puts a job's things out of sight, and a hidden body is as solid as ever.
+func test_what_the_present_puts_out_of_sight_is_not_in_your_way() -> void:
+	await _come(DAY, "taffy")
+	var job: Jobs.Job = s.job
+	var n := 0
+	for away: bool in [true, false]:
+		job.stow(away)
+		for b: Node3D in job.find_children("*", "StaticBody3D", true, false):
+			n += int(not b.is_visible_in_tree())
+			assert_eq(b.can_process(), b.is_visible_in_tree(), "%s, away %s" % [b.get_parent().name, away])
+	assert_gt(n, 0)

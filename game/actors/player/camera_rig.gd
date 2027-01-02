@@ -996,6 +996,8 @@ const LIFT_LOWEST_DEG := -74.0
 const LIFT_STEPS := 6
 var _lift := 0.0
 var _lift_want := 0.0
+## She is aiming something by where she looks (world/cave_light.gd): the picture stays on it, whatever is at her back.
+var keep_level := false
 
 
 ## How far out the lens would get at this pitch.
@@ -1015,7 +1017,7 @@ func _sweep_from() -> Vector3:
 
 
 func _ease_lift(delta: float) -> void:
-	if not is_inside_tree() or _look_pitch > 12.0 or is_framing():
+	if not is_inside_tree() or _look_pitch > 12.0 or is_framing() or keep_level:
 		_lift_want = 0.0
 	else:
 		var need := minf(LIFT_UNDER, _spring_arm.spring_length * 0.9)
