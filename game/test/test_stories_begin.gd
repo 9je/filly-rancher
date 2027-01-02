@@ -80,3 +80,11 @@ func test_on_a_storys_spot_only_the_story_skips_the_pause() -> void:
 	assert_true(r.call("by_itself"))
 	for f: String in ["tumble_paper", "led_out", "runaway"]:
 		assert_true(FileAccess.get_file_as_string("res://world/%s.gd" % f).contains('"by_itself"'), f)
+
+
+## Just loaded is just woken: a pony you stood by had her game on you in that very frame (played: scenes/test/room_probe.gd, 0.0 s then,
+## 14.0 now).
+func test_a_loaded_game_begins_with_the_quiet_of_a_morning() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var at := src.find("_pay_owed()\n\t\t")
+	assert_between(src.find("_room = AFTER_WAKING", at), at, src.find("boot_done = true", at))

@@ -1403,6 +1403,8 @@ func _ready() -> void:
 	BootClock.report()
 	if _save_loaded:
 		_pay_owed()
+		# (You have only just come in: as after waking. Loaded beside a pony, her game was on you in that very frame: room_probe.gd, 2027-01-02.)
+		_room = AFTER_WAKING
 	boot_done = true
 	LoadingScreenScript.release()
 
