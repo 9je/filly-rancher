@@ -543,3 +543,47 @@ func test_a_game_only_where_it_fits() -> void:
 	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return true
 	assert_false(enc.fits(p), "all of it past a shut fence")
 	RnlLayout.active = false
+
+
+## ...BUT SHE DOES NOT STAND THERE MUTE WITH YOU BESIDE HER (playtest 2026-12-26 Q12, Q16; played 2027-01-02): Derpy crashed by the
+## sign, where there is no room within 16 m, and her game never began, nor was there a button. She leads you to where it fits.
+class Walker5:
+	extends Player5
+	var sent := Vector3.INF
+	func dash_to(to: Vector3, _speed: float) -> void: sent = to
+	func is_dashing() -> bool: return sent != Vector3.INF
+	func at_your_heels() -> bool: return false
+	func is_leaving() -> bool: return false
+
+
+class Fields5:
+	extends Node
+	var at := Vector3(106.8, 0, 30.2)
+	func ground_for(_p: Node3D, _from: Vector3, _within: float) -> Vector3: return at
+
+
+func test_one_with_no_room_leads_you_to_where_there_is() -> void:
+	var enc: Encounters = autofree(EncountersScript.new())
+	var you: Node3D = add_child_autofree(Node3D.new())
+	enc.player = you
+	var fields: Fields5 = autofree(Fields5.new())
+	var p := Walker5.new()
+	p.data.id = &"derpyhooves"
+	add_child_autofree(p)
+	p.global_position = Vector3(48, 0, -44)
+	you.global_position = p.global_position + Vector3(2, 0, 0)
+	RnlLayout.active = true
+	enc.leads_on(p, fields)
+	assert_eq(p.sent, fields.at, "on her own feet, to where her game fits")
+	p.sent = Vector3.INF
+	enc.leads_on(p, fields)
+	assert_eq(p.sent, Vector3.INF, "asked every tick, she sets off once")
+	enc._led.clear()
+	p.global_position = Vector3(106.8, 0, 30.2)
+	enc.leads_on(p, fields)
+	assert_eq(p.sent, Vector3.INF, "where it fits she stays")
+	p.global_position = Vector3(48, 0, -44)
+	p.set_meta(&"coming_over", true)
+	enc.leads_on(p, fields)
+	assert_eq(p.sent, Vector3.INF, "nor one who is on her way already")
+	RnlLayout.active = false

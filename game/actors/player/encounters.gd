@@ -132,7 +132,12 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		# Nobody new sets out her things while another's game is on.
 		if not pony.has_meta(FIRST_TURN) and not _may_begin(pony, dist, delta):
 			return
-		if not fits(pony) or wait_turn(pony):
+		if not fits(pony):
+			# (You have just watched her scene, and it ended where there is no room.)
+			if pony.has_meta(FIRST_TURN):
+				leads_on(pony, _fields())
+			return
+		if wait_turn(pony):
 			return
 		var c := BootClock.now()
 		g = CharGamesScript.make(_game_id(pony))
@@ -445,6 +450,10 @@ func _physics_process(delta: float) -> void:
 	_keep_clear(delta)
 	_read_ahead(delta)
 	_to_where_it_fits(delta)
+	if _by_t >= HAIL_STILL and not in_a_game():
+		var p := _beside_you()
+		if p != null and not _by_staged and _by_room:
+			leads_on(p, _fields())
 
 
 ## One tick of her scene. `dist` is flat metres to the player.
@@ -753,8 +762,8 @@ func _to_where_it_fits(delta: float) -> void:
 	_fits_t = FITS_EVERY
 	var hunt := get_parent()
 	var all: Array = hunt.call("winnable") if hunt != null and hunt.has_method("winnable") else []
-	var sp: Variant = hunt.get_parent().get(&"spawner") if hunt != null and hunt.get_parent() != null else null
-	if all.is_empty() or not is_instance_valid(sp) or not sp is Object or not (sp as Object).has_method("ground_for"):
+	var sp := _fields()
+	if all.is_empty() or sp == null:
 		return
 	_fits_i = (_fits_i + 1) % all.size()
 	var p := all[_fits_i] as Pony
@@ -778,11 +787,49 @@ func _to_where_it_fits(delta: float) -> void:
 	p.set(&"_home", p.global_position)
 
 
+## Who knows the free fields (world/spawner.gd).
+func _fields() -> Object:
+	var hunt := get_parent()
+	var sp: Variant = hunt.get_parent().get(&"spawner") if hunt != null and hunt.get_parent() != null else null
+	return sp if is_instance_valid(sp) and sp is Object and (sp as Object).has_method("ground_for") else null
+
+
+## YOU ARE BESIDE HER, AND THERE IS NO ROOM FOR HER GAME: she goes to where there is on her own feet, and you after her. She only
+## ever went while nobody looked, so whoever stood by her and waited got nothing at all, not even a button (playtest 2026-12-26
+## Q16; Derpy after her crash at the sign, Q12: the nearest room is 21 m off. Played 2027-01-02).
+const LED_WITHIN := 40.0
+const LED_AGAIN := 12.0
+const LED_SPEED := 4.5
+var _led := {}
+
+
+func leads_on(p: Node3D, sp: Object) -> void:
+	if sp == null or p == null or not p.has_method("dash_to") or fits(p) or Cinematic.is_playing():
+		return
+	if _is_yours(p) or p.call("at_your_heels") or p.call("is_leaving") or p.call("is_dashing") or p.has_meta(&"in_scene") \
+			or p.has_meta(&"coming_over") or p.has_meta(&"plays_again"):
+		return
+	var id := p.get_instance_id()
+	var now := Time.get_ticks_msec() * 0.001
+	if now < float(_led.get(id, 0.0)):
+		return
+	_led[id] = now + LED_AGAIN
+	var to := place_for(p, sp, LED_WITHIN)
+	if to == Vector3.INF:
+		# (Nowhere near: the looking is dear, and not soon again.)
+		_led[id] = now + LED_AGAIN * 6.0
+	if to == Vector3.INF or _flat(to, p.global_position) < 0.5:
+		return
+	put_away_waving(p)
+	p.set(&"_home", to)
+	p.call("dash_to", to, LED_SPEED)
+
+
 ## Where her game fits: where she is, the nearest free field with all of its room, or one that will do. INF: nowhere.
-func place_for(p: Node3D, sp: Object) -> Vector3:
+func place_for(p: Node3D, sp: Object, within := FITS_WITHIN) -> Vector3:
 	if fits(p):
 		return p.global_position
-	var to: Vector3 = sp.call("ground_for", p, p.global_position, FITS_WITHIN)
+	var to: Vector3 = sp.call("ground_for", p, p.global_position, within)
 	if to != Vector3.INF:
 		return to
 	_least[p.get_instance_id()] = FITS_POOR
@@ -790,7 +837,7 @@ func place_for(p: Node3D, sp: Object) -> Vector3:
 	if fits(p):
 		return p.global_position
 	var m: Variant = sp.call("marker_of", p)
-	return sp.call("_field_near", p.global_position, m.zone_id if m != null else &"ranch", FITS_POOR, FITS_WITHIN)
+	return sp.call("_field_near", p.global_position, m.zone_id if m != null else &"ranch", FITS_POOR, within)
 
 
 func _in_sight(at: Vector3) -> bool:
@@ -1219,6 +1266,12 @@ func stands_by(pony: Node3D, dist: float, room: bool, staged: bool) -> void:
 
 ## Who can be asked now: you stand by her, and nothing of hers has begun.
 func hailed() -> Node3D:
+	var p := _beside_you()
+	return p if p != null and (_by_staged or fits(p)) else null
+
+
+## Whom you stand by and could ask, whether or not there is room here for what she has.
+func _beside_you() -> Node3D:
 	var p := _by if is_instance_valid(_by) else null
 	if p == null or p != _by_last or _by_t < HAIL_AFTER or _by_dist > _hail_reach or Engine.get_physics_frames() - _by_tick > 10:
 		return null
@@ -1235,7 +1288,7 @@ func hailed() -> Node3D:
 	# (Won this very moment: "E Lotus" over a pony already yours, and nothing came of it. Day 10, 2026-12-29.)
 	if _is_yours(p):
 		return null
-	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show() or not _by_staged and not fits(p):
+	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show():
 		return null
 	return p
 
