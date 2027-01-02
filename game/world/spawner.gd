@@ -1467,6 +1467,16 @@ func _level_round(point: Vector3) -> bool:
 const FIELD_WITHIN := 85.0
 
 
+## THE PENS AND THE LANE BETWEEN THEM ARE FOR THOSE YOU BRING (ranch.gd _pen_yard): [flat x, flat z, how far round]. Berry Punch came over as
+## you walked to a pen, set her tubs up in the lane, and was not won: her game was on again every time you led somepony by, eight times
+## that day (human_days.gd --seed=12, 2027-01-02; owner 2026-12-26: "a ton of ponies on you one after another").
+var pen_yard: Array[Vector3] = []
+
+
+func _in_the_yard(at: Vector3, need: float) -> bool:
+	return pen_yard.any(func(y: Vector3) -> bool: return Vector2(at.x - y.x, at.z - y.y).length() < y.z + need)
+
+
 ## In her own area, or in any that is open to you if hers is.
 func _field_near(centre: Vector3, zone: StringName, need: float, within := FIELD_WITHIN) -> Vector3:
 	if not is_inside_tree() or not RnlLayout.active:
@@ -1477,7 +1487,7 @@ func _field_near(centre: Vector3, zone: StringName, need: float, within := FIELD
 	var space := get_world_3d().direct_space_state
 	var found := [Vector3.INF]
 	OpenGroundScript.nearest(centre, need, within, func(p: Vector3) -> bool:
-		if _dry_from(p) > 0.0 or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART:
+		if _dry_from(p) > 0.0 or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART or need > FOOTING and _in_the_yard(p, need):
 			return false
 		var of := _regions.region_at(Vector2(p.x, p.z))
 		if (of == null or of.id != zone) and not (_is_open(zone) and (of == null or _is_open(of.id))):
@@ -1497,9 +1507,12 @@ func ground_for(pony: Node3D, centre: Vector3, within: float) -> Vector3:
 	return _field_near(centre, m.zone_id if m != null else &"ranch", _need_of(pony.call("get_data")), within)
 
 
+const FOOTING := 1.4
+
+
 ## Dry level ground to set off from, no more (world/coming_over.gd unseen_for).
 func footing_near(centre: Vector3, within: float) -> Vector3:
-	return _field_near(centre, &"ranch", 1.4, within)
+	return _field_near(centre, &"ranch", FOOTING, within)
 
 
 ## BY A SHUT GATE, TO BE SEEN FROM THE OTHER SIDE OF IT (ranch.gd _gate_lures). She was set down 3 m to the left or the right of it,

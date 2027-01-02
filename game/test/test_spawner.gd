@@ -688,3 +688,13 @@ func test_a_guest_never_doubles_a_pony_already_in_the_herd() -> void:
 	for id: StringName in _ids(spawner):
 		assert_null(spawner.spawn_guest(load("%s/%s.tres" % [FIXTURE_DIR, String(id)]), {}, Vector3(2, 0, 2)),
 			"%s is already out" % id)
+
+
+## The pens and the lane between them are for those you bring (Berry Punch's tubs stood there a whole day, 2027-01-02).
+func test_nopony_sets_her_game_out_in_the_pen_yard() -> void:
+	var sp: Node = autofree((load("res://world/spawner.gd") as Script).new())
+	sp.pen_yard = [Vector3(-90, 21, 5.0)] as Array[Vector3]
+	assert_true(sp._in_the_yard(Vector3(-88, 3, 15), 5.0))
+	assert_false(sp._in_the_yard(Vector3(-76, 3, 15), 5.0))
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	assert_string_contains(src, "spawner.pen_yard = _pen_yard()")

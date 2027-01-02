@@ -1569,6 +1569,7 @@ func _bind_game_state() -> void:
 	# the spawner's own count (Spawner.present_ids).
 	spawner.gone_ids = _not_in_the_wild
 	spawner.story_spots = _story_ground
+	spawner.pen_yard = _pen_yard()
 	spawner.scene_over = func(id: StringName) -> bool: return _game_state != null and _game_state.story.has_flag(CanonSpotsScript.flag(id))
 	# One of a kind for the whole save (OVERHAUL 5a): every Drifter's look comes from the save's
 	# own registry, never twice.
@@ -7517,6 +7518,17 @@ func _pen_yard_spot() -> Vector3:
 	if slot == null:
 		return Vector3.INF
 	return slot.global_position + PEN_YARD
+
+
+## Where nopony sets her game out (spawner.gd _in_the_yard): a pen and its gate, and where your line waits. [x, z, how far round]
+func _pen_yard() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for slot in _plot_slots():
+		out.append(Vector3(slot.global_position.x, slot.global_position.z, 6.0))
+	var waits := _pen_yard_spot()
+	if waits != Vector3.INF:
+		out.append(Vector3(waits.x, waits.z, 5.0))
+	return out
 
 
 ## Every pony the hunt may work on: the spawner's herd and any Escape Artist out of her pen.
