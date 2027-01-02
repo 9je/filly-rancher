@@ -66,7 +66,7 @@ Leaves this list only when it was reproduced with real keys, has a rule or test 
 
 ## Seen by the bots, not reproduced
 
-A pony in your line shakes as she walks past the pens (Caramel 15 degrees, Cheerilee 14, Milky Way, Lyra, Pinkie Pie 1 to 2; 2027-01-02). Two and five led there on the real keys for 283 s each: none (`game/scenes/test/line_shakes.gd`). Not fixed.
+(Nothing open. The ponies shaking by the pens were reproduced and fixed on 2027-01-02: 6b0a5816, test_goes_where_sent, `line_shakes.gd --home`.)
 
 ## Seen in a film or picture, not yet replayed by hand or by the soak
 
