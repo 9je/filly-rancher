@@ -184,7 +184,7 @@ func _physics_process(delta: float) -> void:
 					and (cam == null or not cam.is_position_in_frustum(spot)):
 				b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
 				b.set("velocity", Vector3.ZERO)
-			b.call("follow_point", spot, 3.0)
+			b.call("follow_point", spot, 3.0, true)
 			index += 1
 			continue
 		# WHERE SHE MEANS TO STAND: her place in the row, or the one she has traded it for where you stopped (pony.gd _deal_places). Measured by

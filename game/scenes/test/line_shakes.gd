@@ -1,7 +1,7 @@
 extends "res://scenes/test/line_gate.gd"
 ## THOSE BEHIND YOU, SHAKING AS THEY WALK (the soak, 2027-01-02: eight of them, all by the pens). You are walked on the real keys to and fro
 ## where the bots saw it, stopping and starting as people do; her heading is counted all the way as systems/watch/rule_body.gd counts it.
-##   tools/slot.sh godot --headless --audio-driver Dummy --fixed-fps 60 --path game -s res://scenes/test/line_shakes.gd [-- --many=3 --laps=6]
+##   tools/slot.sh godot --headless --audio-driver Dummy --fixed-fps 60 --path game -s res://scenes/test/line_shakes.gd [-- --many=3 --laps=6 --home]
 ##   LINESHAKE {who, times, wide, ticks: yaw, aim, her step (0: none wished), held, blocked}     LINESHAKE_SUM {shakes, turns_back, walked_s}
 const SPOTS: Array[Vector3] = [Vector3(-95.2, 3, 18.4), Vector3(-91.3, 3, 10.6), Vector3(-86.7, 3, 14), Vector3(-92, 3, 8.8), Vector3(-78.2, 3, 21.5),
 	Vector3(-88, 3, 11), Vector3(-99, 3, 12), Vector3(-84.8, 3, 21.5)]
@@ -22,7 +22,8 @@ func _count(line: FollowerLine) -> void:
 		var y := b.visuals.rotation.y
 		var l: Array = _tell.get_or_add(b, [])
 		l.append([snappedf(y, 0.01), snappedf(b.get("_visual_yaw"), 0.01), snappedf((b.get("_steer") as Vector3).length(), 0.1), int(b.get("_turn_held")),
-			snappedf(b.get("_blocked"), 0.01), snappedf(b.get("_turn_latch"), 1)])
+			snappedf(b.get("_blocked"), 0.01), snappedf(b.get("_turn_latch"), 1),
+			int(b.get("_in_place")), snappedf(b.get("_follow_lead"), 0.1), (b.get("_follow_goal") as Vector3).snappedf(0.01), b.global_position.snappedf(0.01), snappedf(b.get("_wall_for"), 0.01)])
 		if l.size() > 24:
 			l.pop_front()
 			var d1 := angle_difference(l[-2][0], l[-1][0])
@@ -54,7 +55,9 @@ func _run() -> void:
 		if a.begins_with("--laps="):
 			laps = a.substr(7).to_int()
 	var line: FollowerLine = ranch.get("follower_line")
-	line.home_at = Vector3.INF
+	# (--home: they go and wait for you by the pens as they do in the game. Without it they stay behind you, and none shook.)
+	if not OS.get_cmdline_user_args().has("--home"):
+		line.home_at = Vector3.INF
 	var beam: Object = player.call("get_magic_beam")
 	beam.set("_follow_cap", many)
 	var bag: Object = beam.call("get_storage")
@@ -70,6 +73,12 @@ func _run() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for lap in laps:
+		if OS.get_cmdline_user_args().has("--home"):
+			# They are behind you, and off home they go as you walk out of the yard.
+			await _walk(Vector3(-72, 3, 8))
+			for i in 60 * 14:
+				await physics_frame
+				_count(line)
 		for s in SPOTS:
 			var run := rng.randf() < 0.5
 			var halt := rng.randi_range(40, 160)

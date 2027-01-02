@@ -2799,6 +2799,7 @@ var _follow_goal := Vector3.INF
 const LEAD_STANDS := 0.3
 ## Which way her place in the line is going (flat, unit length once it goes).
 var _line_way := Vector3.ZERO
+var _place_stands := false
 ## How hard she closes a gap: metres a second per metre behind.
 const FOLLOW_GAIN := 1.6
 ## Nearer the player than this she steps round him, not into him.
@@ -2843,13 +2844,16 @@ func at_your_heels() -> bool:
 	return state == State.FOLLOW or state == State.HELD
 
 
-## Where to be this tick, and how fast the one she follows is moving (m/s).
-func follow_point(point: Vector3, lead_speed: float) -> void:
-	if _follow_point != Vector3.INF and lead_speed >= LEAD_STANDS:
+## Where to be this tick, and how fast the one she follows is moving (m/s). `stands`: the place does not move, and that is only how
+## fast she goes there (follower_line.gd, to the pens on her own). Taken for a place on its way, she was pushed on from it the way you had
+## last been going, turned back to it, and so to and fro, half a meter from it, till you came (line_shakes.gd --home, 2027-01-02).
+func follow_point(point: Vector3, lead_speed: float, stands := false) -> void:
+	_place_stands = stands
+	if _follow_point != Vector3.INF and lead_speed >= LEAD_STANDS and not stands:
 		var by := (point - _follow_point) * Vector3(1, 0, 1)
 		if by.length_squared() > 1e-7:
 			_line_way = _line_way.lerp(by.normalized(), 0.2)
-	elif lead_speed < LEAD_STANDS:
+	elif lead_speed < LEAD_STANDS or stands:
 		_line_way = Vector3.ZERO
 	_follow_point = point
 	_follow_lead = lead_speed
@@ -3050,7 +3054,7 @@ func _clear_of(place: Vector3, given: Array[Vector3]) -> Vector3:
 
 
 func _line_moves() -> bool:
-	return _follow_lead >= LEAD_STANDS
+	return _follow_lead >= LEAD_STANDS and not _place_stands
 
 
 ## A PLACE SHE CAN STAND ON. Behind you as you stood still it lay in the ring round you she keeps out of (FOLLOW_CLEAR): in a step for her
@@ -3132,7 +3136,7 @@ func _state_follow() -> Vector3:
 	# Far from her spot (walking home to the pen yard, catching up), she takes the valley's
 	# route round whatever stands between, not the straight line into it (G9; see _nav_aim).
 	# (While you stand, the way you came first: at the lake's gate the route led 20 m round, where you had walked straight in.)
-	var aim := _by_the_trail(goal) if not _line_moves() else Vector3.INF
+	var aim := _by_the_trail(goal) if not _line_moves() and not _place_stands else Vector3.INF
 	if aim == Vector3.INF:
 		aim = _nav_aim(goal, get_physics_process_delta_time())
 	if aim != goal:

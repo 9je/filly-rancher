@@ -536,3 +536,34 @@ func test_set_back_at_a_line_she_does_not_run_on_the_spot() -> void:
 		most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.01, true))
 	gut.p("SET BACK to and fro %d" % most)
 	assert_lt(most, Rule.SHAKES)
+
+
+## YOU WENT ON AND SHE WAITS BY THE PENS (follower_line.gd home_at; the soak and human_days.gd, 2027-01-02): she had followed you, was pushed on
+## the way you had last gone, half a meter from her place, and turned back to it, for as long as you were away.
+func test_gone_ahead_to_wait_she_stands_there() -> void:
+	_floor()
+	var him := Node3D.new()
+	add_child_autofree(him)
+	var p := _pony("lyra", Vector3(0, 0.05, 2.5))
+	await wait_physics_frames(5)
+	p.start_following(him)
+	for t in 120:
+		him.position.x = t * 0.05
+		p.follow_point(him.position + Vector3(-2.5, 0, 0), 3.0)
+		await get_tree().physics_frame
+	him.position = Vector3(60, 0, 0)
+	var r := Rule.new()
+	var w := {}
+	var most := 0
+	var moved := 0
+	var home := p.position + Vector3(-4, 0, 3) * Vector3(1, 0, 1)
+	for t in 900:
+		p.follow_point(Vector3(home.x, 0, home.z), 3.0, true)
+		await get_tree().physics_frame
+		if t > 400:
+			r.set("_t", t / 60.0)
+			most = maxi(most, r.call("_to_and_fro", w, "yaw", p.visuals.rotation.y, 0.006, true))
+			moved += int(p.get_ground_speed() > 0.05)
+	assert_lt(Vector2(p.position.x - home.x, p.position.z - home.z).length(), 0.6, "she is there")
+	assert_eq(moved, 0, "and stands")
+	assert_lt(most, 3)
