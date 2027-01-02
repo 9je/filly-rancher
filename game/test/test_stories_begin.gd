@@ -96,3 +96,10 @@ func test_a_loaded_night_is_night_for_the_ponies() -> void:
 	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
 	var at := src.find("func _rebuild_world_state()")
 	assert_between(src.find("PonyTraitsScript.night = _world.phase()", at), at, src.find("\nfunc ", at + 10))
+
+
+## The empty yard, 3 s after Caramel's game (human_days.gd day 3, 2027-01-02): what begins on its own keeps the pause.
+func test_the_empty_yard_keeps_the_pause() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var at := src.find("func _yard_empty_beat()")
+	assert_between(src.find("not by_itself()", at), at, src.find(".play([", at))

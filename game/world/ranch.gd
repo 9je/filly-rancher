@@ -6832,7 +6832,9 @@ func _yard_empty_beat() -> void:
 	var at: Vector3 = _yard.global_position
 	if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() > YARD_BEAT_RADIUS:
 		return
-	if people.is_talking() or not _no_other_menu_open() or Cinematic.shared(get_tree()).playing or _in_palace:
+	# (by_itself: it began 3 s after you had left a pony's game, a street away. It is asked again twice a second while you are by it.
+	# human_days.gd day 3, 2027-01-02.)
+	if people.is_talking() or not _no_other_menu_open() or Cinematic.shared(get_tree()).playing or _in_palace or not by_itself():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
