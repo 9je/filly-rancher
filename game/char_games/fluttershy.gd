@@ -54,8 +54,10 @@ const HOME := 2.9
 const SIZE := 1.45
 ## Seconds of warning before the ears go up.
 const HEARD := 0.6
-## Yellow is at least this long before it is off: time to see it and stop (it was 0.2 s when you were near).
-const TO_STOP := 0.35
+## Yellow is at least this long before it is off: time to see it and stop (it was 0.2 s when you were near, then 0.35:
+## somebody new to it has his hand off the key after half a second).
+const TO_STOP := 0.55
+const SHAKEN := 1.2
 ## Slower than this never frightens anybody (a sneak is 2.6 m/s).
 const SOFT := 2.9
 ## How far one hops when it takes fright. (3.6 m was no more than you ran while it was at it: charging at them won in
@@ -475,6 +477,10 @@ func _live(delta: float) -> void:
 						# Still after it? Then it is not stopping here. (You cannot run one down.)
 						if phase == &"play" and player_speed() > SOFT and flat(player.global_position, n.global_position) < 4.5 and _toward(b):
 							_hop_off(b, 3.0)
+						elif phase == &"play" and player_speed() > SOFT and flat(player.global_position, n.global_position) < NOTICE and _toward(b):
+							# (It sat down with a green ring under it, and green is "come on": off again 0.1 s later, four
+							# times running. It says so now: 2027-01-02.)
+							_hear(b, player.global_position)
 						else:
 							_back_to_grass(b, 1.2)
 					else:
@@ -550,7 +556,8 @@ func _hear(b: Dictionary, at: Vector3) -> void:
 func _look_up(b: Dictionary) -> void:
 	b.st = &"up"
 	b.t = 0.0
-	b.len = rng.randf_range(1.5, 1.9) / kind
+	# (One you have frightened looks longer: to charge at them costs as much as it did when they were off without a word.)
+	b.len = rng.randf_range(1.5, 1.9) / kind + (SHAKEN if bool(b.get("jumpy", false)) else 0.0)
 	b.looks += 1
 	b.hushed = false
 	_pushing = 0.0
@@ -757,10 +764,15 @@ func step(delta: float, dist: float) -> void:
 				# (Come at the run right up to one that has just heard you, and it is off.)
 				# (One that has seen you run is off from under you whenever you come at it like that, till it has had its look
 				# at you: there was time to run them down between two looks.)
-				if speed > SOFT and d < rush and _toward(b) and (b.st == &"wary" and b.t > TO_STOP or bool(b.get("jumpy", false)) and b.t > 0.1):
+				# (And never from under a green light: at a run, near, it goes yellow first.)
+				if speed > SOFT and d < rush and _toward(b) and b.st == &"nibble" and bool(b.get("jumpy", false)):
+					_hear(b, player.global_position)
+				if speed > SOFT and d < rush and _toward(b) and b.st == &"wary" and b.t > TO_STOP:
 					_bolt(b)
 					return
-				if d <= REACH and (b.st != &"wary" or speed < SOFT) or (d <= COMES and speed < SOFT):
+				# (One that you frightened has its look at you first, run up to it as you like.)
+				var looks_first: bool = b.st == &"wary" and bool(b.get("jumpy", false))
+				if not looks_first and (d <= REACH and (b.st != &"wary" or speed < SOFT) or d <= COMES and speed < SOFT):
 					_take(b)
 				elif b.st == &"wary":
 					if b.t >= float(b.len):
