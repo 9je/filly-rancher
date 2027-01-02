@@ -432,6 +432,9 @@ static func in_the_air(o: Bodies.One) -> bool:
 		return true
 	if o.kind == &"you":
 		return not (o.owner as CharacterBody3D).is_on_floor() or o.owner.get(&"carried") != Vector3.INF
+	# (Tumble's leap after you over a fence or a stream.)
+	if o.kind == &"npc" and o.owner is CharacterBody3D:
+		return float(o.owner.get(&"_leap_t")) >= 0.0 if &"_leap_t" in o.owner else false
 	if o.kind == &"pony":
 		return int(o.owner.get(&"state")) == Pony.State.HELD or not (o.owner as CharacterBody3D).is_on_floor() and absf((o.owner as CharacterBody3D).velocity.y) > 0.5
 	return false

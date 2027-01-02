@@ -32,6 +32,42 @@ func pick(speed: float, delta: float, marks: Array) -> StringName:
 	return hold(choose(gait, absf(speed), marks), delta)
 
 
+## Whoever comes down on somepony slides off her, whatever else holds her still: after her own move_and_slide(). True while she is at
+## it. (Tumble stood on a pony's back all through a talk: the soak of 2027-01-01, test_off_a_back.gd.)
+const OFF := 2.6
+
+
+static func off_a_back(body: CharacterBody3D, delta: float) -> bool:
+	var hits: Array[KinematicCollision3D] = []
+	for i in body.get_slide_collision_count():
+		hits.append(body.get_slide_collision(i))
+	# (One who stands quite still touched nothing this time: felt for, straight down.)
+	if hits.is_empty() and body.is_on_floor():
+		var under := body.move_and_collide(Vector3.DOWN * 0.1, true)
+		if under != null:
+			hits.append(under)
+	for c in hits:
+		var on := c.get_collider() as CharacterBody3D
+		if on == null or c.get_normal().y < 0.5:
+			continue
+		# (One way and no other till she is off: between two she slid from one against the other, and back. Shut there, a quarter round.)
+		var out := (body.global_position - on.global_position) * Vector3(1, 0, 1)
+		if body.has_meta(&"off_way"):
+			out = body.get_meta(&"off_way")
+		elif out.length() < 0.02:
+			out = body.global_basis.x * Vector3(1, 0, 1)
+		out = out.normalized()
+		var was := body.global_position
+		body.move_and_collide(out * OFF * delta)
+		if (body.global_position - was).dot(out) < OFF * delta * 0.4:
+			out = out.rotated(Vector3.UP, PI * 0.5)
+		body.set_meta(&"off_way", out)
+		return true
+	if body.has_meta(&"off_way") and body.is_on_floor():
+		body.remove_meta(&"off_way")
+	return false
+
+
 ## The gait for `speed`, for one who goes in `now`.
 static func choose(now: StringName, speed: float, marks: Array) -> StringName:
 	var to := &"idle"

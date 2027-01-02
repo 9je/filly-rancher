@@ -17,6 +17,7 @@ const DonorTableScript := preload("res://systems/donor_table.gd")
 const GaitScript := preload("res://systems/gait.gd")
 const PonyFaceScript := preload("res://actors/pony/pony_face.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const Steps := preload("res://systems/steps.gd")
 
 enum Mode { STAND, FOLLOW, WALK_TO }
 
@@ -775,7 +776,7 @@ func _physics_process(delta: float) -> void:
 		_settled = false
 	if desired != Vector3.ZERO or velocity.length_squared() > 0.0001 or not is_on_floor() or not _settled:
 		move_and_slide()
-		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
+		_settled = not Steps.off_a_back(self, delta) and desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
 		_settled_at = global_position
 	# (She backs off with her eyes on you.)
 	# (Nudged aside she steps aside, and does not turn about for it either.)
