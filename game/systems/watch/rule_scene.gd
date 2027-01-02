@@ -22,7 +22,7 @@ const OF_A_MENU: Array[String] = ["send_off", "palace_interior", "race_cinematic
 ## One scene told in two files: the second is no other one.
 const GOES_ON := {"more_acres": "last_one"}
 ## Those meant to come again: another pony, another day.
-const AGAIN: Array[String] = ["send_off", "bloom_ceremony", "race_cinematic", "balloon_ride"]
+const AGAIN: Array[String] = ["send_off", "bloom_ceremony", "race_cinematic", "balloon_ride", "led_out"]
 ## Said by nopony who stands there.
 const VOICES: Array[StringName] = [&"", &"narrator", &"you", &"player", &"crowd"]
 ## A crowd of her, drawn as one mesh.

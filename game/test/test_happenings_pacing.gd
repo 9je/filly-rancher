@@ -16,8 +16,13 @@ class FakeRanch:
 	var terrain: Node = null
 	var toasts: Array[String] = []
 
+	var room := true
+
 	func _no_other_menu_open() -> bool:
 		return true
+
+	func by_itself() -> bool:
+		return room
 
 	func _toast(text: String) -> void:
 		toasts.append(text)
@@ -129,3 +134,14 @@ func test_steward_of_the_week_waits_for_ponies_to_celebrate() -> void:
 	_run(5)
 	assert_true("newsletter" in _happened())
 	assert_string_contains(_ranch.toasts[-1], "3 ponies")
+
+
+## On the heels of a game or a film nothing comes by itself: it waits for the same pause as everything else (the soak, 2027-01-02).
+func test_nothing_comes_right_after_the_last_thing() -> void:
+	_ranch._game_state.play_seconds = 53.0 * 60.0
+	_ranch.room = false
+	_run(60)
+	assert_eq((_h._story().get_var("happened", []) as Array).size(), 0, "no room yet")
+	_ranch.room = true
+	_run(5)
+	assert_gt((_h._story().get_var("happened", []) as Array).size(), 0, "and then it does")

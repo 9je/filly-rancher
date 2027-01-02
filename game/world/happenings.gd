@@ -83,6 +83,10 @@ func _physics_process(delta: float) -> void:
 	_check_t = 0.0
 	if not out_and_free():
 		return
+	# (Nor on the heels of the last thing, like all that comes by itself: a sighting's film began 4.3 s after Pinkie's game.
+	# The soak, 2027-01-02. Here and not in out_and_free(): stories you have walked up to ask that.)
+	if ranch.has_method("by_itself") and not bool(ranch.call("by_itself")):
+		return
 	var story := _story()
 	var t := _t()
 	# ONE AT A TIME, AND ONLY WITH HER THERE (playtest 2026-11-10 items 3 and 5: Trixie, Derpy
