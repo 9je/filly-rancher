@@ -48,21 +48,21 @@ Leaves this list only when it was reproduced with real keys, has a rule or test 
 |---|---|---|---|
 | Q1 | tumble voice needs more work | OPEN: three voices sent for the owner to pick by ear (playtest/2026-12-26/tumble/) | |
 | Q2 | weird dialogue pacing | Changed and timed (test_voice_timing, test_talk_and_cuts): one pony talks at a time; the next words 0.4 s afte | |
-| Q5 | wall to other sea triggered cutscene with pony in the locked area after cutscene you can walk through walls | Fixed, tested: the hill took you across from up to 15 m beside the tunnel; now only the tunnel does (crystal_c | |
-| Q6 | ahility to walk through walls disappeared shortly after | The same cause as Q5: it ended when you happened back over the line | |
-| Q11 | Cutscenes triggered before twilights game finished | Fixed, tested: a won game counts as on till its ending is over, and every scene waits (test_encounters) | |
-| Q12 | Derpys game happened with no cutscene did we lose it | Fixed in code (e9dc179c): she crashes first; her visit and game wait for it (happenings.gd). It was still ther | |
-| Q16 | Seeing a catchable pony but not triggering something or knowing what to do is annoying happened twice now | Changed: stand by any pony who has not begun and E with her name begins hers; and standing by her things count | |
-| Q19 | Cameras changing several times in a short period in several cutscenes looks bad | Changed: a cut to nearly the same view is a glide; three cuts in five seconds fail a test (8 scenes did, 0 now | |
+| Q5 | wall to other sea triggered cutscene with pony in the locked area after cutscene you can walk through walls | SETTLED 01-02 | 18 pushes a round against the caves' edge, before, after and after a load: no way through (notes_play hill:) |
+| Q6 | ahility to walk through walls disappeared shortly after | SETTLED 01-02 | beach hills and the tunnel, in, out, in again, save and load: right each time |
+| Q11 | Cutscenes triggered before twilights game finished | FIXED 01-02 (afba7312) | a save loaded at night told the ponies it was day: Twilight had no game at all; now won, no film over it; test_stories_begin |
+| Q12 | Derpys game happened with no cutscene did we lose it | FIXED 01-02 (f516698a, afba7312) | no room for her game by the sign: it never began, now she leads you to where there is, 3 of 3; gone after quitting between crash and game: there again, seen on a bot's own save; test_happenings_favorites |
+| Q16 | Seeing a catchable pony but not triggering something or knowing what to do is annoying happened twice now | FIXED 01-02 (99abe5a2, f516698a) | two causes: her show's camera stayed on her 25 s when you walked off, and no room where she stood. Open: Cheerilee did nothing for 22 s after E, once, not seen again in 3 |
+| Q19 | Cameras changing several times in a short period in several cutscenes looks bad | SETTLED by count 01-02; looks are for the owner | eight openings in full: never 4 cuts within 5 s |
 | Q22 | You should be able to make your custom character more filly like | Changed: filly, mare or stallion for all three kinds, looked at on film | |
 | Q23 | Twilight is the only one who talks in the pen and lots of repeats dialogue | Changed: they speak strictly in turn, no line again till she has said them all, kept in the save (test_pen). 3 | |
-| Q26 | Where's appleoosa train | Fixed: the station was held back to Day 11 with the stories, so nothing stood by the rails. It is there from D | |
+| Q26 | Where's appleoosa train | SETTLED 01-02 | not there on Day 2, on Day 3 on the compass; rides with the fare, without it nothing taken |
 | Q33 | Walking in water sound bad | Changed: recorded splashes, one a step, 9 dB down, no dry hooves under them. For the owner's ear: playtest/202 | |
 | Q35 | Twilight needs more vocals in pen I think I said that alr | Changed: 13 new lines, 18 in all; sent for the owner to hear (playtest/2026-12-26/twilight_pen/) | |
-| Q37 | Applejack wouldn't shut up during fluttershy move the bunnies part | Fixed in code: world/calls_you.gd, all nine story ponies call twice at most and never over a game, a story or  | |
-| Q38 | The color changing pony you find didn't make sense before and didn't make sense jow | Fixed, taken to be the gray pony in the Everfree (they do not remember which): her color is seen running into  | |
-| Q42 | Constant winning s oi t them being immediately forced into the next | Changed: after a game nothing begins by itself within 24 m; E beside a pony begins hers at once (test_encounte | |
-| Q44 | that was the end of our testing we were too tired and game was a bit boring with the spread out ponies and then randomly a ton of ponies on you one after another | Better, measured (the same six played stretches of Days 1 to 5, about 67 minutes each time, human_days.gd --pa | |
+| Q37 | Applejack wouldn't shut up during fluttershy move the bunnies part | FIXED 01-02 (0e6b1519, afba7312) | her pigs called 5 times in the bunny walk and a mashed E began them; now neither; test_calls_you |
+| Q38 | The color changing pony you find didn't make sense before and didn't make sense jow | FIXED 01-02 (a0354abe) | played from three sides; what she wants was never said, now once at her row; test_gray_pony |
+| Q42 | Constant winning s oi t them being immediately forced into the next | SETTLED 01-02 | after Redheart's nothing by itself for 13 s with Berry Punch 15 m off; E began hers in 0.3 s |
+| Q44 | that was the end of our testing we were too tired and game was a bit boring with the spread out ponies and then randomly a ton of ponies on you one after another | better by count 01-02; whether it is fun is for the owner | 700 s each of Days 1, 2, 3, 5: nothing right on the heels of anything; longest gaps 36 to 62 s |
 
 ## Seen by the bots, not reproduced
 
