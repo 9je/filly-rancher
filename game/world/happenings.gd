@@ -74,13 +74,32 @@ func _mark(id: String) -> void:
 const SpawnerDrifters := preload("res://world/spawner.gd")
 
 
+## DERPY AFTER HER CRASH, AND YOU QUIT BEFORE HER GAME (playtest 2026-12-26 Q12 "did we lose it"; played 2027-01-02): only the crash
+## ever set her down, and that plays once a save, so after Continue there was nopony by the broken sign. Asked once, as you come in.
+var _derpy_looked := false
+var _derpy_owed := false
+
+
+func derpy_waits_still() -> Node3D:
+	if not RnlLayout.active or not _introduced(&"derpyhooves") or bool(ranch.get("_derpy_opening_on")):
+		return null
+	return _canon_guest(&"derpyhooves", ranch.call("_ground_point", ranch.get("NO_FLY_AT") + Vector3(0, 0, 2.2)), 5.0)
+
+
 func _physics_process(delta: float) -> void:
 	if ranch == null or _gs() == null or not bool(ranch.get("_interactive")):
 		return
+	if not _derpy_looked:
+		_derpy_looked = true
+		_derpy_owed = _introduced(&"derpyhooves")
 	_check_t += delta
 	if _check_t < 1.0:
 		return
 	_check_t = 0.0
+	# (Noted on the first tick, so that a crash in this very second is not taken for an old one; set down once the ranch stands.)
+	if _derpy_owed:
+		_derpy_owed = false
+		derpy_waits_still()
 	if not out_and_free():
 		return
 	# (Nor on the heels of the last thing, like all that comes by itself: a sighting's film began 4.3 s after Pinkie's game.

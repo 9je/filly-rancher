@@ -49,3 +49,22 @@ func test_trixie_plays_the_strip() -> void:
 	ranch.get("happenings").call("_trixie_show")
 	await wait_frames(2)
 	assert_has(_noted(ranch), "trixie_show")
+
+
+## She crashed, and you quit before her game (Q12, played 2027-01-02): she is by the broken sign when you come back.
+func test_derpy_is_there_after_her_crash_when_you_come_back() -> void:
+	var was := RnlLayout.active
+	var ranch = await _ranch()
+	var h: Node = ranch.get("happenings")
+	var story: Object = ranch.get("_game_state").get("story")
+	var book: Object = ranch.get("_game_state").get("compendium")
+	RnlLayout.active = true
+	assert_null(h.call("derpy_waits_still"), "not before she has crashed")
+	story.call("set_flag", CanonSpots.flag(&"derpyhooves"))
+	var her: Node3D = h.call("derpy_waits_still")
+	assert_not_null(her, "by the sign")
+	assert_null(h.call("derpy_waits_still"), "one of her")
+	RnlLayout.active = was
+	if her != null:
+		assert_lt(Vector2(her.global_position.x + 59.0, her.global_position.z - 25.8).length(), 1.0)
+	assert_lt(int(book.call("state_of", &"derpyhooves")), 2, "(she is not yours yet)")

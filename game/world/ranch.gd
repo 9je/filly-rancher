@@ -2164,6 +2164,9 @@ func _rebuild_world_state() -> void:
 	# first phase change three minutes later.
 	if _world != null:
 		_sound_call(&"ambient_set_phase", [_world.phase()])
+		# (And for the ponies: loaded into the night, Twilight said "Stars come out at dusk!" till morning. Played 2027-01-02.)
+		PonyTraitsScript.night = _world.phase() == WorldStateScript.Phase.NIGHT
+		PonyTraitsScript.dusk = _world.phase() == WorldStateScript.Phase.DUSK
 	_refresh_sunny()
 
 
@@ -3323,6 +3326,14 @@ func at_a_game(went_on := false) -> bool:
 	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live(went_on or _came_for_it(), on_a_storys_ground(STORY_HERE)))
 
 
+## What a pony you keep would have you press E for. Not to begin hers while you bring Fluttershy the bunnies: their door is beside
+## Applejack's stump, and E at it was her pigs (kept_story.gd WAITS 1).
+func _kept_word(k: Node3D) -> String:
+	if int(k.get("state")) == 1 and preload("res://world/calls_you.gd").with_the_bunnies(self):
+		return ""
+	return String(k.call("offer", player.global_position)) if player != null else ""
+
+
 ## You are in the middle of somepony's own story: nothing else begins over it.
 func mid_story() -> bool:
 	if in_the_balloon():
@@ -3340,6 +3351,10 @@ func mid_story() -> bool:
 		return true
 	# (Night fell in the middle of the slumber party, and a film of the night's began over the branch.)
 	if _home_slumber != null and bool(_home_slumber.get("busy")):
+		return true
+	# (Nor over Fluttershy and her little ones on their way home with you, while you are with them. Played 2027-01-02.)
+	if _strays != null and player != null and int(_strays.get("state")) in [3, 4] \
+			and player.global_position.distance_to(_strays.call("guide_at")) < 45.0:
 		return true
 	if _heist != null and bool(_heist.call("at_a_job")):
 		return true
@@ -8237,7 +8252,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _twitchy.call("offer", player.global_position)
 	if player != null:
 		for k in kept_stories():
-			var word := String(k.call("offer", player.global_position))
+			var word := _kept_word(k)
 			door = word if word != "" else door
 	if _sour != null and player != null and String(_sour.call("offer", player.global_position)) != "":
 		door = _sour.call("offer", player.global_position)
@@ -8542,7 +8557,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _sour != null and bool(_sour.call("use")) \
 				or _dead != null and bool(_dead.call("use")) \
 				or _twitchy != null and bool(_twitchy.call("use")) \
-				or kept_stories().any(func(k: Node3D) -> bool: return bool(k.call("use"))) \
+				or kept_stories().any(func(k: Node3D) -> bool: return _kept_word(k) != "" and bool(k.call("use"))) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \

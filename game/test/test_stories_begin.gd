@@ -88,3 +88,11 @@ func test_a_loaded_game_begins_with_the_quiet_of_a_morning() -> void:
 	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
 	var at := src.find("_pay_owed()\n\t\t")
 	assert_between(src.find("_room = AFTER_WAKING", at), at, src.find("boot_done = true", at))
+
+
+## Loaded into the night, the ponies know it is night: Twilight had no game till morning, and a new day after a night's save none at all
+## of what belongs to the day (playtest 2026-12-26 Q11, played 2027-01-02).
+func test_a_loaded_night_is_night_for_the_ponies() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var at := src.find("func _rebuild_world_state()")
+	assert_between(src.find("PonyTraitsScript.night = _world.phase()", at), at, src.find("\nfunc ", at + 10))
