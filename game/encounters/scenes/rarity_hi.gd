@@ -23,6 +23,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
 	var st := Staging.make(ranch, player, &"rarity", spot, you_dir, 3.6, -Vector3(-yd.z, 0, yd.x))
 	var ra := st.actor
+	ra.set_meta(&"meant_upside", true)  # (systems/watch/)
 	var world := st.world
 	var set_root := Node3D.new()
 	set_root.name = "RaritySet"

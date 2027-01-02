@@ -16,6 +16,7 @@ const FlyPoseScript := preload("res://encounters/fly_pose.gd")
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
 	var st := Staging.make(ranch, player, &"rainbowdash", spot, you_dir, 3.6)
 	var rd := st.actor
+	rd.set_meta(&"meant_upside", true)  # (systems/watch/)
 	var world := st.world
 	# The cloud: a little behind where she will hover, 3 m up. Show clouds: white soft clumps.
 	var cloud_at := st.at - st.to_you * 0.6 + Vector3(0, 3.0, 0)
