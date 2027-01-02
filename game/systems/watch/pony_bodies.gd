@@ -10,6 +10,8 @@ const Planter := preload("res://actors/pony/hoof_planter.gd")
 const MEANT := &"meant_to_touch"
 ## NO FLOOR UNDER HER, AND MEANT: on top of a fight that rolls, down in a bush she is about to pop out of (world/want_it.gd). On whoever moves her.
 const NO_FLOOR := &"no_floor"
+## Head down, and meant. With NO_FLOOR, by whoever turns her over.
+const UPSIDE := &"meant_upside"
 const HIPS := ["Pelvis", "DEF_Hip"]
 const CHESTS := ["Chest2", "DEF_Chest2"]
 const NECKS := ["Neck", "DEF_Neck1"]

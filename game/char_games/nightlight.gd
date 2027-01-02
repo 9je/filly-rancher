@@ -417,6 +417,11 @@ func _float_him(on: bool, delta: float) -> void:
 		return
 	var up := 1.0 if on else 0.0
 	_afloat = move_toward(_afloat, up, delta * 0.9)
+	for m: StringName in [&"no_floor", &"meant_upside"]:
+		if _afloat > 0.0:
+			pony.set_meta(m, true)
+		elif pony.has_meta(m):
+			pony.remove_meta(m)
 	if _afloat <= 0.0:
 		return
 	var k := smoothstep(0.0, 1.0, _afloat)
@@ -831,6 +836,9 @@ func _exit_tree() -> void:
 			if _afloat > 0.0:
 				v.position.y = 0.0
 				v.rotation.x = 0.0
+		for m: StringName in [&"no_floor", &"meant_upside"]:
+			if pony.has_meta(m):
+				pony.remove_meta(m)
 
 
 func count() -> String:

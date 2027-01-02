@@ -67,6 +67,10 @@ func test_tipped_over() -> void:
 	p = _pony("rarity")
 	p.visuals.rotation.z = PI
 	assert_has(await _wrong(p), "upside down")
+	p = _pony("rarity")
+	p.visuals.rotation.z = PI
+	p.set_meta(&"meant_upside", true)
+	assert_eq(await _wrong(p), [], "head down for the joke of it")
 
 
 func test_neck_and_head() -> void:

@@ -148,7 +148,8 @@ static func faults(o: Bodies.One) -> Array:
 		var b: Basis = world * (part[1] as Basis)
 		var roll := absf(rad_to_deg(asin(clampf(b.x.y, -1.0, 1.0))))
 		var pitch := absf(rad_to_deg(asin(clampf(b.z.y, -1.0, 1.0))))
-		if thrown:
+		# (A bat hangs by her hooves, and Night Light floats on his back when up is down: both are the joke.)
+		if thrown or sk.has_node(^"BatHang") or o.owner.has_meta(Bodies.UPSIDE):
 			break
 		if b.y.y < 0.0:
 			out.append(["upside down", {"part": part[0]}, 0.3])
