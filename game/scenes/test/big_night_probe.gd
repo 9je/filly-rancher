@@ -1,7 +1,7 @@
 extends "res://scenes/test/pens_probe.gd"
 ## THE BIG NIGHT AND THE TEA AFTER IT on a true save (true_save.gd), from Spike's board on, with the real keys and nothing
 ## skipped: the pens, the presses, the chimney, home; to bed; the Mayor at the table.
-##   -- [--jobs=key,hole,lantern,cake,cello,cloud] [--trips=2] [--to=home|tea] [--from=night|tea]   BNP_DONE
+##   -- [--jobs=key,hole,lantern,cake,cello,cloud] [--trips=2] [--to=home|tea] [--from=night|tea] [--holes=1]   BNP_DONE
 const TrueSave := preload("res://scenes/test/true_save.gd")
 var ranch: Node
 var board: Node3D
@@ -50,6 +50,7 @@ func _night(story: Object) -> void:
 	await _tap()
 	await _until(func() -> bool: return int(night.get("state")) == 1 and not bool(night.get("_busy")), 30.0)
 	room = night.get("pens")
+	await _holes("pens")
 	how = "careful"
 	var trips := int(TrueSave.arg("trips", "2")) * 3
 	var t0 := _t
@@ -68,12 +69,28 @@ func _night(story: Object) -> void:
 	_stop()
 	print("BNP pens %.0f s, ready=%d taken=%d caught=%d" % [_t - t0, room.call("count", 2) if is_instance_valid(room) else -1, room.call("count", 3) if is_instance_valid(room) else -1, room.get("caught") if is_instance_valid(room) else -1])
 	await _until(func() -> bool: return int(night.get("state")) == 2 and not bool(night.get("_busy")), 20.0)
+	await _holes("presses")
 	await _presses()
 	await _until(func() -> bool: return int(night.get("state")) in [3, 5] and not bool(night.get("_busy")) or int(night.get("state")) == 4, 20.0)
+	await _holes("vent")
 	await _vent()
 	await _until(func() -> bool: return int(night.get("state")) == 4, 90.0)
 	print("BNP home: out %s gone %s, %s, card '%s'" % [story.call("get_var", "heist_out", []), story.call("get_var", "heist_gone", []), TrueSave.you(player), (ranch.call("current_objective") as Dictionary).get("words")])
 	await _secs(5.0)
+
+
+## With --holes=1: test/holes.gd from where you stand as each part begins (scenes/test/holes_probe.gd has the other places).
+func _holes(of: String) -> void:
+	if TrueSave.arg("holes", "") == "":
+		return
+	await _secs(1.5)
+	var not_her: Array[RID] = []
+	for n: Node in root.find_children("*", "CharacterBody3D", true, false):
+		not_her.append((n as CharacterBody3D).get_rid())
+	var r: Dictionary = (load("res://test/holes.gd") as Script).call("find", player.get_world_3d().direct_space_state, player.global_position, player.collision_mask, 60.0, 100000, 0.3, not_her, player.floor_max_angle)
+	print("HOLES %s: %d spots, all %s, %d holes, from %s" % [of, r.spots, r.all, (r.holes as Array).size(), player.global_position])
+	for w: Array in r.ways:
+		print("HOLE %s by %s" % [w[-1], w[maxi(0, w.size() - 4)]])
 
 
 func _presses() -> void:
