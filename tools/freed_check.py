@@ -129,7 +129,7 @@ def check(path, rel, allow, used):
 
 def main():
     allow, used, bad = allowed(), set(), 0
-    files = sys.argv[1:] or sorted(glob.glob(os.path.join(ROOT, "game", "**", "*.gd"), recursive=True))
+    files = sys.argv[1:] or sorted(glob.glob(os.path.join(ROOT, "game", "**", "*.gd"), recursive=True) + glob.glob(os.path.join(ROOT, "tools", "gate", "*.gd")))
     for p in files:
         rel = os.path.relpath(p, os.path.join(ROOT, "game"))
         if not sys.argv[1:] and re.match(r"(test|test_input|addons|scenes/test)/", rel):

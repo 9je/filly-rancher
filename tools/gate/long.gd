@@ -203,7 +203,7 @@ func _spot(k: String) -> Vector3:
 		var p: Array = ranch.call("_guide_place", g.get("goal", &"")) if g.get("goal", &"") != &"" else []
 		if not p.is_empty() and p[0] is Vector3:
 			at = p[0]
-		elif not p.is_empty() and p[0] is Node3D and is_instance_valid(p[0]):
+		elif not p.is_empty() and is_instance_valid(p[0]) and p[0] is Node3D:
 			at = (p[0] as Node3D).global_position
 	elif k == "pony":
 		var w: Node3D = ranch.call("_guide_wild_pony")

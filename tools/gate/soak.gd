@@ -752,7 +752,7 @@ func _walk(at: Variant, stop: float, limit: float) -> String:
 	var stuck := 0
 	var run := rng.randf() < 0.5
 	while t < until:
-		if at is Object and not is_instance_valid(at):
+		if typeof(at) == TYPE_OBJECT and not is_instance_valid(at):
 			_let_go()
 			return "off"
 		var to: Vector3 = (at as Node3D).global_position if at is Node3D else at
@@ -963,7 +963,7 @@ func _go_and_press(what: String, at: Variant, stop: float, limit: float) -> void
 func _face(at: Variant) -> void:
 	var until := t + rng.randf_range(0.7, 1.6)
 	while t < until and await _step():
-		if at is Object and not is_instance_valid(at):
+		if typeof(at) == TYPE_OBJECT and not is_instance_valid(at):
 			break
 		var to: Vector3 = (at as Node3D).global_position if at is Node3D else at
 		_look(((to - player.global_position) * Vector3(1, 0, 1)).normalized())
